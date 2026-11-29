@@ -1,0 +1,11 @@
+{
+ "slug": "tide-organ",
+ "title": "Tide Organ",
+ "no": "061",
+ "date": "2026-11-29",
+ "kind": "AudioWorklet waveguides · Canvas",
+ "blurb": "Seven coastal stone steps hiding bidirectional digital-waveguide organ pipes on Web Audio AudioWorklet. Push sea swells, drag pipe ends to retune lengths, and stall the main thread to prove off-thread audio stays unbroken while ScriptProcessor drops out.",
+ "color": "#a4d4c4",
+ "exhibit": "tideOrgan",
+ "lane": "web"
+}

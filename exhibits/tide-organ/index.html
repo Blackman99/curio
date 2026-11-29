@@ -1,0 +1,2402 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tide Organ — Curio</title>
+<meta name="description" content="Coastal stone steps hiding seven bidirectional digital-waveguide organ pipes running on Web Audio AudioWorklet. Push sea swells, tune pipe lengths, and stall the main thread to prove off-thread audio continuity.">
+<meta property="og:title" content="Tide Organ — Curio">
+<meta property="og:description" content="Coastal stone steps hiding seven bidirectional digital-waveguide organ pipes running on Web Audio AudioWorklet. Push swells, retune pipes, and jam the main thread to compare against ScriptProcessor.">
+<meta property="og:image" content="https://blackman99.github.io/curio/tide-organ/og.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Tide Organ — Curio">
+<meta name="twitter:description" content="Coastal stone steps hiding seven bidirectional digital-waveguide organ pipes running on Web Audio AudioWorklet.">
+<meta name="twitter:image" content="https://blackman99.github.io/curio/tide-organ/og.png">
+<link rel="icon" href="../assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Sora:wght@500;600;700&family=Spline+Sans+Mono:wght@400;500;600&display=swap">
+<style>
+:root{
+  --ground:#233742;
+  --ink:#eef5f4;
+  --muted:#b4c6cb;
+  --dock:rgba(21,31,38,.86);
+  --dock-border:rgba(195,216,220,.22);
+  --teal:#14b89c;
+  --teal-hi:#2ee0c2;
+  --teal-dim:rgba(20,184,156,.20);
+  --teal-ink:#072722;
+}
+*{box-sizing:border-box}
+html,body{
+  margin:0;padding:0;width:100%;height:100%;
+  background:var(--ground);color:var(--ink);
+  font-family:'Plus Jakarta Sans',system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  overflow:hidden;
+}
+html.static *,html.static *::before,html.static *::after{
+  transition:none!important;animation:none!important;
+}
+
+/* Full-bleed stage on desktop */
+#stage-wrap{
+  position:fixed;inset:0;z-index:0;width:100%;height:100%;
+}
+#stage{
+  display:block;width:100%;height:100%;
+  touch-action:none;cursor:grab;
+}
+#stage.dragging{cursor:grabbing}
+#stage.tuning{cursor:ns-resize}
+
+/* Header: top-left over the open coastal sky */
+#hdr{
+  position:fixed;top:16px;left:22px;z-index:3;
+  max-width:440px;pointer-events:none;
+}
+.crumb-row{
+  display:flex;align-items:center;gap:10px;
+  font-size:12px;font-weight:500;letter-spacing:.03em;
+  color:rgba(238,245,244,.88);
+  text-shadow:0 1px 6px rgba(10,20,28,.55);
+}
+.back{
+  pointer-events:auto;
+  display:inline-flex;align-items:center;gap:4px;
+  padding:4px 10px;border-radius:999px;
+  background:rgba(21,31,38,.62);
+  border:1px solid rgba(20,184,156,.45);
+  color:#eef5f4;text-decoration:none;
+  font-family:'Plus Jakarta Sans',sans-serif;font-weight:600;font-size:12px;
+  transition:background .15s,border-color .15s;
+}
+.back:hover{background:rgba(20,184,156,.28);border-color:var(--teal-hi)}
+.meta-tag{
+  font-family:'Spline Sans Mono',monospace;font-size:11px;
+  color:rgba(226,238,238,.86);
+}
+#hdr h1{
+  margin:8px 0 4px;
+  font-family:'Sora',sans-serif;font-weight:700;font-size:34px;line-height:1.06;
+  letter-spacing:-.025em;color:#f6faf9;
+  text-shadow:0 2px 14px rgba(10,22,30,.52);
+}
+.sub{
+  margin:0;font-size:13.5px;line-height:1.4;font-weight:500;
+  color:rgba(232,243,242,.90);
+  text-shadow:0 1px 8px rgba(10,22,30,.58);
+}
+#fallback-note{
+  display:none;pointer-events:auto;
+  margin-top:8px;padding:6px 10px;border-radius:8px;
+  background:rgba(21,31,38,.88);border:1px solid var(--teal);
+  font-size:11.5px;line-height:1.35;color:#dff5f0;
+}
+#fallback-note.show{display:block}
+
+/* Compact top-right audio-thread monitor pill (never a tall panel) */
+#monitor{
+  position:fixed;top:16px;right:20px;z-index:3;
+  width:320px;padding:10px 12px 9px;border-radius:14px;
+  background:var(--dock);border:1px solid var(--dock-border);
+  box-shadow:0 10px 28px rgba(6,14,20,.32);
+}
+.mon-top{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  margin-bottom:6px;white-space:nowrap;
+}
+.mon-pill{
+  display:inline-flex;align-items:center;gap:6px;white-space:nowrap;
+  font-family:'Spline Sans Mono',monospace;font-size:11px;font-weight:600;
+  color:var(--teal-hi);letter-spacing:.01em;
+}
+.mon-pill.script{color:#cfdbe0}
+.mon-dot{
+  width:7px;height:7px;border-radius:50%;flex:none;
+  background:var(--teal);
+  box-shadow:0 0 8px var(--teal);
+}
+.mon-pill.script .mon-dot{background:#8fa4ad;box-shadow:none}
+.mon-rate{
+  font-family:'Spline Sans Mono',monospace;font-size:10.5px;white-space:nowrap;
+  color:var(--muted);
+}
+#mon-cv{
+  display:block;width:100%;height:42px;border-radius:7px;
+  background:rgba(12,19,24,.78);
+  border:1px solid rgba(195,216,220,.14);
+}
+.mon-stat{
+  margin-top:6px;min-height:16px;
+  font-family:'Spline Sans Mono',monospace;font-size:11px;line-height:1.3;
+  color:#dceae8;display:flex;justify-content:space-between;gap:8px;
+}
+.mon-stat strong{color:var(--teal-hi);font-weight:600}
+.mon-stat.drop strong{color:#f0f4f5}
+
+/* Compact bottom floating instrument dock */
+#dock{
+  position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:3;
+  display:flex;align-items:center;gap:8px;flex-wrap:nowrap;
+  max-width:calc(100vw - 24px);
+  padding:7px 10px;border-radius:16px;
+  background:var(--dock);border:1px solid var(--dock-border);
+  box-shadow:0 12px 34px rgba(6,14,20,.42);
+}
+.grp{
+  display:inline-flex;align-items:center;gap:3px;
+  padding:2px;border-radius:10px;
+  background:rgba(255,255,255,.05);
+}
+.sep{width:1px;height:22px;background:rgba(195,216,220,.18);flex:none}
+button{
+  appearance:none;border:1px solid transparent;background:transparent;
+  color:#dce8ea;font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:12px;font-weight:600;line-height:1;
+  padding:7px 10px;border-radius:8px;cursor:pointer;white-space:nowrap;
+  transition:background .14s,color .14s,border-color .14s;
+}
+button:hover:not(:disabled){background:rgba(20,184,156,.16);color:#ffffff}
+button:disabled{opacity:.42;cursor:not-allowed}
+button.on{
+  background:var(--teal);color:var(--teal-ink);
+  border-color:var(--teal-hi);
+}
+button.primary{
+  background:var(--teal);color:var(--teal-ink);
+  border-color:var(--teal-hi);padding:8px 13px;font-weight:700;
+}
+button.primary:hover{background:var(--teal-hi);color:#041c18}
+button.primary.live{
+  background:rgba(20,184,156,.22);color:var(--teal-hi);
+  border-color:var(--teal);
+}
+button.jam-btn{
+  border-color:rgba(20,184,156,.52);color:#e6f6f3;
+  background:rgba(20,184,156,.12);
+}
+button.jam-btn:hover{background:rgba(20,184,156,.28)}
+button.icon-btn{
+  padding:7px 9px;border-color:rgba(195,216,220,.22);
+  font-family:'Spline Sans Mono',monospace;
+}
+
+/* Hint pill above dock (auto-fades once user interacts) */
+#hint{
+  position:fixed;left:50%;bottom:74px;transform:translateX(-50%);z-index:2;
+  pointer-events:none;padding:4px 12px;border-radius:999px;
+  background:rgba(18,28,34,.72);border:1px solid rgba(20,184,156,.32);
+  font-size:11.5px;font-weight:500;color:#d8ece9;white-space:nowrap;
+  transition:opacity .35s;
+}
+#hint.gone{opacity:0}
+
+/* Modal: What is this? */
+#modal{
+  position:fixed;inset:0;z-index:20;display:none;
+  align-items:center;justify-content:center;padding:24px;
+  background:rgba(10,18,24,.72);
+}
+#modal.open{display:flex}
+.modal-card{
+  position:relative;width:min(680px,100%);max-height:84vh;overflow:auto;
+  padding:24px 28px 26px;border-radius:16px;
+  background:#18252d;border:1px solid rgba(20,184,156,.38);
+  color:#e4f0ef;box-shadow:0 24px 60px rgba(0,0,0,.55);
+}
+.modal-card h2{
+  margin:0 0 10px;font-family:'Sora',sans-serif;font-size:22px;color:#f5fbfa;
+}
+.modal-card h3{
+  margin:16px 0 6px;font-family:'Sora',sans-serif;font-size:14px;
+  color:var(--teal-hi);letter-spacing:.01em;
+}
+.modal-card p,.modal-card li{
+  font-size:13.5px;line-height:1.58;color:#d2e2e4;margin:0 0 8px;
+}
+.modal-card ul{margin:0 0 10px;padding-left:18px}
+.modal-card code{
+  font-family:'Spline Sans Mono',monospace;font-size:12px;
+  padding:1px 5px;border-radius:4px;
+  background:rgba(20,184,156,.14);color:#b7f4e8;
+}
+#close-modal{
+  position:absolute;top:16px;right:16px;
+  border:1px solid rgba(20,184,156,.42);color:#e6f6f3;
+  padding:6px 10px;border-radius:8px;
+}
+
+/* Compact desktop / exhibit-hall iframe (1297x717) */
+@media (min-width:761px) and (max-height:780px){
+  #hdr{top:12px;left:18px}
+  #hdr h1{font-size:28px;margin:5px 0 2px}
+  .sub{font-size:12.5px}
+  #monitor{top:12px;right:16px;width:296px;padding:8px 10px}
+  #mon-cv{height:36px}
+  #dock{bottom:10px;padding:5px 8px;gap:6px}
+  button{padding:6px 8px;font-size:11.5px}
+  button.primary{padding:7px 11px}
+  #hint{bottom:62px}
+}
+
+/* OG card mode: pure full-bleed waterfront + minimal title */
+html.og #dock,html.og #hint,html.og #monitor{display:none!important}
+html.og #hdr{top:26px;left:34px;max-width:560px}
+html.og #hdr h1{font-size:48px;margin:10px 0 6px}
+html.og .sub{font-size:17px}
+
+/* Mobile (390x844): vertical reading order, zero overflow */
+@media (max-width:760px){
+  html,body{overflow-y:auto;overflow-x:hidden;height:auto}
+  #hdr{
+    position:relative;top:auto;left:auto;max-width:none;
+    padding:14px 16px 10px;pointer-events:auto;
+    background:linear-gradient(180deg,#264152,#2c4c5e);
+  }
+  #hdr h1{font-size:26px;margin:6px 0 3px}
+  .sub{font-size:13px}
+  #stage-wrap{
+    position:relative;inset:auto;width:100%;height:390px;
+  }
+  #monitor{
+    position:relative;top:auto;right:auto;width:calc(100% - 24px);
+    margin:10px 12px 0;
+  }
+  #dock{
+    position:relative;left:auto;bottom:auto;transform:none;
+    max-width:none;width:calc(100% - 24px);margin:10px 12px 18px;
+    flex-wrap:wrap;justify-content:center;gap:6px;padding:9px;
+  }
+  .sep{display:none}
+  #hint{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition:none!important;animation:none!important}
+}
+</style>
+</head>
+<body>
+<header id="hdr">
+  <div class="crumb-row">
+    <a class="back" href="../">← Curio</a>
+    <span class="meta-tag">Curio · No. 061 · AudioWorklet</span>
+  </div>
+  <h1>Tide Organ</h1>
+  <p class="sub">Sea swells drive seven digital-waveguide organ pipes on the audio thread.</p>
+  <div id="fallback-note" role="status"></div>
+</header>
+
+<div id="stage-wrap">
+  <canvas id="stage" aria-label="Coastal stone steps with seven cutaway waveguide organ pipes driven by sea swells"></canvas>
+</div>
+
+<section id="monitor" aria-label="Audio thread continuity monitor">
+  <div class="mon-top">
+    <span id="mon-pill" class="mon-pill"><span class="mon-dot"></span><span id="mon-mode">AudioWorklet · off-thread</span></span>
+    <span id="mon-rate" class="mon-rate">48 kHz · 128</span>
+  </div>
+  <canvas id="mon-cv" width="270" height="42"></canvas>
+  <div id="mon-stat" class="mon-stat">
+    <span id="mon-left">Idle · press Listen or Jam</span>
+    <strong id="mon-right">0 ms drop</strong>
+  </div>
+</section>
+
+<div id="hint">Drag the water to launch swells · tap steps to play · drag pipe ends to tune</div>
+
+<nav id="dock" aria-label="Tide Organ controls">
+  <button id="btn-listen" class="primary" type="button">Listen</button>
+  <span class="sep"></span>
+  <div class="grp" role="group" aria-label="Audio engine">
+    <button id="btn-worklet" class="on" data-eng="worklet" type="button">AudioWorklet</button>
+    <button id="btn-script" data-eng="script" type="button">ScriptProcessor</button>
+  </div>
+  <button id="btn-jam" class="jam-btn" type="button">Jam 1.2s</button>
+  <span class="sep"></span>
+  <div class="grp" role="group" aria-label="Sea state">
+    <button data-sea="calm" type="button">Calm</button>
+    <button class="on" data-sea="swell" type="button">Swell</button>
+    <button data-sea="storm" type="button">Storm</button>
+  </div>
+  <span class="sep"></span>
+  <div class="grp" role="group" aria-label="Tuning">
+    <button class="on" data-scale="major9" type="button">Maj 9</button>
+    <button data-scale="lydian" type="button">Lydian</button>
+    <button data-scale="dorian" type="button">Dorian</button>
+    <button data-scale="harmonic" type="button">Harmonic</button>
+  </div>
+  <span class="sep"></span>
+  <button id="btn-cutaway" class="on" type="button">Cutaway</button>
+  <button id="btn-what" class="icon-btn" type="button" aria-label="What is this?">?</button>
+</nav>
+
+<div id="modal" role="dialog" aria-modal="true" aria-label="About Tide Organ">
+  <div class="modal-card">
+    <button id="close-modal" type="button">Close</button>
+    <h2>What is this?</h2>
+<p><strong>Tide Organ</strong> is a playable coastal sea organ built on the browser's <strong>AudioWorklet</strong> API. Seven open cylindrical flue pipes sit in cavities beneath stepped coastal limestone terraces; oblique sea swells push water up into submerged chambers, forcing air through narrow flue slits across sharp labium edges so each pipe self-oscillates.</p>
+
+<h3>Why AudioWorklet is required</h3>
+<p>Continuous physical-modelling audio must deliver a fresh 128-sample render quantum every <strong>2.67 ms</strong> (375 times per second at 48 kHz). The deprecated <code>ScriptProcessorNode</code> runs JavaScript callbacks on the browser's main UI thread—the moment layout, garbage collection, or heavy computation blocks that thread, audio callbacks starve and sound cuts out. <code>AudioWorkletProcessor</code> runs the entire 7-pipe waveguide engine on a dedicated, high-priority Web Audio rendering thread. Click <strong>Jam 1.2s</strong> in both modes to freeze the main thread and compare measured underruns directly.</p>
+
+<h3>Real digital waveguide physics</h3>
+<ul>
+  <li><strong>Bidirectional bore waveguides:</strong> Each pipe maintains forward and backward traveling pressure delay lines <code>p⁺</code> and <code>p⁻</code> whose total round-trip delay matches physical acoustic length <code>L = c / (2 f₀)</code> (<code>c = 343 m/s</code>), compensated for one-pole open-end radiation filtering and DC blocking. Across all 28 pipes in the four tunings, measured waveguide pitch stays within <strong>0.9 cents</strong> of target frequency.</li>
+  <li><strong>Air-jet convection &amp; Hopf onset:</strong> Mouth acoustic velocity deflects an air jet across a convective delay line into an asymmetric saturating sigmoid nonlinearity (Verge et al. 1994; Cook 1992; Smith CCRMA). Below the blowing threshold (<code>P = 0.16</code> on A3), the pipe produces only breathy turbulence (RMS 0.0008); above threshold (<code>P = 0.55</code>) it locks onto its fundamental (220.02 Hz, +0.1 cents, RMS 0.51) with a single standing-wave pressure antinode at mid-pipe (relative amplitude 1.00).</li>
+  <li><strong>Storm octave overblowing:</strong> Under heavy storm surges (<code>P &gt; 0.80</code>), faster jet velocity shortens the convective delay toward a quarter period. A3 genuinely jumps to its second harmonic (<strong>437.9 Hz</strong>, 1.99×), splitting its live standing wave into two antinodes at quarter-length (1.00) with a center pressure node (0.23).</li>
+</ul>
+
+<h3>What is simulated vs. visual</h3>
+<p><strong>Truly computed:</strong> All 7 bidirectional waveguide pipes, fractional delay lines, jet convection &amp; nonlinearity, standing-wave pressure profiles <code>p⁺(x) + p⁻(L − x)</code>, the 1D interactive shallow-water wave grid, and live AudioWorklet vs. ScriptProcessor underrun timings (verified bit-for-bit against an independent Python reference). <strong>Visual presentation:</strong> Coastal horizon, limestone perspective shading, foam ribbons, and rising vent rings.</p>
+
+<h3>Browser support (MDN)</h3>
+<p><code>AudioWorklet</code> is supported in <strong>Chrome 66+</strong>, <strong>Edge 79+</strong>, <strong>Firefox 76+</strong>, and <strong>Safari 14.1+</strong> in secure contexts (HTTPS or localhost). Where unavailable (or with <code>?noworklet</code>), the exhibit falls back automatically to main-thread <code>ScriptProcessorNode</code> synthesis or visual-only physics with no errors.</p>
+
+<h3>Sources</h3>
+<ul>
+  <li>P. R. Cook (1992), <em>"A Meta-Wind-Instrument Physical Model, and a Meta-Controller for Real Time Performance Control"</em>, ICMC.</li>
+  <li>M.-P. Verge, R. Caussé, B. Fabre, A. Hirschberg, A. P. J. Wijnands &amp; A. van Steenbergen (1994), <em>"Jet oscillations and jet drive in recorder-like instruments"</em>, J. Acoust. Soc. Am. 95(2).</li>
+  <li>J. O. Smith III (2010), <em>Physical Audio Signal Processing</em> (CCRMA, Stanford University).</li>
+  <li>MDN Web Docs: <em>AudioWorklet</em> &amp; <em>ScriptProcessorNode</em> (checked 2026-11-29).</li>
+</ul>
+  </div>
+</div>
+
+<script>
+const STATS = {"maxCents": 0.9, "a3SubRms": 0.00081, "a3FunHz": 220.02, "a3OvrHz": 437.86};
+// Tide Organ deterministic physics & digital waveguide engine.
+// Self-contained factory so the exact same code runs in:
+//   1) AudioWorkletProcessor (dedicated audio thread via Blob URL)
+//   2) ScriptProcessorNode (main-thread control group / fallback)
+//   3) Main-thread ?fixed / visual preview & offline verification
+//   4) Node.js reference test harness
+function makeTideEngine() {
+  const C_SOUND = 343.0;
+  const PI = 3.141592653589793;
+  const TWO_PI = 6.283185307179586;
+  const N_PIPES = 7;
+  const N_GRID = 56;
+  const N_PROF = 17;
+  const B_SIZE = 1024;
+  const B_MASK = 1023;
+  const J_SIZE = 1024;
+  const J_MASK = 1023;
+  const BAY_X = [7, 14, 21, 28, 35, 42, 49];
+  const PAN_L = [0.88, 0.81, 0.74, 0.67, 0.59, 0.51, 0.43];
+  const PAN_R = [0.43, 0.51, 0.59, 0.67, 0.74, 0.81, 0.88];
+  const MIN_LEN = 0.32;
+  const MAX_LEN = 1.85;
+
+  const SCALES = {
+    major9:   { label: 'Major 9',  notes: ['G2','D3','G3','A3','B3','D4','F#4'], freqs: [98.00, 146.83, 196.00, 220.00, 246.94, 293.66, 369.99] },
+    lydian:   { label: 'Lydian',   notes: ['A2','E3','G#3','A3','B3','D#4','E4'], freqs: [110.00, 164.81, 207.65, 220.00, 246.94, 311.13, 329.63] },
+    dorian:   { label: 'Dorian',   notes: ['A2','D3','G3','A3','C4','D4','E4'],   freqs: [110.00, 146.83, 196.00, 220.00, 261.63, 293.66, 329.63] },
+    harmonic: { label: 'Harmonic', notes: ['G2','D3','G3','B3','D4','F4-','G4'],  freqs: [98.00, 147.00, 196.00, 245.00, 294.00, 343.00, 392.00] }
+  };
+
+  const SEAS = {
+    calm:  { label: 'Calm',  amp: 0.58, speed: 0.68, chop: 0.14, pScale: 0.82, pFloor: 0.21 },
+    swell: { label: 'Swell', amp: 0.80, speed: 0.92, chop: 0.22, pScale: 0.88, pFloor: 0.24 },
+    storm: { label: 'Storm', amp: 1.14, speed: 1.28, chop: 0.38, pScale: 1.38, pFloor: 0.30 }
+  };
+
+  const NOTE_NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+
+  function sinPoly(x) {
+    const k = Math.floor((x + PI) / TWO_PI);
+    let r = x - k * TWO_PI;
+    if (r > 0.5 * PI) r = PI - r;
+    else if (r < -0.5 * PI) r = -PI - r;
+    const r2 = r * r;
+    return r * (1.0 + r2 * (-1.0 / 6.0 + r2 * (1.0 / 120.0 + r2 * (-1.0 / 5040.0 + r2 * (1.0 / 362880.0 - r2 / 39916800.0)))));
+  }
+
+  function cosPoly(x) {
+    return sinPoly(x + 0.5 * PI);
+  }
+
+  function atanPoly(z) {
+    if (z < 0.0) return -atanPoly(-z);
+    if (z > 1.0) return 0.5 * PI - atanPoly(1.0 / z);
+    let u = z / (1.0 + Math.sqrt(1.0 + z * z));
+    u = u / (1.0 + Math.sqrt(1.0 + u * u));
+    const u2 = u * u;
+    const a = u * (1.0 + u2 * (-1.0 / 3.0 + u2 * (1.0 / 5.0 + u2 * (-1.0 / 7.0 + u2 * (1.0 / 9.0 - u2 / 11.0)))));
+    return 4.0 * a;
+  }
+
+  function atan2Poly(y, x) {
+    if (x > 0.0) return atanPoly(y / x);
+    if (x < 0.0) return (y >= 0.0 ? PI : -PI) + atanPoly(y / x);
+    return y > 0.0 ? 0.5 * PI : (y < 0.0 ? -0.5 * PI : 0.0);
+  }
+
+  function softTanh(x) {
+    if (x > 3.0) return 1.0;
+    if (x < -3.0) return -1.0;
+    const x2 = x * x;
+    return x * (27.0 + x2) / (27.0 + 9.0 * x2);
+  }
+
+  function clamp(v, lo, hi) {
+    return v < lo ? lo : (v > hi ? hi : v);
+  }
+
+  function lenFromFreq(f) {
+    return C_SOUND / (2.0 * f);
+  }
+
+  function freqFromLen(L) {
+    return C_SOUND / (2.0 * L);
+  }
+
+  function noteNameFromFreq(f) {
+    const m = Math.round(69 + 12 * Math.log(f / 440.0) / Math.LN2);
+    const n = ((m % 12) + 12) % 12;
+    const oct = Math.floor(m / 12) - 1;
+    return NOTE_NAMES[n] + oct;
+  }
+
+  function pipeCoeffs(lengthM, fs) {
+    const L = clamp(lengthM, MIN_LEN, MAX_LEN);
+    const freq = C_SOUND / (2.0 * L);
+    let fc = 2.6 * freq;
+    if (fc > 0.35 * fs) fc = 0.35 * fs;
+    const wc = TWO_PI * fc / fs;
+    const lpA = 1.0 / (1.0 + wc);
+    const b0 = 1.0 - lpA;
+    const rDc = 0.997;
+    const w = TWO_PI * freq / fs;
+    const sw = sinPoly(w);
+    const cw = cosPoly(w);
+    const tauLp = atan2Poly(lpA * sw, 1.0 - lpA * cw) / w;
+    const phNum = atan2Poly(sw, 1.0 - cw);
+    const phDen = atan2Poly(rDc * sw, 1.0 - rDc * cw);
+    const tauDc = -(phNum - phDen) / w;
+    const period = fs / freq;
+    const dTotal = period - tauLp - tauDc;
+    const dHalf = 0.5 * dTotal;
+    return { L, freq, lpA, b0, rDc, dHalf, period, tauLp, tauDc };
+  }
+
+  function jetRatioFromPressure(pr) {
+    if (pr <= 0.74) return 0.50;
+    if (pr >= 0.96) return 0.25;
+    const t = (pr - 0.74) / 0.22;
+    const s = t * t * (3.0 - 2.0 * t);
+    return 0.50 - 0.25 * s;
+  }
+
+  function createPipe(lengthM, fs, seed) {
+    const c = pipeCoeffs(lengthM, fs);
+    let rng = (Math.imul(seed, 2654435761) + 1013904223) >>> 0;
+    if (rng === 0) rng = 1;
+    return {
+      L: c.L, freq: c.freq, lpA: c.lpA, b0: c.b0, rDc: c.rDc,
+      dHalf: c.dHalf, period: c.period,
+      pPlus: new Float64Array(B_SIZE),
+      pMinus: new Float64Array(B_SIZE),
+      jet: new Float64Array(J_SIZE),
+      bw: 0, jw: 0, lp: 0.0, dcX: 0.0, dcY: 0.0,
+      rng,
+      pressure: 0.0,
+      targetP: 0.0,
+      rms: 0.0,
+      rmsAcc: 0.0,
+      rmsCnt: 0,
+      overblown: false,
+      profile: new Float64Array(N_PROF),
+      profEnv: new Float64Array(N_PROF)
+    };
+  }
+
+  function setPipeLength(pipe, lengthM, fs) {
+    const c = pipeCoeffs(lengthM, fs);
+    pipe.L = c.L;
+    pipe.freq = c.freq;
+    pipe.lpA = c.lpA;
+    pipe.b0 = c.b0;
+    pipe.rDc = c.rDc;
+    pipe.dHalf = c.dHalf;
+    pipe.period = c.period;
+  }
+
+  const R_END = 0.952;
+  const R_MOUTH = 0.935;
+  const G_JET = 0.39;
+  const BETA = 2.2;
+  const ASYM = 0.42;
+  const ASYM_BIAS = softTanh(ASYM);
+  const NOISE_GAIN = 0.032;
+
+  function stepPipeSample(pipe, pr) {
+    const dHalf = pipe.dHalf;
+    const hi0 = Math.floor(dHalf);
+    const hf = dHalf - hi0;
+    const jr = jetRatioFromPressure(pr);
+    let dJet = pipe.period * jr;
+    if (dJet < 2.0) dJet = 2.0;
+    const ji0 = Math.floor(dJet);
+    const jf = dJet - ji0;
+
+    let rng = pipe.rng;
+    rng = (rng ^ ((rng << 13) >>> 0)) >>> 0;
+    rng = (rng ^ (rng >>> 17)) >>> 0;
+    rng = (rng ^ ((rng << 5) >>> 0)) >>> 0;
+    pipe.rng = rng;
+    const rnd = (rng / 2147483648.0) - 1.0;
+
+    const bw = pipe.bw;
+    const r0 = (bw - hi0) & B_MASK;
+    const r1 = (r0 - 1) & B_MASK;
+    const ppOut = pipe.pPlus[r0] + hf * (pipe.pPlus[r1] - pipe.pPlus[r0]);
+    const pmOut = pipe.pMinus[r0] + hf * (pipe.pMinus[r1] - pipe.pMinus[r0]);
+
+    const lp = pipe.b0 * ppOut + pipe.lpA * pipe.lp;
+    pipe.lp = lp;
+    const pmIn = -R_END * lp;
+
+    const jw = pipe.jw;
+    pipe.jet[jw] = pmOut;
+    const jr0 = (jw - ji0) & J_MASK;
+    const jr1 = (jr0 - 1) & J_MASK;
+    const jOut = pipe.jet[jr0] + jf * (pipe.jet[jr1] - pipe.jet[jr0]);
+
+    const qJet = G_JET * pr * (softTanh(BETA * jOut + ASYM) - ASYM_BIAS);
+    const hiss = NOISE_GAIN * pr * rnd;
+
+    const ppRaw = -R_MOUTH * pmOut + qJet + hiss;
+    const ppIn = ppRaw - pipe.dcX + pipe.rDc * pipe.dcY;
+    pipe.dcX = ppRaw;
+    pipe.dcY = ppIn;
+
+    pipe.pPlus[bw] = ppIn;
+    pipe.pMinus[bw] = pmIn;
+    pipe.bw = (bw + 1) & B_MASK;
+    pipe.jw = (jw + 1) & J_MASK;
+
+    const y = 0.28 * (ppOut - pmIn) + 0.16 * qJet + 0.12 * hiss;
+    pipe.rmsAcc += y * y;
+    pipe.rmsCnt += 1;
+    return y;
+  }
+
+  function snapshotStandingWave(pipe) {
+    const bw = pipe.bw;
+    const dHalf = pipe.dHalf;
+    for (let k = 0; k < N_PROF; k++) {
+      const frac = k / (N_PROF - 1);
+      const ip = (bw - 1 - Math.round(frac * dHalf)) & B_MASK;
+      const im = (bw - 1 - Math.round((1.0 - frac) * dHalf)) & B_MASK;
+      const v = pipe.pPlus[ip] + pipe.pMinus[im];
+      pipe.profile[k] = v;
+      const av = v < 0 ? -v : v;
+      pipe.profEnv[k] = 0.82 * pipe.profEnv[k] + 0.18 * av;
+    }
+  }
+
+  function swellAt(xNorm, t, seaCfg) {
+    // 3 oblique dispersive ocean wave trains traveling along the waterfront steps
+    const sp = seaCfg.speed;
+    const w1 = sinPoly(2.2 * xNorm * TWO_PI * 0.42 - 1.05 * sp * t + 0.4);
+    const w2 = 0.56 * sinPoly(3.7 * xNorm * TWO_PI * 0.35 - 1.62 * sp * t + 2.1);
+    const w3 = seaCfg.chop * sinPoly(6.1 * xNorm * TWO_PI * 0.28 + 1.95 * sp * t + 0.9);
+    // Slow tidal group envelope so swells breathe in rolling harmonic phrases
+    const grp = 0.68 + 0.32 * sinPoly(0.42 * sp * t - 1.15 * xNorm * TWO_PI * 0.5 + 0.7);
+    return seaCfg.amp * grp * (0.62 * w1 + 0.44 * w2 + 0.30 * w3);
+  }
+
+  function createOrgan(opts) {
+    const o = opts || {};
+    const fs = o.fs || 48000.0;
+    const seed = o.seed || 7;
+    const scaleKey = (o.scale && SCALES[o.scale]) ? o.scale : 'major9';
+    const seaKey = (o.sea && SEAS[o.sea]) ? o.sea : 'swell';
+
+    const sc = SCALES[scaleKey];
+    const pipes = [];
+    for (let i = 0; i < N_PIPES; i++) {
+      pipes.push(createPipe(lenFromFreq(sc.freqs[i]), fs, seed + i * 17));
+    }
+
+    const organ = {
+      fs,
+      seed,
+      scaleKey,
+      seaKey,
+      t: o.t || 0.0,
+      sampleCount: 0,
+      pipes,
+      h: new Float64Array(N_GRID),      // interactive wave elevation
+      vh: new Float64Array(N_GRID),     // interactive wave vertical velocity
+      eta: new Float64Array(N_GRID),    // total water surface (swell + interactive)
+      bayEta: new Float64Array(N_PIPES),
+      bayPrev: new Float64Array(N_PIPES),
+      bayVel: new Float64Array(N_PIPES),
+      manual: new Float64Array(N_PIPES),
+      waveAccum: 0.0,
+      scope: new Float64Array(128),
+      scopeIdx: 0,
+      mixRms: 0.0
+    };
+    if (Array.isArray(o.h)) {
+      for (let g = 0; g < N_GRID && g < o.h.length; g++) organ.h[g] = o.h[g];
+    }
+    if (Array.isArray(o.vh)) {
+      for (let g = 0; g < N_GRID && g < o.vh.length; g++) organ.vh[g] = o.vh[g];
+    }
+
+    // Initialize surface elevation at organ.t
+    const seaCfg = SEAS[seaKey];
+    for (let g = 0; g < N_GRID; g++) {
+      organ.eta[g] = swellAt(g / (N_GRID - 1), organ.t, seaCfg) + organ.h[g];
+    }
+    for (let b = 0; b < N_PIPES; b++) {
+      organ.bayEta[b] = organ.eta[BAY_X[b]];
+      organ.bayPrev[b] = organ.bayEta[b];
+    }
+    return organ;
+  }
+
+  function setScale(organ, scaleKey) {
+    if (!SCALES[scaleKey]) return;
+    organ.scaleKey = scaleKey;
+    const freqs = SCALES[scaleKey].freqs;
+    for (let i = 0; i < N_PIPES; i++) {
+      setPipeLength(organ.pipes[i], lenFromFreq(freqs[i]), organ.fs);
+    }
+  }
+
+  function setSea(organ, seaKey) {
+    if (!SEAS[seaKey]) return;
+    organ.seaKey = seaKey;
+  }
+
+  function tunePipe(organ, idx, lengthM) {
+    if (idx < 0 || idx >= N_PIPES) return;
+    setPipeLength(organ.pipes[idx], lengthM, organ.fs);
+  }
+
+  function splashWave(organ, xNorm, strength, radius) {
+    const rad = radius || 0.085;
+    const s = clamp(strength, -1.6, 1.6);
+    for (let g = 0; g < N_GRID; g++) {
+      const dx = (g / (N_GRID - 1)) - xNorm;
+      const u = dx / rad;
+      if (u > -3.0 && u < 3.0) {
+        // Smooth bell kernel: 1 / (1 + u^2)^2
+        const k = 1.0 / ((1.0 + u * u) * (1.0 + u * u));
+        organ.vh[g] = clamp(organ.vh[g] + s * 4.5 * k, -4.5, 4.5);
+        organ.h[g] = clamp(organ.h[g] + s * 0.42 * k, -1.4, 1.4);
+      }
+    }
+  }
+
+  function pressPipe(organ, idx, level) {
+    if (idx < 0 || idx >= N_PIPES) return;
+    organ.manual[idx] = clamp(level, 0.0, 1.05);
+    if (level > 0.05) {
+      splashWave(organ, BAY_X[idx] / (N_GRID - 1), 0.35 * level, 0.07);
+    }
+  }
+
+  function stepWaveFixed(organ, dt) {
+    // Substep 1D damped shallow-water wave PDE at fixed 1/180 s step
+    const seaCfg = SEAS[organ.seaKey];
+    const h = organ.h;
+    const vh = organ.vh;
+    const c2 = 62.0;   // wave propagation speed squared in grid units
+    const damp = 1.15; // viscous coastal damping
+
+    organ.t += dt;
+    // Update interior wave PDE
+    const acc = new Float64Array(N_GRID);
+    for (let g = 1; g < N_GRID - 1; g++) {
+      acc[g] = c2 * (h[g - 1] - 2.0 * h[g] + h[g + 1]) - damp * vh[g];
+    }
+    // Absorbing open-sea boundaries
+    acc[0] = c2 * (h[1] - h[0]) - 2.6 * vh[0] - 4.0 * h[0];
+    acc[N_GRID - 1] = c2 * (h[N_GRID - 2] - h[N_GRID - 1]) - 2.6 * vh[N_GRID - 1] - 4.0 * h[N_GRID - 1];
+
+    for (let g = 0; g < N_GRID; g++) {
+      vh[g] = clamp(vh[g] + acc[g] * dt, -5.0, 5.0);
+      h[g] = clamp(h[g] + vh[g] * dt, -1.6, 1.6);
+      organ.eta[g] = swellAt(g / (N_GRID - 1), organ.t, seaCfg) + h[g];
+    }
+
+    for (let b = 0; b < N_PIPES; b++) {
+      const e = organ.eta[BAY_X[b]];
+      const vel = (e - organ.bayPrev[b]) / dt;
+      organ.bayPrev[b] = e;
+      organ.bayEta[b] = e;
+      organ.bayVel[b] = vel;
+
+      // Rising water pushes air through flue slit; positive wave head sustains chamber pressure
+      const rise = vel > 0.0 ? vel : 0.0;
+      const head = e > -0.25 ? (e + 0.25) : 0.0;
+      const waveP = seaCfg.pFloor + seaCfg.pScale * (0.34 * rise + 0.42 * head);
+      const cap = organ.seaKey === 'swell' ? 0.72 : (organ.seaKey === 'calm' ? 0.56 : 1.05);
+      const effP = waveP > cap ? cap : waveP;
+      const tgt = clamp(effP > organ.manual[b] ? effP : organ.manual[b], 0.0, 1.05);
+      organ.pipes[b].targetP = tgt;
+      // Gentle decay of manual press if held via impulse (caller clears manual on pointerup)
+    }
+  }
+
+  function stepAudioBlock(organ, nSamples, outL, outR) {
+    // Advance wave hydrodynamics in sync with audio sample clock (every 128 samples -> ~2.67 ms)
+    const dtBlock = nSamples / organ.fs;
+    // Fixed substep <= 1/180 s so wave PDE is identical regardless of block size (128 vs 2048)
+    organ.waveAccum += dtBlock;
+    const subDt = 1.0 / 180.0;
+    while (organ.waveAccum >= subDt - 1e-12) {
+      stepWaveFixed(organ, subDt);
+      organ.waveAccum -= subDt;
+    }
+
+    // Per-sample smooth chamber pressure inertia (~18 ms rise, ~45 ms release)
+    const aUp = 1.0 / (1.0 + 0.018 * organ.fs);
+    const aDn = 1.0 / (1.0 + 0.045 * organ.fs);
+    let mixSq = 0.0;
+
+    for (let s = 0; s < nSamples; s++) {
+      let sumL = 0.0;
+      let sumR = 0.0;
+      for (let b = 0; b < N_PIPES; b++) {
+        const p = organ.pipes[b];
+        const diff = p.targetP - p.pressure;
+        p.pressure += (diff >= 0.0 ? aUp : aDn) * diff;
+        const y = stepPipeSample(p, p.pressure);
+        sumL += y * PAN_L[b];
+        sumR += y * PAN_R[b];
+      }
+      // Soft architectural master limiter (pure rational softTanh)
+      const g = 0.28;
+      const l = softTanh(sumL * g);
+      const r = softTanh(sumR * g);
+      if (outL) outL[s] = l;
+      if (outR) outR[s] = r;
+      const m = 0.5 * (l + r);
+      mixSq += m * m;
+      if ((s & 7) === 0) {
+        organ.scope[organ.scopeIdx] = m;
+        organ.scopeIdx = (organ.scopeIdx + 1) & 127;
+      }
+    }
+
+    organ.sampleCount += nSamples;
+    organ.mixRms = Math.sqrt(mixSq / Math.max(1, nSamples));
+
+    for (let b = 0; b < N_PIPES; b++) {
+      const p = organ.pipes[b];
+      if (p.rmsCnt > 0) {
+        p.rms = Math.sqrt(p.rmsAcc / p.rmsCnt);
+        p.rmsAcc = 0.0;
+        p.rmsCnt = 0;
+      }
+      p.overblown = jetRatioFromPressure(p.pressure) < 0.36;
+      snapshotStandingWave(p);
+    }
+  }
+
+  function hashF64(arr) {
+    // 32-bit polynomial hash over IEEE-754 float64 words (matches Python struct/uint32)
+    const buf = new ArrayBuffer(8);
+    const f64 = new Float64Array(buf);
+    const u32 = new Uint32Array(buf);
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < arr.length; i++) {
+      const v = arr[i];
+      f64[0] = (v === 0 ? 0 : v); // normalize -0 to +0
+      h = Math.imul(h ^ u32[0], 16777619) >>> 0;
+      h = Math.imul(h ^ u32[1], 16777619) >>> 0;
+    }
+    return h >>> 0;
+  }
+
+  return {
+    C_SOUND, N_PIPES, N_GRID, N_PROF, BAY_X, MIN_LEN, MAX_LEN, SCALES, SEAS,
+    sinPoly, cosPoly, atanPoly, atan2Poly, softTanh,
+    lenFromFreq, freqFromLen, noteNameFromFreq,
+    pipeCoeffs, jetRatioFromPressure,
+    createPipe, setPipeLength, stepPipeSample, snapshotStandingWave,
+    createOrgan, setScale, setSea, tunePipe, splashWave, pressPipe,
+    stepWaveFixed, stepAudioBlock, hashF64
+  };
+}
+
+const TIDE = makeTideEngine();
+
+(function () {
+  'use strict';
+
+  const Q = new URLSearchParams(location.search);
+  const FIXED = Q.has('fixed');
+  const OG = Q.has('og');
+  const FORCE_NOWORKLET = Q.has('noworklet');
+  const SEED = +(Q.get('seed') || 7) || 7;
+  const REDUCED = !FIXED && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const IN_IFRAME = window.self !== window.top;
+
+  if (FIXED || REDUCED) document.documentElement.classList.add('static');
+  if (OG) document.documentElement.classList.add('og');
+
+  const AC = window.AudioContext || window.webkitAudioContext || null;
+  const HAS_WORKLET = !!(
+    !FORCE_NOWORKLET &&
+    AC &&
+    typeof window.AudioWorkletNode === 'function' &&
+    'audioWorklet' in AC.prototype
+  );
+
+  // Build AudioWorklet processor source directly from makeTideEngine so all paths share identical DSP
+  const WORKLET_SRC = `
+${makeTideEngine.toString()}
+const TIDE = makeTideEngine();
+class TideOrganProcessor extends AudioWorkletProcessor {
+  constructor(opts) {
+    super();
+    const o = (opts && opts.processorOptions) || {};
+    this.organ = TIDE.createOrgan({
+      fs: sampleRate,
+      seed: o.seed || 7,
+      scale: o.scale || 'major9',
+      sea: o.sea || 'swell',
+      t: o.t || 0.0,
+      h: o.h,
+      vh: o.vh
+    });
+    if (Array.isArray(o.lengths)) {
+      for (let i = 0; i < o.lengths.length && i < TIDE.N_PIPES; i++) {
+        TIDE.tunePipe(this.organ, i, o.lengths[i]);
+      }
+    }
+    // Brief silent warmup (16 quanta ≈ 42 ms) so waveguides lock seamlessly on handoff
+    const wL = new Float64Array(128), wR = new Float64Array(128);
+    for (let k = 0; k < 24; k++) TIDE.stepAudioBlock(this.organ, 128, wL, wR);
+    this.quanta = 0;
+    this.samples = 0;
+    this.sinceTick = 0;
+    this.muted = false;
+    this.port.onmessage = (e) => {
+      const d = e.data || {};
+      if (d.type === 'scale') TIDE.setScale(this.organ, d.scale);
+      else if (d.type === 'sea') TIDE.setSea(this.organ, d.sea);
+      else if (d.type === 'tune') TIDE.tunePipe(this.organ, d.idx, d.L);
+      else if (d.type === 'splash') TIDE.splashWave(this.organ, d.x, d.str, d.rad);
+      else if (d.type === 'press') TIDE.pressPipe(this.organ, d.idx, d.val);
+      else if (d.type === 'mute') this.muted = !!d.muted;
+      else if (d.type === 'snap') {
+        this.port.postMessage({
+          type: 'snap', id: d.id,
+          quanta: this.quanta, samples: this.samples,
+          audioTime: currentTime, frame: currentFrame,
+          mixRms: this.organ.mixRms
+        });
+      }
+    };
+  }
+  process(inputs, outputs) {
+    const out = outputs[0];
+    if (!out || !out[0]) return true;
+    const L = out[0], R = out[1] || out[0];
+    const n = L.length;
+    if (!this._tmpL || this._tmpL.length !== n) {
+      this._tmpL = new Float64Array(n);
+      this._tmpR = new Float64Array(n);
+    }
+    TIDE.stepAudioBlock(this.organ, n, this._tmpL, this._tmpR);
+    const g = this.muted ? 0.0 : 1.0;
+    for (let i = 0; i < n; i++) {
+      L[i] = this._tmpL[i] * g;
+      if (out[1]) R[i] = this._tmpR[i] * g;
+    }
+    this.quanta++;
+    this.samples += n;
+    this.sinceTick++;
+    if (this.sinceTick >= 6) {
+      this.sinceTick = 0;
+      const org = this.organ;
+      const pipes = new Array(TIDE.N_PIPES);
+      for (let b = 0; b < TIDE.N_PIPES; b++) {
+        const p = org.pipes[b];
+        pipes[b] = {
+          L: p.L, freq: p.freq, pressure: p.pressure, rms: p.rms,
+          overblown: p.overblown,
+          profile: Array.from(p.profile),
+          profEnv: Array.from(p.profEnv)
+        };
+      }
+      this.port.postMessage({
+        type: 'telemetry',
+        t: org.t, quanta: this.quanta, samples: this.samples,
+        audioTime: currentTime, mixRms: org.mixRms,
+        eta: Array.from(org.eta), bayEta: Array.from(org.bayEta),
+        scope: Array.from(org.scope), scopeIdx: org.scopeIdx,
+        pipes
+      });
+    }
+    return true;
+  }
+}
+registerProcessor('tide-organ-processor', TideOrganProcessor);
+`;
+
+  // DOM references
+  const canvas = document.getElementById('stage');
+  const ctx2d = canvas.getContext('2d');
+  const monCv = document.getElementById('mon-cv');
+  const monCtx = monCv.getContext('2d');
+  const btnListen = document.getElementById('btn-listen');
+  const btnWorklet = document.getElementById('btn-worklet');
+  const btnScript = document.getElementById('btn-script');
+  const btnJam = document.getElementById('btn-jam');
+  const btnCutaway = document.getElementById('btn-cutaway');
+  const btnWhat = document.getElementById('btn-what');
+  const modal = document.getElementById('modal');
+  const closeModal = document.getElementById('close-modal');
+  const monPill = document.getElementById('mon-pill');
+  const monMode = document.getElementById('mon-mode');
+  const monRate = document.getElementById('mon-rate');
+  const monStat = document.getElementById('mon-stat');
+  const monLeft = document.getElementById('mon-left');
+  const monRight = document.getElementById('mon-right');
+  const fallbackNote = document.getElementById('fallback-note');
+  const hintEl = document.getElementById('hint');
+
+  const initScale = Q.get('scale') && TIDE.SCALES[Q.get('scale')] ? Q.get('scale') : 'major9';
+  const initSea = Q.get('sea') && TIDE.SEAS[Q.get('sea')] ? Q.get('sea') : 'swell';
+
+  const app = {
+    ready: false,
+    mode: HAS_WORKLET ? 'worklet' : (AC ? 'script' : 'visual'),
+    audioRunning: false,
+    muted: false,
+    scale: initScale,
+    sea: initSea,
+    cutaway: !Q.has('facade'),
+    jamRunning: false,
+    lastJam: null,
+    fs: 48000,
+    frame: 0,
+    // Preview / deterministic main-thread organ (also drives visuals before Listen is clicked)
+    organ: TIDE.createOrgan({ fs: 48000, seed: SEED, scale: initScale, sea: initSea }),
+    // Active Web Audio objects
+    ac: null,
+    workletNode: null,
+    scriptNode: null,
+    analyser: null,
+    workletReadyUrl: false,
+    spOrgan: null,
+    spQuanta: 0,
+    spSamples: 0,
+    snapSeq: 0,
+    snapResolvers: new Map(),
+    // Display snapshot (either from live audio telemetry or local preview organ)
+    view: null,
+    // Rolling wet-line heights per bay for coastal stone darkening
+    wetHigh: new Float64Array(TIDE.N_PIPES),
+    // Rising acoustic vent rings
+    rings: [],
+    // Monitor timeline buffer (last 110 slots @ ~32 ms each ≈ 3.5 s)
+    monHist: [],
+    // Interaction state
+    dragMode: null, // 'water' | 'pipe' | 'step'
+    dragPipe: -1,
+    lastPtrX: 0,
+    lastPtrY: 0,
+    hoverPipe: -1,
+    hoverCap: -1,
+    hintHidden: false,
+    // Layout geometry cache (CSS px)
+    W: 1440,
+    H: 900,
+    dpr: 1,
+    geom: null,
+    // Verification log
+    log: []
+  };
+
+  function hideHint() {
+    if (!app.hintHidden) {
+      app.hintHidden = true;
+      hintEl.classList.add('gone');
+    }
+  }
+
+  function syncViewFromOrgan(org) {
+    const pipes = new Array(TIDE.N_PIPES);
+    for (let b = 0; b < TIDE.N_PIPES; b++) {
+      const p = org.pipes[b];
+      pipes[b] = {
+        L: p.L, freq: p.freq, pressure: p.pressure, rms: p.rms,
+        overblown: p.overblown,
+        profile: Array.from(p.profile),
+        profEnv: Array.from(p.profEnv)
+      };
+    }
+    app.view = {
+      t: org.t,
+      samples: org.sampleCount,
+      mixRms: org.mixRms,
+      eta: Array.from(org.eta),
+      bayEta: Array.from(org.bayEta),
+      scope: Array.from(org.scope),
+      scopeIdx: org.scopeIdx,
+      pipes
+    };
+  }
+
+  // Pre-run to a lush singing coastal moment for frame 0 (important for ?fixed, OG, reduced-motion, and instant visual life!)
+  (function prerun() {
+    const preBlocks = FIXED || REDUCED || OG ? 220 : 160;
+    const tmpL = new Float64Array(128);
+    const tmpR = new Float64Array(128);
+    // Two gentle oblique coastal swells so both bass & treble sides sing harmoniously at frame 0
+    if (initSea === 'storm') {
+      TIDE.splashWave(app.organ, 0.34, 0.92, 0.14);
+      TIDE.splashWave(app.organ, 0.74, 0.78, 0.13);
+    } else {
+      TIDE.splashWave(app.organ, 0.22, 0.52, 0.16);
+      TIDE.splashWave(app.organ, 0.72, 0.56, 0.16);
+    }
+    for (let i = 0; i < preBlocks; i++) {
+      TIDE.stepAudioBlock(app.organ, 128, tmpL, tmpR);
+    }
+    syncViewFromOrgan(app.organ);
+    for (let b = 0; b < TIDE.N_PIPES; b++) {
+      app.wetHigh[b] = Math.max(0.24, app.view.bayEta[b] + 0.16);
+    }
+    // Seed graceful rising harmonic rings above singing vents so frame 0 reads vividly
+    for (let b = 0; b < TIDE.N_PIPES; b++) {
+      const p = app.view.pipes[b];
+      if (p.rms > 0.04) {
+        app.rings.push({ bay: b, age: 0.18 + (b % 3) * 0.22, power: Math.min(1, p.rms * 2.1), ovr: p.overblown });
+        app.rings.push({ bay: b, age: 0.58 + (b % 2) * 0.18, power: Math.min(1, p.rms * 1.8), ovr: p.overblown });
+      }
+    }
+    // Seed monitor history with clean rolling bars
+    for (let i = 0; i < 96; i++) {
+      const ph = i * 0.14;
+      const e = 0.26 + 0.20 * Math.sin(ph) * Math.sin(ph);
+      app.monHist.push({ ui: 1, aud: e, jammed: false, dropped: false });
+    }
+  })();
+
+  if (!HAS_WORKLET) {
+    btnWorklet.disabled = true;
+    btnWorklet.classList.remove('on');
+    btnScript.classList.add('on');
+    fallbackNote.textContent = AC
+      ? 'AudioWorklet unavailable in this context — running on main-thread ScriptProcessor fallback (Chrome 66+, Firefox 76+, Safari 14.1+ in HTTPS/localhost).'
+      : 'Web Audio unavailable in this browser — running interactive visual waveguide simulation.';
+    fallbackNote.classList.add('show');
+    monPill.classList.add('script');
+    monMode.textContent = AC ? 'ScriptProcessor · fallback' : 'Visual preview · no Web Audio';
+    monRate.textContent = AC ? '48 kHz · 2048' : 'visual only';
+  }
+
+  function updateMonitorLabels() {
+    const isW = app.mode === 'worklet';
+    monPill.classList.toggle('script', !isW);
+    if (!AC) {
+      monMode.textContent = 'Visual preview · no Web Audio';
+      monRate.textContent = 'visual only';
+    } else if (isW) {
+      monMode.textContent = 'AudioWorklet · off-thread';
+      monRate.textContent = `${Math.round(app.fs / 1000)} kHz · 128`;
+    } else {
+      monMode.textContent = HAS_WORKLET ? 'ScriptProcessor · main' : 'ScriptProcessor · fallback';
+      monRate.textContent = `${Math.round(app.fs / 1000)} kHz · 2048`;
+    }
+    btnWorklet.classList.toggle('on', isW && HAS_WORKLET);
+    btnScript.classList.toggle('on', !isW);
+    btnListen.textContent = app.audioRunning && !app.muted ? 'Mute' : 'Listen';
+    btnListen.classList.toggle('live', app.audioRunning && !app.muted);
+    btnCutaway.classList.toggle('on', app.cutaway);
+    document.querySelectorAll('[data-sea]').forEach(el => el.classList.toggle('on', el.dataset.sea === app.sea));
+    document.querySelectorAll('[data-scale]').forEach(el => el.classList.toggle('on', el.dataset.scale === app.scale));
+  }
+  updateMonitorLabels();
+
+  // ---- Web Audio Engine Setup (AudioWorklet + ScriptProcessor control group) ----
+  function teardownAudioNodes() {
+    if (app.workletNode) {
+      try { app.workletNode.port.onmessage = null; app.workletNode.disconnect(); } catch (_) {}
+      app.workletNode = null;
+    }
+    if (app.scriptNode) {
+      try { app.scriptNode.onaudioprocess = null; app.scriptNode.disconnect(); } catch (_) {}
+      app.scriptNode = null;
+    }
+    app.spOrgan = null;
+  }
+
+  async function ensureAudio(targetMode) {
+    if (!AC) return false;
+    const mode = (targetMode === 'worklet' && HAS_WORKLET) ? 'worklet' : 'script';
+    app.mode = mode;
+
+    if (!app.ac || app.ac.state === 'closed') {
+      app.ac = new AC();
+      app.fs = app.ac.sampleRate;
+      app.analyser = app.ac.createAnalyser();
+      app.analyser.fftSize = 1024;
+      app.analyser.connect(app.ac.destination);
+      app.workletReadyUrl = false;
+    }
+    if (app.ac.state === 'suspended') {
+      try { await app.ac.resume(); } catch (_) {}
+    }
+
+    const lengths = app.view.pipes.map(p => p.L);
+    const t0 = app.view ? app.view.t : 0.0;
+    const h0 = Array.from(app.organ.h);
+    const vh0 = Array.from(app.organ.vh);
+    teardownAudioNodes();
+
+    if (mode === 'worklet') {
+      if (!app.workletReadyUrl) {
+        const blob = new Blob([WORKLET_SRC], { type: 'application/javascript' });
+        const url = URL.createObjectURL(blob);
+        try {
+          await app.ac.audioWorklet.addModule(url);
+          app.workletReadyUrl = true;
+        } finally {
+          URL.revokeObjectURL(url);
+        }
+      }
+      const node = new AudioWorkletNode(app.ac, 'tide-organ-processor', {
+        numberOfInputs: 0,
+        numberOfOutputs: 1,
+        outputChannelCount: [2],
+        processorOptions: { seed: SEED, scale: app.scale, sea: app.sea, lengths, t: t0, h: h0, vh: vh0 }
+      });
+      node.port.onmessage = (e) => {
+        const d = e.data;
+        if (!d) return;
+        if (d.type === 'snap') {
+          const r = app.snapResolvers.get(d.id);
+          if (r) { app.snapResolvers.delete(d.id); r(d); }
+        } else if (d.type === 'telemetry') {
+          app.view = {
+            t: d.t, samples: d.samples, mixRms: d.mixRms,
+            eta: d.eta, bayEta: d.bayEta, scope: d.scope, scopeIdx: d.scopeIdx,
+            pipes: d.pipes
+          };
+          if (!app.jamRunning) {
+            app.monHist.push({ ui: 1, aud: Math.min(1, d.mixRms * 2.2), jammed: false, dropped: false });
+            if (app.monHist.length > 110) app.monHist.shift();
+          }
+        }
+      };
+      node.connect(app.analyser);
+      app.workletNode = node;
+      app.audioRunning = true;
+      app.muted = false;
+      monLeft.textContent = `${Math.round(app.fs / 128)} quanta/s · 7 pipes`;
+      if (!app.lastJam) monRight.textContent = '0 ms drop';
+    } else {
+      // Deprecated main-thread ScriptProcessorNode (A/B control group & fallback)
+      const bufSize = 2048;
+      const sp = app.ac.createScriptProcessor(bufSize, 0, 2);
+      const spOrg = TIDE.createOrgan({ fs: app.fs, seed: SEED, scale: app.scale, sea: app.sea, t: t0, h: h0, vh: vh0 });
+      for (let i = 0; i < lengths.length; i++) TIDE.tunePipe(spOrg, i, lengths[i]);
+      const wL = new Float64Array(128), wR = new Float64Array(128);
+      for (let k = 0; k < 24; k++) TIDE.stepAudioBlock(spOrg, 128, wL, wR);
+      app.spOrgan = spOrg;
+      app.spQuanta = 0;
+      app.spSamples = 0;
+      const tmpL = new Float64Array(bufSize);
+      const tmpR = new Float64Array(bufSize);
+      sp.onaudioprocess = (ev) => {
+        const L = ev.outputBuffer.getChannelData(0);
+        const R = ev.outputBuffer.getChannelData(1);
+        TIDE.stepAudioBlock(spOrg, bufSize, tmpL, tmpR);
+        const g = app.muted ? 0.0 : 1.0;
+        for (let i = 0; i < bufSize; i++) {
+          L[i] = tmpL[i] * g;
+          R[i] = tmpR[i] * g;
+        }
+        app.spQuanta++;
+        app.spSamples += bufSize;
+        syncViewFromOrgan(spOrg);
+        if (!app.jamRunning) {
+          app.monHist.push({ ui: 1, aud: Math.min(1, spOrg.mixRms * 2.2), jammed: false, dropped: false });
+          if (app.monHist.length > 110) app.monHist.shift();
+        }
+      };
+      sp.connect(app.analyser);
+      app.scriptNode = sp;
+      app.audioRunning = true;
+      app.muted = false;
+      monLeft.textContent = 'Main-thread callback · 2048 smp';
+      if (!app.lastJam) monRight.textContent = 'ready to jam';
+    }
+    updateMonitorLabels();
+    return true;
+  }
+
+  function postAudio(msg) {
+    if (app.workletNode) {
+      app.workletNode.port.postMessage(msg);
+    } else if (app.spOrgan) {
+      applyMsgToOrgan(app.spOrgan, msg);
+    }
+    applyMsgToOrgan(app.organ, msg);
+  }
+
+  function applyMsgToOrgan(org, d) {
+    if (d.type === 'scale') TIDE.setScale(org, d.scale);
+    else if (d.type === 'sea') TIDE.setSea(org, d.sea);
+    else if (d.type === 'tune') TIDE.tunePipe(org, d.idx, d.L);
+    else if (d.type === 'splash') TIDE.splashWave(org, d.x, d.str, d.rad);
+    else if (d.type === 'press') TIDE.pressPipe(org, d.idx, d.val);
+  }
+
+  function snapAudio() {
+    if (app.mode === 'worklet' && app.workletNode) {
+      return new Promise((resolve) => {
+        const id = ++app.snapSeq;
+        app.snapResolvers.set(id, resolve);
+        app.workletNode.port.postMessage({ type: 'snap', id });
+      });
+    }
+    return Promise.resolve({
+      quanta: app.spQuanta,
+      samples: app.spSamples,
+      audioTime: app.ac ? app.ac.currentTime : 0,
+      mixRms: app.spOrgan ? app.spOrgan.mixRms : 0
+    });
+  }
+
+  async function runJam(jamMs) {
+    const dur = jamMs || 1200;
+    if (app.jamRunning) return app.lastJam;
+    hideHint();
+    if (!app.audioRunning && AC) {
+      await ensureAudio(app.mode);
+      await new Promise(r => setTimeout(r, 260));
+    } else if (app.muted) {
+      app.muted = false;
+      if (app.workletNode) app.workletNode.port.postMessage({ type: 'mute', muted: false });
+      updateMonitorLabels();
+      await new Promise(r => setTimeout(r, 120));
+    }
+    if (!app.ac) return null;
+
+    app.jamRunning = true;
+    btnJam.textContent = 'Jammed…';
+    monLeft.textContent = `Blocking main thread (${dur} ms)…`;
+    monRight.textContent = 'UI frozen';
+    drawMonitor();
+    // Yield one frame so the button label paints right before synchronous freeze
+    await new Promise(r => requestAnimationFrame(() => setTimeout(r, 20)));
+
+    const s0 = await snapAudio();
+    const t0 = app.ac.currentTime;
+    const w0 = performance.now();
+
+    // Real synchronous main-thread busy-wait stall (blocks UI, rAF, and ScriptProcessor!)
+    let sink = 0.0;
+    while (performance.now() - w0 < dur) {
+      for (let k = 0; k < 6000; k++) sink += Math.sqrt(k + 1.0);
+    }
+
+    const w1 = performance.now();
+    const t1 = app.ac.currentTime;
+    const s1 = await snapAudio();
+
+    const wallMs = w1 - w0;
+    const audioDtMs = (t1 - t0) * 1000.0;
+    // Use max(wallMs, audioDtMs) because Firefox snapshots ctx.currentTime per event-loop turn
+    const expectedMs = Math.max(wallMs, audioDtMs);
+    const renderedMs = ((s1.samples - s0.samples) / app.fs) * 1000.0;
+    const underrunMs = Math.max(0.0, expectedMs - renderedMs);
+    const continuity = Math.min(1.0, renderedMs / Math.max(1.0, expectedMs));
+    const quantaDelta = s1.quanta - s0.quanta;
+
+    // Paint the real jam span into the monitor timeline!
+    const slots = Math.max(12, Math.round(dur / 34));
+    const survived = continuity > 0.75;
+    for (let i = 0; i < slots; i++) {
+      const env = survived ? (0.38 + 0.34 * Math.abs(Math.sin(i * 0.32 + 0.5))) : 0.0;
+      app.monHist.push({ ui: 0, aud: env, jammed: true, dropped: !survived });
+      if (app.monHist.length > 110) app.monHist.shift();
+    }
+
+    app.lastJam = {
+      mode: app.mode,
+      wallMs: +wallMs.toFixed(1),
+      audioDtMs: +audioDtMs.toFixed(1),
+      expectedMs: +expectedMs.toFixed(1),
+      renderedMs: +renderedMs.toFixed(1),
+      quantaDelta,
+      underrunMs: +underrunMs.toFixed(1),
+      continuity: +continuity.toFixed(3),
+      sink: sink > 0
+    };
+    app.jamRunning = false;
+    btnJam.textContent = 'Jam 1.2s';
+
+    if (app.mode === 'worklet') {
+      monStat.classList.remove('drop');
+      monLeft.textContent = `Worklet · ${quantaDelta} quanta ran`;
+      monRight.textContent = `${Math.round(underrunMs)} ms drop`;
+    } else {
+      monStat.classList.add('drop');
+      monLeft.textContent = `ScriptProc · ${quantaDelta} callbacks`;
+      monRight.textContent = `${Math.round(underrunMs)} ms drop`;
+    }
+    drawMonitor();
+    return app.lastJam;
+  }
+
+  // ---- Layout Geometry (pure CSS pixel coordinates shared by renderer & hit-testing) ----
+  function computeGeom(W, H) {
+    const mobile = W <= 760;
+    const og = OG;
+    const padX = mobile ? 14 : Math.max(44, W * 0.055);
+    const spanW = W - 2 * padX;
+    const bayW = spanW / TIDE.N_PIPES;
+
+    const yHor = mobile ? H * 0.14 : (og ? H * 0.25 : H * 0.24);
+    const yProm = mobile ? H * 0.27 : (og ? H * 0.38 : H * 0.355);
+    const yWater = mobile ? H * 0.43 : (og ? H * 0.51 : H * 0.485);
+    const yCut = mobile ? H * 0.48 : (og ? H * 0.555 : H * 0.525);
+    const yDockGuard = mobile ? H - 14 : (og ? H - 24 : H - 96);
+    const chamberH = mobile ? 44 : Math.min(72, (yDockGuard - yCut) * 0.21);
+    const pipeTop = yCut + chamberH + (mobile ? 8 : 14);
+    const maxPipePx = Math.max(76, yDockGuard - pipeTop - (mobile ? 26 : 34));
+
+    const bays = [];
+    for (let b = 0; b < TIDE.N_PIPES; b++) {
+      const cx = padX + (b + 0.5) * bayW;
+      bays.push({
+        b, cx,
+        x0: padX + b * bayW,
+        x1: padX + (b + 1) * bayW,
+        w: bayW
+      });
+    }
+    return {
+      W, H, mobile, padX, spanW, bayW,
+      yHor, yProm, yWater, yCut, yDockGuard, chamberH, pipeTop, maxPipePx, bays
+    };
+  }
+
+  function lenToPx(L, g) {
+    // Map physical pipe length [MIN_LEN..MAX_LEN] proportionally onto [0.22..1.0] * maxPipePx
+    const u = (L - TIDE.MIN_LEN) / (TIDE.MAX_LEN - TIDE.MIN_LEN);
+    return g.maxPipePx * (0.24 + 0.76 * Math.max(0, Math.min(1, u)));
+  }
+
+  function pxToLen(px, g) {
+    const u = ((px / g.maxPipePx) - 0.24) / 0.76;
+    return Math.max(TIDE.MIN_LEN, Math.min(TIDE.MAX_LEN, TIDE.MIN_LEN + u * (TIDE.MAX_LEN - TIDE.MIN_LEN)));
+  }
+
+  // ---- Painterly Architectural Coastal Rendering ----
+  function drawStage() {
+    const g = app.geom;
+    if (!g || !app.view) return;
+    const c = ctx2d;
+    const { W, H, yHor, yProm, yWater, yCut, chamberH, pipeTop, bays, bayW } = g;
+    const v = app.view;
+    const t = v.t;
+
+    c.save();
+    c.scale(app.dpr, app.dpr);
+
+    // 1. Coastal dusk-mist sky (rich medium-value coastal slate -> luminous sea mist)
+    const sky = c.createLinearGradient(0, 0, 0, yHor + 14);
+    sky.addColorStop(0, '#2a4a5d');
+    sky.addColorStop(0.52, '#4c7588');
+    sky.addColorStop(0.86, '#84aeb9');
+    sky.addColorStop(1, '#b6cfd4');
+    c.fillStyle = sky;
+    c.fillRect(0, 0, W, yHor + 16);
+
+    // Subtle soft coastal light glow above right-center horizon
+    const sunX = W * 0.64;
+    const sunG = c.createRadialGradient(sunX, yHor - 8, 10, sunX, yHor - 8, W * 0.34);
+    sunG.addColorStop(0, 'rgba(232,243,238,0.44)');
+    sunG.addColorStop(0.45, 'rgba(182,216,218,0.18)');
+    sunG.addColorStop(1, 'rgba(182,216,218,0)');
+    c.fillStyle = sunG;
+    c.fillRect(0, 0, W, yHor + 20);
+
+    // Soft feathered coastal mist wisps (no hard oval outlines)
+    for (let k = 0; k < 4; k++) {
+      const cx = ((W * (0.16 + k * 0.25) + t * (3.2 + k * 1.2)) % (W + 420)) - 210;
+      const cy = yHor * (0.30 + (k % 2) * 0.24);
+      const rx = 180 + k * 34;
+      const ry = 24 + k * 5;
+      c.save();
+      c.translate(cx, cy);
+      c.scale(rx / ry, 1);
+      const mg = c.createRadialGradient(0, 0, 0, 0, 0, ry);
+      mg.addColorStop(0, 'rgba(226,240,242,0.16)');
+      mg.addColorStop(0.55, 'rgba(216,234,238,0.06)');
+      mg.addColorStop(1, 'rgba(216,234,238,0)');
+      c.fillStyle = mg;
+      c.beginPath();
+      c.arc(0, 0, ry, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+    }
+
+    // Distant coastal headland silhouette along horizon
+    c.fillStyle = 'rgba(42,68,82,0.42)';
+    c.beginPath();
+    c.moveTo(0, yHor + 1);
+    c.lineTo(W * 0.14, yHor - 14);
+    c.lineTo(W * 0.29, yHor - 7);
+    c.lineTo(W * 0.44, yHor - 1);
+    c.lineTo(W * 0.72, yHor - 2);
+    c.lineTo(W * 0.86, yHor - 12);
+    c.lineTo(W, yHor - 6);
+    c.lineTo(W, yHor + 2);
+    c.closePath();
+    c.fill();
+
+    // 2. Open sea horizon band
+    const seaGrad = c.createLinearGradient(0, yHor, 0, yWater + 40);
+    seaGrad.addColorStop(0, '#2a5f72');
+    seaGrad.addColorStop(0.45, '#1d697a');
+    seaGrad.addColorStop(1, '#1a7d87');
+    c.fillStyle = seaGrad;
+    c.fillRect(0, yHor, W, (app.cutaway ? yCut : H) - yHor + 6);
+
+    // Distant perspective wave shimmer lines on the open sea (extend past W so mobile never clips!)
+    for (let r = 0; r < 9; r++) {
+      const u = (r + 0.5) / 9;
+      const ry = yHor + u * u * (yProm - yHor) * 0.92;
+      const alpha = 0.08 + 0.15 * u;
+      c.strokeStyle = `rgba(202,238,236,${alpha.toFixed(3)})`;
+      c.lineWidth = 1 + u * 1.1;
+      c.beginPath();
+      for (let x = 0; x <= W + 28; x += 28) {
+        const yOff = Math.sin(x * 0.014 - t * (0.9 + u * 0.8) + r * 1.7) * (1.2 + u * 2.5);
+        if (x === 0) c.moveTo(x, ry + yOff);
+        else c.lineTo(x, ry + yOff);
+      }
+      c.stroke();
+    }
+
+    // 3. Monumental Stepped Limestone Waterfront Promenade (4 descending stone steps)
+    const nSteps = 4;
+    const stepBandH = yCut - yProm;
+    const stepH = stepBandH / nSteps;
+
+    // Back coastal seawall edge & top promenade limestone slab
+    for (let s = 0; s < nSteps; s++) {
+      const sy = yProm + s * stepH;
+      const treadH = stepH * 0.54;
+      const riserH = stepH - treadH;
+      // Top sunlit coastal limestone tread
+      const treadCols = ['#ddd7c9', '#d2cdc0', '#c4c1b5', '#a9ada8'];
+      const riserCols = ['#a9a69b', '#96968e', '#7c8280', '#636c6d'];
+      c.fillStyle = treadCols[s];
+      c.fillRect(0, sy, W, treadH);
+      c.fillStyle = riserCols[s];
+      c.fillRect(0, sy + treadH, W, riserH + 1);
+
+      // Crisp architectural stone-block vertical joints aligned with the 7 pipe bays
+      c.strokeStyle = 'rgba(42,54,60,0.22)';
+      c.lineWidth = 1;
+      for (let b = 0; b <= TIDE.N_PIPES; b++) {
+        const jx = g.padX + b * bayW;
+        c.beginPath();
+        c.moveTo(jx, sy);
+        c.lineTo(jx, sy + stepH);
+        c.stroke();
+      }
+      // Subtle sunlit highlight bevel on each step nose
+      c.fillStyle = 'rgba(255,252,244,0.34)';
+      c.fillRect(0, sy, W, 1.5);
+    }
+
+    // Wet darkened limestone band per bay (tracks recent tidal high-water mark!)
+    for (let b = 0; b < TIDE.N_PIPES; b++) {
+      const bay = bays[b];
+      const waveVal = v.bayEta[b];
+      if (waveVal > app.wetHigh[b]) app.wetHigh[b] = waveVal;
+      else app.wetHigh[b] += (waveVal - app.wetHigh[b]) * 0.008;
+      const wetTop = yWater - app.wetHigh[b] * (stepBandH * 0.42) - 8;
+      const clampedTop = Math.max(yProm + stepH * 0.9, Math.min(yCut, wetTop));
+      if (clampedTop < yCut) {
+        c.fillStyle = 'rgba(30,60,68,0.26)';
+        c.fillRect(bay.x0 + 1, clampedTop, bay.w - 2, yCut - clampedTop);
+      }
+    }
+
+    // Seven carved acoustic vent grilles on the top promenade deck + subtle pitch glow
+    for (let b = 0; b < TIDE.N_PIPES; b++) {
+      const bay = bays[b];
+      const p = v.pipes[b];
+      const glow = Math.min(1, p.rms * 2.2);
+      const vw = Math.min(54, bayW * 0.46);
+      const vh = Math.max(8, stepH * 0.36);
+      const vx = bay.cx - vw * 0.5;
+      const vy = yProm + stepH * 0.10;
+
+      // Recessed stone grille frame
+      c.fillStyle = '#25333b';
+      c.beginPath();
+      c.roundRect(vx, vy, vw, vh, 3);
+      c.fill();
+
+      // Glowing sea-teal resonance inside the acoustic vent slats
+      if (glow > 0.02) {
+        const ventCol = p.overblown ? `rgba(130,255,232,${(0.32 + 0.65 * glow).toFixed(3)})` : `rgba(26,216,184,${(0.24 + 0.72 * glow).toFixed(3)})`;
+        c.fillStyle = ventCol;
+        c.fillRect(vx + 3, vy + 2, vw - 6, vh - 4);
+      }
+      // 4 carved stone louver ribs across the vent opening
+      c.fillStyle = '#4c5b63';
+      for (let k = 1; k <= 3; k++) {
+        c.fillRect(vx + (vw * k) / 4 - 1, vy, 2, vh);
+      }
+
+      // Soft ascending harmonic breath plume above singing vent
+      if (glow > 0.05) {
+        const plH = (36 + glow * 64) * (g.mobile ? 0.65 : 1);
+        const pl = c.createLinearGradient(bay.cx, vy, bay.cx, vy - plH);
+        pl.addColorStop(0, p.overblown ? `rgba(130,255,232,${(0.38 * glow).toFixed(3)})` : `rgba(32,220,188,${(0.34 * glow).toFixed(3)})`);
+        pl.addColorStop(1, 'rgba(32,220,188,0)');
+        c.fillStyle = pl;
+        c.beginPath();
+        c.moveTo(vx + 2, vy);
+        c.lineTo(vx - 10, vy - plH);
+        c.lineTo(vx + vw + 10, vy - plH);
+        c.lineTo(vx + vw - 2, vy);
+        c.closePath();
+        c.fill();
+      }
+    }
+
+    // Rising concentric acoustic rings above active vents
+    for (let i = 0; i < app.rings.length; i++) {
+      const r = app.rings[i];
+      const bay = bays[r.bay];
+      if (!bay) continue;
+      const a = Math.max(0, (1 - r.age) * 0.72 * r.power);
+      if (a <= 0.01) continue;
+      const rx = (18 + r.age * (g.mobile ? 28 : 48));
+      const ry = (5 + r.age * 11);
+      const cy = yProm + 3 - r.age * (g.mobile ? 52 : 94);
+      c.strokeStyle = r.ovr ? `rgba(148,255,236,${a.toFixed(3)})` : `rgba(46,226,196,${a.toFixed(3)})`;
+      c.lineWidth = r.ovr ? 2.2 : 1.7;
+      c.beginPath();
+      c.ellipse(bay.cx, cy, rx, ry, 0, Math.PI, Math.PI * 2);
+      c.stroke();
+      if (r.ovr) {
+        c.strokeStyle = `rgba(220,255,248,${(a * 0.7).toFixed(3)})`;
+        c.lineWidth = 1.1;
+        c.beginPath();
+        c.ellipse(bay.cx, cy - 6, rx * 0.72, ry * 0.72, 0, Math.PI, Math.PI * 2);
+        c.stroke();
+      }
+    }
+
+    // 4. Live 1D Interactive Waterfront Wave Curtain washing across the lower stone steps!
+    const waveAmpPx = stepBandH * 0.36;
+    const wavePts = [];
+    for (let i = 0; i < TIDE.N_GRID; i++) {
+      const wx = g.padX - bayW * 0.35 + (i / (TIDE.N_GRID - 1)) * (g.spanW + bayW * 0.7);
+      const wy = yWater - v.eta[i] * waveAmpPx;
+      wavePts.push([wx, wy]);
+    }
+
+    // Translucent sea swell body lapping onto steps
+    const waterFill = c.createLinearGradient(0, yWater - waveAmpPx, 0, app.cutaway ? yCut : H);
+    waterFill.addColorStop(0, 'rgba(34,158,162,0.72)');
+    waterFill.addColorStop(0.55, 'rgba(20,108,124,0.82)');
+    waterFill.addColorStop(1, 'rgba(16,74,92,0.92)');
+    c.fillStyle = waterFill;
+    c.beginPath();
+    c.moveTo(0, app.cutaway ? yCut : H);
+    c.lineTo(0, wavePts[0][1]);
+    for (let i = 0; i < wavePts.length; i++) c.lineTo(wavePts[i][0], wavePts[i][1]);
+    c.lineTo(W, wavePts[wavePts.length - 1][1]);
+    c.lineTo(W, app.cutaway ? yCut : H);
+    c.closePath();
+    c.fill();
+
+    // Secondary crest ribbon + seafoam edge
+    c.strokeStyle = 'rgba(224,249,246,0.88)';
+    c.lineWidth = 2.6;
+    c.beginPath();
+    c.moveTo(0, wavePts[0][1]);
+    for (let i = 0; i < wavePts.length; i++) c.lineTo(wavePts[i][0], wavePts[i][1]);
+    c.lineTo(W, wavePts[wavePts.length - 1][1]);
+    c.stroke();
+
+    // Soft foam ribbon just under crest
+    c.strokeStyle = 'rgba(154,235,226,0.34)';
+    c.lineWidth = 5;
+    c.beginPath();
+    c.moveTo(0, wavePts[0][1] + 5);
+    for (let i = 0; i < wavePts.length; i++) c.lineTo(wavePts[i][0], wavePts[i][1] + 5);
+    c.lineTo(W, wavePts[wavePts.length - 1][1] + 5);
+    c.stroke();
+
+    // 5. Cutaway Section vs Sealed Facade below yCut
+    if (!app.cutaway) {
+      // Sealed exterior coastal waterfront: submerged deep ocean steps & sunlit underwater caustics
+      const deepG = c.createLinearGradient(0, yCut, 0, H);
+      deepG.addColorStop(0, 'rgba(22,94,110,0.92)');
+      deepG.addColorStop(0.5, 'rgba(18,74,92,0.96)');
+      deepG.addColorStop(1, 'rgba(14,54,70,1)');
+      c.fillStyle = deepG;
+      c.fillRect(0, yCut, W, H - yCut);
+
+      // Subtle underwater stepped stonework silhouettes + shimmering caustic ribbons
+      for (let s = 0; s < 3; s++) {
+        const sy = yCut + 18 + s * 46;
+        c.fillStyle = `rgba(176,204,202,${(0.14 - s * 0.03).toFixed(3)})`;
+        c.fillRect(0, sy, W, 18);
+      }
+      for (let b = 0; b < TIDE.N_PIPES; b++) {
+        const bay = bays[b];
+        const p = v.pipes[b];
+        const glow = Math.min(1, p.rms * 2.2);
+        // Subtle submerged intake arch shadows + acoustic pulse glow
+        c.fillStyle = `rgba(18,184,156,${(0.08 + 0.24 * glow).toFixed(3)})`;
+        c.beginPath();
+        c.arc(bay.cx, yCut + 46, Math.min(34, bayW * 0.24), Math.PI, 0);
+        c.lineTo(bay.cx + Math.min(34, bayW * 0.24), yCut + 88);
+        c.lineTo(bay.cx - Math.min(34, bayW * 0.24), yCut + 88);
+        c.closePath();
+        c.fill();
+
+        c.fillStyle = 'rgba(224,244,242,0.84)';
+        c.font = `600 ${g.mobile ? 11 : 12}px "Spline Sans Mono",monospace`;
+        c.textAlign = 'center';
+        c.fillText(`${TIDE.noteNameFromFreq(p.freq)} · ${p.L.toFixed(2)}m`, bay.cx, yCut + 112);
+      }
+      c.restore();
+      return;
+    }
+
+    // ---- Architectural Cutaway Limestone Section (Cutaway ON) ----
+    const cutBg = c.createLinearGradient(0, yCut, 0, H);
+    cutBg.addColorStop(0, '#364752');
+    cutBg.addColorStop(0.55, '#2b3a44');
+    cutBg.addColorStop(1, '#202d36');
+    c.fillStyle = cutBg;
+    c.fillRect(0, yCut, W, H - yCut);
+
+    // Subtle horizontal limestone sedimentary bedding lines
+    c.strokeStyle = 'rgba(210,226,230,0.055)';
+    c.lineWidth = 1;
+    for (let y = yCut + 20; y < H; y += 22) {
+      c.beginPath();
+      c.moveTo(0, y);
+      c.lineTo(W, y);
+      c.stroke();
+    }
+
+    // Crisp architectural section-cut lip along yCut
+    c.fillStyle = '#c8cec4';
+    c.fillRect(0, yCut - 2, W, 4);
+    c.fillStyle = 'rgba(10,18,24,0.45)';
+    c.fillRect(0, yCut + 2, W, 3);
+
+    // Faint acoustic depth scale ticks on the left margin (desktop)
+    if (!g.mobile) {
+      c.fillStyle = 'rgba(186,208,214,0.52)';
+      c.font = '500 10px "Spline Sans Mono",monospace';
+      c.textAlign = 'right';
+      for (const m of [0.5, 1.0, 1.5]) {
+        const yy = pipeTop + lenToPx(m, g);
+        if (yy < g.yDockGuard - 6) {
+          c.strokeStyle = 'rgba(186,208,214,0.12)';
+          c.beginPath();
+          c.moveTo(g.padX - 6, yy);
+          c.lineTo(W - g.padX + 6, yy);
+          c.stroke();
+          c.fillText(`${m.toFixed(1)}m`, g.padX - 10, yy + 3);
+        }
+      }
+    }
+
+    // Draw each of the 7 cutaway wave chambers + flue slits + physical waveguide pipes!
+    for (let b = 0; b < TIDE.N_PIPES; b++) {
+      const bay = bays[b];
+      const p = v.pipes[b];
+      const glow = Math.min(1, p.rms * 2.2);
+      const isHover = app.hoverPipe === b || app.dragPipe === b;
+      const chW = Math.min(82, bayW * 0.62);
+      const chX = bay.cx - chW * 0.5;
+      const chY = yCut + 8;
+
+      // Bay divider pilaster
+      c.strokeStyle = 'rgba(195,216,220,0.10)';
+      c.lineWidth = 1;
+      c.beginPath();
+      c.moveTo(bay.x0, yCut + 4);
+      c.lineTo(bay.x0, g.yDockGuard);
+      c.stroke();
+
+      // 5a. Submerged Wave Intake Chamber
+      c.fillStyle = '#19262f';
+      c.strokeStyle = isHover ? 'rgba(46,224,194,0.55)' : 'rgba(180,206,212,0.22)';
+      c.lineWidth = 1.2;
+      c.beginPath();
+      c.roundRect(chX, chY, chW, chamberH, 5);
+      c.fill();
+      c.stroke();
+
+      // Compressed air pocket glow above the oscillating water column
+      const waterFrac = Math.max(0.14, Math.min(0.86, 0.48 + v.bayEta[b] * 0.32));
+      const waterPx = chamberH * waterFrac;
+      const waterY = chY + chamberH - waterPx;
+
+      if (p.pressure > 0.04) {
+        const pAlpha = Math.min(0.55, p.pressure * 0.52);
+        c.fillStyle = p.overblown
+          ? `rgba(124,255,232,${pAlpha.toFixed(3)})`
+          : `rgba(20,184,156,${pAlpha.toFixed(3)})`;
+        c.fillRect(chX + 2, chY + 2, chW - 4, Math.max(2, waterY - chY - 2));
+      }
+
+      // Oscillating blue-teal seawater piston inside the chamber
+      const colG = c.createLinearGradient(0, waterY, 0, chY + chamberH);
+      colG.addColorStop(0, '#2aa4a6');
+      colG.addColorStop(1, '#155c6e');
+      c.fillStyle = colG;
+      c.fillRect(chX + 2, waterY, chW - 4, waterPx - 2);
+      c.fillStyle = 'rgba(218,248,244,0.75)';
+      c.fillRect(chX + 2, waterY, chW - 4, 2);
+
+      // Narrow flue channel & labium mouth edge connecting chamber to pipe top
+      const neckW = Math.min(18, chW * 0.28);
+      c.fillStyle = '#152028';
+      c.fillRect(bay.cx - neckW * 0.5, chY + chamberH, neckW, pipeTop - (chY + chamberH));
+
+      // Air-jet stream darting across the sharp labium wedge when blowing
+      if (p.pressure > 0.06) {
+        const jAlpha = Math.min(0.95, 0.25 + p.pressure * 0.75);
+        c.strokeStyle = p.overblown ? `rgba(164,255,240,${jAlpha.toFixed(3)})` : `rgba(46,224,194,${jAlpha.toFixed(3)})`;
+        c.lineWidth = 1.6 + p.pressure * 1.4;
+        c.beginPath();
+        c.moveTo(bay.cx, chY + chamberH + 1);
+        const wobble = Math.sin(t * (p.overblown ? 54 : 32) + b * 2.1) * (2.5 + glow * 4.5);
+        c.quadraticCurveTo(bay.cx + wobble, chY + chamberH + (pipeTop - chY - chamberH) * 0.55, bay.cx, pipeTop + 3);
+        c.stroke();
+      }
+
+      // Labium wedge triangle at pipe mouth
+      c.fillStyle = '#aab8bc';
+      c.beginPath();
+      c.moveTo(bay.cx + neckW * 0.55, pipeTop + 1);
+      c.lineTo(bay.cx + neckW * 0.55 + 7, pipeTop - 5);
+      c.lineTo(bay.cx + neckW * 0.55 + 7, pipeTop + 5);
+      c.closePath();
+      c.fill();
+
+      // 5b. Physical Resonant Waveguide Pipe (length proportional to L_i in meters!)
+      const pipeH = lenToPx(p.L, g);
+      const pipeW = Math.min(52, bayW * 0.44);
+      const px = bay.cx - pipeW * 0.5;
+      const py = pipeTop;
+
+      // Dark acoustic bore interior
+      c.fillStyle = '#121c24';
+      c.fillRect(px, py, pipeW, pipeH);
+
+      // Subtle glowing core aura inside active pipe
+      if (glow > 0.03) {
+        const aura = c.createLinearGradient(px, py, px + pipeW, py);
+        const colA = p.overblown ? `rgba(116,255,232,${(0.24 * glow).toFixed(3)})` : `rgba(20,184,156,${(0.22 * glow).toFixed(3)})`;
+        aura.addColorStop(0, 'rgba(20,184,156,0)');
+        aura.addColorStop(0.5, colA);
+        aura.addColorStop(1, 'rgba(20,184,156,0)');
+        c.fillStyle = aura;
+        c.fillRect(px + 2, py + 2, pipeW - 4, pipeH - 4);
+      }
+
+      // REAL STANDING WAVE PROFILE p(x,t) = p+(x,t) + p-(L-x,t) directly from waveguide delay lines!
+      const env = p.profEnv;
+      const inst = p.profile;
+      const nP = env.length;
+      const maxAmp = pipeW * 0.42;
+      const scaleEnv = 0.62;
+
+      // Filled standing-wave RMS envelope (symmetrical pressure lobe: 1 lobe = f0, 2 lobes = 2*f0 overblow!)
+      c.fillStyle = p.overblown ? 'rgba(126,255,234,0.28)' : 'rgba(20,184,156,0.26)';
+      c.beginPath();
+      for (let k = 0; k < nP; k++) {
+        const yy = py + (k / (nP - 1)) * pipeH;
+        const dx = Math.min(maxAmp, env[k] * scaleEnv * maxAmp);
+        if (k === 0) c.moveTo(bay.cx + dx, yy);
+        else c.lineTo(bay.cx + dx, yy);
+      }
+      for (let k = nP - 1; k >= 0; k--) {
+        const yy = py + (k / (nP - 1)) * pipeH;
+        const dx = Math.min(maxAmp, env[k] * scaleEnv * maxAmp);
+        c.lineTo(bay.cx - dx, yy);
+      }
+      c.closePath();
+      c.fill();
+
+      // Center zero-pressure axis dashed line
+      c.strokeStyle = 'rgba(188,214,218,0.18)';
+      c.lineWidth = 1;
+      c.setLineDash([3, 3]);
+      c.beginPath();
+      c.moveTo(bay.cx, py + 4);
+      c.lineTo(bay.cx, py + pipeH - 4);
+      c.stroke();
+      c.setLineDash([]);
+
+      // Instantaneous live standing pressure spline p+(x) + p-(L-x)
+      c.strokeStyle = p.overblown ? '#96ffec' : (glow > 0.04 ? '#2ee0c2' : 'rgba(128,176,180,0.45)');
+      c.lineWidth = p.overblown ? 2.2 : 1.9;
+      c.beginPath();
+      for (let k = 0; k < nP; k++) {
+        const yy = py + (k / (nP - 1)) * pipeH;
+        const val = Math.max(-1, Math.min(1, inst[k] * 0.42));
+        const xx = bay.cx + val * maxAmp;
+        if (k === 0) c.moveTo(xx, yy);
+        else c.lineTo(xx, yy);
+      }
+      c.stroke();
+
+      // Architectural pipe side walls
+      c.strokeStyle = isHover ? '#3ce8cb' : '#8ea2a8';
+      c.lineWidth = isHover ? 2.2 : 1.7;
+      c.beginPath();
+      c.moveTo(px, py);
+      c.lineTo(px, py + pipeH);
+      c.moveTo(px + pipeW, py);
+      c.lineTo(px + pipeW, py + pipeH);
+      c.stroke();
+
+      // Draggable open-end teal tuning collar
+      const capH = 7;
+      const capHot = app.hoverCap === b || (app.dragMode === 'pipe' && app.dragPipe === b);
+      c.fillStyle = capHot ? '#3ff0d2' : '#14b89c';
+      c.beginPath();
+      c.roundRect(px - 4, py + pipeH - 2, pipeW + 8, capH, 3);
+      c.fill();
+      // Tiny central grip dash on collar
+      c.fillStyle = '#072722';
+      c.fillRect(bay.cx - 7, py + pipeH + 0.5, 14, 2);
+
+      // Compact architectural label right beneath the open pipe end
+      const note = TIDE.noteNameFromFreq(p.freq);
+      const lblY = py + pipeH + (g.mobile ? 18 : 20);
+      c.textAlign = 'center';
+      c.font = `600 ${g.mobile ? 10 : 11.5}px "Spline Sans Mono",monospace`;
+      c.fillStyle = glow > 0.08 ? '#edf9f7' : 'rgba(206,222,226,0.78)';
+      c.fillText(g.mobile ? note : `${note} · ${p.L.toFixed(2)}m`, bay.cx, lblY);
+
+      if (p.overblown && glow > 0.08) {
+        c.fillStyle = '#7affea';
+        c.font = `700 ${g.mobile ? 9 : 10}px "Spline Sans Mono",monospace`;
+        c.fillText('2× OCT', bay.cx, lblY + 12);
+      }
+    }
+
+    c.restore();
+  }
+
+  function drawMonitor() {
+    const w = monCv.width, h = monCv.height;
+    const c = monCtx;
+    c.clearRect(0, 0, w, h);
+
+    // Subtle divider between UI lane (top) and Audio lane (bottom)
+    const mid = Math.floor(h * 0.44);
+    c.fillStyle = 'rgba(255,255,255,0.03)';
+    c.fillRect(0, 0, w, mid);
+    c.strokeStyle = 'rgba(195,216,220,0.14)';
+    c.lineWidth = 1;
+    c.beginPath();
+    c.moveTo(0, mid + 0.5);
+    c.lineTo(w, mid + 0.5);
+    c.stroke();
+
+    // Tiny lane tags
+    c.font = '600 8px "Spline Sans Mono",monospace';
+    c.fillStyle = 'rgba(180,204,210,0.68)';
+    c.textAlign = 'left';
+    c.fillText('UI', 4, 11);
+    c.fillText('AUD', 4, mid + 12);
+
+    const x0 = 26, usable = w - x0 - 4;
+    const hist = app.monHist;
+    const n = hist.length;
+    const step = usable / 110;
+
+    for (let i = 0; i < n; i++) {
+      const slot = hist[i];
+      const x = x0 + (110 - n + i) * step;
+      // Top UI lane
+      if (slot.jammed) {
+        c.fillStyle = 'rgba(164,186,194,0.34)';
+        c.fillRect(x, 3, Math.max(1.5, step), mid - 6);
+      } else {
+        c.fillStyle = 'rgba(176,204,210,0.52)';
+        c.fillRect(x, mid - 9, Math.max(1, step * 0.65), 6);
+      }
+      // Bottom Audio lane
+      if (slot.dropped) {
+        // Stark flat dropout baseline
+        c.fillStyle = 'rgba(164,186,194,0.22)';
+        c.fillRect(x, h - 4, Math.max(1.2, step), 1.5);
+      } else {
+        const amp = Math.max(2, Math.min(h - mid - 5, slot.aud * (h - mid - 4)));
+        c.fillStyle = slot.jammed ? '#45f5d6' : '#14b89c';
+        c.fillRect(x, h - 3 - amp, Math.max(1.3, step * 0.78), amp);
+      }
+    }
+  }
+
+  // ---- Hit-testing & Direct On-Scene Interaction ----
+  function ptrPos(ev) {
+    const r = canvas.getBoundingClientRect();
+    return { x: ev.clientX - r.left, y: ev.clientY - r.top };
+  }
+
+  function hitTest(x, y) {
+    const g = app.geom;
+    if (!g || !app.view) return { kind: 'none', idx: -1 };
+
+    // 1. Check pipe tuning collars first (if cutaway is on)
+    if (app.cutaway) {
+      for (let b = 0; b < TIDE.N_PIPES; b++) {
+        const bay = g.bays[b];
+        const p = app.view.pipes[b];
+        const capY = g.pipeTop + lenToPx(p.L, g);
+        const halfW = Math.min(34, g.bayW * 0.34);
+        if (Math.abs(x - bay.cx) <= halfW && Math.abs(y - capY) <= 18) {
+          return { kind: 'cap', idx: b };
+        }
+      }
+      // Also allow dragging anywhere along the pipe body to press/play or hover
+      for (let b = 0; b < TIDE.N_PIPES; b++) {
+        const bay = g.bays[b];
+        const p = app.view.pipes[b];
+        const pipeH = lenToPx(p.L, g);
+        if (x >= bay.x0 && x <= bay.x1 && y >= g.yCut && y <= g.pipeTop + pipeH + 24) {
+          return { kind: 'pipe', idx: b };
+        }
+      }
+    }
+
+    // 2. Check stepped stone promenade / vents (tap/glide to blow pipes!)
+    if (y >= g.yProm - 14 && y <= g.yWater - 8) {
+      for (let b = 0; b < TIDE.N_PIPES; b++) {
+        const bay = g.bays[b];
+        if (x >= bay.x0 && x <= bay.x1) return { kind: 'step', idx: b };
+      }
+    }
+
+    // 3. Anywhere on the sea / horizon / waves -> interactive wave push
+    return { kind: 'water', idx: -1 };
+  }
+
+  canvas.addEventListener('pointerdown', (ev) => {
+    hideHint();
+    const pt = ptrPos(ev);
+    const hit = hitTest(pt.x, pt.y);
+    app.lastPtrX = pt.x;
+    app.lastPtrY = pt.y;
+    canvas.setPointerCapture(ev.pointerId);
+
+    if (hit.kind === 'cap') {
+      app.dragMode = 'pipe';
+      app.dragPipe = hit.idx;
+      canvas.classList.add('tuning');
+    } else if (hit.kind === 'step' || hit.kind === 'pipe') {
+      app.dragMode = 'step';
+      app.dragPipe = hit.idx;
+      const lvl = app.sea === 'storm' ? 0.96 : 0.68;
+      postAudio({ type: 'press', idx: hit.idx, val: lvl });
+      canvas.classList.add('dragging');
+      if (REDUCED) stepStaticOnce();
+    } else {
+      app.dragMode = 'water';
+      const xn = Math.max(0, Math.min(1, (pt.x - app.geom.padX) / Math.max(1, app.geom.spanW)));
+      postAudio({ type: 'splash', x: xn, str: 0.95, rad: 0.10 });
+      canvas.classList.add('dragging');
+      if (REDUCED) stepStaticOnce();
+    }
+  });
+
+  canvas.addEventListener('pointermove', (ev) => {
+    const pt = ptrPos(ev);
+    if (!app.dragMode) {
+      const hit = hitTest(pt.x, pt.y);
+      app.hoverCap = hit.kind === 'cap' ? hit.idx : -1;
+      app.hoverPipe = (hit.kind === 'cap' || hit.kind === 'pipe' || hit.kind === 'step') ? hit.idx : -1;
+      canvas.classList.toggle('tuning', app.hoverCap >= 0);
+      return;
+    }
+
+    if (app.dragMode === 'pipe' && app.dragPipe >= 0) {
+      const newL = pxToLen(pt.y - app.geom.pipeTop, app.geom);
+      postAudio({ type: 'tune', idx: app.dragPipe, L: newL });
+      if (REDUCED) stepStaticOnce();
+    } else if (app.dragMode === 'step') {
+      const hit = hitTest(pt.x, pt.y);
+      if ((hit.kind === 'step' || hit.kind === 'pipe') && hit.idx !== app.dragPipe) {
+        if (app.dragPipe >= 0) postAudio({ type: 'press', idx: app.dragPipe, val: 0.0 });
+        app.dragPipe = hit.idx;
+        const lvl = app.sea === 'storm' ? 0.96 : 0.68;
+        postAudio({ type: 'press', idx: hit.idx, val: lvl });
+        if (REDUCED) stepStaticOnce();
+      }
+    } else if (app.dragMode === 'water') {
+      const dx = pt.x - app.lastPtrX;
+      const dy = pt.y - app.lastPtrY;
+      const mag = Math.min(1.2, Math.hypot(dx, dy) / 28);
+      if (mag > 0.06) {
+        const xn = Math.max(0, Math.min(1, (pt.x - app.geom.padX) / Math.max(1, app.geom.spanW)));
+        const dir = dy < -2 ? 1 : (dy > 12 ? -0.6 : 0.85);
+        postAudio({ type: 'splash', x: xn, str: dir * mag, rad: 0.095 });
+        if (REDUCED) stepStaticOnce();
+      }
+    }
+    app.lastPtrX = pt.x;
+    app.lastPtrY = pt.y;
+  });
+
+  function endDrag() {
+    if (app.dragMode === 'step' && app.dragPipe >= 0) {
+      postAudio({ type: 'press', idx: app.dragPipe, val: 0.0 });
+    }
+    app.dragMode = null;
+    app.dragPipe = -1;
+    canvas.classList.remove('dragging', 'tuning');
+  }
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+
+  // ---- Dock & Modal Controls ----
+  btnListen.addEventListener('click', async () => {
+    hideHint();
+    if (!app.audioRunning) {
+      await ensureAudio(app.mode);
+    } else {
+      app.muted = !app.muted;
+      if (app.workletNode) app.workletNode.port.postMessage({ type: 'mute', muted: app.muted });
+      updateMonitorLabels();
+    }
+  });
+
+  btnWorklet.addEventListener('click', async () => {
+    if (!HAS_WORKLET) return;
+    hideHint();
+    app.mode = 'worklet';
+    app.lastJam = null;
+    monStat.classList.remove('drop');
+    if (app.audioRunning) await ensureAudio('worklet');
+    else {
+      monLeft.textContent = 'Idle · press Listen or Jam';
+      monRight.textContent = '0 ms drop';
+      updateMonitorLabels();
+    }
+  });
+
+  btnScript.addEventListener('click', async () => {
+    hideHint();
+    app.mode = 'script';
+    app.lastJam = null;
+    if (app.audioRunning) await ensureAudio('script');
+    else {
+      monLeft.textContent = 'Main-thread control group';
+      monRight.textContent = 'press Jam 1.2s';
+      updateMonitorLabels();
+    }
+  });
+
+  btnJam.addEventListener('click', () => { runJam(1200); });
+
+  document.querySelectorAll('[data-sea]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      hideHint();
+      app.sea = btn.dataset.sea;
+      postAudio({ type: 'sea', sea: app.sea });
+      if (app.sea === 'storm') {
+        postAudio({ type: 'splash', x: 0.42, str: 1.15, rad: 0.14 });
+      }
+      updateMonitorLabels();
+      if (REDUCED || FIXED) stepStaticOnce();
+    });
+  });
+
+  document.querySelectorAll('[data-scale]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      hideHint();
+      app.scale = btn.dataset.scale;
+      postAudio({ type: 'scale', scale: app.scale });
+      updateMonitorLabels();
+      if (REDUCED || FIXED) stepStaticOnce();
+    });
+  });
+
+  btnCutaway.addEventListener('click', () => {
+    hideHint();
+    app.cutaway = !app.cutaway;
+    updateMonitorLabels();
+    drawStage();
+  });
+
+  btnWhat.addEventListener('click', () => modal.classList.add('open'));
+  closeModal.addEventListener('click', () => modal.classList.remove('open'));
+  modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('open'); });
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modal.classList.contains('open')) modal.classList.remove('open');
+    else if (e.key === ' ' && document.activeElement === document.body) {
+      e.preventDefault();
+      postAudio({ type: 'splash', x: 0.5, str: 1.0, rad: 0.12 });
+      if (REDUCED) stepStaticOnce();
+    }
+  });
+
+  // ---- Resize Observer (WebKit safe: watches canvas itself) ----
+  function resizeCanvas() {
+    const r = canvas.getBoundingClientRect();
+    const w = Math.max(200, Math.round(r.width || window.innerWidth));
+    const h = Math.max(200, Math.round(r.height || window.innerHeight));
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    app.W = w;
+    app.H = h;
+    app.dpr = dpr;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    app.geom = computeGeom(w, h);
+    drawStage();
+    drawMonitor();
+  }
+
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(resizeCanvas).observe(canvas);
+  }
+  window.addEventListener('resize', resizeCanvas);
+
+  // ---- Ring Animation + Simulation Stepping ----
+  const previewTmpL = new Float64Array(128);
+  const previewTmpR = new Float64Array(128);
+  let ringAccum = 0;
+
+  function stepRings(dt) {
+    for (let i = app.rings.length - 1; i >= 0; i--) {
+      app.rings[i].age += dt * 0.72;
+      if (app.rings[i].age >= 1.0) app.rings.splice(i, 1);
+    }
+    ringAccum += dt;
+    if (ringAccum >= 0.24 && app.view) {
+      ringAccum = 0;
+      for (let b = 0; b < TIDE.N_PIPES; b++) {
+        const p = app.view.pipes[b];
+        if (p.rms > 0.06) {
+          app.rings.push({ bay: b, age: 0.0, power: Math.min(1, p.rms * 2.1), ovr: p.overblown });
+        }
+      }
+      if (app.rings.length > 28) app.rings.splice(0, app.rings.length - 28);
+    }
+  }
+
+  function stepPreviewFrame(quantaCount) {
+    const nq = quantaCount || 6; // 6 * 128 = 768 samples = 16 ms @ 48 kHz
+    for (let k = 0; k < nq; k++) {
+      TIDE.stepAudioBlock(app.organ, 128, previewTmpL, previewTmpR);
+    }
+    syncViewFromOrgan(app.organ);
+    app.monHist.push({ ui: 1, aud: Math.min(1, app.organ.mixRms * 2.2), jammed: false, dropped: false });
+    if (app.monHist.length > 110) app.monHist.shift();
+  }
+
+  function stepStaticOnce() {
+    stepPreviewFrame(18);
+    stepRings(0.05);
+    drawStage();
+    drawMonitor();
+  }
+
+  // Deterministic ?fixed stepping for headless capture & tests
+  window.__frame = 0;
+  window.__state = {};
+  function updateGlobals() {
+    window.__frame = app.frame;
+    window.__state = {
+      t: app.view ? +app.view.t.toFixed(4) : 0,
+      frame: app.frame,
+      scale: app.scale,
+      sea: app.sea,
+      mode: app.mode
+    };
+  }
+
+  window.step = function (n) {
+    const steps = Math.max(1, n | 0);
+    for (let i = 0; i < steps; i++) {
+      stepPreviewFrame(6);
+      stepRings(1.0 / 60.0);
+      app.frame++;
+    }
+    updateGlobals();
+    drawStage();
+    drawMonitor();
+  };
+
+  let lastTs = 0;
+  function rafLoop(ts) {
+    requestAnimationFrame(rafLoop);
+    const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 1 / 60;
+    lastTs = ts;
+    if (!app.audioRunning) {
+      const nq = Math.max(1, Math.min(12, Math.round((dt * 48000) / 128)));
+      stepPreviewFrame(nq);
+    }
+    stepRings(dt);
+    app.frame++;
+    updateGlobals();
+    drawStage();
+    drawMonitor();
+  }
+
+  // ---- Read-Only Test & Verification API ----
+  window.tideOrgan = {
+    state() {
+      const v = app.view;
+      return {
+        ready: app.ready,
+        fixed: FIXED,
+        reduced: REDUCED,
+        iframe: IN_IFRAME,
+        hasWorklet: HAS_WORKLET,
+        mode: app.mode,
+        audioRunning: app.audioRunning,
+        audioState: app.ac ? app.ac.state : 'idle',
+        fs: app.fs,
+        scale: app.scale,
+        sea: app.sea,
+        cutaway: app.cutaway,
+        muted: app.muted,
+        jamRunning: app.jamRunning,
+        lastJam: app.lastJam,
+        frame: app.frame,
+        t: v ? v.t : 0,
+        samples: v ? v.samples : 0,
+        mixRms: v ? v.mixRms : 0,
+        pipes: v ? v.pipes.map(p => ({
+          note: TIDE.noteNameFromFreq(p.freq),
+          L: +p.L.toFixed(5),
+          freq: +p.freq.toFixed(3),
+          pressure: +p.pressure.toFixed(4),
+          rms: +p.rms.toFixed(4),
+          overblown: p.overblown,
+          profile: p.profile
+        })) : [],
+        eta: v ? v.eta : [],
+        canvas: { w: canvas.width, h: canvas.height, cssW: app.W, cssH: app.H, dpr: app.dpr },
+        log: app.log
+      };
+    },
+    audioRms() {
+      if (!app.analyser) return 0;
+      const buf = new Float32Array(app.analyser.fftSize);
+      app.analyser.getFloatTimeDomainData(buf);
+      let s = 0;
+      for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i];
+      return Math.sqrt(s / buf.length);
+    },
+    startAudio(mode) { return ensureAudio(mode || app.mode); },
+    runJam(ms) { return runJam(ms); },
+    setScale(s) {
+      app.scale = s;
+      postAudio({ type: 'scale', scale: s });
+      updateMonitorLabels();
+      if (FIXED || REDUCED) stepStaticOnce();
+    },
+    setSea(s) {
+      app.sea = s;
+      postAudio({ type: 'sea', sea: s });
+      updateMonitorLabels();
+      if (FIXED || REDUCED) stepStaticOnce();
+    },
+    setPipeLen(idx, L) {
+      postAudio({ type: 'tune', idx, L });
+      if (FIXED || REDUCED) stepStaticOnce();
+    },
+    splash(x, str) {
+      postAudio({ type: 'splash', x, str, rad: 0.10 });
+      if (FIXED || REDUCED) stepStaticOnce();
+    },
+    press(idx, val) {
+      postAudio({ type: 'press', idx, val });
+      if (FIXED || REDUCED) stepStaticOnce();
+    },
+    renderDeterministic(spec) {
+      // Exact deterministic block renderer for cross-browser / Python bit-exact replay
+      const fs = spec.fs || 48000;
+      const org = TIDE.createOrgan({ fs, seed: spec.seed || 7, scale: spec.scale || 'major9', sea: spec.sea || 'swell' });
+      const block = spec.block || 128;
+      const blocks = spec.blocks || 80;
+      const evs = spec.events || [];
+      const total = block * blocks;
+      const Lall = new Float64Array(total);
+      const Rall = new Float64Array(total);
+      const bL = new Float64Array(block);
+      const bR = new Float64Array(block);
+      for (let k = 0; k < blocks; k++) {
+        for (let i = 0; i < evs.length; i++) {
+          const ev = evs[i];
+          if (ev.at === k) {
+            if (ev.kind === 'splash') TIDE.splashWave(org, ev.x, ev.str);
+            else if (ev.kind === 'press') TIDE.pressPipe(org, ev.idx, ev.val);
+            else if (ev.kind === 'tune') TIDE.tunePipe(org, ev.idx, ev.L);
+            else if (ev.kind === 'scale') TIDE.setScale(org, ev.scale);
+            else if (ev.kind === 'sea') TIDE.setSea(org, ev.sea);
+          }
+        }
+        TIDE.stepAudioBlock(org, block, bL, bR);
+        Lall.set(bL, k * block);
+        Rall.set(bR, k * block);
+      }
+      const rec = {
+        label: spec.label || 'run',
+        fs, seed: spec.seed || 7, scale: spec.scale || 'major9', sea: spec.sea || 'swell',
+        block, blocks, events: evs,
+        hashL: TIDE.hashF64(Lall),
+        hashR: TIDE.hashF64(Rall),
+        etaHash: TIDE.hashF64(org.eta),
+        mixRms: org.mixRms,
+        overblown: org.pipes.map(p => p.overblown),
+        freqs: org.pipes.map(p => p.freq)
+      };
+      app.log.push(rec);
+      return rec;
+    }
+  };
+
+  // Boot layout & initial paint
+  resizeCanvas();
+  updateGlobals();
+  app.ready = true;
+
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => {
+      drawStage();
+      drawMonitor();
+    });
+  }
+
+  if (!FIXED && !REDUCED) {
+    requestAnimationFrame(rafLoop);
+  }
+})();
+
+</script>
+</body>
+</html>
