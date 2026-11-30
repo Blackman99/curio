@@ -1,0 +1,1166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hyperspace Orange · Curio No. 062</title>
+<meta name="description" content="A picture book about an orange in 2 to 1,000 dimensions: the peel takes the volume, the orange stops filling its crate, the middle orange bursts out, the fuzzy orange's seeds live on a thin shell and random toothpicks meet at right angles. Every dot is a real random seed, checked against exact formulas.">
+<meta property="og:title" content="Hyperspace Orange · Curio No. 062">
+<meta property="og:description" content="Scroll to give an orange more dimensions. Real random seeds in up to 1,000 dimensions against the exact formulas: it's all peel, the crate empties, the middle orange bursts out.">
+<meta property="og:image" content="https://blackman99.github.io/curio/hyperspace-orange/og.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Hyperspace Orange · Curio No. 062">
+<meta name="twitter:description" content="An orange in 2 to 1,000 dimensions, drawn from real random seeds and checked against exact formulas.">
+<meta name="twitter:image" content="https://blackman99.github.io/curio/hyperspace-orange/og.png">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DynaPuff:wght@500;600;700&family=Mali:ital,wght@0,400;0,600;1,400&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ground:#e2ebf2; --sheet:#fffdf6; --ink:#27334a; --ink2:#5a6680; --or:#f08519; --ordk:#c25d0b; --orpale:#ffe4c2;
+  --leaf:#3a8f46; --grape:#6b54c4; --grain:none;
+  --hand:'Patrick Hand','Mali',system-ui,sans-serif; --puff:'DynaPuff','Mali',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html{background:var(--ground)}
+body{margin:0;color:var(--ink);font:400 17px/1.6 'Mali',system-ui,sans-serif;background-color:var(--ground);background-image:var(--grain);overflow-x:hidden}
+a{color:var(--ordk)}
+/* top: the two shared pieces, cut out of paper */
+.top{position:absolute;left:0;top:0;z-index:20;display:flex;gap:10px;align-items:center;padding:14px 18px;font-family:var(--hand);font-size:17px}
+.top .home{display:inline-block;text-decoration:none;color:#fff;background:var(--or);padding:3px 13px 4px;border-radius:9px 12px 10px 13px;transform:rotate(-2deg);box-shadow:0 2px 0 var(--ordk)}
+.top .no{color:var(--ink2);letter-spacing:.02em}
+main{display:grid;grid-template-columns:minmax(330px,35vw) 1fr;align-items:start}
+#cover{grid-column:1;grid-row:1;padding:92px 34px 0 max(34px,5vw)}
+#story{grid-column:1;grid-row:2;padding:0 30px 30vh max(30px,4.6vw)}
+#stage{grid-column:2;grid-row:1/3;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px 26px}
+h1{font-family:var(--puff);font-weight:700;font-size:clamp(46px,5.4vw,84px);line-height:.94;margin:0 0 6px;color:var(--or);letter-spacing:-.01em}
+h1 .l2{display:block;color:var(--ordk);font-size:.82em;transform:rotate(-2deg);transform-origin:left;margin-left:.08em}
+.kicker{font-family:var(--hand);font-size:19px;color:var(--ink2);margin:12px 0 4px}
+.lead{font-size:18.5px;max-width:31em;margin:10px 0 0}
+.hint{font-family:var(--hand);font-size:19px;color:var(--ordk);margin:22px 0 0;display:flex;gap:8px;align-items:center}
+.hint i{display:inline-block;font-style:normal;animation:bob 1.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(5px)}}
+/* story cards: index cards taped onto the cardstock */
+.chapter{padding-top:34vh}
+.card{position:relative;background:var(--sheet);border-radius:14px 16px 13px 17px;padding:22px 24px 20px;margin:0 0 62vh;max-width:430px;
+  box-shadow:0 1px 0 rgba(39,51,74,.10),0 14px 26px -16px rgba(39,51,74,.42);transform:rotate(var(--rot,-.6deg))}
+.card::before{content:'';position:absolute;left:50%;top:-11px;width:92px;height:24px;margin-left:-46px;transform:rotate(-3deg);border-radius:2px;
+  background:repeating-linear-gradient(-45deg,rgba(240,133,25,.62) 0 7px,rgba(255,226,186,.72) 7px 14px);box-shadow:0 1px 1px rgba(0,0,0,.06)}
+.card:nth-child(3n)::before{transform:rotate(4deg);left:30%}
+.card:nth-child(3n+1)::before{transform:rotate(-2deg);left:66%}
+.card p{margin:0}
+.card p+p{margin-top:.6em}
+.card .dtag{font-family:var(--hand);font-size:16px;color:var(--ordk);display:block;margin-bottom:4px}
+h2{font-family:var(--puff);font-weight:600;font-size:30px;line-height:1.05;margin:0 0 10px;color:var(--ordk)}
+h2 .n{display:inline-grid;place-items:center;width:1.25em;height:1.25em;border-radius:50%;background:var(--or);color:#fff;font-size:.8em;margin-right:.35em;transform:rotate(-6deg);vertical-align:.08em}
+.card b{color:var(--ordk);font-weight:600}
+.card .note{font-size:14.5px;color:var(--ink2);font-style:italic}
+.card.last{margin-bottom:12vh}
+/* controls: crayon-orange buttons and sliders */
+button{font-family:var(--hand);font-size:18px;line-height:1.1;color:#fff;background:var(--or);border:0;border-radius:12px 14px 11px 15px;padding:7px 14px 8px;cursor:pointer;box-shadow:0 2px 0 var(--ordk);transition:transform .12s}
+button:hover{transform:translateY(-1px) rotate(-1deg)}
+button:active{transform:translateY(1px)}
+button.ghost{background:var(--sheet);color:var(--ordk);box-shadow:inset 0 0 0 2px var(--or),0 2px 0 var(--ordk)}
+button[aria-pressed="true"]{background:var(--ordk);box-shadow:0 2px 0 #8a3f05}
+input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;height:30px;cursor:pointer;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:6px;background:repeating-linear-gradient(90deg,#f6b46a 0 9px,#f3a453 9px 12px);box-shadow:inset 0 1px 0 rgba(0,0,0,.12)}
+input[type=range]::-moz-range-track{height:8px;border-radius:6px;background:#f5ad5f}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-9px;border-radius:50%;background:radial-gradient(circle at 38% 34%,#ffb04c,#e5730c 70%);box-shadow:0 2px 0 var(--ordk),inset 0 0 0 2px rgba(255,255,255,.35)}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radius:50%;background:#e5730c;box-shadow:0 2px 0 var(--ordk)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.lab{font-family:var(--hand);font-size:17px;color:var(--ink2)}
+.val{font-family:var(--hand);font-size:19px;color:var(--ordk);min-width:3.4em}
+.picker button{font-size:16.5px;padding:6px 11px 7px}
+/* stage: a drawing sheet with the picture, a tally and the dimension dial */
+.sheet{position:relative;width:min(calc(65vw - 96px),calc(100vh - 176px));aspect-ratio:1;background:var(--sheet);background-image:var(--grain);border-radius:10px 14px 12px 16px;
+  box-shadow:0 1px 0 rgba(39,51,74,.12),0 22px 40px -22px rgba(39,51,74,.55);transform:rotate(.7deg)}
+.sheet::before,.sheet::after{content:'';position:absolute;width:110px;height:28px;background:repeating-linear-gradient(-45deg,rgba(58,143,70,.42) 0 8px,rgba(214,240,206,.6) 8px 16px);z-index:2}
+.sheet::before{left:50%;margin-left:-55px;top:-13px;transform:rotate(-2.5deg)}
+.sheet::after{right:-26px;bottom:20px;transform:rotate(-38deg)}
+#art,#dots{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible;will-change:transform}
+#dots{pointer-events:none}
+html.fixed #art,html.fixed #dots{will-change:auto}
+#art text{font-family:var(--hand);fill:var(--ink)}
+.tally{position:absolute;left:4.5%;top:3.6%;font-family:var(--hand);font-size:clamp(13px,1.7vh,18px);line-height:1.25;color:var(--ink);max-width:62%;pointer-events:none}
+.tally b{font-family:var(--puff);font-weight:600;color:var(--ordk);font-size:1.18em}
+.tally .ex{color:var(--ink2)}
+.stamp{position:absolute;right:4%;top:3.4%;font-family:var(--puff);font-weight:600;font-size:clamp(12px,1.6vh,16px);color:#fff;background:var(--leaf);padding:3px 10px 4px;border-radius:999px;transform:rotate(4deg);letter-spacing:.03em}
+.dial{display:flex;align-items:center;gap:14px;width:min(calc(65vw - 96px),calc(100vh - 176px));flex-wrap:nowrap}
+.dnum{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:94px;height:94px;border-radius:50%;background:radial-gradient(circle at 36% 32%,#ffb24f,#ef7d12 66%,#d9670a);color:#fff;
+  box-shadow:0 3px 0 var(--ordk),inset 0 -6px 10px rgba(160,60,0,.25);transform:rotate(-5deg);flex:none}
+.dnum .k{font-family:var(--hand);font-size:14px;line-height:1;opacity:.92}
+.dnum b{font-family:var(--puff);font-weight:700;font-size:34px;line-height:1.02}
+.dctl{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.dctl input{width:100%}
+.dctl .ticks{display:flex;justify-content:space-between;font-family:var(--hand);font-size:14px;color:var(--ink2);padding:0 4px}
+.dctl .who{font-family:var(--hand);font-size:15px;color:var(--ink2)}
+.dctl .who em{font-style:normal;color:var(--ordk)}
+/* What is this? */
+details#what{max-width:640px;margin:0 0 10vh;background:var(--sheet);border-radius:14px;padding:16px 22px;box-shadow:0 14px 26px -18px rgba(39,51,74,.45);font-size:15.5px;line-height:1.55}
+details#what summary{font-family:var(--puff);font-weight:600;font-size:22px;color:var(--ordk);cursor:pointer}
+details#what h3{font-family:var(--puff);font-weight:600;font-size:17px;color:var(--ordk);margin:1.1em 0 .3em}
+details#what table{border-collapse:collapse;font-size:14px;margin:.4em 0;width:100%}
+details#what td,details#what th{border-bottom:1px dashed #d9cfbf;padding:3px 6px;text-align:right;font-family:var(--hand);font-size:15.5px}
+details#what td:first-child,details#what th:first-child{text-align:left}
+details#what sub,details#what sup{line-height:0}
+.what-link{font-family:var(--hand);font-size:17px;color:var(--ordk)}
+/* og picture-only mode */
+html.og #story,html.og .dial,html.og .hint,html.og .lead{display:none!important}
+html.og main{grid-template-columns:46vw 1fr}
+html.og #cover{padding:150px 20px 0 72px}
+html.og h1{font-size:100px}
+html.og .kicker{font-size:30px;margin-top:22px}
+html.og #stage{padding:0 40px 0 0}
+html.og .sheet{width:calc(100vh - 70px)}
+html.og .ogline{display:block!important}
+.ogline{display:none;font-family:var(--hand);font-size:28px;color:var(--ink2);margin-top:26px;line-height:1.3}
+.ogline b{font-family:var(--puff);color:var(--ordk);font-weight:600}
+html.fixed *,html.fixed *::before,html.fixed *::after{transition:none!important;animation:none!important}
+/* compact desktop (the hall's viewer frame) */
+@media (min-width:761px) and (max-height:800px){
+  #cover{padding-top:70px} h1{font-size:clamp(40px,4.6vw,66px)} .lead{font-size:16.5px} .kicker{font-size:17px;margin-top:8px}
+  .dnum{min-width:78px;height:78px} .dnum b{font-size:28px} .card{font-size:16px;padding:18px 20px 16px}
+}
+/* phone: the picture sticks to the top, cards scroll underneath */
+@media (max-width:760px){
+  main{display:block}
+  #cover{padding:64px 20px 18px}
+  h1{font-size:50px}
+  .lead{font-size:16.5px}
+  #stage{position:sticky;top:0;height:auto;z-index:8;padding:8px 10px 8px;gap:6px;background:var(--ground);background-image:var(--grain);box-shadow:0 10px 14px -12px rgba(39,51,74,.45)}
+  .sheet{width:min(88vw,calc(58vh - 96px))}
+  .dial{width:min(94vw,520px);gap:10px}
+  .dnum{min-width:62px;height:62px} .dnum b{font-size:22px} .dnum .k{font-size:11px}
+  .dctl .ticks{font-size:12px} .dctl .who{font-size:13px}
+  #story{padding:0 16px 40vh}
+  .chapter{padding-top:6vh}
+  .card{margin-bottom:46vh;font-size:15.5px;padding:18px 18px 16px;max-width:none}
+  h2{font-size:24px}
+  .tally{font-size:12px}
+  .stamp{display:none}
+  .tally{max-width:92%}
+  .sheet::before,.sheet::after{width:70px;height:20px}
+}
+@media (prefers-reduced-motion: reduce){ .hint i{animation:none} button{transition:none} }
+</style>
+</head>
+<body>
+<nav class="top" aria-label="Curio">
+  <a class="home" href="../">← Curio</a>
+  <span class="no">Curio · No. 062 · High dimensions</span>
+</nav>
+<main>
+  <section id="cover">
+    <h1>Hyperspace <span class="l2">Orange</span></h1>
+    <p class="kicker">a picture book in 2 to 1,000 dimensions</p>
+    <p class="lead">An orange is a ball with a peel. Give it more directions to grow in — four, ten, a thousand — and the juice ends up somewhere strange. Every dot in these pictures is a real random seed thrown in that many dimensions; the lines are the exact formulas the seeds should land on.</p>
+    <p class="hint"><i>↓</i> Scroll, and the story turns the dimension dial.</p>
+    <p class="ogline">Give an orange 20 dimensions,<br>and <b>88%</b> of it is peel.</p>
+  </section>
+  <div id="stage" aria-label="picture">
+    <div class="sheet" id="sheet">
+      <svg id="art" viewBox="0 0 800 800" role="img" aria-label="Random seeds in a d-dimensional orange"></svg>
+      <svg id="dots" viewBox="0 0 800 800" aria-hidden="true"></svg>
+      <div class="tally" id="tally" aria-live="polite"></div>
+      <div class="stamp" id="stamp">peel</div>
+    </div>
+    <div class="dial">
+      <div class="dnum" title="number of dimensions"><span class="k">dimensions</span><b id="dval">2</b></div>
+      <div class="dctl">
+        <input type="range" id="dslider" min="0" max="1000" step="1" value="0" aria-label="number of dimensions (2 to 1000)">
+        <div class="ticks"><span>2</span><span>10</span><span>100</span><span>1000</span></div>
+        <div class="who" id="who">the story turns the dial</div>
+      </div>
+      <button id="rethrow" class="ghost" title="draw a fresh set of random seeds">Throw new seeds</button>
+    </div>
+  </div>
+  <div id="story">
+    <section class="chapter" id="ch-peel">
+      <div class="card" data-ch="peel" data-d="2" style="--rot:-.8deg">
+        <h2><span class="n">1</span>It's all peel</h2>
+        <p>Slice an orange flat and call the outer tenth of the radius “peel”. On the slice, the peel is only about <b>a fifth</b> of the area.</p>
+      </div>
+      <div class="card" data-ch="peel" data-d="3" style="--rot:.7deg">
+        <span class="dtag">3 dimensions</span>
+        <p>A real orange is round in three directions. Now the peel holds <b>27%</b> of the volume: the outer layer is where the room is.</p>
+      </div>
+      <div class="card" data-ch="peel" data-d="10" style="--rot:-.4deg">
+        <span class="dtag">10 dimensions</span>
+        <p>In ten dimensions, <b>two thirds</b> of the orange is peel.</p>
+      </div>
+      <div class="card" data-ch="peel" data-d="100" style="--rot:.9deg">
+        <span class="dtag">100 dimensions</span>
+        <p>Peel it, and nothing is left: <b>99.997%</b> is rind.</p>
+      </div>
+      <div class="card" data-ch="peel" data-d="1000" style="--rot:-.7deg">
+        <span class="dtag">1,000 dimensions</span>
+        <p>Every one of our seeds landed in the peel.</p>
+        <p class="note">Each dot keeps its true distance from the centre; only its angle around the slice is made up.</p>
+      </div>
+      <div class="card" data-ch="peel" data-d="1000" data-peel="1" style="--rot:.5deg">
+        <p>How thin can a peel be and still hold <b>half</b> the orange? Make it thinner.</p>
+        <div class="row"><span class="lab">peel</span><input type="range" id="peelslider" min="0" max="1000" value="0" aria-label="peel thickness" style="flex:1"><span class="val" id="peelval">10%</span></div>
+        <p class="note" id="peelnote">At 1,000 dimensions, the outer 0.07% of the radius holds half the orange.</p>
+      </div>
+    </section>
+    <section class="chapter" id="ch-crate">
+      <div class="card" data-ch="crate" data-d="2" style="--rot:.6deg">
+        <h2><span class="n">2</span>The orange in its crate</h2>
+        <p>Pack the orange in a crate that fits it exactly, then throw darts at the crate. On the floor plan, <b>79%</b> of the darts hit orange.</p>
+      </div>
+      <div class="card" data-ch="crate" data-d="3" style="--rot:-.7deg">
+        <span class="dtag">3 dimensions</span>
+        <p>In a real crate, about <b>half</b> the darts hit the orange.</p>
+      </div>
+      <div class="card" data-ch="crate" data-d="5" style="--rot:.4deg">
+        <span class="dtag">5 dimensions</span>
+        <p>Odd fact: a ball of radius one is at its biggest in five dimensions. Even so, it fills only <b>a sixth</b> of its crate.</p>
+      </div>
+      <div class="card" data-ch="crate" data-d="10" style="--rot:-.5deg">
+        <span class="dtag">10 dimensions</span>
+        <p><b>One dart in 400</b> finds the orange. The rest land out in the corners — a crate has 1,024 of them now.</p>
+      </div>
+      <div class="card" data-ch="crate" data-d="18" style="--rot:.8deg">
+        <span class="dtag">18 dimensions</span>
+        <p>We threw a million darts. Past <b id="lastHit">17</b> dimensions, not one of them hit the orange.</p>
+        <p class="note">The floor plan shows each dart's first two coordinates.</p>
+      </div>
+    </section>
+    <section class="chapter" id="ch-burst">
+      <div class="card" data-ch="burst" data-d="2" style="--rot:-.6deg">
+        <h2><span class="n">3</span>The middle orange</h2>
+        <p>Put four oranges in the corners of a crate twice their width and squeeze a fifth into the middle. It's a small one: <b>0.41</b> of the others.</p>
+      </div>
+      <div class="card" data-ch="burst" data-d="3" style="--rot:.5deg">
+        <span class="dtag">3 dimensions</span>
+        <p>A 3D crate has eight corner oranges, and the middle one grows to <b>0.73</b>.</p>
+      </div>
+      <div class="card" data-ch="burst" data-d="4" style="--rot:-.8deg">
+        <span class="dtag">4 dimensions</span>
+        <p>Sixteen corners, and the middle orange is now <b>exactly as big</b> as the rest.</p>
+      </div>
+      <div class="card" data-ch="burst" data-d="9" style="--rot:.6deg">
+        <span class="dtag">9 dimensions</span>
+        <p>It touches the <b>walls</b> of the crate.</p>
+      </div>
+      <div class="card" data-ch="burst" data-d="10" style="--rot:-.4deg">
+        <span class="dtag">10 dimensions</span>
+        <p>It pokes <b>through</b> the walls, while still only touching the 1,024 oranges in the corners.</p>
+        <p class="note">The part outside is a sliver: none of our seeds fall in it yet.</p>
+      </div>
+      <div class="card" data-ch="burst" data-d="30" style="--rot:.7deg">
+        <span class="dtag">30 dimensions</span>
+        <p>About <b>a quarter</b> of the middle orange now sticks out of the crate.</p>
+      </div>
+      <div class="card" data-ch="burst" data-d="1000" style="--rot:-.6deg">
+        <span class="dtag">1,000 dimensions</span>
+        <p>The middle orange is <b>15 times</b> wider than the crate it was packed in.</p>
+        <p class="note">This sketch is flattened onto the page; the sizes are the true ones.</p>
+      </div>
+    </section>
+    <section class="chapter" id="ch-fuzzy">
+      <div class="card" data-ch="fuzzy" data-d="2" style="--rot:.6deg">
+        <h2><span class="n">4</span>The fuzzy orange</h2>
+        <p>Now an orange with no hard edge: juice thickest in the very middle, thinning out like a bell curve. In two dimensions the seeds crowd the <b>centre</b>.</p>
+      </div>
+      <div class="card" data-ch="fuzzy" data-d="10" style="--rot:-.7deg">
+        <span class="dtag">10 dimensions</span>
+        <p>The middle is already <b>emptying</b> out.</p>
+      </div>
+      <div class="card" data-ch="fuzzy" data-d="100" style="--rot:.5deg">
+        <span class="dtag">100 dimensions</span>
+        <p>The seeds sit on a <b>shell</b>. We shrink the picture by √d so the shell keeps the same size.</p>
+      </div>
+      <div class="card" data-ch="fuzzy" data-d="1000" style="--rot:-.5deg">
+        <span class="dtag">1,000 dimensions</span>
+        <p>The shell is only <b>2%</b> thick, and no seed is anywhere near the centre — the single juiciest point.</p>
+      </div>
+    </section>
+    <section class="chapter" id="ch-picks">
+      <div class="card" data-ch="picks" data-d="2" style="--rot:-.6deg">
+        <h2><span class="n">5</span>Toothpicks</h2>
+        <p>Stick two toothpicks into the orange in random directions and measure the angle between them. On a flat orange, <b>every angle</b> is as likely as any other.</p>
+      </div>
+      <div class="card" data-ch="picks" data-d="3" style="--rot:.7deg">
+        <span class="dtag">3 dimensions</span>
+        <p>In three dimensions, <b>right angles</b> are already the favourite.</p>
+      </div>
+      <div class="card" data-ch="picks" data-d="100" style="--rot:-.4deg">
+        <span class="dtag">100 dimensions</span>
+        <p>Most pairs are within <b>6°</b> of perpendicular.</p>
+      </div>
+      <div class="card" data-ch="picks" data-d="1000" style="--rot:.6deg">
+        <span class="dtag">1,000 dimensions</span>
+        <p>All of our <b>1,000</b> pairs are within a few degrees of a right angle. Random directions in high dimensions almost never point the same way.</p>
+      </div>
+    </section>
+    <section class="chapter" id="ch-play">
+      <div class="card last" data-ch="play" data-d="0" style="--rot:-.4deg">
+        <h2><span class="n">6</span>Hold the dial</h2>
+        <p>The dial is yours now. Pick a picture, drag the dimensions, throw new seeds.</p>
+        <div class="row picker" id="picker">
+          <button class="ghost" data-pick="peel">Peel</button>
+          <button class="ghost" data-pick="crate">Crate</button>
+          <button class="ghost" data-pick="burst">Middle orange</button>
+          <button class="ghost" data-pick="fuzzy">Fuzzy</button>
+          <button class="ghost" data-pick="picks">Toothpicks</button>
+        </div>
+        <div class="row"><span class="lab">peel</span><input type="range" id="peelslider2" min="0" max="1000" value="0" aria-label="peel thickness" style="flex:1"><span class="val" id="peelval2">10%</span></div>
+        <div class="row"><button id="rethrow2">Throw new seeds</button><a class="what-link" href="#what">What is this?</a></div>
+      </div>
+      <details id="what">
+        <summary>What is this?</summary>
+<p>A picture book about the geometry of many dimensions, told with an orange. As you scroll, the story turns a dial from 2 to 1,000 dimensions; every dot is a real random point in that many dimensions, and every “exact” number is the closed-form answer the dots should scatter around. Drag the dial yourself at any time; the story takes it back when you scroll to the next card.</p>
+
+<h3>The seeds</h3>
+<p>The page throws 2,000 random vectors of 1,002 standard Gaussian coordinates each (Marsaglia’s polar method, Marsaglia &amp; Bray 1964, on a counter-based mulberry32 generator). The same seeds feed four of the pictures, so turning the dial changes only how many coordinates are used. The darts in the crate are a separate stream: 1,000,000 points with coordinates uniform in (−1, 1). <em>Throw new seeds</em> draws a fresh set; the default set (seed 7) is the one quoted on the cards.</p>
+
+<h3>1 · It's all peel</h3>
+<p>A uniform point in a d-dimensional ball comes from a uniform point on the (d+1)-dimensional sphere with its last two coordinates dropped (Voelker, Gosmann &amp; Stewart 2017). So the seeds are not placed using the answer: we take the first d+2 Gaussians, normalise, drop two. The exact share of the ball within the outer fraction t of the radius is 1 − (1 − t)<sup>d</sup>. In each picture a dot sits at its true distance from the centre; its angle around the slice is invented, because a slice has only one angle to give. With seed 7 the peel holds 29.5% of the seeds at d = 3 (exact 27.1%), and all 2,000 at d = 1,000.</p>
+
+<h3>2 · The orange in its crate</h3>
+<p>A dart hits the orange when the sum of its squared coordinates stays at or below 1. The expected share is the ball’s volume over the crate’s, V<sub>d</sub>/2<sup>d</sup> with V<sub>d</sub> = π<sup>d/2</sup>/Γ(d/2 + 1); V<sub>d</sub> itself peaks at d = 5 (5.264) and then falls to zero. The floor plan shows each dart’s first two coordinates, coloured by whether the whole dart is inside. With seed 7, 2,530 of a million darts hit at d = 10 (expected 2,490), 3 at d = 17 (expected 1.08), and none after d = 17. Over 30 seeds the last hit came between d = 15 and 21 (median 17).</p>
+
+<h3>3 · The middle orange</h3>
+<p>Unit oranges sit at the 2<sup>d</sup> corners (±1, …, ±1) of the crate [−2, 2]<sup>d</sup>. The middle orange touching all of them has radius √d − 1: it touches the crate walls at d = 9 and pokes out from d = 10 on (see Harvey Mudd College’s <em>Math Fun Facts</em>, “High-Dimensional Spheres in Cubes”). The share of the middle orange outside the crate has no tidy formula, so the page counts it: the same ball seeds, scaled by √d − 1, are outside when any coordinate exceeds 2. At d = 10 the outside part is tiny (an independent generator puts it at about 0.0047%); with seed 7 it is 27.4% at d = 30. The picture is a flattened sketch: the sizes are true, but no flat drawing can show oranges that touch without overlapping.</p>
+
+<h3>4 · The fuzzy orange</h3>
+<p>Each seed’s first d coordinates are a standard Gaussian point. Its distance from the centre follows the chi distribution with d degrees of freedom: the mean is √2·Γ((d+1)/2)/Γ(d/2), close to √d, while the spread stays near 1/√2, so the shell gets relatively thinner as 1/√(2d). With seed 7 at d = 1,000 the spread is 0.692, 2.2% of the radius. The orange glow is the density itself, highest at the centre, where no seed is found.</p>
+
+<h3>5 · Toothpicks</h3>
+<p>Seeds 2m and 2m + 1 are a pair of random directions. The cosine of the angle between them has density proportional to (1 − c²)<sup>(d−3)/2</sup>, i.e. (1 + cos θ)/2 follows Beta((d−1)/2, (d−1)/2), and its variance is exactly 1/d. With seed 7, 68.8% of the pairs are within 6° of a right angle at d = 100; at d = 1,000 every pair lies between 84.3° and 95.3°.</p>
+
+<h3>How it is checked</h3>
+<p><b>Bit for bit.</b> An independent numpy reference regenerates the same seeds and darts (same counters, our own logarithm, sums in the same order) and reproduces every count, sum and radius the page computes, to the last bit; nudging a single rounding makes hundreds of those comparisons fail. The page keeps a log of everything it counted, which the reference replays.</p>
+<p><b>Against the exact answers, 30 seeds.</b> Peel share, all seeds pooled (2,000 seeds each):</p>
+<table><tr><th>d</th><th>seeds</th><th>exact</th><th>z</th></tr><tr><td>2</td><td>18.83%</td><td>19.00%</td><td>-1.04</td></tr><tr><td>3</td><td>26.94%</td><td>27.10%</td><td>-0.90</td></tr><tr><td>5</td><td>40.93%</td><td>40.95%</td><td>-0.09</td></tr><tr><td>10</td><td>65.26%</td><td>65.13%</td><td>+0.67</td></tr><tr><td>20</td><td>87.76%</td><td>87.84%</td><td>-0.64</td></tr><tr><td>30</td><td>95.64%</td><td>95.76%</td><td>-1.41</td></tr><tr><td>50</td><td>99.45%</td><td>99.48%</td><td>-1.30</td></tr></table>
+<p>Per seed and dimension, 95% of 210 peel counts are within 2 standard errors. Darts that hit the orange, 30 million in all:</p>
+<table><tr><th>d</th><th>hits</th><th>expected</th><th>z</th></tr><tr><td>2</td><td>23,564,016</td><td>23,561,944.9</td><td>+0.92</td></tr><tr><td>3</td><td>15,706,307</td><td>15,707,963.3</td><td>-0.61</td></tr><tr><td>5</td><td>4,935,704</td><td>4,934,802.2</td><td>+0.44</td></tr><tr><td>8</td><td>474,608</td><td>475,630.3</td><td>-1.49</td></tr><tr><td>10</td><td>74,494</td><td>74,711.8</td><td>-0.80</td></tr><tr><td>12</td><td>9,912</td><td>9,779.8</td><td>+1.34</td></tr><tr><td>14</td><td>1,112</td><td>1,097.3</td><td>+0.44</td></tr><tr><td>16</td><td>121</td><td>107.7</td><td>+1.28</td></tr><tr><td>17</td><td>36</td><td>32.3</td><td>+0.66</td></tr><tr><td>18</td><td>10</td><td>9.4</td><td>+0.20</td></tr><tr><td>19</td><td>3</td><td>2.7</td><td>+0.20</td></tr><tr><td>20</td><td>1</td><td>0.7</td><td>+0.30</td></tr></table>
+<p>Middle orange outside the crate, page seeds against a separate generator (numpy PCG64, radius U<sup>1/d</sup> times a normalised Gaussian, 400,000 points):</p>
+<table><tr><th>d</th><th>radius</th><th>page</th><th>other</th><th>z</th></tr><tr><td>10</td><td>2.16</td><td>0.00%</td><td>0.00%</td><td>-1.07</td></tr><tr><td>12</td><td>2.46</td><td>0.32%</td><td>0.29%</td><td>+1.01</td></tr><tr><td>16</td><td>3.00</td><td>2.92%</td><td>2.90%</td><td>+0.28</td></tr><tr><td>20</td><td>3.47</td><td>7.98%</td><td>8.08%</td><td>-0.84</td></tr><tr><td>30</td><td>4.48</td><td>26.61%</td><td>26.37%</td><td>+1.23</td></tr><tr><td>50</td><td>6.07</td><td>62.89%</td><td>62.33%</td><td>+2.66</td></tr><tr><td>100</td><td>9.00</td><td>96.12%</td><td>96.07%</td><td>+0.65</td></tr></table>
+<p>Kolmogorov–Smirnov tests of whole distributions, seeds passing at the 5% level for d = 2, 3, 10, 100, 1,000 (433/450 overall; about 95% is what chance gives):</p>
+<table><tr><th>test</th><th>2</th><th>3</th><th>10</th><th>100</th><th>1,000</th></tr><tr><td>peel radius r<sup>d</sup> ~ uniform</td><td>28/30</td><td>28/30</td><td>29/30</td><td>30/30</td><td>30/30</td></tr><tr><td>fuzzy |z|/√d ~ chi</td><td>27/30</td><td>29/30</td><td>30/30</td><td>28/30</td><td>30/30</td></tr><tr><td>pairs: cos θ ~ Beta</td><td>28/30</td><td>28/30</td><td>30/30</td><td>29/30</td><td>29/30</td></tr></table>
+<p>The largest |z| in these tables is 2.66. The page’s own recursions for V<sub>d</sub> and V<sub>d</sub>/2<sup>d</sup> agree with mpmath to 7.1e-15 and 6.7e-15.</p>
+
+<h3>What is drawn, not computed</h3>
+<p>The crayon wobble, the hatching, the juice glow’s colour and the angle of each dot around the slice are decoration. Nothing else is: every count, curve and size comes from the seeds or the formulas above.</p>
+
+<h3>Sources</h3>
+<p>A. R. Voelker, J. Gosmann, T. C. Stewart, <em>Efficiently sampling vectors and coordinates from the n-sphere and n-ball</em>, Centre for Theoretical Neuroscience technical report, University of Waterloo, 2017. · G. Marsaglia, T. A. Bray, “A convenient method for generating normal variables”, <em>SIAM Review</em> 6 (1964). · A. Blum, J. Hopcroft, R. Kannan, <em>Foundations of Data Science</em>, Cambridge University Press 2020, chapter 2, “High-Dimensional Space”. · Harvey Mudd College Math Fun Facts, “High-Dimensional Spheres in Cubes”.</p>
+      </details>
+    </section>
+  </div>
+</main>
+<script>
+// Hyperspace Orange engine: random seeds thrown in d dimensions (d = 1 ... 1000).
+// Everything the page counts comes from here, and ref.py (numpy) reproduces every number bit for bit:
+// counter RNG (mulberry32 as a hash of seed + n), Marsaglia polar normals with our own ln,
+// sequential sums only, sqrt (correctly rounded on both sides), no Math.log / exp / cos in counted paths.
+function makeHO() {
+  'use strict';
+  const DMAX = 1000, NZ = DMAX + 2, PAIRS = NZ >> 1, ATT = 768, DART_BLOCK = 32;
+  // ---- counter RNG ------------------------------------------------------------------------
+  function rndH(seed, n) {
+    let a = (seed + Math.imul(n + 1, 0x6D2B79F5)) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return (t ^ (t >>> 14)) >>> 0;
+  }
+  // uniform on the open interval (-1, 1), exactly representable
+  function unif(seed, n) { return (rndH(seed, n) + 0.5) * 4.656612873077393e-10 - 1; }
+  // uniform on [0, 1) for display angles only
+  function unit(seed, n) { return rndH(seed, n) / 4294967296; }
+  // streams: one seed per job, so each picture can be re-thrown on its own
+  function streams(seed) {
+    return { z: (seed ^ 0x2F6B1A55) | 0, dart: (seed ^ 0x51C3E9B7) | 0, ang: (seed ^ 0x7A11D00D) | 0 };
+  }
+  // ---- ln(x) for normal x > 0: exponent from the bits, mantissa in [sqrt(1/2), sqrt 2), atanh series
+  const F64 = new Float64Array(1), U32 = new Uint32Array(F64.buffer);
+  const HI = new Uint8Array(new Uint16Array([1]).buffer)[0] === 1 ? 1 : 0;   // little-endian: high word is [1]
+  const LN2_HI = 6.93147180369123816490e-01, LN2_LO = 1.90821492927058770002e-10, SQRT2 = 1.4142135623730951;
+  function ln(x) {
+    if (!(x > 0) || x === Infinity) return x === 0 ? -Infinity : (x === Infinity ? Infinity : NaN);
+    F64[0] = x;
+    let e = ((U32[HI] >>> 20) & 0x7ff) - 1023;
+    U32[HI] = (U32[HI] & 0x800fffff) | 0x3ff00000;
+    let m = F64[0];                                  // [1, 2)
+    if (m > SQRT2) { m = m * 0.5; e = e + 1; }
+    const s = (m - 1) / (m + 1), s2 = s * s;
+    let p = 1 / 33;
+    for (let k = 31; k >= 1; k -= 2) p = 1 / k + s2 * p;
+    return (e * LN2_HI + 2 * s * p) + e * LN2_LO;
+  }
+  // ---- the seeds: N Gaussian vectors of NZ coordinates (row-major) --------------------------
+  // sample j uses attempts a = 0 .. ATT-1, uniforms at counters j*2*ATT + 2a and +1
+  function seeds(seed, N) {
+    const sz = streams(seed).z, z = new Float64Array(N * NZ);
+    let attempts = 0;
+    for (let j = 0; j < N; j++) {
+      const base = j * 2 * ATT, o = j * NZ;
+      let k = 0, a = 0;
+      while (k < PAIRS) {
+        if (a >= ATT) throw new Error('attempt budget exceeded');
+        const u = unif(sz, base + 2 * a), v = unif(sz, base + 2 * a + 1);
+        a++;
+        const s = u * u + v * v;
+        if (s < 1) {
+          const f = Math.sqrt(-2 * ln(s) / s);
+          z[o + 2 * k] = u * f; z[o + 2 * k + 1] = v * f; k++;
+        }
+      }
+      attempts += a;
+    }
+    return { seed, N, z, attempts };
+  }
+  // display angle of seed j (turns), for the "true distance, random angle" pictures
+  function angles(seed, N) {
+    const sa = streams(seed).ang, a = new Float64Array(N);
+    for (let j = 0; j < N; j++) a[j] = unit(sa, j);
+    return a;
+  }
+  // ---- per-dimension measurements on the seeds ---------------------------------------------
+  // S[j] = sum_{i<d} z_i^2 and S2[j] = S[j] + z_d^2 + z_{d+1}^2 (continuing the same running sum)
+  function sums(Z, d, S, S2) {
+    const z = Z.z, N = Z.N;
+    for (let j = 0; j < N; j++) {
+      const o = j * NZ;
+      let s = 0;
+      for (let i = 0; i < d; i++) { const x = z[o + i]; s += x * x; }
+      S[j] = s;
+      if (S2) { const x = z[o + d], y = z[o + d + 1]; s += x * x; s += y * y; S2[j] = s; }
+    }
+  }
+  // uniform point in the d-ball: drop the last two coordinates of a uniform point on the (d+1)-sphere
+  // radius r_j = sqrt(S/S2). Peel = outer fraction t of the radius.
+  function peel(Z, d, t, S, S2, R) {
+    sums(Z, d, S, S2);
+    const lim = 1 - t, N = Z.N;
+    let n = 0;
+    for (let j = 0; j < N; j++) { const r = Math.sqrt(S[j] / S2[j]); R[j] = r; if (r > lim) n++; }
+    return n;
+  }
+  // standard Gaussian in d dimensions: |z| = sqrt(S); the picture shrinks by sqrt(d)
+  function fuzzy(Z, d, S, R) {
+    sums(Z, d, S, null);
+    const N = Z.N, sd = Math.sqrt(d);
+    let s1 = 0, s2 = 0, inner = 0;
+    for (let j = 0; j < N; j++) {
+      const r = Math.sqrt(S[j]); R[j] = r / sd;
+      s1 += r; s2 += r * r;
+      if (r < 0.5 * sd) inner++;
+    }
+    return { s1, s2, inner };
+  }
+  // toothpicks: seeds 2m and 2m+1 are a pair; cos = dot / (|a| |b|)
+  function picks(Z, d, C) {
+    const z = Z.z, M = Z.N >> 1;
+    let s1 = 0, s2 = 0;
+    for (let m = 0; m < M; m++) {
+      const oa = 2 * m * NZ, ob = oa + NZ;
+      let dot = 0, sa = 0, sb = 0;
+      for (let i = 0; i < d; i++) {
+        const x = z[oa + i], y = z[ob + i];
+        dot += x * y; sa += x * x; sb += y * y;
+      }
+      const c = dot / (Math.sqrt(sa) * Math.sqrt(sb));
+      C[m] = c; s1 += c; s2 += c * c;
+    }
+    return { s1, s2 };
+  }
+  // the middle orange in a crate [-2,2]^d with 2^d unit oranges in the corners: radius sqrt(d) - 1.
+  // A uniform seed of the middle orange is R * z_{<d} / sqrt(S2); it is outside the crate when
+  // R * max|z_i| > 2 * sqrt(S2).
+  function burst(Z, d, S, S2, R, OUT) {
+    sums(Z, d, S, S2);
+    const z = Z.z, N = Z.N, Rm = Math.sqrt(d) - 1;
+    let n = 0;
+    for (let j = 0; j < N; j++) {
+      const o = j * NZ;
+      let mx = 0;
+      for (let i = 0; i < d; i++) { const a = Math.abs(z[o + i]); if (a > mx) mx = a; }
+      const q = Math.sqrt(S2[j]);
+      R[j] = Math.sqrt(S[j] / S2[j]);
+      const out = Rm * mx > 2 * q;
+      OUT[j] = out ? 1 : 0;
+      if (out) n++;
+    }
+    return { n, R: Rm };
+  }
+  // ---- darts at the crate [-1,1]^d around the unit orange ----------------------------------
+  // dart j: coordinates x_i = unif(sD, j*32 + i); D_j = how many leading coordinates keep sum x^2 <= 1
+  function darts(seed, M, K) {
+    const sd = streams(seed).dart, D = new Uint8Array(M), XY = new Float64Array(2 * K);
+    let draws = 0;
+    for (let j = 0; j < M; j++) {
+      const base = j * DART_BLOCK;
+      let q = 0, i = 0;
+      while (i < DART_BLOCK) {
+        const x = unif(sd, base + i); draws++;
+        if (j < K && i < 2) XY[2 * j + i] = x;
+        q += x * x;
+        if (q > 1) break;
+        i++;
+      }
+      if (j < K && i < 1) XY[2 * j + 1] = unif(sd, base + 1);
+      D[j] = i;
+    }
+    const hist = new Float64Array(DART_BLOCK + 2);     // hist[d] = darts still inside at dimension d
+    for (let j = 0; j < M; j++) hist[D[j]]++;
+    const atLeast = new Float64Array(DART_BLOCK + 2);
+    let acc = 0;
+    for (let d = DART_BLOCK + 1; d >= 0; d--) { acc += hist[d]; atLeast[d] = acc; }
+    let last = 0;
+    for (let d = 1; d <= DART_BLOCK; d++) if (atLeast[d] > 0) last = d;
+    return { seed, M, K, D, XY, atLeast, last, draws };
+  }
+  // ---- exact formulas (display; ref.py checks them with mpmath) -----------------------------
+  // volume of the unit d-ball by the two-step recursion V_d = V_{d-2} * 2 pi / d
+  function ballVol(d) {
+    let v = (d % 2 === 0) ? 1 : 2;
+    for (let k = (d % 2 === 0) ? 2 : 3; k <= d; k += 2) v = v * 2 * Math.PI / k;
+    return v;
+  }
+  // V_d / 2^d (fraction of the crate the orange fills): f_d = f_{d-2} * pi / (2d), f_0 = f_1 = 1
+  function crateFrac(d) {
+    let f = 1;
+    for (let k = (d % 2 === 0) ? 2 : 3; k <= d; k += 2) f = f * Math.PI / (2 * k);
+    return f;
+  }
+  function peelFrac(d, t) { return 1 - Math.pow(1 - t, d); }
+  function lgamma(x) {           // Lanczos (g = 7, n = 9), x > 0
+    const c = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313,
+      -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+    if (x < 0.5) return Math.log(Math.PI / Math.abs(Math.sin(Math.PI * x))) - lgamma(1 - x);
+    x -= 1;
+    let a = c[0];
+    const t = x + 7.5;
+    for (let i = 1; i < 9; i++) a += c[i] / (x + i);
+    return 0.5 * Math.log(2 * Math.PI) + (x + 0.5) * Math.log(t) - t + Math.log(a);
+  }
+  // density of |z| / sqrt(d) for a standard Gaussian in d dimensions (chi distribution, rescaled)
+  function chiPdfScaled(d, u) {
+    const r = u * Math.sqrt(d);
+    if (r <= 0) return 0;
+    const lp = (d - 1) * Math.log(r) - r * r / 2 - (d / 2 - 1) * Math.log(2) - lgamma(d / 2);
+    return Math.exp(lp) * Math.sqrt(d);
+  }
+  function chiMean(d) { return Math.SQRT2 * Math.exp(lgamma((d + 1) / 2) - lgamma(d / 2)); }
+  // density of the angle between two random directions in d dimensions: proportional to sin^(d-2)
+  function anglePdf(d, th) {
+    if (d < 2) return 0;
+    const s = Math.sin(th);
+    if (s <= 0) return d === 2 ? 1 / Math.PI : 0;
+    const lc = lgamma(d / 2) - lgamma((d - 1) / 2) - 0.5 * Math.log(Math.PI);
+    return Math.exp(lc + (d - 2) * Math.log(s));
+  }
+  // density of the radius of a uniform point in the unit d-ball: d r^(d-1)
+  function ballRadiusPdf(d, r) { return r <= 0 || r > 1 ? 0 : d * Math.exp((d - 1) * Math.log(r)); }
+  // ---- hashing for logs ---------------------------------------------------------------------
+  function hashF64(a, n) {
+    const u = new Uint32Array(a.buffer, a.byteOffset, 2 * (n === undefined ? a.length : n));
+    let h = 0, p = 1;
+    for (let i = 0; i < u.length; i++) { h = (h + Math.imul(u[i], p)) | 0; p = Math.imul(p, 0x9E3779B1); }
+    return h >>> 0;
+  }
+  return { DMAX, NZ, PAIRS, ATT, DART_BLOCK, rndH, unif, unit, streams, ln, seeds, angles, sums, peel, fuzzy,
+    picks, burst, darts, ballVol, crateFrac, peelFrac, lgamma, chiPdfScaled, chiMean, anglePdf, ballRadiusPdf, hashF64 };
+}
+
+</script>
+<script>
+const HO_STATS = {};
+(() => {
+'use strict';
+const Q = new URLSearchParams(location.search);
+const FIXED = Q.has('fixed'), OG = Q.get('og') || '';
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches || Q.has('still');
+if (FIXED) document.documentElement.classList.add('fixed');
+if (OG) document.documentElement.classList.add('og');
+const H = makeHO();
+const N = 2000, MD = 1000000, KD = 2500, NB = N >> 1;
+const LN2 = Math.log(2), LNMAX = Math.log(1000);
+const NS = 'http://www.w3.org/2000/svg';
+const $ = s => document.querySelector(s);
+const art = $('#art'), dotsSvg = $('#dots'), tally = $('#tally'), stamp = $('#stamp'), dval = $('#dval'), dsl = $('#dslider'), who = $('#who');
+
+// ---------------------------------------------------------------- state
+const st = {
+  ready: false, seed: +(Q.get('seed') || 7) | 0, N, M: MD, K: KD,
+  mode: 'auto', ch: 'peel', d: 2, dReal: 2, dTarget: 2, t: 0.1,
+  x: -1, card: -1, hand: null, pick: null, simT: FIXED ? 3.4 : 0, frame: 0,
+  res: {}, log: [], logN: 0, zhash: 0, xyhash: 0, perf: {}
+};
+let Z = null, ANG = null, DART = null;
+const S = new Float64Array(N), S2 = new Float64Array(N), R = new Float64Array(N), OUT = new Uint8Array(N), C = new Float64Array(NB);
+const RP = new Float64Array(N), RF = new Float64Array(N), CP = new Float64Array(NB);
+
+function throwSeeds(seed) {
+  const t0 = performance.now();
+  st.seed = seed | 0;
+  Z = H.seeds(st.seed, N); ANG = H.angles(st.seed, N); DART = H.darts(st.seed, MD, KD);
+  st.zhash = H.hashF64(Z.z); st.xyhash = H.hashF64(DART.XY); st.lastHit = DART.last;
+  st.res = {}; st.key = {};
+  st.perf.throwMs = +(performance.now() - t0).toFixed(1);
+  const lh = $('#lastHit'); if (lh) lh.textContent = String(DART.last);
+}
+function logIt(e) {
+  e.i = st.logN++; e.seed = st.seed; e.N = N;
+  st.log.push(e); if (st.log.length > 1600) st.log.splice(0, st.log.length - 1600);
+}
+// one measurement per (picture, d, t, seed); results stay until the seeds are re-thrown
+function measure(ch, d) {
+  const k = ch + ':' + d + (ch === 'peel' ? ':' + st.t : '');
+  if (st.res[ch] && st.res[ch].k === k) return st.res[ch];
+  const t0 = performance.now();
+  let r;
+  if (ch === 'peel') {
+    const n = H.peel(Z, d, st.t, S, S2, RP);
+    r = { n, frac: n / N, formula: H.peelFrac(d, st.t) };
+    logIt({ ch, d, t: st.t, n, h: H.hashF64(RP), formula: r.formula });
+  } else if (ch === 'fuzzy') {
+    const f = H.fuzzy(Z, d, S, RF);
+    const mean = f.s1 / N, sd = Math.sqrt(Math.max(0, f.s2 / N - mean * mean));
+    r = { s1: f.s1, s2: f.s2, inner: f.inner, mean: mean / Math.sqrt(d), sd, formula: H.chiMean(d) / Math.sqrt(d) };
+    logIt({ ch, d, s1: f.s1, inner: f.inner, h: H.hashF64(RF), formula: r.formula });
+  } else if (ch === 'picks') {
+    const p = H.picks(Z, d, CP);
+    let lo = 180, hi = 0;
+    for (let m = 0; m < NB; m++) { const a = Math.acos(Math.max(-1, Math.min(1, CP[m]))) * 180 / Math.PI; if (a < lo) lo = a; if (a > hi) hi = a; }
+    const mean = p.s1 / NB;
+    r = { s1: p.s1, s2: p.s2, sdc: Math.sqrt(p.s2 / NB), lo, hi, formula: 1 / d };
+    logIt({ ch, d, s2: p.s2, h: H.hashF64(CP), formula: r.formula });
+  } else if (ch === 'burst') {
+    const b = H.burst(Z, d, S, S2, R, OUT);
+    r = { n: b.n, R: b.R, frac: b.n / N, formula: b.R };
+    logIt({ ch, d, n: b.n, h: H.hashF64(R), formula: r.formula });
+  } else if (ch === 'crate') {
+    const hits = DART.atLeast[Math.min(d, H.DART_BLOCK + 1)];
+    r = { hits, frac: hits / MD, formula: H.crateFrac(d), expect: H.crateFrac(d) * MD, last: DART.last };
+    logIt({ ch, d, M: MD, K: KD, hits, last: DART.last, xy: st.xyhash, formula: r.formula });
+  }
+  r.k = k; r.d = d; r.ms = +(performance.now() - t0).toFixed(2);
+  st.res[ch] = r;
+  return r;
+}
+
+// ---------------------------------------------------------------- crayon drawing helpers (display only)
+function prng(s) { let a = s | 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const f1 = v => (Math.round(v * 10) / 10).toString();
+function wob(cx, cy, r, seed, amp = 0.012, n = 96) {
+  const g = prng(seed), p1 = g() * 6.28, p2 = g() * 6.28, p3 = g() * 6.28, a0 = g() * 6.28;
+  let s = '';
+  for (let i = 0; i <= n; i++) {
+    const th = a0 + i / n * Math.PI * 2;
+    const k = 1 + amp * (0.55 * Math.sin(3 * th + p1) + 0.3 * Math.sin(5 * th + p2) + 0.15 * Math.sin(11 * th + p3));
+    s += (i ? 'L' : 'M') + f1(cx + r * k * Math.cos(th)) + ' ' + f1(cy + r * k * Math.sin(th));
+  }
+  return s + 'Z';
+}
+function wline(x1, y1, x2, y2, seed, bow = 0.015) {
+  const g = prng(seed), L = Math.hypot(x2 - x1, y2 - y1), nx = -(y2 - y1) / (L || 1), ny = (x2 - x1) / (L || 1);
+  const b = (g() - 0.5) * 2 * bow * L, mx = (x1 + x2) / 2 + nx * b, my = (y1 + y2) / 2 + ny * b;
+  return `M${f1(x1)} ${f1(y1)}Q${f1(mx)} ${f1(my)} ${f1(x2)} ${f1(y2)}`;
+}
+function wrect(x, y, w, h, seed) {
+  const g = prng(seed), j = () => (g() - 0.5) * 3;
+  return `M${f1(x + j())} ${f1(y + j())}` + wline(x, y, x + w, y, seed + 1).replace(/^M[^Q]+/, '') +
+    wline(x + w, y, x + w, y + h, seed + 2).replace(/^M[^Q]+/, '') + wline(x + w, y + h, x, y + h, seed + 3).replace(/^M[^Q]+/, '') +
+    wline(x, y + h, x, y, seed + 4).replace(/^M[^Q]+/, '') + 'Z';
+}
+function el(tag, attrs, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  (parent || art).appendChild(e); return e;
+}
+// a crayon line: a waxy main pass and a thinner, broken second pass
+function crayon(d, color, w, parent, extra = {}) {
+  const g = el('g', {}, parent);
+  el('path', Object.assign({ d, fill: 'none', stroke: color, 'stroke-width': w, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: 0.92 }, extra), g);
+  el('path', { d, fill: 'none', stroke: color, 'stroke-width': Math.max(1, w * 0.45), 'stroke-linecap': 'round', 'stroke-dasharray': '34 3 12 2 58 4', opacity: 0.55, transform: 'translate(1.2 -.9)' }, g);
+  return g;
+}
+function txt(s, x, y, size, parent, attrs = {}) {
+  const t = el('text', Object.assign({ x, y, 'font-size': size }, attrs), parent);
+  t.textContent = s; return t;
+}
+
+// ---------------------------------------------------------------- the five pictures
+const DEFS = el('defs', {});
+function hatch(id, color, gap, w, angle, op, bg) {
+  const p = el('pattern', { id, width: gap, height: gap, patternUnits: 'userSpaceOnUse', patternTransform: `rotate(${angle})` }, DEFS);
+  if (bg) el('rect', { width: gap, height: gap, fill: bg }, p);
+  el('path', { d: `M0 ${gap / 2}H${gap}`, stroke: color, 'stroke-width': w, opacity: op, 'stroke-linecap': 'round' }, p);
+}
+hatch('hFlesh', '#f3a14a', 9, 2.4, 38, 0.55, '#ffe2b8');
+hatch('hPeel', '#d66a0c', 7, 2.6, -32, 0.6, '#f59a33');
+hatch('hBox', '#d6b285', 13, 1.6, 12, 0.35, '#f6ead6');
+hatch('hOut', '#7b62cf', 8, 2.4, -40, 0.65, '#e4dcfb');
+hatch('hPro', '#86a8d8', 10, 1.6, 90, 0.35, 'rgba(225,236,250,.55)');
+const rg = el('radialGradient', { id: 'juice', cx: '50%', cy: '50%', r: '50%' }, DEFS);
+const JST = [0, 0.25, 0.5, 0.75, 1].map((o, i) => el('stop', { offset: o, 'stop-color': '#ffb043', 'stop-opacity': [0.95, 0.7, 0.4, 0.15, 0][i] }, rg));
+const clipSheet = el('clipPath', { id: 'clipSheet' }, DEFS); el('rect', { x: 8, y: 8, width: 784, height: 784, rx: 10 }, clipSheet);
+
+const SC = {}, SD = {};
+const DDEFS = el('defs', {}, dotsSvg);
+{ const c = el('clipPath', { id: 'clipSheet2' }, DDEFS); el('rect', { x: 8, y: 8, width: 784, height: 784, rx: 10 }, c); }
+function scene(name) {
+  const g = el('g', { id: 'sc-' + name, 'clip-path': 'url(#clipSheet)', style: 'display:none' }); SC[name] = g;
+  SD[name] = el('g', { 'clip-path': 'url(#clipSheet2)', style: 'display:none' }, dotsSvg);
+  return g;
+}
+// dots are one filled path of small octagons (a round-capped zero-length stroke per dot is ~10x slower to rasterise in software)
+const DOT = (color, w, parent, op = 1) => { const p = el('path', { d: '', fill: color, stroke: 'none', opacity: op }, parent); p._oct = oct(w / 2); return p; };
+function oct(r) {
+  const a = (r * 0.2929).toFixed(2), b = (r * 0.7071).toFixed(2), c = (r * 0.4142 * 2 * 0.7071).toFixed(2);
+  const k = +(r * 0.3827).toFixed(2), m = +(r * 0.9239).toFixed(2), q = +(m - k).toFixed(2), e = +(2 * k).toFixed(2);
+  return `m${-m} ${-k}l${q} ${-q}h${e}l${q} ${q}v${e}l${-q} ${q}h${-e}l${-q} ${-q}z`;
+}
+
+// 1 · peel --------------------------------------------------------------------
+const PC = { x: 400, y: 432, r: 300 };
+const gp = scene('peel');
+el('ellipse', { cx: 400, cy: 748, rx: 236, ry: 20, fill: 'rgba(39,51,74,.10)' }, gp);
+const pPeel = el('path', { d: '', fill: 'url(#hPeel)', 'fill-rule': 'evenodd' }, gp);
+const pFlesh = el('path', { d: '', fill: 'url(#hFlesh)' }, gp);
+const pSeg = el('g', {}, gp);
+const pPith = el('path', { d: '', fill: 'none', stroke: '#fff4e0', 'stroke-width': 5, opacity: 0.9 }, gp);
+crayon(wob(PC.x, PC.y, PC.r, 11, 0.008), '#c25d0b', 5.5, gp);
+// stem and leaf
+crayon(wline(400, 136, 396, 112, 5, 0.1), '#7a5a2a', 6, gp);
+el('path', { d: 'M398 116 C 430 74, 492 72, 520 92 C 488 118, 440 128, 398 116 Z', fill: '#57a85d', stroke: '#2f7a3a', 'stroke-width': 3.5, 'stroke-linejoin': 'round' }, gp);
+crayon('M404 114 C 440 100, 474 94, 512 93', '#2f7a3a', 2.2, gp);
+const dFleshSeeds = DOT('#27334a', 6.2, SD.peel);
+const dPeelSeeds = DOT('#ffffff', 5.4, SD.peel);
+const pLab = txt('peel', 676, 118, 30, gp, { 'text-anchor': 'middle' });
+const pLab2 = txt('outer 10% of the radius', 676, 146, 21, gp, { 'text-anchor': 'middle', fill: '#5a6680' });
+const pArrow = crayon('', '#27334a', 3, gp);
+function drawPeelStatic() {
+  const t = st.t, ri = PC.r * (1 - t);
+  pPeel.setAttribute('d', wob(PC.x, PC.y, PC.r, 11, 0.008) + wob(PC.x, PC.y, ri, 12, 0.008));
+  pFlesh.setAttribute('d', wob(PC.x, PC.y, ri, 12, 0.008));
+  pPith.setAttribute('d', wob(PC.x, PC.y, ri, 12, 0.008));
+  pSeg.replaceChildren();
+  for (let k = 0; k < 11; k++) {
+    const a = -Math.PI / 2 + k / 11 * Math.PI * 2 + 0.13, rr = Math.max(0, ri - 14);
+    if (rr > 30) el('path', { d: wline(PC.x + 18 * Math.cos(a), PC.y + 18 * Math.sin(a), PC.x + rr * Math.cos(a), PC.y + rr * Math.sin(a), 40 + k, 0.02), fill: 'none', stroke: '#f6b56b', 'stroke-width': 3.2, 'stroke-linecap': 'round', opacity: 0.9 }, pSeg);
+  }
+  const pct = t * 100;
+  pLab2.textContent = 'outer ' + (pct >= 1 ? (Math.round(pct * 10) / 10) : (Math.round(pct * 100) / 100)) + '% of the radius';
+  const a = -0.62, x2 = PC.x + (PC.r - t * PC.r / 2) * Math.cos(a), y2 = PC.y + (PC.r - t * PC.r / 2) * Math.sin(a);
+  pArrow.querySelectorAll('path').forEach(p => p.setAttribute('d', `M676 160 Q ${f1((676 + x2) / 2 + 26)} ${f1((160 + y2) / 2 - 4)} ${f1(x2)} ${f1(y2)}`));
+}
+function drawPeel(d) {
+  const r = measure('peel', d), lim = 1 - st.t;
+  let a = '', b = '';
+  for (let j = 0; j < N; j++) {
+    const rr = RP[j], th = ANG[j] * 6.283185307179586;
+    const s = 'M' + f1(PC.x + PC.r * rr * Math.cos(th)) + ' ' + f1(PC.y + PC.r * rr * Math.sin(th));
+    if (rr > lim) b += s + dPeelSeeds._oct; else a += s + dFleshSeeds._oct;
+  }
+  dFleshSeeds.setAttribute('d', a); dPeelSeeds.setAttribute('d', b);
+  return `<b>${r.n.toLocaleString('en-US')}</b> of ${N.toLocaleString('en-US')} seeds in the peel (${pc(r.frac)})<br><span class="ex">exact formula 1 − (1 − t)<sup>d</sup>: ${pc(r.formula)}</span>`;
+}
+function pc(f) {
+  if (f >= 0.99995 && f < 1) return '99.99…%';
+  if (f >= 1) return '100%';
+  if (f > 0 && f < 0.001) return (f * 100).toPrecision(2) + '%';
+  return (Math.round(f * 1000) / 10).toFixed(1) + '%';
+}
+
+// 2 · crate -------------------------------------------------------------------
+const CC = { x: 400, y: 404, h: 270 };
+const gc = scene('crate');
+el('path', { d: wrect(CC.x - CC.h, CC.y - CC.h, 2 * CC.h, 2 * CC.h, 21), fill: 'url(#hBox)' }, gc);
+el('path', { d: wob(CC.x, CC.y, CC.h, 22, 0.006), fill: 'url(#hFlesh)', opacity: 0.85 }, gc);
+crayon(wob(CC.x, CC.y, CC.h, 22, 0.006), '#e07613', 4, gc);
+crayon(wrect(CC.x - CC.h, CC.y - CC.h, 2 * CC.h, 2 * CC.h, 21), '#8f6a3e', 5, gc);
+const dMiss = DOT('#3c4862', 4.2, SD.crate, 0.62), dHit = DOT('#c4560a', 7.4, SD.crate);
+txt('floor plan: the first two coordinates of every dart', 400, 116, 20, gc, { 'text-anchor': 'middle', fill: '#5a6680' });
+const gVol = el('g', {}, gc);
+function drawVolChart(d) {
+  gVol.replaceChildren();
+  const x0 = 128, y0 = 778, bw = 26, hmax = 64, vmax = H.ballVol(5);
+  txt('size of the orange (volume), d = 1 … 20', x0, y0 - hmax - 12, 18, gVol, { fill: '#5a6680' });
+  let path = '', hl = '';
+  for (let k = 1; k <= 20; k++) {
+    const hgt = H.ballVol(k) / vmax * hmax, x = x0 + (k - 1) * bw;
+    const s = `M${x + 3} ${y0}V${f1(y0 - hgt)}H${x + bw - 3}V${y0}Z`;
+    if (k === Math.min(d, 20)) hl += s; else path += s;
+  }
+  el('path', { d: path, fill: '#f7c995', stroke: '#c79257', 'stroke-width': 1.5 }, gVol);
+  if (hl) el('path', { d: hl, fill: '#f08519', stroke: '#c25d0b', 'stroke-width': 2 }, gVol);
+  crayon(wline(x0 - 4, y0, x0 + 20 * bw + 4, y0, 77, 0.003), '#27334a', 2.2, gVol);
+}
+function drawCrate(d) {
+  const r = measure('crate', d);
+  let a = '', b = '';
+  for (let j = 0; j < KD; j++) {
+    const s = 'M' + f1(CC.x + CC.h * DART.XY[2 * j]) + ' ' + f1(CC.y - CC.h * DART.XY[2 * j + 1]);
+    if (DART.D[j] >= d) a += s + dHit._oct; else b += s + dMiss._oct;
+  }
+  dHit.setAttribute('d', a); dMiss.setAttribute('d', b);
+  drawVolChart(d);
+  const ex = r.expect >= 100 ? Math.round(r.expect).toLocaleString('en-US') : r.expect >= 0.01 ? r.expect.toPrecision(3) : r.expect.toExponential(1).replace('e', '×10^').replace(/\^(-?\d+)/, '<sup>$1</sup>');
+  return `<b>${r.hits.toLocaleString('en-US')}</b> of 1,000,000 darts hit the orange<br><span class="ex">exact expectation (volume ratio): ${ex}</span>`;
+}
+
+// 3 · the middle orange -------------------------------------------------------
+const BC = { x: 400, y: 418 };
+const gb = scene('burst');
+txt('flattened sketch: the sizes are true', 400, 118, 20, gb, { 'text-anchor': 'middle', fill: '#5a6680' });
+const bCorner = el('g', {}, gb);
+const bMid = el('path', { d: '', fill: 'url(#hFlesh)', opacity: 0.72 }, gb);
+const bOutClip = el('clipPath', { id: 'outsideCrate' }, DEFS);
+const bOutClipP = el('path', { d: '', 'clip-rule': 'evenodd' }, bOutClip);
+const bMidOut = el('path', { d: '', fill: 'url(#hOut)', 'clip-path': 'url(#outsideCrate)' }, gb);
+const bCrate = crayon('', '#8f6a3e', 4.5, gb);
+const bMidLine = crayon('', '#e07613', 4.5, gb);
+const bLab = txt('', 0, 0, 22, gb, { 'text-anchor': 'middle' });
+const gPie = el('g', {}, gb);
+function drawBurst(d) {
+  const r = measure('burst', d), Rm = r.R;
+  const s = Math.min(118, 300 / Math.max(Rm, 0.001));
+  const h = 2 * s, cx = BC.x, cy = BC.y;
+  const mid = wob(cx, cy, Rm * s, 31, 0.006);
+  bMid.setAttribute('d', mid); bMidOut.setAttribute('d', mid);
+  bOutClipP.setAttribute('d', `M0 0H800V800H0Z M${cx - h} ${cy - h}H${cx + h}V${cy + h}H${cx - h}Z`);
+  bMidLine.querySelectorAll('path').forEach(p => p.setAttribute('d', mid));
+  const box = wrect(cx - h, cy - h, 2 * h, 2 * h, 33);
+  bCrate.querySelectorAll('path').forEach(p => p.setAttribute('d', box));
+  bCorner.replaceChildren();
+  for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+    const ox = cx + sx * s, oy = cy + sy * s, w = wob(ox, oy, s, 40 + sx * 3 + sy, 0.01);
+    el('path', { d: w, fill: '#f7b360' }, bCorner);
+    crayon(w, '#c25d0b', Math.max(1.2, Math.min(3.5, s / 30)), bCorner);
+  }
+  bLab.setAttribute('x', cx); bLab.setAttribute('y', Math.max(150, cy - Rm * s - 14));
+  bLab.textContent = s * Rm > 70 ? 'middle orange' : '';
+  // pie: seeds of the middle orange that lie outside the crate
+  gPie.replaceChildren();
+  const px = 704, py = 716, pr = 48, f = r.frac;
+  el('circle', { cx: px, cy: py, r: pr, fill: '#ffe2b8', stroke: '#e07613', 'stroke-width': 3 }, gPie);
+  if (f >= 0.9999) el('circle', { cx: px, cy: py, r: pr, fill: 'url(#hOut)', stroke: '#6b54c4', 'stroke-width': 3 }, gPie);
+  else if (f > 0) {
+    const a = f * Math.PI * 2, x2 = px + pr * Math.sin(a), y2 = py - pr * Math.cos(a);
+    el('path', { d: `M${px} ${py}L${px} ${py - pr}A${pr} ${pr} 0 ${a > Math.PI ? 1 : 0} 1 ${f1(x2)} ${f1(y2)}Z`, fill: 'url(#hOut)', stroke: '#6b54c4', 'stroke-width': 2.5 }, gPie);
+  }
+  txt('seeds outside', px, py - pr - 28, 18, gPie, { 'text-anchor': 'middle', fill: '#5a6680' });
+  txt('the crate', px, py - pr - 9, 18, gPie, { 'text-anchor': 'middle', fill: '#5a6680' });
+  return `middle orange radius √d − 1 = <b>${Rm.toFixed(2)}</b><br><span class="ex">crate half-width 2 · ${r.n.toLocaleString('en-US')} of ${N.toLocaleString('en-US')} seeds outside it</span>`;
+}
+
+// 4 · the fuzzy orange ---------------------------------------------------------
+const FC = { x: 400, y: 380, r: 210 };
+const gf = scene('fuzzy');
+const fBlob = el('circle', { cx: FC.x, cy: FC.y, r: 300, fill: 'url(#juice)' }, gf);
+crayon(wob(FC.x, FC.y, FC.r, 51, 0.004), '#6b54c4', 2.6, gf, { 'stroke-dasharray': '10 9' });
+txt('√d', FC.x + FC.r * 0.74 + 8, FC.y - FC.r * 0.74 - 6, 26, gf, { fill: '#6b54c4' });
+const dFuzzy = DOT('#27334a', 5.6, SD.fuzzy);
+const fJ = txt('juiciest point', FC.x + 34, FC.y + 6, 19, gf, { fill: '#c25d0b' });
+crayon(`M${FC.x + 30} ${FC.y}L${FC.x + 9} ${FC.y}`, '#c25d0b', 2.2, gf);
+const fHist = el('path', { d: '', fill: '#f7b468', stroke: '#d26e10', 'stroke-width': 1.4 }, SD.fuzzy);
+const fCurve = crayon('', '#6b54c4', 3, SD.fuzzy);
+const HX0 = 110, HX1 = 690, HY = 770, HH = 112, HB = 48, HU = 1.6;
+crayon(wline(HX0 - 6, HY, HX1 + 6, HY, 61, 0.002), '#27334a', 2.2, gf);
+const fAx = txt('distance from the centre ÷ √d:  0 … 1 … 1.6', 400, 794, 17, gf, { 'text-anchor': 'middle', fill: '#5a6680' });
+function drawFuzzy(d) {
+  const r = measure('fuzzy', d);
+  let a = '';
+  for (let j = 0; j < N; j++) {
+    const rr = RF[j], th = ANG[j] * 6.283185307179586;
+    a += 'M' + f1(FC.x + FC.r * rr * Math.cos(th)) + ' ' + f1(FC.y + FC.r * rr * Math.sin(th)) + dFuzzy._oct;
+  }
+  dFuzzy.setAttribute('d', a);
+  // the juice: density exp(-d u^2 / 2) in the shrunken picture, stops where it falls to 3/4, 1/2, 1/4, 5%
+  const u = p => Math.sqrt(-2 * Math.log(p) / d);
+  const rmax = Math.min(1.45, u(0.05)) * FC.r;
+  fBlob.setAttribute('r', f1(Math.max(rmax, 6)));
+  [0, 0.75, 0.5, 0.25, 0.05].forEach((p, i) => JST[i].setAttribute('offset', i === 0 ? 0 : Math.min(1, u(p) * FC.r / Math.max(rmax, 6)).toFixed(4)));
+  // histogram of u with the exact chi curve
+  const cnt = new Float64Array(HB), bw = HU / HB;
+  for (let j = 0; j < N; j++) { const b = Math.floor(RF[j] / bw); if (b >= 0 && b < HB) cnt[b]++; }
+  const exp = []; let mx = 0;
+  for (let i = 0; i <= 200; i++) { const uu = i / 200 * HU, v = N * bw * H.chiPdfScaled(d, uu); exp.push(v); if (v > mx) mx = v; }
+  for (let b = 0; b < HB; b++) mx = Math.max(mx, cnt[b]);
+  const sx = (HX1 - HX0) / HU, sy = HH / mx;
+  let hp = '';
+  for (let b = 0; b < HB; b++) if (cnt[b]) hp += `M${f1(HX0 + b * bw * sx + 1)} ${HY}V${f1(HY - cnt[b] * sy)}H${f1(HX0 + (b + 1) * bw * sx - 1)}V${HY}Z`;
+  fHist.setAttribute('d', hp);
+  let cp = '';
+  for (let i = 0; i <= 200; i++) cp += (i ? 'L' : 'M') + f1(HX0 + i / 200 * HU * sx) + ' ' + f1(HY - exp[i] * sy);
+  fCurve.querySelectorAll('path').forEach(p => p.setAttribute('d', cp));
+  return `average distance from the centre <b>${r.mean.toFixed(3)}</b> √d<br><span class="ex">exact (chi distribution): ${r.formula.toFixed(3)} √d · ${r.inner} seeds inside ½√d</span>`;
+}
+
+// 5 · toothpicks ----------------------------------------------------------------
+const TC = { x: 400, y: 652, r: 300 };
+const gt = scene('picks');
+const proArc = `M${TC.x - TC.r} ${TC.y}A${TC.r} ${TC.r} 0 0 1 ${TC.x + TC.r} ${TC.y}Z`;
+el('path', { d: proArc, fill: 'url(#hPro)' }, gt);
+crayon(`M${TC.x - TC.r} ${TC.y}A${TC.r} ${TC.r} 0 0 1 ${TC.x + TC.r} ${TC.y}`, '#3d5f93', 3.2, gt);
+crayon(wline(TC.x - TC.r - 10, TC.y, TC.x + TC.r + 10, TC.y, 71, 0.002), '#3d5f93', 3.2, gt);
+{
+  let tk = '';
+  for (let a = 0; a <= 180; a += 5) {
+    const th = a * Math.PI / 180, L = a % 30 === 0 ? 24 : a % 10 === 0 ? 15 : 8;
+    tk += `M${f1(TC.x + TC.r * Math.cos(th))} ${f1(TC.y - TC.r * Math.sin(th))}L${f1(TC.x + (TC.r - L) * Math.cos(th))} ${f1(TC.y - (TC.r - L) * Math.sin(th))}`;
+  }
+  el('path', { d: tk, stroke: '#3d5f93', 'stroke-width': 2, fill: 'none', opacity: 0.8 }, gt);
+  for (const a of [0, 30, 60, 90, 120, 150, 180]) {
+    const th = a * Math.PI / 180;
+    txt(a + '°', TC.x + (TC.r - 44) * Math.cos(th), TC.y - (TC.r - 44) * Math.sin(th) + 7 - (a % 180 === 0 ? 18 : 0), a === 90 ? 26 : 20, gt, { 'text-anchor': 'middle', fill: a === 90 ? '#c25d0b' : '#3d5f93' });
+  }
+}
+const tFan = el('path', { d: '', stroke: '#f3a04e', 'stroke-width': 2.4, fill: 'none', opacity: 0.55, 'stroke-linecap': 'round' }, SD.picks);
+const tHist = el('path', { d: '', fill: '#f7b468', stroke: '#d26e10', 'stroke-width': 1.3 }, SD.picks);
+const tCurve = crayon('', '#6b54c4', 3, SD.picks);
+const tPair = el('g', {}, SD.picks);
+const TB = 60, TR0 = TC.r + 10, TL = 86;
+txt('angle between two random toothpicks', 400, 118, 20, gt, { 'text-anchor': 'middle', fill: '#5a6680' });
+function drawPicks(d) {
+  const r = measure('picks', d);
+  let fan = '';
+  const cnt = new Float64Array(TB);
+  for (let m = 0; m < NB; m++) {
+    const th = Math.acos(Math.max(-1, Math.min(1, CP[m])));
+    if (m < 240) fan += `M${TC.x} ${TC.y}L${f1(TC.x + TC.r * 0.95 * Math.cos(th))} ${f1(TC.y - TC.r * 0.95 * Math.sin(th))}`;
+    const b = Math.min(TB - 1, Math.floor(th / Math.PI * TB)); cnt[b]++;
+  }
+  tFan.setAttribute('d', fan);
+  const bw = Math.PI / TB, ex = []; let mx = 0;
+  for (let i = 0; i <= 360; i++) { const th = i / 360 * Math.PI, v = NB * bw * H.anglePdf(d, th); ex.push(v); if (v > mx) mx = v; }
+  for (let b = 0; b < TB; b++) mx = Math.max(mx, cnt[b]);
+  const sc = TL / mx;
+  let hp = '';
+  for (let b = 0; b < TB; b++) {
+    if (!cnt[b]) continue;
+    const a0 = b * bw + 0.004, a1 = (b + 1) * bw - 0.004, r1 = TR0 + cnt[b] * sc;
+    hp += `M${f1(TC.x + TR0 * Math.cos(a0))} ${f1(TC.y - TR0 * Math.sin(a0))}L${f1(TC.x + r1 * Math.cos(a0))} ${f1(TC.y - r1 * Math.sin(a0))}` +
+      `L${f1(TC.x + r1 * Math.cos(a1))} ${f1(TC.y - r1 * Math.sin(a1))}L${f1(TC.x + TR0 * Math.cos(a1))} ${f1(TC.y - TR0 * Math.sin(a1))}Z`;
+  }
+  tHist.setAttribute('d', hp);
+  let cp = '';
+  for (let i = 0; i <= 360; i++) { const th = i / 360 * Math.PI, rr = TR0 + ex[i] * sc; cp += (i ? 'L' : 'M') + f1(TC.x + rr * Math.cos(th)) + ' ' + f1(TC.y - rr * Math.sin(th)); }
+  tCurve.querySelectorAll('path').forEach(p => p.setAttribute('d', cp));
+  // a little orange with the first pair of toothpicks
+  tPair.replaceChildren();
+  const th0 = Math.acos(Math.max(-1, Math.min(1, CP[0])));
+  for (const a of [0, th0]) crayon(`M${TC.x} ${TC.y}L${f1(TC.x + 96 * Math.cos(a))} ${f1(TC.y - 96 * Math.sin(a))}`, '#a8773d', 5, tPair);
+  el('path', { d: wob(TC.x, TC.y, 34, 81, 0.01), fill: '#f59a33', stroke: '#c25d0b', 'stroke-width': 3 }, tPair);
+  return `${NB.toLocaleString('en-US')} pairs: angles from <b>${Math.round(r.lo)}°</b> to <b>${Math.round(r.hi)}°</b><br><span class="ex">spread of cos θ ${r.sdc.toFixed(3)} · exact 1/√d = ${(1 / Math.sqrt(d)).toFixed(3)}</span>`;
+}
+
+const DRAW = { peel: drawPeel, crate: drawCrate, burst: drawBurst, fuzzy: drawFuzzy, picks: drawPicks };
+const STAMP = { peel: 'it’s all peel', crate: 'the crate', burst: 'the middle orange', fuzzy: 'the fuzzy orange', picks: 'toothpicks' };
+
+// ---------------------------------------------------------------- story: cards -> (picture, d)
+const cards = [...document.querySelectorAll('.card[data-ch]')].map((e, i) => ({ el: e, i, ch: e.dataset.ch, d: +e.dataset.d, c: 0 }));
+const chapterCards = {};
+cards.forEach(c => { (chapterCards[c.ch] = chapterCards[c.ch] || []).push(c); });
+function measureCards() { for (const c of cards) { const r = c.el.getBoundingClientRect(); c.c = r.top + scrollY + r.height / 2; } }
+function readingLine() {
+  if (innerWidth <= 760) { const b = $('#stage').offsetHeight; return b + (innerHeight - b) * 0.42; }
+  return innerHeight * 0.55;
+}
+const smooth = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+const dFromSlider = v => Math.round(Math.exp(LN2 + v / 1000 * (LNMAX - LN2)));
+const sliderFromD = d => Math.round((Math.log(d) - LN2) / (LNMAX - LN2) * 1000);
+const tFromSlider = v => Math.round(Math.exp(Math.log(0.0005) + v / 1000 * (Math.log(0.4) - Math.log(0.0005))) * 1e5) / 1e5;
+const sliderFromT = t => Math.round((Math.log(t) - Math.log(0.0005)) / (Math.log(0.4) - Math.log(0.0005)) * 1000);
+function storyTarget() {
+  if (OG || !cards.length || cards[cards.length - 1].c <= cards[0].c) return { mode: 'auto', x: -1 };
+  const y = scrollY + readingLine();
+  if (!cards.length || y < cards[0].c - innerHeight * 0.45) return { mode: 'auto', x: -1 };
+  let x;
+  if (y <= cards[0].c) x = 0;
+  else {
+    x = cards.length - 1;
+    for (let i = 0; i < cards.length - 1; i++) if (y < cards[i + 1].c) { x = i + (y - cards[i].c) / (cards[i + 1].c - cards[i].c); break; }
+  }
+  const i = Math.floor(x), f = x - i, a = cards[i], b = cards[Math.min(i + 1, cards.length - 1)];
+  const near = f < 0.5 ? a : b;
+  if (near.ch === 'play') return { mode: 'play', x, card: near.i };
+  let ch = near.ch, lnd;
+  if (a.ch === b.ch && b.ch !== 'play') lnd = Math.log(a.d) + (Math.log(b.d) - Math.log(a.d)) * smooth((f - 0.22) / 0.56);
+  else lnd = Math.log(near.d);
+  return { mode: 'story', x, card: near.i, ch, d: Math.exp(lnd) };
+}
+
+// ---------------------------------------------------------------- frame
+let lastDrawKey = '', shownCh = '', needs = true;
+function setScene(ch) {
+  if (ch === shownCh) return;
+  for (const k in SC) { SC[k].style.display = k === ch ? '' : 'none'; SD[k].style.display = k === ch ? '' : 'none'; }
+  if (!FIXED && !RM) for (const L of [art, dotsSvg]) { L.style.transition = 'none'; L.style.opacity = 0.25; requestAnimationFrame(() => { L.style.transition = 'opacity .32s'; L.style.opacity = 1; }); }
+  shownCh = ch; stamp.textContent = STAMP[ch];
+}
+function update(dt) {
+  const tg = storyTarget();
+  st.x = tg.x; st.card = tg.card === undefined ? -1 : tg.card;
+  if (st.hand && st.hand.card !== st.card) st.hand = null;
+  let mode = tg.mode, ch = st.ch, dT = st.dTarget;
+  if (mode === 'auto') {
+    ch = 'peel';
+    if (RM) dT = 1000;
+    else { const ph = (1 - Math.cos(2 * Math.PI * st.simT / 14)) / 2; dT = Math.exp(LN2 + Math.round(ph * 120) / 120 * (LNMAX - LN2)); }
+  } else if (mode === 'story') { ch = tg.ch; dT = tg.d; }
+  else if (mode === 'play') { ch = st.pick || st.ch || 'picks'; if (!st.playD) st.playD = st.mode === 'story' || st.d > 2 ? st.d : 10; dT = st.playD; }
+  if (st.hand) { mode = 'hand'; dT = st.hand.d; ch = st.hand.ch || ch; }
+  st.mode = mode; st.ch = ch; st.dTarget = dT;
+  // ease the dial in log space (instant in ?fixed, while dragging, and in reduced motion)
+  if (FIXED || RM || mode === 'hand' || mode === 'auto' || dt === 0) st.dReal = dT;
+  else { const k = 1 - Math.exp(-dt * 9); st.dReal = Math.exp(Math.log(st.dReal) + (Math.log(dT) - Math.log(st.dReal)) * k); }
+  const d = Math.max(2, Math.min(1000, Math.round(st.dReal)));
+  st.d = d;
+  const key = ch + ':' + d + ':' + st.t + ':' + st.seed + ':' + (innerWidth > 760);
+  if (key !== lastDrawKey) {
+    setScene(ch);
+    if (ch === 'peel') drawPeelStatic();
+    const t0 = performance.now();
+    tally.innerHTML = DRAW[ch](d);
+    st.perf.drawMs = +(performance.now() - t0).toFixed(2);
+    lastDrawKey = key;
+    dval.textContent = d;
+    if (document.activeElement !== dsl) dsl.value = sliderFromD(d);
+    st.frameDrawn = st.frame;
+  }
+  const w = mode === 'hand' || mode === 'play' ? '<em>you</em> are holding the dial' : mode === 'auto' ? 'the dial turns by itself — scroll to read' : 'the <em>story</em> turns the dial';
+  if (w !== st.who) { who.innerHTML = w; st.who = w; }
+  window.__frame = st.frame; window.__state = { t: +st.simT.toFixed(4), frame: st.frame, mode, ch, d, x: +st.x.toFixed(3) };
+}
+let lastT = performance.now();
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
+  if (st.mode === 'auto' && !RM) st.simT += dt;
+  st.frame++;
+  update(dt);
+}
+
+// ---------------------------------------------------------------- controls
+function hold(d, ch) { st.hand = { d, ch: ch || st.ch, card: st.card }; if (st.mode === 'play' || st.card === -1 || st.hand.card === -1) st.playD = d; }
+dsl.addEventListener('input', e => {
+  const d = dFromSlider(+e.target.value);
+  if (st.mode === 'play') { st.playD = d; } else hold(d);
+  st.dReal = d; poke();
+});
+function setT(t) {
+  st.t = Math.max(0.0005, Math.min(0.4, t));
+  const lbl = (st.t * 100 >= 1 ? (Math.round(st.t * 1000) / 10) : (Math.round(st.t * 10000) / 100)) + '%';
+  for (const [s, v] of [['#peelslider', '#peelval'], ['#peelslider2', '#peelval2']]) {
+    const a = $(s), b = $(v); if (a && document.activeElement !== a) a.value = sliderFromT(st.t); if (b) b.textContent = lbl;
+  }
+  const dh = Math.log(0.5) / Math.log(1 - st.t);
+  const half = $('#peelnote');
+  if (half) half.textContent = `A peel of ${lbl} holds half the orange from ${dh < 2 ? '2' : Math.ceil(dh).toLocaleString('en-US')} dimensions up. At 1,000 dimensions, the outer ${(100 * (1 - Math.pow(0.5, 1 / 1000))).toFixed(2)}% of the radius already does.`;
+}
+for (const s of ['#peelslider', '#peelslider2']) $(s).addEventListener('input', e => {
+  setT(tFromSlider(+e.target.value));
+  if (s === '#peelslider2') st.pick = 'peel';
+  else if (st.mode !== 'story' || st.ch !== 'peel') hold(st.d, 'peel');
+  poke();
+});
+document.querySelectorAll('[data-pick]').forEach(b => b.addEventListener('click', () => {
+  st.pick = b.dataset.pick; st.hand = null;
+  document.querySelectorAll('[data-pick]').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+  if (st.mode !== 'play') hold(st.d, st.pick);
+  poke();
+}));
+for (const s of ['#rethrow', '#rethrow2']) $(s).addEventListener('click', () => {
+  const nx = (Math.imul(st.seed + 1, 0x9E3779B1) ^ (Date.now() & 0xffff)) | 0;
+  throwSeeds(FIXED ? st.seed + 1 : nx); lastDrawKey = ''; updateNotes(); poke();
+});
+function updateNotes() {
+  // the card text that quotes a seed count follows the seeds on screen
+  const n10 = (() => { const Sx = new Float64Array(N), S2x = new Float64Array(N), Rx = new Float64Array(N), Ox = new Uint8Array(N); return H.burst(Z, 10, Sx, S2x, Rx, Ox).n; })();
+  const c10 = document.querySelector('.card[data-ch="burst"][data-d="10"] .note');
+  if (c10) c10.textContent = n10 === 0 ? 'The part outside is a sliver: none of our seeds fall in it yet.' : `The part outside is a sliver: ${n10} of our 2,000 seeds fall in it.`;
+}
+function poke() { needs = true; if (FIXED) { update(0); } }
+addEventListener('scroll', () => { if (FIXED) update(0); }, { passive: true });
+addEventListener('resize', () => { measureCards(); lastDrawKey = ''; if (FIXED) update(0); });
+
+// ---------------------------------------------------------------- paper grain (deterministic)
+function grain() {
+  try {
+    const c = document.createElement('canvas'); c.width = c.height = 160;
+    const x = c.getContext('2d'), im = x.createImageData(160, 160), g = prng(1234);
+    for (let i = 0; i < im.data.length; i += 4) {
+      const v = g(), fib = g() < 0.012 ? 1 : 0;
+      im.data[i] = im.data[i + 1] = im.data[i + 2] = fib ? 255 : 30; im.data[i + 3] = fib ? 70 : Math.floor(v * v * 26);
+    }
+    x.putImageData(im, 0, 0);
+    const url = c.toDataURL();
+    document.documentElement.style.setProperty('--grain', `url(${url})`);
+    const img = new Image(); img.src = url;
+    return img.decode ? img.decode().catch(() => 0) : Promise.resolve();
+  } catch (e) { return Promise.resolve(); }
+}
+
+// ---------------------------------------------------------------- start
+function jumpMark(m) {
+  // ?mark=<chapter>:<card index>  (e.g. peel:2, crate:4, play:0)
+  const [ch, k] = m.split(':'), list = chapterCards[ch];
+  if (!list) return;
+  const c = list[Math.min(list.length - 1, +(k || 0))];
+  measureCards();
+  scrollTo(0, Math.max(0, Math.round(c.c - readingLine())));
+}
+function start() {
+  const grained = grain();
+  throwSeeds(st.seed);
+  setT(0.1);
+  updateNotes();
+  measureCards();
+  if (Q.get('mark')) jumpMark(Q.get('mark'));
+  if (OG) { st.hand = { d: +(Q.get('d') || 1000), ch: Q.get('ch') || 'peel', card: -1 }; }
+  update(0);
+  // ?fixed is for frame-exact recording: be ready only once the paper grain has been decoded and painted
+  if (FIXED) Promise.race([grained, new Promise(r => setTimeout(r, 1500))]).then(() => requestAnimationFrame(() => requestAnimationFrame(() => { st.ready = true; })));
+  else st.ready = true;
+  if (!FIXED) requestAnimationFrame(t => { lastT = t; requestAnimationFrame(loop); });
+}
+window.step = n => {
+  n = Math.max(1, n | 0);
+  for (let i = 0; i < n; i++) { if (st.mode === 'auto' && !RM) st.simT += 1 / 60; st.frame++; }
+  update(0);
+  return window.__state;
+};
+window.hyperorange = {
+  state() {
+    if (!st.ready) return { ready: false };
+    return {
+      ready: true, seed: st.seed, N, M: MD, K: KD, mode: st.mode, ch: st.ch, d: st.d, dTarget: st.dTarget, t: st.t, x: st.x, card: st.card,
+      simT: st.simT, frame: st.frame, zhash: st.zhash, xyhash: st.xyhash, lastHit: DART.last, attempts: Z.attempts,
+      res: JSON.parse(JSON.stringify(st.res)), log: st.log.slice(), logN: st.logN, perf: Object.assign({}, st.perf),
+      cards: cards.map(c => ({ ch: c.ch, d: c.d, c: Math.round(c.c) })), tally: tally.textContent, stamp: stamp.textContent,
+      fixed: FIXED, still: RM
+    };
+  },
+  measure(ch, d) { return JSON.parse(JSON.stringify(measure(ch, d))); },
+  mark: jumpMark, throwSeeds: s => { throwSeeds(s); lastDrawKey = ''; updateNotes(); poke(); return st.zhash; },
+  setT: t => { setT(t); poke(); }, hold: (d, ch) => { hold(d, ch); poke(); },
+  paths(ch) {  // the drawn dot paths (viewBox units), for tests
+    const g = { peel: [dFleshSeeds, dPeelSeeds], crate: [dHit, dMiss], fuzzy: [dFuzzy], picks: [tFan] }[ch] || [];
+    return g.map(p => p.getAttribute('d'));
+  },
+  dots(ch) {   // screen positions of what is drawn, for tests
+    const g = { peel: [dFleshSeeds, dPeelSeeds], crate: [dHit, dMiss], fuzzy: [dFuzzy], picks: [tFan] }[ch] || [];
+    return g.map(p => (p.getAttribute('d').match(/M/g) || []).length);
+  }
+};
+start();
+if (document.fonts) {
+  document.fonts.ready.then(() => { measureCards(); lastDrawKey = ''; if (FIXED) update(0); });
+  document.fonts.addEventListener && document.fonts.addEventListener('loadingdone', () => {
+    art.querySelectorAll('text').forEach(t => t.setAttribute('x', t.getAttribute('x')));
+    measureCards(); if (FIXED) update(0);
+  });
+}
+})();
+
+</script>
+</body>
+</html>
