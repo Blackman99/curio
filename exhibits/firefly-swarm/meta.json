@@ -1,0 +1,11 @@
+{
+ "slug": "firefly-swarm",
+ "title": "Firefly Swarm",
+ "no": "063",
+ "date": "2026-12-01",
+ "kind": "Particle swarm · WebGL2 meadow",
+ "blurb": "Twenty-four fireflies run real particle swarm optimisation over a night meadow of 121 flowers, each remembering its sweetest find and following the swarm's best. Drag one dot across the exact stability boundary to make them settle, stall or fly apart, or let them listen only to neighbours to find a far corner.",
+ "color": "#9cff4a",
+ "exhibit": "fireflySwarm",
+ "lane": "ml"
+}

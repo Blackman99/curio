@@ -1,0 +1,1061 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Firefly Swarm · Curio No. 063</title>
+<meta name="description" content="Twenty-four fireflies run real particle swarm optimisation over a night meadow: each one remembers its sweetest flower and follows the swarm's best. Drag one dot to make the swarm settle, stall or fly apart; the glowing zone is the exact stability boundary.">
+<meta property="og:title" content="Firefly Swarm · Curio No. 063">
+<meta property="og:description" content="Particle swarm optimisation as fireflies in a night meadow. One dot sets momentum and pull: inside the glowing zone they find the sweetest flower, outside it they fly apart.">
+<meta property="og:image" content="https://blackman99.github.io/curio/firefly-swarm/og.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Firefly Swarm · Curio No. 063">
+<meta name="twitter:description" content="Real particle swarm optimisation as fireflies in a night meadow: settle, stall or fly apart.">
+<meta name="twitter:image" content="https://blackman99.github.io/curio/firefly-swarm/og.png">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tilt+Neon&family=Lexend:wght@300;400;600&family=Martian+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #04060c; --ink: #e9efff; --dim: #8d98bd; --faint: #4b5578;
+  --lime: #c6ff3a; --lime2: #9be82a; --mag: #ff2bd6; --violet: #8e7bff;
+  --col: 404px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); }
+body { font: 300 16px/1.5 'Lexend', system-ui, sans-serif; overflow-x: hidden; }
+a { color: inherit; }
+button { font: inherit; color: inherit; }
+#stage { position: fixed; inset: 0; z-index: 0; }
+#gl { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+#readout { position: absolute; font: 400 11px/1.4 'Martian Mono', ui-monospace, monospace; letter-spacing: .02em;
+  color: var(--dim); white-space: nowrap; pointer-events: none; transform: translateX(-50%); }
+#readout b { color: var(--lime); font-weight: 600; }
+#readout i { font-style: normal; color: var(--mag); }
+#col { position: relative; z-index: 2; width: var(--col); height: 100vh; padding: 24px 0 20px 34px;
+  display: flex; flex-direction: column; pointer-events: none; }
+#col > * { pointer-events: auto; }
+#title, #cap, #dock { position: relative; z-index: 1; }
+#title .top { display: flex; gap: 14px; align-items: baseline; font: 400 11px/1.4 'Martian Mono', monospace;
+  letter-spacing: .06em; text-transform: uppercase; color: var(--dim); }
+#title .back { text-decoration: none; color: var(--lime); }
+#title .back:hover { text-shadow: 0 0 10px rgba(198,255,58,.7); }
+h1 { font: 400 60px/1 'Tilt Neon', 'Lexend', sans-serif; margin: 14px 0 10px; color: var(--lime);
+  text-shadow: 0 0 4px rgba(198,255,58,.55), 0 0 22px rgba(198,255,58,.35); letter-spacing: .01em; }
+#deck { margin: 0; color: #c7d0ee; font-size: 15px; max-width: 350px; }
+#cap { margin: 22px 0 0; min-height: 4.4em; font: 300 19px/1.45 'Lexend', sans-serif; color: var(--ink);
+  max-width: 350px; transition: opacity .35s; }
+#cap.fade { opacity: 0; }
+#cap em { font-style: normal; color: var(--lime); }
+#cap strong { font-weight: 400; color: var(--mag); }
+#spacer { flex: 1; pointer-events: none; }
+#dock { width: 360px; font: 400 11px/1.3 'Martian Mono', monospace; color: var(--dim); }
+#pad { display: block; width: 360px; height: 172px; touch-action: none; cursor: grab; user-select: none; }
+#pad text { font: 400 9.5px 'Martian Mono', monospace; fill: var(--dim); letter-spacing: .02em; }
+#pad .zl { fill: var(--lime); }
+#pad .zo { fill: #ff7ce6; }
+#pad .mk text { fill: #b6bfdc; cursor: pointer; }
+.row { display: flex; align-items: center; gap: 6px; margin-top: 9px; flex-wrap: wrap; }
+.lbl { color: var(--faint); text-transform: uppercase; letter-spacing: .08em; font-size: 9.5px; margin-right: 2px; }
+.chip { border: 1px solid #2a3352; background: rgba(8,11,22,.72); border-radius: 999px; padding: 5px 10px;
+  font: 400 10.5px/1 'Martian Mono', monospace; color: #c3cbe6; cursor: pointer; letter-spacing: .02em; }
+.chip:hover { border-color: #56628f; color: #fff; }
+.chip[aria-pressed="true"] { border-color: var(--lime); color: #10160a; background: var(--lime);
+  box-shadow: 0 0 12px rgba(198,255,58,.35); }
+.chip.m[aria-pressed="true"] { border-color: var(--mag); background: var(--mag); color: #19041a; box-shadow: 0 0 12px rgba(255,43,214,.35); }
+.chip.go { border-color: var(--lime); color: var(--lime); }
+#share { width: 120px; accent-color: var(--lime); }
+#nval { min-width: 22px; text-align: center; color: var(--ink); }
+#what { position: fixed; z-index: 5; inset: 0; display: none; background: rgba(3,4,10,.78); backdrop-filter: blur(2px); }
+#what.open { display: block; }
+#what .sheet { position: absolute; right: 0; top: 0; bottom: 0; width: min(640px, 100%); overflow: auto; background: #070a16;
+  border-left: 1px solid #1f2745; padding: 30px 34px 60px; font: 300 15px/1.6 'Lexend', sans-serif; color: #d6ddf5; }
+#what h2 { font: 400 34px/1.1 'Tilt Neon', sans-serif; color: var(--lime); margin: 0 0 14px; }
+#what h3 { font: 600 13px/1.3 'Lexend', sans-serif; text-transform: uppercase; letter-spacing: .08em; color: var(--mag); margin: 26px 0 6px; }
+#what code, #what .eq { font: 400 12.5px/1.6 'Martian Mono', monospace; color: var(--lime); }
+#what .eq { display: block; margin: 8px 0; padding: 10px 12px; border: 1px solid #1f2745; border-radius: 8px; background: #050812; white-space: pre-wrap; }
+#what table { border-collapse: collapse; font: 400 11.5px/1.5 'Martian Mono', monospace; margin: 8px 0; width: 100%; }
+#what td, #what th { border-bottom: 1px solid #1a2140; padding: 4px 6px; text-align: left; vertical-align: top; }
+#what th { color: var(--dim); font-weight: 400; }
+#what .x { position: sticky; top: 0; float: right; }
+#nogl { display: none; }
+html.fixed *, html.fixed *::before, html.fixed *::after { transition: none !important; }
+/* og card: the meadow fills the frame, the title sits on it */
+html.og #dock, html.og #cap, html.og #readout, html.og #title .top { display: none; }
+html.og #col { width: 560px; padding: 70px 0 0 70px; }
+html.og h1 { font-size: 104px; margin: 0 0 18px; }
+html.og #deck { font-size: 22px; max-width: 460px; color: #d8def5; }
+html.og #ogline { display: block; }
+#ogline { display: none; margin-top: 26px; font: 400 15px/1.7 'Martian Mono', monospace; color: var(--dim); }
+#ogline b { color: var(--lime); font-weight: 400; } #ogline i { color: var(--mag); font-style: normal; }
+@media (min-width: 761px) and (max-height: 780px) {
+  #col { padding-top: 18px; }
+  h1 { font-size: 50px; margin: 10px 0 8px; }
+  #deck { font-size: 14px; }
+  #cap { margin-top: 14px; font-size: 17px; }
+  #dock { margin-top: 10px; }
+}
+@media (max-width: 760px) {
+  #col { width: auto; height: auto; padding: 16px 14px 28px; }
+  h1 { font-size: 44px; margin: 10px 0 6px; }
+  #deck { font-size: 14px; }
+  #cap { font-size: 16px; min-height: 4.4em; margin: 12px 0 10px; }
+  #stage { position: relative; inset: auto; width: calc(100% + 28px); margin: 0 -14px; height: auto; aspect-ratio: 1 / 1.02; z-index: 0; }
+  #spacer { display: none; }
+  #dock { width: 100%; margin-top: 14px; }
+  #pad { width: 100%; height: auto; aspect-ratio: 360 / 172; }
+  #readout { white-space: normal; width: 94%; text-align: center; font-size: 10.5px; }
+}
+</style>
+</head>
+<body>
+<main id="col">
+  <header id="title">
+    <div class="top"><a class="back" href="../">← Curio</a><span>Curio · No. 063 · Particle swarm</span></div>
+    <h1>Firefly Swarm</h1>
+    <p id="deck">Each firefly follows one rule: keep flying, go back to the sweetest flower it has found, and follow the swarm's best. Nobody sees the whole meadow.</p>
+    <div id="ogline"><b>24 fireflies</b> · <b>121 flowers</b> · one <i>sweetest</i><br>particle swarm optimisation, really running</div>
+  </header>
+  <p id="cap" aria-live="polite"></p>
+  <div id="stage"><canvas id="gl" aria-label="A night meadow seen from above. Fireflies search it for the sweetest flower; click to release a swarm there."></canvas><div id="readout"></div></div>
+  <div id="spacer"></div>
+  <section id="dock" aria-label="Controls">
+    <svg id="pad" viewBox="0 0 360 172" role="slider" aria-label="Momentum and pull: drag the dot" tabindex="0"></svg>
+    <div class="row"><span class="lbl">trust</span><span>self</span><input id="share" type="range" min="0.1" max="0.9" step="0.01" value="0.5" aria-label="How much each firefly trusts its own memory versus the swarm"><span>swarm</span></div>
+    <div class="row" id="lands"><span class="lbl">meadow</span></div>
+    <div class="row"><span class="lbl">listen to</span><button class="chip m" id="tg" aria-pressed="true">everyone</button><button class="chip m" id="tr" aria-pressed="false">two neighbours</button></div>
+    <div class="row"><span class="lbl">fireflies</span><button class="chip" id="nm" aria-label="fewer fireflies">−</button><span id="nval">24</span><button class="chip" id="np" aria-label="more fireflies">+</button>
+      <button class="chip" id="vm" aria-pressed="false">speed limit</button></div>
+    <div class="row"><button class="chip go" id="pp">❚❚ pause</button><button class="chip" id="rel">release</button><button class="chip" id="fast" aria-pressed="false">3× faster</button>
+      <button class="chip" id="tour">↺ tour</button><button class="chip" id="wb">what is this?</button></div>
+  </section>
+</main>
+<div id="what" role="dialog" aria-label="What is this?"><div class="sheet"><button class="chip x" id="wx">close</button><h2>What is this?</h2>
+<p>Particle swarm optimisation (PSO) finds the lowest point of a function that you can only sample, one point at a time. Kennedy and Eberhart introduced it in 1995, after models of bird flocks. Here each firefly is a particle and the meadow is the function. Lower values mean sweeter nectar, so the sweetest flower is the global minimum. Clover Meadow alone has 121 flowers (local minima), and only one of them is the sweetest.</p>
+
+<h3>The rule</h3>
+<p>On every flight, each firefly updates each coordinate like this:</p>
+<span class="eq">v ← w·v + c1·r1·(p − x) + c2·r2·(g − x)
+x ← x + v</span>
+<p><code>r1</code> and <code>r2</code> are fresh random numbers between 0 and 1. <code>p</code> is the best spot this firefly has found so far. <code>g</code> is the best spot its neighbourhood knows: the whole swarm, or just its two neighbours on a ring. The dot sets the momentum <code>w</code> and the total pull <code>c1 + c2</code>; the trust slider splits the pull between self (<code>c1</code>) and swarm (<code>c2</code>). A firefly flashes when its new spot beats its own best. Everyone moves at once, using the bests from the previous flight. A firefly outside the hedge is not scored, as in Bratton and Kennedy's 2007 standard. With the speed limit on, each velocity component is capped at 20% of the meadow's width, like the V<sub>max</sub> of the 1995 paper.</p>
+
+<h3>The glowing zone</h3>
+<p>Suppose a firefly's two bests stop moving. Its landing spots keep a bounded spread only when</p>
+<span class="eq">c1 + c2 &lt; 6(1 − w²) / [(2 − w)(s² + (1 − s)²) + 3(1 − w)·s(1 − s)]</span>
+<p>where <code>s</code> is the self share. With <code>s = ½</code> this becomes 24(1 − w²)/(7 − 5w), the boundary of what Poli (2009) calls order-2 stability. I derived it here from the 3 × 3 linear map that carries a stagnant firefly's second moments from one flight to the next, and checked it two ways. First, that map's largest eigenvalue is exactly 1 on the boundary. Second, a 4-million-firefly Monte Carlo run for 20 flights agrees with the map within 4 standard errors at 10 of 10 test points. Clerc and Kennedy's (2002) constriction setting (w = 0.7298, c1 = c2 = 1.49618, total 2.99) sits inside the zone; at that <code>w</code> the edge is at 3.347.</p>
+
+<h3>What 30 swarms did</h3>
+<p>Seeds 1–30, 24 fireflies, 300 flights each. "Found" means the swarm's best reached the sweetest flower.</p>
+<table>
+<tr><th>setting</th><th>meadow</th><th>result</th></tr>
+<tr><td>Clerc '02</td><td>Clover (Rastrigin)</td><td>30/30 found it, first at flight 22.5 (median); all 30 tightened to within 1% of the meadow, by flight 110 (median)</td></tr>
+<tr><td>K&amp;E '95, no speed limit (w = 1, c1 = c2 = 2)</td><td>Clover</td><td>1/30 found it; 30/30 were wider than the meadow by flight 30 (median 24 meadows wide)</td></tr>
+<tr><td>K&amp;E '95 with the speed limit</td><td>Clover</td><td>30/30 found it, but none settled: the spread stays near 16% of the meadow</td></tr>
+<tr><td>timid (w = 0.4, c1 = c2 = 0.6)</td><td>Clover</td><td>17/30 found it; the rest stayed by a neighbouring flower (median spread 2.9% after 300 flights)</td></tr>
+<tr><td>w = 0.9, c1 = c2 = 1.5 (the average firefly converges, its spread does not)</td><td>Clover</td><td>27/30 found it, yet the swarm was 5.6 meadows wide at flight 100</td></tr>
+<tr><td>Clerc '02, 12 fireflies: everyone vs two neighbours</td><td>Far Corner (Schwefel)</td><td>16/30 vs 25/30 found the far corner (64 vs 83 of seeds 1–100)</td></tr>
+<tr><td>Clerc '02: everyone vs two neighbours</td><td>Four Flowers (Himmelblau, four equal minima)</td><td>median number of the four flowers remembered after 100 flights: 1 vs 3; all four in 8/30 ring swarms</td></tr>
+<tr><td>Clerc '02</td><td>Banana Creek (Rosenbrock)</td><td>30/30 found it, first at flight 45 (median)</td></tr>
+</table>
+
+<h3>What is real and what is decoration</h3>
+<p><b>Real:</b> every position, velocity, personal best and swarm best on screen comes from the rule above, computed in float64 in your browser with a seeded random generator. A separate Python/numpy version reproduces it bit for bit: the same random numbers, its own cos and exp, and the same comparison order. The page logs every release, including the moments you drag the dot, so any run can be replayed and checked. The meadow's shading and contour lines are drawn from the same four functions, and the flowers are their local minima, found on a 1,601 × 1,601 grid (121 on Clover Meadow, 49 on Far Corner).</p>
+<p><b>Decoration:</b> the curve each firefly flies between two flights (bent by its momentum), the shimmer, the flash glow, the grass and the moonlight.</p>
+
+<h3>Sources</h3>
+<p>J. Kennedy, R. Eberhart, “Particle swarm optimization”, Proc. ICNN'95, 1942–1948 (1995).<br>
+Y. Shi, R. Eberhart, “A modified particle swarm optimizer”, IEEE ICEC (1998): the inertia weight <code>w</code>.<br>
+M. Clerc, J. Kennedy, “The particle swarm: explosion, stability, and convergence in a multidimensional complex space”, IEEE Trans. Evol. Comput. 6(1), 58–73 (2002).<br>
+J. Kennedy, R. Mendes, “Population structure and particle swarm performance”, CEC 2002, 1671–1676: ring neighbourhoods.<br>
+D. Bratton, J. Kennedy, “Defining a standard for particle swarm optimization”, IEEE SIS 2007, 120–127.<br>
+R. Poli, “Mean and variance of the sampling distribution of particle swarm optimizers during stagnation”, IEEE Trans. Evol. Comput. 13(4), 712–721 (2009).<br>
+The meadows are four standard test functions on their usual domains: Rastrigin, Himmelblau, Schwefel and Rosenbrock.</p></div></div>
+<script>
+// Firefly Swarm engine: particle swarm optimisation (Kennedy & Eberhart 1995) with the inertia
+// weight of Shi & Eberhart (1998), synchronous updates, a global-best or ring neighbourhood
+// (Kennedy & Mendes 2002) and "let them fly" boundaries (Bratton & Kennedy 2007: a firefly
+// outside the meadow is not scored). Every float operation is written so that psocore.py
+// (numpy) reproduces it bit for bit: own exp / cos(pi t), counter RNG, fixed comparison order.
+function makeSwarmEngine() {
+  'use strict';
+  // ---- counter RNG (mulberry32 used as a hash of seed + n) --------------------------------
+  function rndU(seed, n) {
+    let a = (seed + Math.imul(n + 1, 0x6D2B79F5)) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  // ---- cos(pi t), sin -------------------------------------------------------------------------
+  const SC = [], CC = [];
+  { let f = 1; for (let k = 1; k <= 20; k++) { f = f * k; if (k % 2 === 1) SC.push(((k >> 1) % 2 ? -1 : 1) / f); else CC.push(((k >> 1) % 2 ? -1 : 1) / f); } }
+  const PI = 3.141592653589793, INV_PI = 0.3183098861837907;
+  function sinpoly(x) { const x2 = x * x; let p = SC[9]; for (let k = 8; k >= 0; k--) p = SC[k] + x2 * p; return x * p; }
+  function cospoly(x) { const x2 = x * x; let p = CC[9]; for (let k = 8; k >= 0; k--) p = CC[k] + x2 * p; return 1 + x2 * p; }
+  function cospi(t) {
+    t = Math.abs(t);
+    t = t - 2 * Math.floor(t * 0.5);
+    if (t > 1) t = 2 - t;
+    let s = 1;
+    if (t > 0.5) { t = 1 - t; s = -1; }
+    if (t > 0.25) return s * sinpoly((0.5 - t) * PI);
+    return s * cospoly(t * PI);
+  }
+  function sinx(s) { return cospi(s * INV_PI - 0.5); }
+  // ---- the four meadows -----------------------------------------------------------------------
+  const SCHW = 418.9828872724338;
+  const LAND = {
+    clover:  { lo: -5.12, hi: 5.12, name: 'Clover Meadow', fn: 'Rastrigin',
+               f: (x, y) => 20 + (x * x - 10 * cospi(2 * x)) + (y * y - 10 * cospi(2 * y)) },
+    flowers: { lo: -5, hi: 5, name: 'Four Flowers', fn: 'Himmelblau',
+               f: (x, y) => { const a = x * x + y - 11, b = x + y * y - 7; return a * a + b * b; } },
+    corner:  { lo: -500, hi: 500, name: 'Far Corner', fn: 'Schwefel',
+               f: (x, y) => (SCHW + SCHW) - x * sinx(Math.sqrt(Math.abs(x))) - y * sinx(Math.sqrt(Math.abs(y))) },
+    creek:   { lo: -2.048, hi: 2.048, name: 'Banana Creek', fn: 'Rosenbrock',
+               f: (x, y) => { const a = y - x * x, b = 1 - x; return 100 * (a * a) + b * b; } },
+  };
+  // global minimisers and the "found it" threshold on the best nectar (f)
+  const GOAL = {
+    clover:  { pts: [[0, 0]], ok: 0.5 },
+    flowers: { pts: [[3, 2], [-2.805118086952745, 3.131312518250573], [-3.779310253377747, -3.283185991286170], [3.584428340330492, -1.848126526964404]], ok: 1e-3 },
+    corner:  { pts: [[420.9687463, 420.9687463]], ok: 50 },
+    creek:   { pts: [[1, 1]], ok: 1e-3 },
+  };
+  function evalAt(land, x, y) {
+    const L = LAND[land];
+    if (x >= L.lo && x <= L.hi && y >= L.lo && y <= L.hi) return L.f(x, y);
+    return Infinity;
+  }
+  function idx(t, N, i, d, k) { return (((t * N + i) * 2 + d) * 2 + k); }
+  // ---- one swarm --------------------------------------------------------------------------------
+  function create(cfg) {
+    const land = cfg.land, L = LAND[land], N = cfg.N, seed = cfg.seed | 0;
+    let w = cfg.w, c1 = cfg.c1, c2 = cfg.c2, topo = cfg.topo, vmax = cfg.vmax || 0;
+    const lo = L.lo, hi = L.hi, span = hi - lo, LOST = 1e6 * (hi - lo);
+    const x = new Float64Array(2 * N), v = new Float64Array(2 * N), p = new Float64Array(2 * N);
+    const f = new Float64Array(N), pf = new Float64Array(N);
+    const lost = new Uint8Array(N), flash = new Uint8Array(N), lb = new Int32Array(N);
+    const nx = new Float64Array(2 * N), nv = new Float64Array(2 * N);
+    const start = cfg.start || null;
+    for (let i = 0; i < N; i++) {
+      for (let d = 0; d < 2; d++) {
+        const u0 = rndU(seed, idx(0, N, i, d, 0)), u1 = rndU(seed, idx(0, N, i, d, 1));
+        if (!start) {
+          x[2 * i + d] = lo + (hi - lo) * u0;
+          v[2 * i + d] = ((lo + (hi - lo) * u1) - x[2 * i + d]) * 0.5;
+        } else {
+          const c = d === 0 ? start[0] : start[1], rad = start[2];
+          x[2 * i + d] = c + rad * (2 * u0 - 1);
+          v[2 * i + d] = (2 * u1 - 1) * rad * 0.5;
+        }
+      }
+      f[i] = evalAt(land, x[2 * i], x[2 * i + 1]);
+      p[2 * i] = x[2 * i]; p[2 * i + 1] = x[2 * i + 1]; pf[i] = f[i];
+    }
+    const S = { cfg: Object.assign({}, cfg), land, N, x, v, p, f, pf, lost, flash, lb, t: 0, lo, hi, span, nFlash: 0 };
+    function lbest() {
+      if (topo === 'g') {
+        let b = 0;
+        for (let j = 1; j < N; j++) if (pf[j] < pf[b]) b = j;
+        for (let i = 0; i < N; i++) lb[i] = b;
+      } else {
+        for (let i = 0; i < N; i++) {
+          const a = (i + N - 1) % N, c = (i + 1) % N;
+          let b = a;
+          if (pf[i] < pf[b]) b = i;
+          if (pf[c] < pf[b]) b = c;
+          lb[i] = b;
+        }
+      }
+    }
+    lbest();
+    S.step = function () {
+      S.t++;
+      const t = S.t;
+      lbest();
+      for (let i = 0; i < N; i++) {
+        const b = lb[i];
+        for (let d = 0; d < 2; d++) {
+          const k = 2 * i + d;
+          const r1 = rndU(seed, idx(t, N, i, d, 0)), r2 = rndU(seed, idx(t, N, i, d, 1));
+          const xx = x[k];
+          let vv = w * v[k] + c1 * r1 * (p[k] - xx) + c2 * r2 * (p[2 * b + d] - xx);
+          if (vmax > 0) { const vm = vmax * span; vv = vv > vm ? vm : (vv < -vm ? -vm : vv); }
+          nv[k] = vv; nx[k] = xx + vv;
+        }
+      }
+      let nf = 0;
+      for (let i = 0; i < N; i++) {
+        flash[i] = 0;
+        if (lost[i]) continue;
+        x[2 * i] = nx[2 * i]; x[2 * i + 1] = nx[2 * i + 1];
+        v[2 * i] = nv[2 * i]; v[2 * i + 1] = nv[2 * i + 1];
+        if (Math.abs(nx[2 * i]) > LOST || Math.abs(nx[2 * i + 1]) > LOST) lost[i] = 1;
+        const fi = evalAt(land, x[2 * i], x[2 * i + 1]);
+        f[i] = fi;
+        if (fi < pf[i]) { pf[i] = fi; p[2 * i] = x[2 * i]; p[2 * i + 1] = x[2 * i + 1]; flash[i] = 1; nf++; }
+      }
+      S.nFlash = nf;
+      lbest();
+      return S;
+    };
+    // change the coefficients of a running swarm; takes effect on the next flight
+    S.set = function (o) {
+      if (o.w !== undefined) w = o.w;
+      if (o.c1 !== undefined) c1 = o.c1;
+      if (o.c2 !== undefined) c2 = o.c2;
+      if (o.topo !== undefined) topo = o.topo;
+      if (o.vmax !== undefined) vmax = o.vmax;
+      S.cfg.w = w; S.cfg.c1 = c1; S.cfg.c2 = c2; S.cfg.topo = topo; S.cfg.vmax = vmax;
+      lbest();
+    };
+    S.gbest = function () {
+      let b = 0;
+      for (let j = 1; j < N; j++) if (pf[j] < pf[b]) b = j;
+      return { i: b, f: pf[b], x: p[2 * b], y: p[2 * b + 1] };
+    };
+    // RMS distance of the fireflies from their centroid, as a fraction of the meadow's width
+    S.spread = function () {
+      let mx = 0, my = 0;
+      for (let i = 0; i < N; i++) { mx += x[2 * i]; my += x[2 * i + 1]; }
+      mx /= N; my /= N;
+      let s = 0;
+      for (let i = 0; i < N; i++) { const dx = x[2 * i] - mx, dy = x[2 * i + 1] - my; s += dx * dx + dy * dy; }
+      return Math.sqrt(s / N) / span;
+    };
+    S.found = function () { return S.gbest().f < GOAL[land].ok; };
+    S.inside = function () {
+      let n = 0;
+      for (let i = 0; i < N; i++) { const a = x[2 * i], b = x[2 * i + 1]; if (a >= lo && a <= hi && b >= lo && b <= hi) n++; }
+      return n;
+    };
+    return S;
+  }
+  // ---- stability (second moments under stagnation; equals Poli 2009 for c1 = c2) -----------------
+  // A firefly whose bests stop moving has bounded spread iff c1 + c2 < phiMax(w, share).
+  function phiMax(w, share) {
+    if (w <= -1 || w >= 1) return 0;
+    const r = share, q = 1 - share;
+    return 6 * (1 - w * w) / ((2 - w) * (r * r + q * q) + 3 * (1 - w) * r * q);
+  }
+  // 32-bit-word polynomial hash of a Float64Array (numpy: uint32 words * 0x9E3779B1^k)
+  function hash(arr) {
+    const u = new Uint32Array(arr.buffer, arr.byteOffset, arr.length * 2);
+    let h = 0, m = 1;
+    for (let k = 0; k < u.length; k++) { h = (h + Math.imul(u[k], m)) >>> 0; m = Math.imul(m, 0x9E3779B1) >>> 0; }
+    return h >>> 0;
+  }
+  return { rndU, cospi, sinx, LAND, GOAL, evalAt, create, phiMax, hash };
+}
+
+</script>
+<script>
+const STATS = {"flowers": {"clover": [[0.0, 0.0, 0.0], [0.0, -0.994959, 0.994959], [-0.994959, 0.0, 0.994959], [0.994959, 0.0, 0.994959], [0.0, 0.994959, 0.994959], [-0.994959, -0.994959, 1.989918], [0.994959, -0.994959, 1.989918], [-0.994959, 0.994959, 1.989918], [0.994959, 0.994959, 1.989918], [0.0, -1.989912, 3.979831], [-1.989912, 0.0, 3.979831], [1.989912, 0.0, 3.979831], [0.0, 1.989912, 3.979831], [-0.994959, -1.989912, 4.97479], [0.994959, -1.989912, 4.97479], [-1.989912, -0.994959, 4.97479], [1.989912, -0.994959, 4.97479], [-1.989912, 0.994959, 4.97479], [1.989912, 0.994959, 4.97479], [-0.994959, 1.989912, 4.97479], [0.994959, 1.989912, 4.97479], [-1.989912, -1.989912, 7.959662], [1.989912, -1.989912, 7.959662], [-1.989912, 1.989912, 7.959662], [1.989912, 1.989912, 7.959662], [0.0, -2.984856, 8.954601], [0.0, 2.984856, 8.954601], [-2.984856, 0.0, 8.954601], [2.984856, 0.0, 8.954601], [-0.994959, -2.984856, 9.94956], [0.994959, -2.984856, 9.94956], [-0.994959, 2.984856, 9.94956], [0.994959, 2.984856, 9.94956], [-2.984856, -0.994959, 9.94956], [2.984856, -0.994959, 9.94956], [-2.984856, 0.994959, 9.94956], [2.984856, 0.994959, 9.94956], [-1.989912, -2.984856, 12.934432], [1.989912, -2.984856, 12.934432], [-1.989912, 2.984856, 12.934432], [1.989912, 2.984856, 12.934432], [-2.984856, -1.989912, 12.934432], [2.984856, -1.989912, 12.934432], [-2.984856, 1.989912, 12.934432], [2.984856, 1.989912, 12.934432], [-3.979784, 0.0, 15.919244], [3.979784, 0.0, 15.919244], [0.0, -3.979784, 15.919244], [0.0, 3.979784, 15.919244], [-0.994959, -3.979784, 16.914203], [0.994959, -3.979784, 16.914203], [-3.979784, -0.994959, 16.914203], [-3.979784, 0.994959, 16.914203], [3.979784, -0.994959, 16.914203], [3.979784, 0.994959, 16.914203], [-0.994959, 3.979784, 16.914203], [0.994959, 3.979784, 16.914203], [-2.984856, -2.984856, 17.909202], [2.984856, -2.984856, 17.909202], [-2.984856, 2.984856, 17.909202], [2.984856, 2.984856, 17.909202], [-1.989912, -3.979784, 19.899075], [1.989912, -3.979784, 19.899075], [-3.979784, -1.989912, 19.899075], [3.979784, -1.989912, 19.899075], [-3.979784, 1.989912, 19.899075], [3.979784, 1.989912, 19.899075], [-1.989912, 3.979784, 19.899075], [1.989912, 3.979784, 19.899075], [0.0, -4.974691, 24.873723], [-4.974691, 0.0, 24.873723], [4.974691, 0.0, 24.873723], [0.0, 4.974691, 24.873723], [-2.984856, -3.979784, 24.873845], [2.984856, -3.979784, 24.873845], [-3.979784, -2.984856, 24.873845], [3.979784, -2.984856, 24.873845], [-3.979784, 2.984856, 24.873845], [3.979784, 2.984856, 24.873845], [-2.984856, 3.979784, 24.873845], [2.984856, 3.979784, 24.873845], [-0.994959, -4.974691, 25.868682], [0.994959, -4.974691, 25.868682], [-4.974691, -0.994959, 25.868682], [4.974691, -0.994959, 25.868682], [-4.974691, 0.994959, 25.868682], [4.974691, 0.994959, 25.868682], [-0.994959, 4.974691, 25.868682], [0.994959, 4.974691, 25.868682], [-1.989912, -4.974691, 28.853554], [1.989912, -4.974691, 28.853554], [-4.974691, -1.989912, 28.853554], [4.974691, -1.989912, 28.853554], [-4.974691, 1.989912, 28.853554], [4.974691, 1.989912, 28.853554], [-1.989912, 4.974691, 28.853554], [1.989912, 4.974691, 28.853554], [-3.979784, -3.979784, 31.838488], [3.979784, -3.979784, 31.838488], [-3.979784, 3.979784, 31.838488], [3.979784, 3.979784, 31.838488], [-2.984856, -4.974691, 33.828324], [2.984856, -4.974691, 33.828324], [-4.974691, -2.984856, 33.828324], [4.974691, -2.984856, 33.828324], [-4.974691, 2.984856, 33.828324], [4.974691, 2.984856, 33.828324], [-2.984856, 4.974691, 33.828324], [2.984856, 4.974691, 33.828324], [-3.979784, -4.974691, 40.792967], [-4.974691, -3.979784, 40.792967], [4.974691, -3.979784, 40.792967], [-3.979784, 4.974691, 40.792967], [3.979784, -4.974691, 40.792967], [-4.974691, 3.979784, 40.792967], [4.974691, 3.979784, 40.792967], [3.979784, 4.974691, 40.792967], [-4.974691, -4.974691, 49.747446], [4.974691, -4.974691, 49.747446], [-4.974691, 4.974691, 49.747446], [4.974691, 4.974691, 49.747446]], "flowers": [[3.0, 2.0, 0.0], [-2.805118, 3.131313, 0.0], [3.584428, -1.848127, 0.0], [-3.77931, -3.283186, 0.0]], "corner": [[420.968747, 420.968747, 0.0], [420.968747, -302.524936, 118.438335], [-302.524936, 420.968747, 118.438335], [420.968747, 203.814253, 217.139669], [203.814253, 420.968747, 217.139669], [-302.524936, -302.524936, 236.876669], [-124.829357, 420.968747, 296.106714], [420.968747, -124.829357, 296.106714], [203.814253, -302.524936, 335.578004], [-302.524936, 203.814253, 335.578004], [420.968747, 65.547865, 355.347905], [65.547864, 420.968747, 355.347905], [420.968747, -25.877417, 394.899927], [-25.877417, 420.968747, 394.899927], [-124.829357, -302.524936, 414.545048], [-302.524936, -124.829357, 414.545048], [420.968747, 5.239199, 415.037586], [5.239199, 420.968747, 415.037586], [203.814253, 203.814253, 434.279339], [65.547864, -302.524936, 473.78624], [-302.524936, 65.547866, 473.78624], [203.814253, -124.829357, 513.246383], [-124.829357, 203.814253, 513.246383], [-25.877417, -302.524936, 513.338262], [-302.524936, -25.877417, 513.338262], [5.239199, -302.524936, 533.47592], [-302.524936, 5.239199, 533.47592], [203.814253, 65.547864, 572.487575], [65.547864, 203.814253, 572.487575], [-124.829357, -124.829357, 592.213428], [203.814253, -25.877417, 612.039596], [-25.877417, 203.814253, 612.039596], [203.814253, 5.239199, 632.177255], [5.239199, 203.814253, 632.177255], [65.547864, -124.829357, 651.454619], [-124.829357, 65.547864, 651.454619], [-25.877417, -124.829357, 691.006641], [-124.829357, -25.877417, 691.006641], [65.547864, 65.547864, 710.695811], [5.239199, -124.829357, 711.144299], [-124.829357, 5.239199, 711.144299], [65.547864, -25.877417, 750.247832], [-25.877417, 65.547864, 750.247832], [65.547864, 5.239199, 770.385491], [5.239199, 65.547864, 770.385491], [-25.877417, -25.877417, 789.799854], [5.239199, -25.877417, 809.937513], [-25.877417, 5.239199, 809.937513], [5.239199, 5.239199, 830.075171]], "creek": [[1.000875, 1.00176, 1e-06]]}, "tour": {"open": 2, "explode": 7, "timid": 1, "corner": 4, "yours": 11, "og": 2, "ogFlight": 18}};
+(function () {
+'use strict';
+const Q = new URLSearchParams(location.search);
+const FIXED = Q.has('fixed'), OG = Q.has('og'), MARK = Q.get('mark');
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const root = document.documentElement;
+if (FIXED) root.classList.add('fixed');
+if (OG) root.classList.add('og');
+const E = makeSwarmEngine();
+const LANDS = ['clover', 'flowers', 'corner', 'creek'];
+const LAND_ID = { clover: 0, flowers: 1, corner: 2, creek: 3 };
+// colour scale of the meadow: q = log(1 + f/s) / log(1 + fmax/s)
+const SCALE = { clover: [2, 80.8], flowers: [4, 890], corner: [60, 1676], creek: [0.6, 3910] };
+const PRESETS = [
+  { key: 'clerc', label: "Clerc '02", w: 0.7298, phi: 2.99236 },
+  { key: 'ke', label: "K&E '95", w: 1.0, phi: 4.0 },
+  { key: 'timid', label: 'timid', w: 0.4, phi: 1.2 },
+];
+const NS = [6, 8, 10, 12, 16, 20, 24, 30, 40, 50, 60];
+const TRAIL = 10;                 // flights of trail behind each firefly
+const CPS = new Set([0, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233, 377, 610, 987, 1597]);
+const $ = id => document.getElementById(id);
+const cv = $('gl'), stageEl = $('stage'), readout = $('readout'), capEl = $('cap'), pad = $('pad');
+
+// ---------------------------------------------------------------- parameters and the running swarm
+const P = { land: 'clover', N: 24, w: 0.7298, phi: 2.99236, share: 0.5, topo: 'g', vmax: 0, seed: 7 };
+let S = null, hist = [], phase = 0, rate = 5, paused = false, fast = false;
+let shownBest = null, burst = -9, ripple = null, simT = 0, flashAt = null, pullAmt = 0, pullTarget = 0;
+let log = [], rec = null, releases = 0;
+function c1() { return P.share * P.phi; }
+function c2() { return (1 - P.share) * P.phi; }
+function snap() {
+  const g = S.gbest();
+  return { t: S.t, x: Float64Array.from(S.x), v: Float64Array.from(S.v), p: Float64Array.from(S.p), pf: Float64Array.from(S.pf),
+           flash: Uint8Array.from(S.flash), lb: Int32Array.from(S.lb), w: S.cfg.w, g, lost: Uint8Array.from(S.lost) };
+}
+function cp() {
+  const g = S.gbest();
+  return { t: S.t, hx: E.hash(S.x), hv: E.hash(S.v), hp: E.hash(S.p), hf: E.hash(S.pf), lost: S.lost.reduce((a, b) => a + b, 0),
+           g: [g.i, g.f, g.x, g.y] };
+}
+function closeRec() {
+  if (rec && (!rec.cps.length || rec.cps[rec.cps.length - 1].t !== S.t)) rec.cps.push(cp());
+}
+function release(opt) {
+  opt = opt || {};
+  if (S) closeRec();
+  if (opt.seed !== undefined) P.seed = opt.seed; else P.seed = (P.seed + 1) | 0;
+  const cfg = { land: P.land, N: P.N, seed: P.seed, w: P.w, c1: c1(), c2: c2(), topo: P.topo, vmax: P.vmax, start: opt.start || null };
+  S = E.create(cfg);
+  rec = { cfg: Object.assign({}, cfg), ev: [], cps: [cp()] };
+  log.push(rec); if (log.length > 80) log.shift();
+  releases++;
+  hist = [snap()];
+  advanceEngine();
+  phase = 0; flashAt = new Float64Array(P.N).fill(-9); shownBest = hist[0].g; burst = -9;
+  if (opt.start) ripple = { x: opt.start[0], y: opt.start[1], t: simT };
+  if (bakedLand !== P.land) needBake = true;
+  syncUI();
+}
+function advanceEngine() {
+  S.step();
+  if (CPS.has(S.t)) rec.cps.push(cp());
+  hist.push(snap());
+  if (hist.length > TRAIL + 2) hist.shift();
+}
+function arrive() {
+  const h = hist[hist.length - 1];
+  for (let i = 0; i < S.N; i++) if (h.flash[i]) flashAt[i] = simT;
+  if (!shownBest || h.g.f < shownBest.f) burst = simT;
+  shownBest = h.g;
+  advanceEngine();
+}
+function prerun(n) { while (S.t < n) { arrive(); } phase = 0; }
+function setParams(o, logIt) {
+  Object.assign(P, o);
+  if (S) {
+    S.set({ w: P.w, c1: c1(), c2: c2(), topo: P.topo, vmax: P.vmax });
+    if (logIt !== false) rec.ev.push({ t: S.t, w: P.w, c1: c1(), c2: c2(), topo: P.topo, vmax: P.vmax });
+  }
+  syncUI();
+}
+
+// ---------------------------------------------------------------- WebGL2
+const gl = cv.getContext('webgl2', { antialias: false, alpha: false, preserveDrawingBuffer: FIXED });
+let glOK = !!gl;
+const VS_FULL = `#version 300 es
+in vec2 aP; out vec2 vT; void main(){ vT = aP*.5+.5; gl_Position = vec4(aP,0.,1.); }`;
+const FS_MEADOW = `#version 300 es
+precision highp float;
+uniform vec2 uRes; uniform vec3 uView; uniform vec2 uDom; uniform int uLand; uniform vec2 uScale; uniform float uDpr;
+out vec4 o;
+float F(vec2 p){
+  if (uLand==0) return 20. + (p.x*p.x - 10.*cos(6.2831853*p.x)) + (p.y*p.y - 10.*cos(6.2831853*p.y));
+  if (uLand==1) { float a=p.x*p.x+p.y-11., b=p.x+p.y*p.y-7.; return a*a+b*b; }
+  if (uLand==2) return 837.9657745 - p.x*sin(sqrt(abs(p.x))) - p.y*sin(sqrt(abs(p.y)));
+  float a=p.y-p.x*p.x, b=1.-p.x; return 100.*a*a+b*b;
+}
+float h21(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
+float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+  return mix(mix(h21(i),h21(i+vec2(1,0)),f.x), mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x), f.y); }
+void main(){
+  vec2 fc = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y) / uDpr;      // css px, y down
+  // grass: short vertical blades + slow patches
+  float col = floor(fc.x/2.5); float off = h21(vec2(col,7.))*11.;
+  float along = fract((fc.y+off)/11.); float blade = h21(vec2(col, floor((fc.y+off)/11.)));
+  float g = blade*smoothstep(0.,.5,along)*(1.-along);
+  float pch = vn(fc/170.)*.6 + vn(fc/53.)*.4;
+  vec3 base = vec3(.012,.02,.038) + vec3(.012,.035,.03)*pch + vec3(.018,.05,.034)*g*(.4+pch);
+  vec2 cuv = gl_FragCoord.xy/uRes;
+  base += vec3(.025,.035,.07)*smoothstep(1.25,.0,distance(cuv, vec2(.92,.98)));     // moonlight
+  vec2 p = vec2(uDom.x + (fc.x-uView.x)/uView.z, uDom.x + (uView.y-fc.y)/uView.z);
+  float lo = uDom.x, hi = uDom.y;
+  bool inside = p.x>=lo && p.x<=hi && p.y>=lo && p.y<=hi;
+  vec3 c;
+  if (inside) {
+    float f = max(F(p), 0.);
+    float q = clamp(log(1.+f/uScale.x)/log(1.+uScale.y/uScale.x), 0., 1.);
+    vec2 gq = vec2(dFdx(q), dFdy(q))*uDpr;
+    vec3 n = normalize(vec3(-gq*26., 1.));
+    float shade = clamp(dot(n, normalize(vec3(-.5,.6,.65))), 0., 1.);
+    c = base*(.55 + .75*shade);
+    c += mix(vec3(.34,.05,.40), vec3(.10,.03,.22), q) * pow(1.-q, 4.) * .8;          // scent of nectar
+    float K = 13., qk = q*K, wq = fwidth(qk);
+    float d = abs(fract(qk+.5)-.5)/max(wq,1e-4);
+    float line = (1.-clamp(d-.4,0.,1.)) * clamp(1.5-wq*2.2, 0., 1.);
+    vec3 lc = mix(vec3(.62,1.,.32), vec3(.22,.85,.78), q);
+    c += lc*line*(.06 + .20*pow(1.-q,1.5));
+  } else {
+    c = base*.62;
+  }
+  // the hedge: dashed glow on the meadow's edge
+  vec2 a0 = vec2(uView.x, uView.y - (hi-lo)*uView.z), a1 = vec2(uView.x + (hi-lo)*uView.z, uView.y);
+  vec2 dd = max(a0 - fc, fc - a1); float edge = length(max(dd,0.)) + min(max(dd.x,dd.y),0.);
+  float dash = step(.42, fract((fc.x+fc.y)/13.));
+  c += vec3(.55,1.,.3)*exp(-edge*edge/1.4)*.30*dash;
+  c += vec3(.4,.9,.3)*exp(-max(edge,0.)/26.)*.025;
+  vec2 vg = cuv-.5; c *= 1. - dot(vg,vg)*.55;
+  o = vec4(c, 1.);
+}`;
+const VS_QUAD = `#version 300 es
+in vec2 aPos; in vec2 aUV; in vec4 aCol; in float aKind;
+uniform vec2 uRes;
+out vec2 vUV; out vec4 vCol; flat out int vK;
+void main(){ vUV=aUV; vCol=aCol; vK=int(aKind+.5); vec2 c=aPos/uRes*2.-1.; gl_Position=vec4(c.x,-c.y,0.,1.); }`;
+const FS_QUAD = `#version 300 es
+precision highp float;
+in vec2 vUV; in vec4 vCol; flat in int vK; out vec4 o;
+void main(){
+  float a = 0.; vec3 col = vCol.rgb;
+  if (vK==0) { float r2=dot(vUV,vUV); a = exp(-r2*4.2)*(1.-smoothstep(.8,1.,r2)); }
+  else if (vK==1) { float r=length(vUV); a = smoothstep(.6,.8,r)*smoothstep(1.,.82,r); }
+  else if (vK==2) { a = exp(-vUV.y*vUV.y*2.6); }
+  else if (vK==3) { a = exp(-vUV.y*vUV.y*2.6)*step(.5, fract(vUV.x)); }
+  else if (vK==4) {                                    // flower
+    float r = length(vUV), th = atan(vUV.y, vUV.x);
+    float pr = .5 + .42*abs(cos(2.5*th));
+    float petal = smoothstep(pr, pr-.16, r);
+    float ctr = smoothstep(.27,.17,r);
+    col = mix(col, vec3(1.,.96,.72), ctr);
+    a = max(petal, exp(-r*r*3.)*.28);
+  }
+  else if (vK==5) { float r2=dot(vUV,vUV); a = smoothstep(1.,.45,r2); col = mix(col, vec3(1.), smoothstep(.55,0.,r2)*.8); }
+  a *= vCol.a; o = vec4(col*a, a);
+}`;
+const VS_BLIT = VS_FULL;
+const FS_BLIT = `#version 300 es
+precision highp float; uniform sampler2D uT; in vec2 vT; out vec4 o; void main(){ o = texture(uT, vT); }`;
+function prog(vs, fs) {
+  const mk = (t, s) => { const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh)); return sh; };
+  const p = gl.createProgram(); gl.attachShader(p, mk(gl.VERTEX_SHADER, vs)); gl.attachShader(p, mk(gl.FRAGMENT_SHADER, fs));
+  gl.bindAttribLocation(p, 0, 'aP'); gl.bindAttribLocation(p, 0, 'aPos');
+  gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  p.u = n => gl.getUniformLocation(p, n); return p;
+}
+let pMeadow, pQuad, pBlit, fullBuf, quadBuf, vaoFull, vaoQuad, bakeTex = null, bakeFbo = null, bakedLand = null, needBake = true, bakes = 0;
+let QB = new Float32Array(1 << 18), qn = 0;
+if (glOK) {
+  try {
+    pMeadow = prog(VS_FULL, FS_MEADOW); pQuad = prog(VS_QUAD, FS_QUAD); pBlit = prog(VS_BLIT, FS_BLIT);
+    vaoFull = gl.createVertexArray(); gl.bindVertexArray(vaoFull);
+    fullBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, fullBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    vaoQuad = gl.createVertexArray(); gl.bindVertexArray(vaoQuad);
+    quadBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+    const L = n => gl.getAttribLocation(pQuad, n), st = 40;
+    [['aPos', 2, 0], ['aUV', 2, 8], ['aCol', 4, 16], ['aKind', 1, 32]].forEach(([n, k, o]) => {
+      const l = L(n); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, k, gl.FLOAT, false, st, o); });
+    gl.bindVertexArray(null);
+  } catch (e) { glOK = false; console.warn(e); }
+}
+if (!glOK) capEl.textContent = 'This exhibit needs WebGL2, which this browser did not provide.';
+
+// ---------------------------------------------------------------- layout: meadow square in CSS px
+const V = { W: 0, H: 0, dpr: 1, ox: 0, oy: 0, k: 1, size: 0, x0: 0, y0: 0 };
+function layout() {
+  const r = stageEl.getBoundingClientRect();
+  const W = Math.max(1, Math.round(r.width)), H = Math.max(1, Math.round(r.height));
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  V.W = W; V.H = H; V.dpr = dpr;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  const mobile = W <= 760 && innerWidth <= 760;
+  let ax0, ay0, ax1, ay1;
+  if (OG) { ax0 = 330; ay0 = -150; ax1 = W + 60; ay1 = H + 150; }
+  else if (mobile) { ax0 = 10; ay0 = 8; ax1 = W - 10; ay1 = H - 26; }
+  else { ax0 = Math.min(430, W * 0.42); ay0 = 30; ax1 = W - 34; ay1 = H - 44; }
+  const size = Math.max(60, Math.min(ax1 - ax0, ay1 - ay0));
+  V.size = size; V.x0 = ax0 + (ax1 - ax0 - size) / 2; V.y0 = ay0 + (ay1 - ay0 - size) / 2;
+  readout.style.left = (V.x0 + size / 2) + 'px'; readout.style.top = (V.y0 + size + 9) + 'px';
+  needBake = true; setView();
+}
+function setView() {
+  const L = E.LAND[P.land];
+  V.k = V.size / (L.hi - L.lo); V.ox = V.x0; V.oy = V.y0 + V.size; V.lo = L.lo; V.hi = L.hi;
+}
+function toPx(x, y) { return [V.ox + (x - V.lo) * V.k, V.oy - (y - V.lo) * V.k]; }
+function toDom(px, py) { return [V.lo + (px - V.ox) / V.k, V.lo + (V.oy - py) / V.k]; }
+
+function bake() {
+  setView();
+  const w = cv.width, h = cv.height;
+  if (!bakeTex || bakeTex.w !== w || bakeTex.h !== h) {
+    if (bakeTex) { gl.deleteTexture(bakeTex); gl.deleteFramebuffer(bakeFbo); }
+    bakeTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, bakeTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    bakeTex.w = w; bakeTex.h = h;
+    bakeFbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, bakeFbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, bakeTex, 0);
+  }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, bakeFbo); gl.viewport(0, 0, w, h);
+  gl.disable(gl.BLEND);
+  gl.useProgram(pMeadow); gl.bindVertexArray(vaoFull);
+  const L = E.LAND[P.land], sc = SCALE[P.land];
+  gl.uniform2f(pMeadow.u('uRes'), w, h); gl.uniform3f(pMeadow.u('uView'), V.ox, V.oy, V.k);
+  gl.uniform2f(pMeadow.u('uDom'), L.lo, L.hi); gl.uniform1i(pMeadow.u('uLand'), LAND_ID[P.land]);
+  gl.uniform2f(pMeadow.u('uScale'), sc[0], sc[1]); gl.uniform1f(pMeadow.u('uDpr'), V.dpr);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  // flowers (the local minima), premultiplied alpha
+  qn = 0;
+  const fl = STATS.flowers[P.land], d = V.dpr, sc2 = SCALE[P.land];
+  const big = Math.min(15, Math.max(8, V.size / 52));
+  for (let j = fl.length - 1; j >= 0; j--) {
+    const [x, y, f] = fl[j];
+    const [px, py] = toPx(x, y);
+    const q = Math.min(1, Math.log(1 + Math.max(f, 0) / sc2[0]) / Math.log(1 + sc2[1] / sc2[0]));
+    if (j === 0 || (P.land === 'flowers')) quad(px * d, py * d, big * d, 4, 1, 0.24, 0.85, 1);
+    else { const r = Math.max(2.2, Math.min(big * 0.7, V.size / (Math.sqrt(fl.length) * 7.5)) * (1.12 - 0.8 * q));
+      quad(px * d, py * d, r * d, 4, 0.58, 0.52, 1, 0.3 + 0.65 * Math.pow(1 - q, 1.5)); }
+  }
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  flushQuads(w, h);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  bakedLand = P.land; needBake = false; bakes++;
+}
+
+// ---------------------------------------------------------------- quad batch (device px)
+function grow() { const n = new Float32Array(QB.length * 2); n.set(QB); QB = n; }
+function vtx(x, y, u, v, r, g, b, a, k) {
+  if (qn + 10 > QB.length) grow();
+  QB[qn++] = x; QB[qn++] = y; QB[qn++] = u; QB[qn++] = v; QB[qn++] = r; QB[qn++] = g; QB[qn++] = b; QB[qn++] = a; QB[qn++] = k; QB[qn++] = 0;
+}
+function quad(x, y, R, k, r, g, b, a) {
+  vtx(x - R, y - R, -1, -1, r, g, b, a, k); vtx(x + R, y - R, 1, -1, r, g, b, a, k); vtx(x + R, y + R, 1, 1, r, g, b, a, k);
+  vtx(x - R, y - R, -1, -1, r, g, b, a, k); vtx(x + R, y + R, 1, 1, r, g, b, a, k); vtx(x - R, y + R, -1, 1, r, g, b, a, k);
+}
+function line(x0, y0, x1, y1, hw, k, r, g, b, a0, a1, u0, u1) {
+  const dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy);
+  if (l < 1e-6) return;
+  const nx = -dy / l * hw, ny = dx / l * hw;
+  // extend a little so consecutive segments overlap at the joints
+  const ex = dx / l * hw * 0.6, ey = dy / l * hw * 0.6;
+  x0 -= ex; y0 -= ey; x1 += ex; y1 += ey;
+  vtx(x0 + nx, y0 + ny, u0, 1, r, g, b, a0, k); vtx(x0 - nx, y0 - ny, u0, -1, r, g, b, a0, k); vtx(x1 - nx, y1 - ny, u1, -1, r, g, b, a1, k);
+  vtx(x0 + nx, y0 + ny, u0, 1, r, g, b, a0, k); vtx(x1 - nx, y1 - ny, u1, -1, r, g, b, a1, k); vtx(x1 + nx, y1 + ny, u1, 1, r, g, b, a1, k);
+}
+function flushQuads(w, h) {
+  if (!qn) return;
+  gl.useProgram(pQuad); gl.bindVertexArray(vaoQuad);
+  gl.uniform2f(pQuad.u('uRes'), w, h);
+  gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, QB.subarray(0, qn), gl.DYNAMIC_DRAW);
+  gl.drawArrays(gl.TRIANGLES, 0, qn / 10);
+  qn = 0;
+}
+
+// ---------------------------------------------------------------- drawing one frame
+const ease = u => u * u * (3 - 2 * u);
+function clampPx(x, y) {
+  const L = 3000;
+  if (x > -L && x < V.W + L && y > -L && y < V.H + L && isFinite(x) && isFinite(y)) return [x, y];
+  const cx = V.W / 2, cy = V.H / 2; let dx = x - cx, dy = y - cy;
+  if (!isFinite(dx) || !isFinite(dy)) { dx = Math.sign(dx) || 1; dy = Math.sign(dy) || 0; }
+  const s = (L + Math.max(V.W, V.H)) / Math.max(Math.abs(dx), Math.abs(dy));
+  return [cx + dx * s, cy + dy * s];
+}
+// position of firefly i on flight k (from hist[k-1] to hist[k]) at fraction s, in CSS px
+function pathAt(k, i, s) {
+  const A = hist[k - 1], B = hist[k];
+  const ax = A.x[2 * i], ay = A.x[2 * i + 1], bx = B.x[2 * i], by = B.x[2 * i + 1];
+  // the bend: the inertia part of the step (w * old velocity), at most as long as the step itself
+  let cx = 0.5 * B.w * A.v[2 * i], cy = 0.5 * B.w * A.v[2 * i + 1];
+  const ls = Math.hypot(bx - ax, by - ay), lc = Math.hypot(cx, cy);
+  if (lc > ls * 0.5 && lc > 0) { cx *= ls * 0.5 / lc; cy *= ls * 0.5 / lc; }
+  cx += ax; cy += ay;
+  const u = 1 - s, x = u * u * ax + 2 * u * s * cx + s * s * bx, y = u * u * ay + 2 * u * s * cy + s * s * by;
+  return clampPx(V.ox + (x - V.lo) * V.k, V.oy - (y - V.lo) * V.k);
+}
+function head(i) { return pathAt(hist.length - 1, i, ease(phase)); }
+let lastHeads = [];
+function draw() {
+  if (!glOK) return;
+  if (needBake || bakedLand !== P.land) bake();
+  const w = cv.width, h = cv.height, d = V.dpr;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h);
+  gl.disable(gl.BLEND);
+  gl.useProgram(pBlit); gl.bindVertexArray(vaoFull);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, bakeTex); gl.uniform1i(pBlit.u('uT'), 0);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  qn = 0;
+  const N = S.N, K = hist.length - 1, e = ease(phase), now = K - 1 + e;
+  const LIME = [0.78, 1, 0.23], MAG = [1, 0.17, 0.84];
+  // trails
+  const M = 6;
+  for (let i = 0; i < N; i++) {
+    let prev = null, prevAge = 0;
+    for (let k = Math.max(1, K - TRAIL + 1); k <= K; k++) {
+      const smax = k === K ? e : 1;
+      for (let m = 0; m <= M; m++) {
+        const s = smax * m / M;
+        if (prev && m === 0) continue;
+        const pt = pathAt(k, i, s), age = now - (k - 1 + s);
+        if (prev) {
+          const a0 = Math.pow(Math.max(0, 1 - prevAge / TRAIL), 1.6) * 0.5, a1 = Math.pow(Math.max(0, 1 - age / TRAIL), 1.6) * 0.5;
+          if (a0 > 0.004 || a1 > 0.004) line(prev[0] * d, prev[1] * d, pt[0] * d, pt[1] * d, 1.5 * d, 2, LIME[0], LIME[1], LIME[2], a0, a1, 0, 0);
+        }
+        prev = pt; prevAge = age;
+      }
+    }
+  }
+  const heads = []; for (let i = 0; i < N; i++) heads.push(head(i));
+  lastHeads = heads;
+  const A = hist[K - 1];
+  // ring of neighbours
+  if (S.cfg.topo === 'r') for (let i = 0; i < N; i++) {
+    const a = heads[i], b = heads[(i + 1) % N];
+    const L3 = Math.hypot(b[0] - a[0], b[1] - a[1]) / 5;
+    line(a[0] * d, a[1] * d, b[0] * d, b[1] * d, 0.9 * d, 3, MAG[0], MAG[1], MAG[2], 0.32, 0.32, 0, L3);
+  }
+  // remembered flowers (personal bests) and the pull towards them
+  for (let i = 0; i < N; i++) {
+    const p = clampPx(...toPx(A.p[2 * i], A.p[2 * i + 1]));
+    quad(p[0] * d, p[1] * d, 4.2 * d, 1, LIME[0], LIME[1], LIME[2], 0.30 + 0.3 * pullAmt);
+    if (pullAmt > 0.01) {
+      const hd = heads[i], b = A.lb[i], l = clampPx(...toPx(A.p[2 * b], A.p[2 * b + 1]));
+      const L1 = Math.hypot(p[0] - hd[0], p[1] - hd[1]) / 7, L2 = Math.hypot(l[0] - hd[0], l[1] - hd[1]) / 7;
+      line(hd[0] * d, hd[1] * d, p[0] * d, p[1] * d, 1.4 * d, 3, LIME[0], LIME[1], LIME[2], 0.85 * pullAmt, 0.85 * pullAmt, 0, L1);
+      line(hd[0] * d, hd[1] * d, l[0] * d, l[1] * d, 1.4 * d, 3, MAG[0], MAG[1], MAG[2], 0.8 * pullAmt, 0.8 * pullAmt, 0, L2);
+    }
+  }
+  // the swarm's best: a magenta beacon
+  if (shownBest && isFinite(shownBest.f)) {
+    const b = clampPx(...toPx(shownBest.x, shownBest.y)), pulse = 0.5 + 0.5 * Math.sin(simT * 3.1);
+    quad(b[0] * d, b[1] * d, 30 * d, 0, MAG[0], MAG[1], MAG[2], 0.32 + 0.12 * pulse);
+    quad(b[0] * d, b[1] * d, (13 + 2 * pulse) * d, 1, MAG[0], MAG[1], MAG[2], 0.9);
+    const ba = simT - burst;
+    if (ba >= 0 && ba < 0.9) quad(b[0] * d, b[1] * d, (14 + ba * 70) * d, 1, MAG[0], MAG[1], MAG[2], 0.8 * (1 - ba / 0.9));
+  }
+  if (ripple) {
+    const ra = simT - ripple.t;
+    if (ra < 1.2) { const r = toPx(ripple.x, ripple.y); quad(r[0] * d, r[1] * d, (10 + ra * 90) * d, 1, LIME[0], LIME[1], LIME[2], 0.7 * (1 - ra / 1.2)); }
+  }
+  // fireflies (halos dim where many overlap, so a landed swarm stays a glow, not a white disc)
+  let off = 0;
+  const dens = new Float32Array(N);
+  for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) {
+    const dx = heads[i][0] - heads[j][0], dy = heads[i][1] - heads[j][1];
+    if (dx * dx + dy * dy < 400) { dens[i]++; dens[j]++; }
+  }
+  for (let i = 0; i < N; i++) {
+    const [x, y] = heads[i];
+    const damp = 1 / Math.sqrt(1 + dens[i]);
+    const fa = simT - flashAt[i], fl = fa >= 0 && fa < 1.2 ? Math.exp(-fa / 0.32) : 0;
+    const shim = 0.78 + 0.22 * Math.sin(simT * (2.1 + (i % 7) * 0.37) + i * 1.7);
+    const onscreen = x > -4 && x < V.W + 4 && y > -4 && y < V.H + 4;
+    if (!onscreen) {
+      off++;
+      const ex = Math.min(V.W - 8, Math.max(8, x)), ey = Math.min(V.H - 8, Math.max(8, y));
+      quad(ex * d, ey * d, 12 * d, 0, LIME[0], LIME[1], LIME[2], 0.5);
+      continue;
+    }
+    quad(x * d, y * d, (17 + 26 * fl) * d, 0, 0.78 + 0.2 * fl, 1, 0.23 + 0.6 * fl, (0.30 + 0.62 * fl) * shim * damp);
+    quad(x * d, y * d, (3.4 + 2.2 * fl) * d, 5, LIME[0], LIME[1], LIME[2], 0.95 * Math.sqrt(damp));
+  }
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+  flushQuads(w, h);
+  frameInfo.off = off;
+}
+const frameInfo = { off: 0 };
+
+// ---------------------------------------------------------------- readout and the stability pad
+function fmtF(f) {
+  if (!isFinite(f)) return '—';
+  if (f === 0) return '0';
+  if (f < 1e-3) return f.toExponential(1);
+  if (f < 10) return f.toFixed(3);
+  return f.toFixed(1);
+}
+let lastRead = -1;
+function updateReadout(force) {
+  const now = performance.now();
+  if (!force && !FIXED && now - lastRead < 120) return;
+  lastRead = now;
+  const t = Math.max(0, S.t - 1 + (phase >= 1 ? 1 : 0)), b = shownBest;
+  const sp = S.spread() * 100;
+  const out = S.N - S.inside();
+  let s = `flight <b>${t}</b> · best nectar <b>${fmtF(b ? b.f : Infinity)}</b> · spread ${sp < 0.1 ? sp.toFixed(3) : sp < 10 ? sp.toFixed(1) : sp < 1e4 ? Math.round(sp).toLocaleString('en-US') : sp.toExponential(1)}%`;
+  if (out > 0) s += ` · <i>${out} beyond the hedge</i>`;
+  else if (S.found()) s += ' · <b>sweetest flower found</b>';
+  readout.innerHTML = s;
+}
+const PX = { x0: 40, x1: 348, y0: 10, y1: 142, pmax: 4.6, wlo: -0.72, whi: 1.12 };
+const px = phi => PX.x0 + phi / PX.pmax * (PX.x1 - PX.x0);
+const py = w => PX.y0 + (PX.whi - w) / (PX.whi - PX.wlo) * (PX.y1 - PX.y0);
+const ip = X => (X - PX.x0) / (PX.x1 - PX.x0) * PX.pmax;
+const iw = Y => PX.whi - (Y - PX.y0) / (PX.y1 - PX.y0) * (PX.whi - PX.wlo);
+function zonePath(share) {
+  let pts = [], bnd = [];
+  for (let k = 0; k <= 120; k++) {
+    const w = PX.wlo + (Math.min(0.99999, PX.whi) - PX.wlo) * k / 120;
+    if (w >= 1) break;
+    const pm = Math.min(PX.pmax, E.phiMax(w, share));
+    pts.push([px(pm), py(w)]);
+  }
+  pts.push([px(0), py(1)]);
+  bnd = pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1));
+  const zone = 'M' + px(0).toFixed(1) + ',' + py(PX.wlo).toFixed(1) + ' L' + bnd.join(' L') + ' Z';
+  return { zone, edge: 'M' + bnd.join(' L') };
+}
+function buildPad() {
+  const ns = 'http://www.w3.org/2000/svg';
+  let h = `<rect x="${PX.x0}" y="${PX.y0}" width="${PX.x1 - PX.x0}" height="${PX.y1 - PX.y0}" fill="rgba(6,9,20,.82)" stroke="#1c2443"/>`;
+  for (const ph of [1, 2, 3, 4]) h += `<line x1="${px(ph)}" y1="${PX.y0}" x2="${px(ph)}" y2="${PX.y1}" stroke="#141b33"/><text x="${px(ph)}" y="${PX.y1 + 12}" text-anchor="middle">${ph}</text>`;
+  for (const w of [-0.5, 0, 0.5, 1]) h += `<line x1="${PX.x0}" y1="${py(w)}" x2="${PX.x1}" y2="${py(w)}" stroke="#141b33"/><text x="${PX.x0 - 5}" y="${py(w) + 3}" text-anchor="end">${w}</text>`;
+  h += `<path id="zf" fill="rgba(198,255,58,.13)"/><path id="zg" fill="none" stroke="rgba(198,255,58,.22)" stroke-width="7" stroke-linejoin="round"/>`;
+  h += `<path id="ze" fill="none" stroke="#c6ff3a" stroke-width="1.5"/>`;
+  h += `<text class="zl" x="${px(0.42)}" y="${py(-0.2)}">settles</text><text class="zo" x="${px(3.62)}" y="${py(-0.38)}">flies apart</text>`;
+  h += `<text x="${PX.x1}" y="${PX.y1 + 26}" text-anchor="end">pull  c1 + c2 →</text><text x="4" y="${PX.y1 + 26}">↑ momentum w</text>`;
+  for (const pr of PRESETS) h += `<g class="mk" data-k="${pr.key}"><circle cx="${px(pr.phi)}" cy="${py(pr.w)}" r="4.5" fill="none" stroke="#b6bfdc" stroke-width="1"/>` +
+    `<text x="${px(pr.phi) + (pr.key === 'timid' ? 0 : pr.key === 'ke' ? 0 : -9)}" y="${py(pr.w) + (pr.key === 'timid' ? 16 : pr.key === 'ke' ? 17 : 15)}" text-anchor="${pr.key === 'timid' ? 'middle' : pr.key === 'ke' ? 'middle' : 'end'}">${pr.label}</text><circle cx="${px(pr.phi)}" cy="${py(pr.w)}" r="11" fill="transparent"/></g>`;
+  h += `<circle id="dg" r="13" fill="rgba(255,43,214,.22)"/><circle id="dot" r="6" fill="#ff2bd6" stroke="#fff" stroke-width="1.5"/>`;
+  pad.innerHTML = h; void ns;
+  pad.querySelectorAll('.mk').forEach(g => g.addEventListener('pointerdown', ev => {
+    ev.stopPropagation(); user();
+    const pr = PRESETS.find(p => p.key === g.dataset.k); setParams({ w: pr.w, phi: pr.phi });
+  }));
+}
+function syncPad() {
+  const z = zonePath(P.share);
+  $('zf').setAttribute('d', z.zone); $('zg').setAttribute('d', z.edge); $('ze').setAttribute('d', z.edge);
+  const X = px(Math.min(PX.pmax, P.phi)), Y = py(Math.max(PX.wlo, Math.min(PX.whi, P.w)));
+  for (const id of ['dot', 'dg']) { $(id).setAttribute('cx', X.toFixed(1)); $(id).setAttribute('cy', Y.toFixed(1)); }
+  pad.setAttribute('aria-valuetext', `momentum ${P.w.toFixed(2)}, pull ${P.phi.toFixed(2)}, ${zone() === 'in' ? 'settles' : 'flies apart'}`);
+}
+function zone() { return P.phi > 0 && P.phi < E.phiMax(P.w, P.share) ? 'in' : 'out'; }
+function syncUI() {
+  syncPad();
+  $('share').value = P.share;
+  $('tg').setAttribute('aria-pressed', P.topo === 'g'); $('tr').setAttribute('aria-pressed', P.topo === 'r');
+  $('nval').textContent = P.N;
+  $('vm').setAttribute('aria-pressed', P.vmax > 0);
+  $('pp').textContent = paused ? '▶ play' : '❚❚ pause';
+  $('fast').setAttribute('aria-pressed', fast);
+  document.querySelectorAll('#lands .chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.land === P.land));
+}
+
+// ---------------------------------------------------------------- captions and the tour
+let capText = '';
+function cap(html) {
+  if (html === capText) return;
+  capText = html;
+  if (FIXED || REDUCED) { capEl.innerHTML = html; capEl.classList.remove('fade'); return; }
+  capEl.classList.add('fade');
+  setTimeout(() => { capEl.innerHTML = capText; capEl.classList.remove('fade'); }, 260);
+}
+const STD = { w: 0.7298, phi: 2.99236, share: 0.5, topo: 'g', vmax: 0 };
+const KE = { w: 1.0, phi: 4.0, share: 0.5, topo: 'g', vmax: 0 };
+const TIMID = { w: 0.4, phi: 1.2, share: 0.5, topo: 'g', vmax: 0 };
+const SEED = STATS.tour;
+function ensure(conf, seed, f0) {
+  const same = S && S.cfg.land === conf.land && S.N === conf.N && rec && rec.cfg.seed === seed && S.t <= f0 &&
+    S.cfg.w === conf.w && S.cfg.topo === conf.topo && rec.cfg.w === conf.w;
+  if (!same) {
+    Object.assign(P, conf); setView(); release({ seed });
+  }
+  prerun(f0);
+}
+const BEATS = [
+  { mark: 'meadow', *run() {
+      ensure(Object.assign({ land: 'clover', N: 24 }, STD), SEED.open, 4); rate = 5; pullTarget = 0;
+      cap('Twenty-four fireflies hunt for the sweetest of <em>121</em> flowers. None of them knows where it is.');
+      yield { flight: 30 }; } },
+  { mark: 'flash', *run() {
+      ensure(Object.assign({ land: 'clover', N: 24 }, STD), SEED.open, 30); rate = 5;
+      cap('A firefly <em>flashes</em> when it finds nectar sweeter than any flower it remembers.');
+      yield { flight: 50 }; } },
+  { mark: 'pull', *run() {
+      ensure(Object.assign({ land: 'clover', N: 24 }, STD), SEED.open, 50); rate = 4; pullTarget = 1;
+      cap('Each flight mixes three urges: keep going, return to <em>my best flower</em>, join <strong>the swarm\'s best</strong>.');
+      yield { flight: 72 }; pullTarget = 0; } },
+  { mark: 'land', *run() {
+      ensure(Object.assign({ land: 'clover', N: 24 }, STD), SEED.open, 72); rate = 10; pullTarget = 0;
+      cap('They keep circling, each loop a little tighter…');
+      yield { until: () => S.spread() < 0.01 || S.t >= 200 };
+      const k = S.t; rate = 5;
+      cap(`Flight <em>${k}</em>: the whole swarm is circling the sweetest flower.`);
+      yield { sec: 3.2 }; } },
+  { mark: 'explode', *run() {
+      ensure(Object.assign({ land: 'clover', N: 24 }, KE), SEED.explode, 1); rate = 5;
+      cap('Drag the dot outside the glowing zone and every flight overshoots a little more…');
+      yield { flight: 24 };
+      const m = S.spread();
+      cap(`Flight 24: the swarm is <strong>${m.toFixed(0)} meadows</strong> wide. These are the 1995 settings, without a speed limit.`);
+      yield { sec: 3.6 }; } },
+  { mark: 'timid', *run() {
+      ensure(Object.assign({ land: 'clover', N: 24 }, TIMID), SEED.timid, 1); rate = 5;
+      cap('Too timid, and they stop exploring almost at once…');
+      yield { flight: 26 };
+      cap('…and mill about <strong>the flower next door</strong>, one step from the sweetest.');
+      yield { sec: 3.4 }; } },
+  { mark: 'corner', *run() {
+      ensure(Object.assign({ land: 'corner', N: 12 }, STD), SEED.corner, 1); rate = 8;
+      cap('On Far Corner the sweetest flower hides at the edge. Follow the leader, and all twelve crowd the wrong corner.');
+      yield { flight: 70 }; } },
+  { mark: 'ring', *run() {
+      ensure(Object.assign({ land: 'corner', N: 12 }, STD, { topo: 'r' }), SEED.corner, 1); rate = 8;
+      cap('Same start, but each firefly listens only to its <em>two neighbours</em>. News travels slowly…');
+      yield { until: () => S.found() || S.t >= 150 };
+      const k = S.t;
+      cap(`…so they keep looking, and by flight <em>${k}</em> one of them has found the far corner.`);
+      yield { flight: k + 34 }; } },
+  { mark: 'yours', *run() {
+      yours(); } },
+];
+function yours() {
+  Object.assign(P, STD, { land: 'clover', N: 24 }); setView(); release({ seed: SEED.yours }); prerun(3); rate = 5; pullTarget = 0;
+  cap('Your turn. Drag the dot, pick a meadow, or <em>click anywhere</em> to release a swarm there.');
+}
+let tour = null;
+function startTour(fromMark) {
+  let i = Math.max(0, BEATS.findIndex(b => b.mark === fromMark));
+  const beats = BEATS.slice(i);
+  const gen = (function* () { for (const b of beats) { tour.mark = b.mark; yield* b.run(); } })();
+  tour = { gen, wait: null, mark: beats[0].mark, t0: simT, on: true };
+  stepTour();
+}
+function stepTour() {
+  if (!tour || !tour.on) return;
+  for (let guard = 0; guard < 8; guard++) {
+    if (tour.wait) {
+      const w = tour.wait;
+      if (w.flight !== undefined && S.t < w.flight) return;
+      if (w.sec !== undefined && simT - tour.waitT < w.sec) return;
+      if (w.until && !w.until()) return;
+    }
+    const r = tour.gen.next();
+    if (r.done) { tour.on = false; tour.wait = null; return; }
+    tour.wait = r.value; tour.waitT = simT;
+  }
+}
+function user() {
+  if (tour && tour.on) {
+    tour.on = false; pullTarget = 0; rate = 5;
+    cap('Your turn. Drag the dot, pick a meadow, or <em>click anywhere</em> to release a swarm there.');
+  }
+}
+
+// ---------------------------------------------------------------- input
+LANDS.forEach(l => {
+  const b = document.createElement('button'); b.className = 'chip'; b.dataset.land = l; b.textContent = E.LAND[l].name.toLowerCase();
+  b.title = E.LAND[l].fn + ' function';
+  b.addEventListener('click', () => { user(); P.land = l; setView(); needBake = true; release(); afterUserRelease(); });
+  $('lands').appendChild(b);
+});
+function afterUserRelease() { if (REDUCED) { prerun(40); phase = 1; } }
+$('tg').addEventListener('click', () => { user(); setParams({ topo: 'g' }); });
+$('tr').addEventListener('click', () => { user(); setParams({ topo: 'r' }); });
+$('vm').addEventListener('click', () => { user(); setParams({ vmax: P.vmax > 0 ? 0 : 0.2 }); });
+$('share').addEventListener('input', e => { const v = +e.target.value; user(); setParams({ share: v }); });
+$('nm').addEventListener('click', () => { user(); const i = NS.indexOf(P.N); P.N = NS[Math.max(0, i - 1)]; release(); afterUserRelease(); });
+$('np').addEventListener('click', () => { user(); const i = NS.indexOf(P.N); P.N = NS[Math.min(NS.length - 1, i + 1)]; release(); afterUserRelease(); });
+$('pp').addEventListener('click', () => { user(); paused = !paused; syncUI(); });
+$('rel').addEventListener('click', () => { user(); release(); afterUserRelease(); });
+$('fast').addEventListener('click', () => { user(); fast = !fast; syncUI(); });
+$('tour').addEventListener('click', () => { paused = false; fast = false; startTour('meadow'); syncUI(); });
+$('wb').addEventListener('click', () => { $('what').classList.add('open'); });
+$('wx').addEventListener('click', () => { $('what').classList.remove('open'); });
+$('what').addEventListener('click', e => { if (e.target.id === 'what') $('what').classList.remove('open'); });
+function padSet(ev) {
+  const r = pad.getBoundingClientRect(), sx = 360 / r.width, sy = 172 / r.height;
+  const X = (ev.clientX - r.left) * sx, Y = (ev.clientY - r.top) * sy;
+  const phi = Math.max(0, Math.min(PX.pmax, ip(X))), w = Math.max(-0.7, Math.min(1.1, iw(Y)));
+  setParams({ phi: Math.round(phi * 1000) / 1000, w: Math.round(w * 1000) / 1000 });
+}
+let dragging = false;
+pad.addEventListener('pointerdown', ev => { user(); dragging = true; pad.setPointerCapture(ev.pointerId); padSet(ev); });
+pad.addEventListener('pointermove', ev => { if (dragging) padSet(ev); });
+pad.addEventListener('pointerup', () => { dragging = false; });
+pad.addEventListener('keydown', ev => {
+  const d = { ArrowLeft: [-0.05, 0], ArrowRight: [0.05, 0], ArrowUp: [0, 0.02], ArrowDown: [0, -0.02] }[ev.key];
+  if (!d) return; ev.preventDefault(); user();
+  setParams({ phi: Math.max(0, Math.min(PX.pmax, P.phi + d[0])), w: Math.max(-0.7, Math.min(1.1, P.w + d[1])) });
+});
+cv.addEventListener('pointerdown', ev => {
+  const r = cv.getBoundingClientRect(), X = ev.clientX - r.left, Y = ev.clientY - r.top;
+  const [x, y] = toDom(X, Y);
+  if (x < V.lo || x > V.hi || y < V.lo || y > V.hi) return;
+  user();
+  release({ start: [x, y, (V.hi - V.lo) * 0.03] }); afterUserRelease();
+});
+
+// ---------------------------------------------------------------- the loop
+const perf = { frames: 0, last: 0, ms: 0 };
+function update(dt) {
+  simT += dt;
+  pullAmt += (pullTarget - pullAmt) * Math.min(1, dt * 5);
+  const r = paused || REDUCED && !(tour && tour.on) ? 0 : rate * (fast ? 3 : 1);
+  phase += dt * r;
+  let n = 0;
+  if (r > 0) {
+    while (phase >= 1 && n < 6) { phase -= 1; arrive(); n++; stepTour(); }
+    if (phase >= 1) phase = 0.999;
+  }
+  stepTour();
+}
+function frame(dt) {
+  const t0 = performance.now();
+  update(dt);
+  draw();
+  updateReadout();
+  perf.ms = performance.now() - t0; perf.frames++;
+  window.__frame = perf.frames;
+  window.__state = { t: S.t, phase, mark: tour && tour.on ? tour.mark : null, frame: perf.frames };
+}
+let lastT = 0;
+function loop(ts) {
+  requestAnimationFrame(loop);
+  const dt = lastT ? Math.min(0.1, (ts - lastT) / 1000) : 1 / 60; lastT = ts;
+  frame(dt);
+}
+window.step = function (n) {
+  n = n || 1;
+  for (let k = 0; k < n; k++) { update(1 / 60); }
+  draw(); updateReadout(true);
+  perf.frames += n; window.__frame = perf.frames;
+  window.__state = { t: S.t, phase, mark: tour && tour.on ? tour.mark : null, frame: perf.frames };
+  return window.__state;
+};
+function state() {
+  if (!S) return { ready: false };
+  const g = S.gbest();
+  return {
+    ready: true, t: S.t, phase, rate, paused, fast, reduced: REDUCED, fixed: FIXED,
+    tour: { on: !!(tour && tour.on), mark: tour ? tour.mark : null },
+    params: Object.assign({}, P, { c1: c1(), c2: c2() }), cfg: Object.assign({}, S.cfg), seed: rec.cfg.seed, start: rec.cfg.start,
+    phiMax: E.phiMax(P.w, P.share), zone: zone(),
+    gbest: g, shownBest, found: S.found(), spread: S.spread(), inside: S.inside(), lost: S.lost.reduce((a, b) => a + b, 0), nFlash: S.nFlash,
+    offscreen: frameInfo.off, caption: capEl.textContent, capHtml: capText,
+    x: Array.from(S.x), p: Array.from(S.p), pf: Array.from(S.pf).map(v => isFinite(v) ? v : null), lb: Array.from(S.lb),
+    hash: { x: E.hash(S.x), v: E.hash(S.v), p: E.hash(S.p), pf: E.hash(S.pf) },
+    heads: lastHeads.map(h => [h[0], h[1]]),
+    view: { ox: V.ox, oy: V.oy, k: V.k, lo: V.lo, hi: V.hi, dpr: V.dpr, W: V.W, H: V.H, size: V.size, x0: V.x0, y0: V.y0 },
+    releases, bakes, gl: glOK, perf: { ms: perf.ms },
+    log: log.map(r => ({ cfg: r.cfg, ev: r.ev, cps: r.cps.concat(r === rec && r.cps[r.cps.length - 1].t !== S.t ? [cp()] : []) })),
+  };
+}
+window.fireflies = {
+  state,
+  project: (x, y) => toPx(x, y),
+  padPoint: (phi, w) => { const r = pad.getBoundingClientRect(); return [r.left + px(phi) * r.width / 360, r.top + py(w) * r.height / 172]; },
+};
+
+// ---------------------------------------------------------------- start
+buildPad();
+layout();
+let resizeT = 0;
+addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(() => { layout(); if (FIXED) draw(); }, FIXED ? 0 : 120); });
+if (OG) {
+  Object.assign(P, STD, { land: 'clover', N: 24 }); setView(); release({ seed: +(Q.get('ogseed') || SEED.og) }); prerun(+(Q.get('ogflight') || SEED.ogFlight)); phase = 0.55;
+} else if (REDUCED) {
+  Object.assign(P, STD, { land: 'clover', N: 24 }); setView(); release({ seed: SEED.open }); prerun(40); phase = 1;
+  cap('Twenty-four fireflies search a meadow for its sweetest flower. Drag the dot to change how they fly, or <em>click the meadow</em> to release a swarm there.');
+} else if (MARK === 'yours') { yours(); }
+else startTour(MARK || 'meadow');
+syncUI();
+const go = () => { if (FIXED) { draw(); updateReadout(true); } else requestAnimationFrame(loop); };
+const fontsReady = document.fonts && document.fonts.ready ? Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1500))]) : Promise.resolve();
+if (FIXED) { draw(); updateReadout(true); fontsReady.then(() => { layout(); draw(); updateReadout(true); }); }
+else { fontsReady.then(() => layout()); go(); }
+})();
+
+</script>
+</body>
+</html>
