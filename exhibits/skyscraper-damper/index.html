@@ -1,0 +1,1120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skyscraper Damper · Curio No. 064</title>
+<meta name="description" content="Tune an 800-tonne steel pendulum at the top of a 480 m tower, then ride a ten-minute storm. The tower's sway and the ball's swing are really integrated; your score is the peak acceleration on the top floor.">
+<meta property="og:title" content="Skyscraper Damper · Curio No. 064">
+<meta property="og:description" content="A tuned mass damper game printed as a cyanotype: set the cable length and the damping of an 800-tonne ball, ride a hum, a gale and a typhoon, and beat the textbook tuning.">
+<meta property="og:image" content="https://blackman99.github.io/curio/skyscraper-damper/og.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Skyscraper Damper · Curio No. 064">
+<meta name="twitter:description" content="Tune an 800-tonne pendulum atop a 480 m tower and ride the storm. Lowest peak acceleration wins.">
+<meta name="twitter:image" content="https://blackman99.github.io/curio/skyscraper-damper/og.png">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Albert+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#eef0ea;--ink:#0f2f52;--ink7:rgba(15,47,82,.72);--ink5:rgba(15,47,82,.5);--ink2:rgba(15,47,82,.16);--ink1:rgba(15,47,82,.07);--col:404px}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--paper);color:var(--ink);font:400 15px/1.5 "Albert Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{min-height:100vh}
+a{color:var(--ink)}
+#wrap{display:grid;grid-template-columns:var(--col) 1fr;grid-template-rows:repeat(11,auto) 1fr;height:100vh;min-height:620px;align-content:start}
+#col{display:contents}
+#col>*:not(#stage){grid-column:1;margin:0 26px 12px 30px;min-width:0}
+#col>.top:not(#stage){margin-top:22px}
+#stage{grid-column:2;grid-row:1/-1}
+.top{display:flex;gap:14px;align-items:baseline;font:500 11.5px/1.3 "Geist Mono",monospace;letter-spacing:.04em;text-transform:uppercase;color:var(--ink7)}
+.top .back{text-decoration:none;border-bottom:1.5px solid var(--ink);color:var(--ink);padding-bottom:1px}
+h1{font:700 40px/1.02 "Unbounded",sans-serif;letter-spacing:-.01em;margin:6px 0 0;text-transform:none}
+h1 span{display:block}
+#deck{margin:0;font-size:15px;color:var(--ink7);max-width:34em}
+#cap{margin:0;min-height:4.4em;font-size:16px;line-height:1.42;border-left:3px solid var(--ink);padding:2px 0 2px 12px;transition:opacity .18s}
+#cap.fade{opacity:0}
+.lab{font:500 11px/1 "Geist Mono",monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--ink5);margin:0 0 6px}
+#storms{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#storms button{font:500 13px/1.15 "Geist Mono",monospace;text-align:left;padding:8px 9px 7px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;border-radius:2px}
+#storms button small{display:block;font:400 11px/1.3 "Albert Sans",sans-serif;color:var(--ink7);margin-top:3px}
+#storms button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+#storms button[aria-pressed=true] small{color:var(--paper)}
+.knob{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:2px 10px}
+.knob label{font:600 14px/1.2 "Albert Sans",sans-serif}
+.knob output{font:500 14px/1.2 "Geist Mono",monospace;text-align:right}
+.knob .sub{grid-column:1/3;font:400 12px/1.3 "Albert Sans",sans-serif;color:var(--ink5)}
+input[type=range]{grid-column:1/3;width:100%;margin:4px 0 0;accent-color:var(--ink);height:22px;cursor:pointer}
+#go{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap}
+#ride{font:700 14px/1 "Unbounded",sans-serif;letter-spacing:.02em;padding:13px 16px;border:0;background:var(--ink);color:var(--paper);cursor:pointer;border-radius:2px;flex:1 1 auto}
+#ride:disabled{opacity:.5;cursor:default}
+#ride.pending{box-shadow:0 0 0 3px var(--paper),0 0 0 4.5px var(--ink)}
+.seg{display:flex;border:1.5px solid var(--ink);border-radius:2px}
+.seg button{font:500 12px/1 "Geist Mono",monospace;padding:0 9px;border:0;background:transparent;color:var(--ink);cursor:pointer;min-height:40px}
+.seg button+button{border-left:1.5px solid var(--ink2)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+#board{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;font:500 12px/1.25 "Geist Mono",monospace}
+#board div{border-top:1.5px solid var(--ink);padding-top:5px}
+#board b{display:block;font:500 15px/1.2 "Geist Mono",monospace}
+#board i{font-style:normal;color:var(--ink5);font-size:11px}
+details{border-top:1.5px solid var(--ink2);padding-top:8px;font-size:14px}
+details summary{cursor:pointer;font:600 14px/1.3 "Albert Sans",sans-serif;list-style:none}
+details summary::before{content:"+ ";font-family:"Geist Mono",monospace}
+details[open] summary::before{content:"– "}
+#what p,#what li{color:var(--ink7)}
+#what h3{font:600 13px/1.3 "Geist Mono",monospace;text-transform:uppercase;letter-spacing:.06em;margin:16px 0 4px;color:var(--ink)}
+#what table{border-collapse:collapse;font:400 12px/1.35 "Geist Mono",monospace;width:100%}
+#what td,#what th{border-bottom:1px solid var(--ink2);padding:3px 4px;text-align:right}
+#what td:first-child,#what th:first-child{text-align:left}
+#stage{position:relative;min-height:0;overflow:hidden}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#gl:active{cursor:grabbing}
+#views{position:absolute;left:5.5%;top:5%;display:flex;gap:6px;flex-wrap:wrap;z-index:2}
+#views .seg{background:rgba(238,240,234,.92)}
+#exag{position:absolute;left:5.5%;top:calc(5% + 50px);font:500 11px/1.3 "Geist Mono",monospace;color:var(--ink);background:rgba(238,240,234,.92);padding:4px 7px 3px;border-radius:2px;letter-spacing:.05em;text-transform:uppercase;z-index:2}
+#strip{position:absolute;left:5%;right:5%;bottom:4.5%;height:132px;background:rgba(238,240,234,.94);border:1.5px solid var(--ink);border-radius:2px;z-index:2}
+#strip canvas{position:absolute;inset:0;width:100%;height:100%}
+#stamp{position:absolute;right:7%;bottom:calc(4.5% + 150px);z-index:3;font:700 30px/1 "Unbounded",sans-serif;color:var(--ink);background:rgba(238,240,234,.94);border:3px solid var(--ink);padding:10px 14px 9px;transform:rotate(-4deg);opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;text-align:center}
+#stamp small{display:block;font:500 11px/1.3 "Geist Mono",monospace;letter-spacing:.1em;text-transform:uppercase;margin-top:5px}
+#stamp.on{opacity:1;transform:rotate(-4deg) scale(1)}
+#map{position:absolute;right:5%;top:5%;width:272px;background:rgba(238,240,234,.94);border:1.5px solid var(--ink);border-radius:2px;z-index:2;padding:8px 10px 8px;display:none}
+#map.on{display:block}
+#map canvas{display:block;width:100%;aspect-ratio:1/1;cursor:crosshair;touch-action:none}
+#map p{margin:5px 0 0;font:400 11.5px/1.35 "Albert Sans",sans-serif;color:var(--ink7)}
+#map .lab{display:flex;justify-content:space-between}
+#reveal{font:500 12px/1 "Geist Mono",monospace;border:1.5px solid var(--ink);background:transparent;color:var(--ink);padding:9px 10px;cursor:pointer;border-radius:2px}
+#reveal:disabled{opacity:.45;cursor:default}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+html.fixed *{transition:none!important}
+html.og #col>*:not(#stage),html.og #views,html.og #exag,html.og #strip,html.og #stamp,html.og #map{display:none!important}
+html.og #wrap{grid-template-columns:1fr}
+html.og #stage{grid-column:1/-1;grid-row:1/-1;height:100vh}
+html.og #ogt{display:block}
+#ogt{display:none;position:absolute;left:4.2%;top:9%;width:31%;z-index:4;color:var(--ink);pointer-events:none}
+#ogt .k{font:500 15px/1.3 "Geist Mono",monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--ink7)}
+#ogt h2{font:700 54px/1.02 "Unbounded",sans-serif;margin:14px 0 18px}
+#ogt p{font:400 21px/1.4 "Albert Sans",sans-serif;margin:0 0 22px;color:var(--ink7)}
+#ogt .n{font:500 15px/1.5 "Geist Mono",monospace;border-top:2px solid var(--ink);padding-top:12px}
+@media (max-height:800px) and (min-width:761px){h1{font-size:33px}#col>*:not(#stage){margin-bottom:9px}#col>.top:not(#stage){margin-top:16px}#cap{min-height:3.2em;font-size:15px}#deck{font-size:14px}#strip{height:112px}#stamp{bottom:calc(4.5% + 128px)}#map{width:236px}}
+@media (max-width:760px){
+  #wrap{display:block;height:auto}
+  #col{display:block;padding:14px 0 26px}
+  #col>*:not(#stage){margin:0 16px 12px}
+  #col>.top:not(#stage){margin-top:0}
+  #stage{margin:0 0 14px}
+  h1{font-size:30px}
+  #stage{height:64vh;min-height:420px}
+  #strip{left:3%;right:3%;bottom:3%;height:104px}
+  #views{left:3.5%;top:3%}
+  #exag{left:3.5%;top:calc(3% + 48px)}
+  #stamp{right:4%;bottom:calc(3% + 116px);font-size:22px}
+  #map{width:48%;right:3%;top:3%;padding:6px 7px}
+  #map p{display:none}
+  #gl{touch-action:pan-y}
+}
+</style>
+</head>
+<body>
+<div id="wrap">
+<main id="col">
+  <div class="top"><a class="back" href="../">← Curio</a><span>Curio · No. 064 · Tuned mass damper</span></div>
+  <h1><span>Skyscraper</span><span>Damper</span></h1>
+  <p id="deck">An 800-tonne steel ball hangs near the top of a 480&nbsp;m tower. Set how long its cables are and how hard its dampers push, then ride a ten-minute storm. Lowest peak sway on the top floor wins.</p>
+  <p id="cap" aria-live="polite"></p>
+  <section id="stage" aria-label="A cyanotype print of the top of a tower: a steel ball hangs on cables inside the cut-open crown.">
+    <canvas id="gl"></canvas>
+    <div id="views">
+      <div class="seg" role="group" aria-label="View"><button data-view="crown" aria-pressed="true">Crown</button><button data-view="tower" aria-pressed="false">Tower</button></div>
+      <div class="seg" role="group" aria-label="Cutaway"><button id="cut" aria-pressed="true">Cutaway</button></div>
+    </div>
+    <div id="exag"></div>
+    <div id="map" aria-label="Map of every tuning"><div class="lab"><span>Peak over every tuning</span><span id="mapn"></span></div><canvas id="mapc" width="520" height="520"></canvas><p id="mapp"></p></div>
+    <div id="stamp" aria-live="polite"></div>
+    <div id="strip"><canvas id="stripc" aria-label="Top-floor acceleration through the storm"></canvas></div>
+    <div id="ogt"><div class="k">Curio · No. 064</div><h2>Skyscraper<br>Damper</h2><p>Tune an 800-tonne pendulum at the top of a 480&nbsp;m tower, then ride a ten-minute storm.</p><div class="n">cable length · damping<br>hum · gale · typhoon<br>lowest peak sway wins</div></div>
+  </section>
+  <div><p class="lab">Storm</p>
+    <div id="storms" role="group" aria-label="Storm">
+      <button data-s="0" aria-pressed="true">Hum<small>vortices lock on</small></button>
+      <button data-s="1" aria-pressed="false">Gale<small>gusty, all sizes</small></button>
+      <button data-s="2" aria-pressed="false">Typhoon<small>the ball runs out of room</small></button>
+    </div></div>
+  <div class="knob"><label for="len">Cable length</label><output id="lenv"></output>
+    <input id="len" type="range" min="6" max="20" step="0.05" value="15"><span class="sub" id="lens"></span></div>
+  <div class="knob"><label for="zet">Damping</label><output id="zetv"></output>
+    <input id="zet" type="range" min="0" max="30" step="0.1" value="2"><span class="sub" id="zets"></span></div>
+  <div id="go"><button id="ride">Ride the storm</button>
+    <div class="seg" id="speed" role="group" aria-label="Playback speed"><button data-v="10" aria-pressed="false">10×</button><button data-v="20" aria-pressed="true">20×</button><button data-v="60" aria-pressed="false">60×</button><button data-v="0" aria-pressed="false" title="Skip to the end">⏭</button></div></div>
+  <div id="board" aria-label="Your best peak per storm"></div>
+  <div><button id="reveal" disabled>Show the whole map</button></div>
+  <details id="what"><summary>What is this?</summary><div id="whatbody">
+<p>Very tall towers sway in wind, and people on the top floors feel the acceleration long before the structure is in any danger. Many carry a <b>tuned mass damper</b>: a heavy pendulum whose own swing is set close to the tower’s. When it swings about a quarter beat behind the tower, its cables pull the top floor back, and its dashpots turn the motion into heat. Your score is the largest acceleration on the top floor during a ten-minute storm, in milli-g (thousandths of gravity). Lower is calmer.</p>
+<h3>What is really computed</h3>
+<ul>
+<li>Two masses. The tower’s first sway mode: 80,000 t of modal mass at the top floor, a 7.00 s period, 1 % damping. The ball: 800 t of steel, so the mass ratio μ is 1 %. A solid steel ball that heavy is 2.90 m in radius; here it is stacked from 41 plates, the way real damper spheres are built. Small-angle pendulum: the cables act as a spring of stiffness m·g/L, so the ball swings every 2π√(L/g). Each dashpot pair is a damping constant 2ζ·m·ω. A bumper ring 1.5 m from centre pushes back 400 times as stiffly as the cables.</li>
+<li>Every ride integrates the 600 s storm with fourth-order Runge–Kutta at 0.04 s, 15,001 steps, in your browser. The map runs the same storm 513 times (21 × 21 tunings, then 9 × 9 finer ones around the calmest) to find the gold mark.</li>
+<li>Storms are sums of cosines with fixed random phases, the spectral representation of Shinozuka &amp; Deodatis (1991). <b>Hum</b>: 120 cosines within ±8 % of the tower’s frequency, a narrow band like vortices shedding in step with a tower. <b>Gale</b> and <b>typhoon</b>: 600 cosines from 0.004 to 0.5 Hz shaped by Davenport’s (1961) gust spectrum at a mean wind of 40 and 55 m/s, rolled off above 0.25 Hz. Each ramps up and down over 30 s, scaled so that a locked ball sees about 18, 20 and 50 mg.</li>
+<li>A separate numpy program reproduces the page’s engine bit for bit: the storm loads, every ride, every map point. The tests replay the rides your browser records.</li>
+</ul>
+<h3>The textbook tuning</h3>
+<p>Den Hartog’s rule (<i>Mechanical Vibrations</i>, 1956), worked out for a pure tone on an undamped structure: tune the pendulum to 1/(1+μ) of the tower’s frequency and set its damping to √(3μ / 8(1+μ)³). Here that is 12.42 m of cable (a 7.07 s swing) and 6.03 %. The idea behind it: every damper setting passes through the same two points of the response curve, so the tuning makes those two points equally high. Checked here: at μ = 1 % they sit at 0.9593 and 1.0295 of the tower’s frequency, both at 14.177 times the static sway, which is √(1+2/μ) = 14.177, whatever the damping (largest difference 2.6e-13).</p>
+<h3>The three storms on this page</h3>
+<table>
+<tr><th>Storm</th><th>Locked</th><th>Textbook</th><th>Calmest</th><th>at</th></tr>
+<tr><td>Hum</td><td>18.02</td><td>6.62</td><td>3.95</td><td>12.00 m, 0.38 %</td></tr>
+<tr><td>Gale</td><td>20.01</td><td>13.35</td><td>11.77</td><td>12.50 m, 3 %</td></tr>
+<tr><td>Typhoon</td><td>49.92</td><td>31.15</td><td>27.74</td><td>13.50 m, 6.75 %</td></tr>
+</table>
+<p>Peaks in milli-g. The hum is nearly a pure tone, so the calmest ball uses almost no damping, like Frahm’s undamped absorber (patented 1909), and beats the textbook 1.67 times over. The gale has gusts of every size and the textbook is close (1.13×). The typhoon throws the ball out to its bumper ring (1.54 m at the calmest tuning), and the calmest tuning uses more damping than the textbook, not less.</p>
+<h3>Thirty storms of each kind</h3>
+<p>The same recipes with seeds 1–30, each scaled to the same locked peak. Median calmest damping: hum 1.1 % (below the textbook’s in 30 of 30), gale 3.2 % (23 of 30 below), typhoon 7.3 % (above it in 20 of 30). The textbook’s peak divided by the calmest: 1.59, 1.12 and 1.12 (median). The calmest tuning takes 79 %, 42 % and 35 % off a locked ball’s peak.</p>
+<h3>Medals</h3>
+<p>Gold: within 2 % of the calmest tuning on the map (hum ≤ 4.03, gale ≤ 12.01, typhoon ≤ 28.30 mg). Silver: beat the textbook. Bronze: a quarter below the locked ball.</p>
+<h3>Drawn, not computed</h3>
+<p>The tower is generic and not modelled on any building; the masses and period are typical of towers around 500 m. Its sway is drawn 30 times larger than life; the ball’s swing is true size. The cyanotype look (Prussian blue on paper) is a shader over the 3D render. Only the along-wind direction is modelled.</p>
+<h3>Sources</h3>
+<p>H. Frahm, <a href="https://patents.google.com/patent/US989958A/en">Device for damping vibrations of bodies</a>, US patent 989,958 (filed 1909). J. P. Den Hartog, <i>Mechanical Vibrations</i>, 4th ed., McGraw-Hill, 1956. A. G. Davenport, <a href="https://doi.org/10.1002/qj.49708737208">The spectrum of horizontal gustiness near the ground in high winds</a>, Q. J. R. Meteorol. Soc. 87 (1961) 194–211. M. Shinozuka &amp; G. Deodatis, <a href="https://doi.org/10.1115/1.3119501">Simulation of stochastic processes by spectral representation</a>, Appl. Mech. Rev. 44 (1991) 191–204.</p>
+</div></details>
+</main>
+</div>
+<script type="module">
+// Skyscraper Damper engine: a supertall tower's first sway mode (one modal mass at the top
+// floor) carrying a pendulum tuned mass damper with viscous dashpots and a 1.5 m bumper ring,
+// driven through a ten-minute storm. RK4 at a fixed 0.04 s step. Storm loads are sums of
+// cosines (spectral representation) with phases from a counter RNG; every float operation is
+// written so that ref.py (numpy) reproduces it bit for bit: own cos(pi t), own cube root,
+// fixed summation order, no Math.pow / Math.exp / Math.sin.
+function makeDamperEngine() {
+  'use strict';
+  const PI = 3.141592653589793;
+  const G = 9.80665;               // m/s^2
+  const MASS = 8.0e7;              // modal mass of the first sway mode, top-normalised (kg)
+  const BALL = 8.0e5;              // steel ball (kg): mass ratio 1 %
+  const ZS = 0.01;                 // the tower's own damping ratio
+  const TS = 7.0;                  // the tower's first-mode period (s)
+  const WS = 2 * PI / TS, K = MASS * WS * WS, C = 2 * ZS * MASS * WS, MU = BALL / MASS, MT = MASS + BALL;
+  const DT = 0.04, DUR = 600, N = 15000, H2 = DT / 2, H6 = DT / 6;
+  const STROKE = 1.5, KBUMP = 400;  // bumper ring radius (m); its stiffness as a multiple of the cable stiffness
+  const MG = G / 1000;              // one milli-g
+  const RHO = 7850;                 // steel (kg/m^3)
+  const BALL_R = cbrt(3 * (BALL / RHO) / (4 * PI));
+  // ---- counter RNG (mulberry32 as a hash of seed + n) ---------------------------------------
+  function rndU(seed, n) {
+    let a = (seed + Math.imul(n + 1, 0x6D2B79F5)) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  // ---- cos(pi t) and cube root -----------------------------------------------------------------
+  const SC = [], CC = [];
+  { let f = 1; for (let k = 1; k <= 20; k++) { f = f * k; if (k % 2 === 1) SC.push(((k >> 1) % 2 ? -1 : 1) / f); else CC.push(((k >> 1) % 2 ? -1 : 1) / f); } }
+  function sinpoly(x) { const x2 = x * x; let p = SC[9]; for (let k = 8; k >= 0; k--) p = SC[k] + x2 * p; return x * p; }
+  function cospoly(x) { const x2 = x * x; let p = CC[9]; for (let k = 8; k >= 0; k--) p = CC[k] + x2 * p; return 1 + x2 * p; }
+  function cospi(t) {
+    t = Math.abs(t);
+    t = t - 2 * Math.floor(t * 0.5);
+    if (t > 1) t = 2 - t;
+    let s = 1;
+    if (t > 0.5) { t = 1 - t; s = -1; }
+    if (t > 0.25) return s * sinpoly((0.5 - t) * PI);
+    return s * cospoly(t * PI);
+  }
+  function cbrt(a) {               // a >= 1: 60 fixed Newton steps from above
+    let y = 1 + (a - 1) / 3;
+    for (let k = 0; k < 60; k++) y = (2 * y + a / (y * y)) / 3;
+    return y;
+  }
+  // ---- storms --------------------------------------------------------------------------------
+  // hum: vortex shedding locked onto the tower, a narrow band (2 %) around its frequency.
+  // gale / typhoon: along-wind buffeting, Davenport (1961) gust spectrum at mean speed U,
+  // rolled off above 0.25 Hz the way a large face averages small gusts.
+  const STORMS = [
+    { id: 'hum', name: 'Hum', kind: 'narrow', seed: 1, n: 120, bw: 0.02, rms: 2.23e5 },
+    { id: 'gale', name: 'Gale', kind: 'davenport', seed: 13, n: 600, U: 40, rms: 1.47e6 },
+    { id: 'typhoon', name: 'Typhoon', kind: 'davenport', seed: 17, n: 600, U: 55, rms: 2.12e6 },
+  ];
+  function spectrum(st) {           // component frequencies (Hz), amplitudes, phase draws
+    const n = st.n, f = new Float64Array(n), a = new Float64Array(n), ph = new Float64Array(n);
+    if (st.kind === 'narrow') {
+      const fc = 1 / TS, b = st.bw * fc, f0 = fc - 4 * b, df = 8 * b / n;
+      for (let k = 0; k < n; k++) {
+        f[k] = f0 + (k + rndU(st.seed, 2 * k)) * df;
+        const r = (f[k] - fc) / b, q = 1 + r * r;
+        a[k] = Math.sqrt(2 * df / (q * q));
+        ph[k] = rndU(st.seed, 2 * k + 1);
+      }
+    } else {
+      const f0 = 0.004, df = (0.5 - f0) / n;
+      for (let k = 0; k < n; k++) {
+        f[k] = f0 + (k + rndU(st.seed, 2 * k)) * df;
+        const x = 1200 * f[k] / st.U, x2 = x * x, q = 1 + x2, r = f[k] / 0.25;
+        const S = x2 / (f[k] * q * cbrt(q)) / (1 + r * r);
+        a[k] = Math.sqrt(2 * S * df);
+        ph[k] = rndU(st.seed, 2 * k + 1);
+      }
+    }
+    return { f, a, ph };
+  }
+  const cache = new Map();
+  function envelope(i) {            // 30 s ramps in and out
+    const t = i * DT;
+    const up = t < 30 ? t / 30 : 1, dn = DUR - t < 30 ? (DUR - t) / 30 : 1;
+    return up * dn;
+  }
+  function load(si) {               // modal wind force (N) at every step, length N+1
+    if (cache.has(si)) return cache.get(si);
+    const st = STORMS[si], sp = spectrum(st), n = st.n;
+    const c = new Float64Array(n), s = new Float64Array(n), cd = new Float64Array(n), sd = new Float64Array(n);
+    let a2 = 0;
+    for (let k = 0; k < n; k++) {
+      c[k] = cospi(2 * sp.ph[k]); s[k] = cospi(2 * sp.ph[k] - 0.5);
+      cd[k] = cospi(2 * sp.f[k] * DT); sd[k] = cospi(2 * sp.f[k] * DT - 0.5);
+      a2 += sp.a[k] * sp.a[k];
+    }
+    const norm = Math.sqrt(a2 / 2), F = new Float64Array(N + 1);
+    for (let i = 0; i <= N; i++) {
+      let sum = 0;
+      for (let k = 0; k < n; k++) sum += sp.a[k] * c[k];
+      F[i] = st.rms * (envelope(i) * (sum / norm));
+      for (let k = 0; k < n; k++) { const c1 = c[k] * cd[k] - s[k] * sd[k]; s[k] = s[k] * cd[k] + c[k] * sd[k]; c[k] = c1; }
+    }
+    cache.set(si, F);
+    return F;
+  }
+  // ---- the ride ------------------------------------------------------------------------------
+  // x: top-floor sway (m); u: ball offset from the hanger, horizontal (m). Linear pendulum:
+  // cable stiffness m g / L. locked = the dashpots clamped, the ball is dead weight.
+  function ride(si, L, z, opt) {
+    opt = opt || {};
+    const F = load(si), trace = !!opt.trace, locked = !!opt.locked;
+    const kd = BALL * (G / L), wd = Math.sqrt(G / L), cd = 2 * z * BALL * wd, kb = KBUMP * kd;
+    let x = 0, v = 0, u = 0, w = 0, peak = 0, ipk = 0, s2 = 0, umax = 0, hits = 0, out = false, ediss = 0;
+    const acc = trace ? new Float64Array(N + 1) : null, xs = trace ? new Float64Array(N + 1) : null, us = trace ? new Float64Array(N + 1) : null;
+    for (let i = 0; i <= N; i++) {
+      const F0 = F[i];
+      let fd = 0, a1, b1;
+      if (locked) { a1 = (F0 - C * v - K * x) / MT; b1 = 0; }
+      else {
+        fd = kd * u + cd * w;
+        if (u > STROKE) fd = fd + kb * (u - STROKE); else if (u < -STROKE) fd = fd + kb * (u + STROKE);
+        a1 = (F0 - C * v - K * x + fd) / MASS; b1 = -fd / BALL - a1;
+      }
+      const aa = a1 < 0 ? -a1 : a1;
+      if (aa > peak) { peak = aa; ipk = i; }
+      s2 = s2 + a1 * a1;
+      const au = u < 0 ? -u : u;
+      if (au > umax) umax = au;
+      if (au > STROKE) { if (!out) hits++; out = true; } else out = false;
+      if (trace) { acc[i] = a1; xs[i] = x; us[i] = u; }
+      if (i === N) break;
+      ediss = ediss + cd * w * w * DT;
+      const F1 = F[i + 1], Fm = 0.5 * (F0 + F1);
+      let x2, v2, u2, w2, a2, b2, x3, v3, u3, w3, a3, b3, x4, v4, u4, w4, a4, b4, f;
+      x2 = x + H2 * v; v2 = v + H2 * a1; u2 = u + H2 * w; w2 = w + H2 * b1;
+      if (locked) { a2 = (Fm - C * v2 - K * x2) / MT; b2 = 0; }
+      else { f = kd * u2 + cd * w2; if (u2 > STROKE) f = f + kb * (u2 - STROKE); else if (u2 < -STROKE) f = f + kb * (u2 + STROKE);
+        a2 = (Fm - C * v2 - K * x2 + f) / MASS; b2 = -f / BALL - a2; }
+      x3 = x + H2 * v2; v3 = v + H2 * a2; u3 = u + H2 * w2; w3 = w + H2 * b2;
+      if (locked) { a3 = (Fm - C * v3 - K * x3) / MT; b3 = 0; }
+      else { f = kd * u3 + cd * w3; if (u3 > STROKE) f = f + kb * (u3 - STROKE); else if (u3 < -STROKE) f = f + kb * (u3 + STROKE);
+        a3 = (Fm - C * v3 - K * x3 + f) / MASS; b3 = -f / BALL - a3; }
+      x4 = x + DT * v3; v4 = v + DT * a3; u4 = u + DT * w3; w4 = w + DT * b3;
+      if (locked) { a4 = (F1 - C * v4 - K * x4) / MT; b4 = 0; }
+      else { f = kd * u4 + cd * w4; if (u4 > STROKE) f = f + kb * (u4 - STROKE); else if (u4 < -STROKE) f = f + kb * (u4 + STROKE);
+        a4 = (F1 - C * v4 - K * x4 + f) / MASS; b4 = -f / BALL - a4; }
+      x = x + H6 * (v + 2 * v2 + 2 * v3 + v4);
+      v = v + H6 * (a1 + 2 * a2 + 2 * a3 + a4);
+      if (!locked) { u = u + H6 * (w + 2 * w2 + 2 * w3 + w4); w = w + H6 * (b1 + 2 * b2 + 2 * b3 + b4); }
+    }
+    const r = { storm: STORMS[si].id, L, z, locked, peak: peak / MG, tpk: ipk * DT, rms: Math.sqrt(s2 / (N + 1)) / MG, umax, hits, ediss };
+    if (trace) { r.acc = acc; r.x = xs; r.u = us; }
+    return r;
+  }
+  // ---- textbook tuning (Den Hartog 1956, harmonic force on an undamped structure) --------------
+  function denHartog() {
+    const f = 1 / (1 + MU), z = Math.sqrt(3 * MU / (8 * (1 + MU) * (1 + MU) * (1 + MU)));
+    const wd = f * WS;
+    return { f, z, L: G / (wd * wd), Td: 2 * PI / wd };
+  }
+  function period(L) { return 2 * PI * Math.sqrt(L / G); }
+  function hash(arr) {
+    const u = new Uint32Array(arr.buffer, arr.byteOffset, arr.length * 2);
+    let h = 0, m = 1;
+    for (let k = 0; k < u.length; k++) { h = (h + Math.imul(u[k], m)) >>> 0; m = Math.imul(m, 0x9E3779B1) >>> 0; }
+    return h >>> 0;
+  }
+  return { PI, G, MASS, BALL, ZS, TS, WS, K, C, MU, DT, DUR, N, STROKE, KBUMP, MG, RHO, BALL_R,
+           STORMS, rndU, cospi, cbrt, spectrum, load, ride, denHartog, period, hash };
+}
+if (typeof module !== 'undefined') module.exports = makeDamperEngine;
+
+import * as THREE from '../assets/vendor/three.module.min.js';
+const E = makeDamperEngine();
+const Q = new URLSearchParams(location.search);
+const FIXED = Q.has('fixed'), OG = Q.get('og');
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const STILL = RM && !FIXED;
+const root = document.documentElement;
+if (FIXED) root.classList.add('fixed');
+if (OG) root.classList.add('og');
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const MOBILE = () => innerWidth <= 760;
+
+// ---------------------------------------------------------------- state
+const EXAG = 30;                       // tower sway drawn 30x; the ball's swing is true size
+const DEMO = { L: 15, z: 0.02 };       // "last week's tuning"
+const DH = E.denHartog();
+const S = {
+  storm: 0, L: DEMO.L, z: DEMO.z, speed: 20, view: 'crown', cut: true,
+  ride: null, kind: 'demo', t: 0, playing: false, done: false, hold: 0, peakSoFar: 0, hitsSoFar: 0,
+  pending: false, revealed: false, say: '', rides: [], best: [null, null, null], medal: [null, null, null],
+  locked: [], dh: [], maps: [0, 1, 2].map(() => ({ pts: [], phase: 0, k: 0, done: false, best: null, coarseBest: null })),
+  frame: 0,
+};
+const COARSE_L = [], COARSE_Z = [];
+for (let i = 0; i <= 20; i++) COARSE_L.push(8 + i * 0.5);
+for (let j = 0; j <= 20; j++) COARSE_Z.push(j * 0.015);
+
+function logRide(r, kind) {
+  S.rides.push({ si: E.STORMS.findIndex(s => s.id === r.storm), kind, L: r.L, z: r.z, locked: r.locked, peak: r.peak, tpk: r.tpk, rms: r.rms, umax: r.umax, hits: r.hits });
+}
+function baseline(si) {
+  if (!S.locked[si]) { S.locked[si] = E.ride(si, 12, 0, { locked: true, trace: true }); logRide(S.locked[si], 'locked'); }
+  if (!S.dh[si]) { S.dh[si] = E.ride(si, DH.L, DH.z); logRide(S.dh[si], 'denhartog'); }
+}
+// the map: 21 x 21 coarse tunings, then 9 x 9 finer ones around the coarse best
+function mapStep(si, budgetMs) {
+  const mp = S.maps[si]; if (mp.done) return true;
+  const t0 = performance.now();
+  while (performance.now() - t0 < budgetMs || budgetMs === Infinity) {
+    let L, z;
+    if (mp.phase === 0) {
+      if (mp.k >= 441) {
+        mp.coarseBest = mp.pts.reduce((a, b) => (b.peak < a.peak ? b : a));
+        mp.phase = 1; mp.k = 0; continue;
+      }
+      L = COARSE_L[mp.k % 21]; z = COARSE_Z[Math.floor(mp.k / 21)];
+    } else {
+      if (mp.k >= 81) { mp.done = true; mp.best = mp.pts.reduce((a, b) => (b.peak < a.peak ? b : a)); onMapDone(si); return true; }
+      const a = mp.k % 9 - 4, b = Math.floor(mp.k / 9) - 4;
+      L = mp.coarseBest.L + a * 0.125; z = mp.coarseBest.z + b * 0.00375;
+      if (z < 0 || (a % 4 === 0 && b % 4 === 0)) { mp.k++; continue; }   // below zero, or already a coarse point
+    }
+    const r = E.ride(si, L, z);
+    mp.pts.push({ L, z, peak: r.peak, umax: r.umax, hits: r.hits, fine: mp.phase === 1 });
+    logRide(r, 'map');
+    mp.k++;
+  }
+  return false;
+}
+function medalFor(si, peak) {
+  const mp = S.maps[si]; if (!mp.done) mapStep(si, Infinity);
+  if (peak <= mp.best.peak * 1.02) return 'gold';
+  if (peak <= S.dh[si].peak) return 'silver';
+  if (peak <= S.locked[si].peak * 0.75) return 'bronze';
+  return null;
+}
+const fmt = (v, d = 2) => v.toFixed(d);
+const cKN = (L, z) => 2 * z * E.BALL * Math.sqrt(E.G / L) / 1000;   // dashpot constant, kN s/m
+
+// ---------------------------------------------------------------- captions
+let sayTimer = 0;
+function say(txt) {
+  S.say = txt;
+  const el = $('#cap');
+  if (FIXED || STILL) { el.textContent = txt; return; }
+  el.classList.add('fade'); clearTimeout(sayTimer);
+  sayTimer = setTimeout(() => { el.textContent = txt; el.classList.remove('fade'); }, 180);
+}
+const STORM_SAY = [
+  'Hum: wind peels vortices off the tower in step with its own sway, a nearly pure tone.',
+  'Gale: gusts of every size, from slow surges to quick slaps.',
+  'Typhoon: the strongest wind. A bumper ring stops the ball 1.5 m from centre.',
+];
+
+// ---------------------------------------------------------------- rides
+function startRide(kind) {
+  const si = S.storm;
+  baseline(si);
+  const r = E.ride(si, S.L, S.z, { trace: true });
+  logRide(r, kind);
+  S.ride = r; S.kind = kind; S.t = 0; S.done = false; S.hold = 0; S.peakSoFar = 0; S.hitsSoFar = 0; S.pending = false;
+  S.playing = !STILL;
+  $('#ride').classList.remove('pending');
+  $('#stamp').classList.remove('on');
+  stripDirty = true;
+  if (kind === 'ride') say(`Riding the ${E.STORMS[si].name.toLowerCase()}. A well-tuned ball swings a quarter beat behind the tower.`);
+  if (STILL || S.speed === 0) finishRide();
+}
+function finishRide() {
+  const r = S.ride, si = S.storm;
+  S.t = E.DUR; S.done = true; S.playing = false; S.peakSoFar = r.peak; S.hitsSoFar = r.hits;
+  stripDirty = true;
+  const medal = S.kind === 'ride' ? medalFor(si, r.peak) : null;
+  if (S.kind === 'ride') {
+    if (S.best[si] === null || r.peak < S.best[si]) S.best[si] = r.peak;
+    const order = { gold: 3, silver: 2, bronze: 1 };
+    if (medal && (!S.medal[si] || order[medal] > order[S.medal[si]])) S.medal[si] = medal;
+    board();
+    $('#reveal').disabled = false;
+  }
+  const st = $('#stamp');
+  st.innerHTML = `${fmt(r.peak)} mg<small>${S.kind === 'demo' ? 'last week’s tuning' : medal ? medal + ' · peak' : 'peak · no medal'}</small>`;
+  st.classList.add('on');
+  if (S.kind === 'demo') say(`Last week’s tuning let the top floor peak at ${fmt(r.peak, 1)} mg. Over to you: set the cable, then ride the storm.`);
+  else if (medal === 'gold') say(r.peak < S.maps[si].best.peak ? `Gold, and calmer than all ${S.maps[si].pts.length} tunings on the map.` : 'Gold: within 2 % of the calmest tuning on the whole map.');
+  else if (medal === 'silver') say(`Silver: you beat the textbook tuning (Den Hartog), which peaks at ${fmt(S.dh[si].peak, 1)} mg here.`);
+  else if (medal === 'bronze') say(`Bronze: a quarter calmer than a locked ball (${fmt(S.locked[si].peak, 1)} mg). The textbook does better.`);
+  else say(`No medal: a locked ball, dead weight, peaks at ${fmt(S.locked[si].peak, 1)} mg. Try a cable that swings in step with the tower.`);
+  S.hold = 0;
+}
+function onMapDone(si) {
+  if (si === S.storm && S.revealed) drawMap();
+}
+function board() {
+  $('#board').innerHTML = E.STORMS.map((st, i) => `<div><i>${st.name}</i><b>${S.best[i] === null ? '–' : fmt(S.best[i]) + ' mg'}</b><i>${S.medal[i] || (S.best[i] === null ? 'not ridden' : 'no medal')}</i></div>`).join('');
+}
+
+// ---------------------------------------------------------------- controls
+const len = $('#len'), zet = $('#zet');
+function syncKnobs() {
+  len.value = S.L; zet.value = (S.z * 100).toFixed(1);
+  $('#lenv').textContent = fmt(S.L) + ' m';
+  $('#lens').textContent = `swings every ${fmt(E.period(S.L))} s · the tower every ${fmt(E.TS)} s`;
+  $('#zetv').textContent = fmt(S.z * 100, 1) + ' %';
+  $('#zets').textContent = `${Math.round(cKN(S.L, S.z)).toLocaleString('en')} kN·s/m in the dashpots`;
+}
+function act() { if (S.playing && S.kind === 'demo') S.playing = false; }
+function changed(which) {
+  act();
+  S.pending = true; S.playing = false;
+  $('#ride').classList.add('pending');
+  $('#stamp').classList.remove('on');
+  const r = E.period(S.L) / E.TS;
+  if (which === 'L') say(r > 1.03 ? 'Longer cable, slower swing: the ball now lags behind the tower’s beat.' : r < 0.97 ? 'Shorter cable, quicker swing: the ball now hurries ahead of the tower’s beat.' : 'The ball now swings almost in step with the tower. Ride to see if it fights back.');
+  else say(S.z < 0.02 ? 'Little damping: the ball swings freely and far.' : S.z > 0.15 ? 'Heavy damping: the dashpots start to lock the ball to the floor.' : 'The dashpots turn the ball’s swing into heat.');
+}
+len.addEventListener('input', e => { S.L = +e.target.value; syncKnobs(); changed('L'); });
+zet.addEventListener('input', e => { S.z = +e.target.value / 100; syncKnobs(); changed('z'); });
+$('#ride').addEventListener('click', () => { act(); startRide('ride'); });
+$$('#storms button').forEach(b => b.addEventListener('click', () => {
+  act();
+  S.storm = +b.dataset.s;
+  $$('#storms button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  baseline(S.storm);
+  S.pending = true; S.playing = false; S.done = false;
+  S.ride = S.locked[S.storm]; S.kind = 'preview'; S.t = 0; S.playing = !STILL;
+  $('#ride').classList.add('pending'); $('#stamp').classList.remove('on');
+  stripDirty = true;
+  say(STORM_SAY[S.storm]);
+  if (S.revealed) drawMap();
+}));
+$$('#speed button').forEach(b => b.addEventListener('click', () => {
+  act();
+  S.speed = +b.dataset.v;
+  $$('#speed button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  if (S.speed === 0) { if (S.ride && !S.done) finishRide(); S.speed = 20; $$('#speed button').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === '20')); }
+}));
+$$('#views [data-view]').forEach(b => b.addEventListener('click', () => {
+  S.view = b.dataset.view; $$('#views [data-view]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  camGoal = { ...VIEWS[S.view], yaw: cam.yaw }; camT = FIXED || STILL ? 1 : 0; camFrom = { ...cam };
+}));
+$('#cut').addEventListener('click', e => { S.cut = !S.cut; e.currentTarget.setAttribute('aria-pressed', S.cut); });
+$('#reveal').addEventListener('click', () => {
+  S.revealed = !S.revealed; $('#map').classList.toggle('on', S.revealed);
+  $('#reveal').textContent = S.revealed ? 'Hide the map' : 'Show the whole map';
+  if (S.revealed) { mapStep(S.storm, Infinity); drawMap(); say(`Pale is calm. The cross is the textbook tuning; the star is the calmest of ${S.maps[S.storm].pts.length} rides. Click anywhere to try it.`); }
+});
+
+// ---------------------------------------------------------------- three.js scene
+const canvas = $('#gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: FIXED });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.NoToneMapping;
+renderer.info.autoReset = false;
+const scene = new THREE.Scene();
+scene.background = null;
+const camera = new THREE.PerspectiveCamera(40, 1, 0.5, 9000);
+const VIEWS = { crown: { tx: 0, ty: 457.4, tz: 0, dist: 43, pitch: -0.13, yaw: 0.55 }, tower: { tx: 0, ty: 262, tz: 0, dist: 900, pitch: 0.06, yaw: 0.55 } };
+let cam = { ...VIEWS.crown }, camGoal = null, camFrom = null, camT = 1;
+scene.fog = new THREE.Fog(0xe4e8ea, 260, 1700);
+
+// environment for metal
+{
+  const pm = new THREE.PMREMGenerator(renderer), es = new THREE.Scene();
+  es.background = new THREE.Color(0x6a6e72);
+  const box = (w, h, d, x, y, z, c) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: c, side: THREE.BackSide })); m.position.set(x, y, z); es.add(m); };
+  box(30, 30, 30, 0, 0, 0, 0x5c6064);
+  const panel = (x, y, z, w, h, c) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); es.add(m); };
+  panel(0, 13, 0, 24, 24, 0xffffff); panel(-13, 4, 5, 8, 16, 0xd8d8d8); panel(12, 2, -6, 6, 10, 0xb0b0b0); panel(0, -13, 0, 30, 30, 0x2a2a2a);
+  scene.environment = pm.fromScene(es, 0.03).texture;
+}
+scene.add(new THREE.HemisphereLight(0xffffff, 0x50555a, 1.15));
+const sun = new THREE.DirectionalLight(0xffffff, 2.5); sun.position.set(-420, 640, 380); scene.add(sun);
+
+// shared sway uniform: the shaft bends with the first-mode shape 1 - cos(pi eta / 2), normalised at 440 m
+const U = { uSway: { value: 0 } };
+const PHI_NORM = 1 / (1 - Math.cos(Math.PI / 2 * 440 / 480));
+function bend(mat) {
+  mat.onBeforeCompile = sh => {
+    sh.uniforms.uSway = U.uSway;
+    sh.vertexShader = 'uniform float uSway;\n' + sh.vertexShader.replace('#include <project_vertex>', `
+      vec4 mvPosition = vec4( transformed, 1.0 );
+      #ifdef USE_INSTANCING
+        mvPosition = instanceMatrix * mvPosition;
+      #endif
+      vec4 wpb = modelMatrix * mvPosition;
+      float etab = clamp(wpb.y / 480.0, 0.0, 440.0 / 480.0);
+      wpb.x += uSway * (1.0 - cos(1.5707963267948966 * etab)) * ${PHI_NORM.toFixed(9)};
+      mvPosition = viewMatrix * wpb;
+      gl_Position = projectionMatrix * mvPosition;`);
+  };
+  mat.customProgramCacheKey = () => 'bend';
+  return mat;
+}
+// a tiny geometry builder: flat-shaded triangle soup with optional uv
+class GB {
+  constructor() { this.p = []; this.uv = []; }
+  tri(a, b, c, ua, ub, uc) { this.p.push(...a, ...b, ...c); this.uv.push(...(ua || [0, 0]), ...(ub || [0, 0]), ...(uc || [0, 0])); }
+  quad(a, b, c, d, ua, ub, uc, ud) { this.tri(a, b, c, ua, ub, uc); this.tri(a, c, d, ua, uc, ud); }
+  prism(bot, top) {               // bot, top: 4 corners each, counter-clockwise seen from above
+    for (let k = 0; k < 4; k++) { const k2 = (k + 1) % 4; this.quad(bot[k], bot[k2], top[k2], top[k]); }
+    this.quad(top[0], top[1], top[2], top[3]); this.quad(bot[3], bot[2], bot[1], bot[0]);
+  }
+  geo() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2)); g.computeVertexNormals(); return g; }
+}
+// chamfered square outline, counter-clockwise seen from above (x right, z towards the viewer)
+function octo(s, c) {
+  const h = s / 2;
+  return [[-h + c, h], [h - c, h], [h, h - c], [h, -h + c], [h - c, -h], [-h + c, -h], [-h, -h + c], [-h, h - c]];
+}
+// glass + spandrel texture: one tile = 9 m wide, two floors (8.4 m) tall
+function facadeTex(glassDark) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+  const g = c.getContext('2d');
+  for (let f = 0; f < 2; f++) {
+    const y0 = f * 128;
+    const gr = g.createLinearGradient(0, y0, 0, y0 + 128);
+    gr.addColorStop(0, glassDark ? '#6f777e' : '#9aa2a9'); gr.addColorStop(1, glassDark ? '#4d555c' : '#7b848b');
+    g.fillStyle = gr; g.fillRect(0, y0, 256, 128);
+    g.fillStyle = '#3f464c'; g.fillRect(0, y0 + 100, 256, 28);
+    g.fillStyle = '#5a6268'; g.fillRect(0, y0 + 99, 256, 2);
+  }
+  g.fillStyle = '#4b5258';
+  for (let k = 0; k < 6; k++) g.fillRect(k * 256 / 6 - 1.5, 0, 3, 256);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+const TEX = facadeTex(false), TEXC = facadeTex(true);
+const matGlass = bend(new THREE.MeshStandardMaterial({ map: TEX, roughness: 0.32, metalness: 0.35 }));
+const matFin = bend(new THREE.MeshStandardMaterial({ color: 0xc9ccce, roughness: 0.5, metalness: 0.4 }));
+const matSlab = bend(new THREE.MeshStandardMaterial({ color: 0xb9bab5, roughness: 0.8, metalness: 0.05 }));
+
+// ---- the shaft: five tapering tiers with setbacks, mullion fins on the four wide faces
+const TIERS = [[0, 118, 66, 62], [118, 214, 60, 56], [214, 302, 54, 50], [302, 376, 48, 45], [376, 440, 43, 40]];
+const CH = 0.2;                   // chamfer as a share of the side
+const tower = new THREE.Group(); scene.add(tower);
+{
+  const walls = new GB(), fins = new GB(), caps = new GB();
+  for (const [y0, y1, s0, s1] of TIERS) {
+    const b = octo(s0, s0 * CH), t = octo(s1, s1 * CH);
+    let per = 0;
+    for (let k = 0; k < 8; k++) {
+      const k2 = (k + 1) % 8;
+      const p0 = [b[k][0], y0, b[k][1]], p1 = [b[k2][0], y0, b[k2][1]], p2 = [t[k2][0], y1, t[k2][1]], p3 = [t[k][0], y1, t[k][1]];
+      const w = Math.hypot(b[k2][0] - b[k][0], b[k2][1] - b[k][1]);
+      walls.quad(p0, p1, p2, p3, [per / 9, y0 / 8.4], [(per + w) / 9, y0 / 8.4], [(per + w) / 9, y1 / 8.4], [per / 9, y1 / 8.4]);
+      // fins on the wide faces (even k), every 4.5 m
+      if (k % 2 === 0) {
+        const n = Math.floor(w / 4.5);
+        for (let j = 1; j < n; j++) {
+          const f = j / n;
+          const bx = b[k][0] + (b[k2][0] - b[k][0]) * f, bz = b[k][1] + (b[k2][1] - b[k][1]) * f;
+          const tx = t[k][0] + (t[k2][0] - t[k][0]) * f, tz = t[k][1] + (t[k2][1] - t[k][1]) * f;
+          const ex = (b[k2][0] - b[k][0]) / w, ez = (b[k2][1] - b[k][1]) / w;  // along the face
+          const nx = ez, nz = -ex;                                             // outward normal
+          const W = 0.32, D = 1.1;
+          const corner = (x, y, z, sx, sn) => [x + ex * sx + nx * sn, y, z + ez * sx + nz * sn];
+          const yb = y0 + 0.4, yt = y1 - 0.4;
+          fins.prism([corner(bx, yb, bz, -W, 0), corner(bx, yb, bz, W, 0), corner(bx, yb, bz, W, D), corner(bx, yb, bz, -W, D)],
+                     [corner(tx, yt, tz, -W, 0), corner(tx, yt, tz, W, 0), corner(tx, yt, tz, W, D), corner(tx, yt, tz, -W, D)]);
+        }
+      }
+      per += w;
+    }
+    // roof at the setback: a ring from this tier's top to the next tier's base, plus a parapet band
+    const cap = octo(s1, s1 * CH);
+    for (let k = 1; k < 7; k++) caps.tri([cap[0][0], y1, cap[0][1]], [cap[k + 1][0], y1, cap[k + 1][1]], [cap[k][0], y1, cap[k][1]]);
+    const pb = octo(s1 + 0.6, (s1 + 0.6) * CH), pt = pb;
+    for (let k = 0; k < 8; k++) { const k2 = (k + 1) % 8; caps.quad([pb[k][0], y1 - 1.6, pb[k][1]], [pb[k2][0], y1 - 1.6, pb[k2][1]], [pt[k2][0], y1 + 0.9, pt[k2][1]], [pt[k][0], y1 + 0.9, pt[k][1]]); }
+  }
+  tower.add(new THREE.Mesh(walls.geo(), matGlass), new THREE.Mesh(fins.geo(), matFin), new THREE.Mesh(caps.geo(), matSlab));
+}
+
+// ---- the crown and the damper: rigid, moved as one with the top floor
+const top = new THREE.Group(); scene.add(top);
+const Y_FLOOR = 446, Y_CEIL = 474, Y_BALL = 452.2, R = E.BALL_R;
+const Y_ATT = Y_BALL + 0.36 * R, A_CAB = 0.56 * R;       // cable attachment height and half-spacing
+const matConc = new THREE.MeshStandardMaterial({ color: 0xbdbdb8, roughness: 0.85, metalness: 0.02 });
+const matSteel = new THREE.MeshStandardMaterial({ color: 0x9a9ea3, roughness: 0.38, metalness: 0.85 });
+const matDark = new THREE.MeshStandardMaterial({ color: 0x34383c, roughness: 0.5, metalness: 0.6 });
+const matBall = new THREE.MeshStandardMaterial({ color: 0xd2d6da, roughness: 0.3, metalness: 0.55 });
+const matPaint = new THREE.MeshStandardMaterial({ color: 0xd4d6d6, roughness: 0.55, metalness: 0.15 });
+matBall.envMap = scene.environment; matBall.envMapIntensity = 1.7;
+const matCrownGlass = new THREE.MeshStandardMaterial({ map: TEXC, roughness: 0.3, metalness: 0.4, side: THREE.DoubleSide, transparent: true, opacity: 0.34, depthWrite: false });
+const S_CROWN = 40;
+const crownPanels = [];
+{
+  const oc = octo(S_CROWN, S_CROWN * CH);
+  // slabs: belt-truss floor 440-446, damper floor 446, ceiling 474-476, roof 480
+  const slab = (y, th, s, mat) => {
+    const g = new GB(), o = octo(s, s * CH);
+    for (let k = 1; k < 7; k++) { g.tri([o[0][0], y, o[0][1]], [o[k + 1][0], y, o[k + 1][1]], [o[k][0], y, o[k][1]]); g.tri([o[0][0], y - th, o[0][1]], [o[k][0], y - th, o[k][1]], [o[k + 1][0], y - th, o[k + 1][1]]); }
+    for (let k = 0; k < 8; k++) { const k2 = (k + 1) % 8; g.quad([o[k][0], y - th, o[k][1]], [o[k2][0], y - th, o[k2][1]], [o[k2][0], y, o[k2][1]], [o[k][0], y, o[k][1]]); }
+    const m = new THREE.Mesh(g.geo(), mat); top.add(m); return m;
+  };
+  slab(441.2, 1.2, S_CROWN + 0.8, matConc); slab(Y_FLOOR, 1.4, S_CROWN, matConc); slab(Y_CEIL + 1.8, 1.8, S_CROWN, matConc); slab(480, 1.2, S_CROWN - 2, matConc);
+  // eight columns at the corners of the plan
+  for (const [x, z] of oc) {
+    const cols = new GB(), s = 0.9, b = [[x - s, 440, z + s], [x + s, 440, z + s], [x + s, 440, z - s], [x - s, 440, z - s]];
+    cols.prism(b, b.map(p => [p[0], 480, p[2]]));
+    const m = new THREE.Mesh(cols.geo(), matPaint), nl = Math.hypot(x, z);
+    m.userData.n = new THREE.Vector3(x / nl, 0, z / nl); top.add(m); crownPanels.push(m);
+  }
+  // belt truss 441-446: X braces on every face
+  const tr = new GB();
+  const bar = (a, b, r) => {      // square bar between two points
+    const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), up = Math.abs(d.y / d.length()) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
+    const s1 = new THREE.Vector3().crossVectors(d, up).normalize().multiplyScalar(r), s2 = new THREE.Vector3().crossVectors(d, s1).normalize().multiplyScalar(r);
+    const c = (p, i, j) => [p[0] + s1.x * i + s2.x * j, p[1] + s1.y * i + s2.y * j, p[2] + s1.z * i + s2.z * j];
+    tr.prism([c(a, -1, -1), c(a, 1, -1), c(a, 1, 1), c(a, -1, 1)], [c(b, -1, -1), c(b, 1, -1), c(b, 1, 1), c(b, -1, 1)]);
+  };
+  for (let k = 0; k < 8; k++) {
+    const p = oc[k], q = oc[(k + 1) % 8], o = 0.25;
+    const P = (pt, y) => [pt[0] * (1 + o / 20), y, pt[1] * (1 + o / 20)];
+    bar(P(p, 441.2), P(q, 446 - 1.4), 0.32); bar(P(q, 441.2), P(p, 446 - 1.4), 0.32);
+    // crown: a light lattice of verticals every 4.5 m on the wide faces
+  }
+  top.add(new THREE.Mesh(tr.geo(), matPaint));
+  // crown glass: eight panels, hidden on the camera side in cutaway mode
+  for (let k = 0; k < 8; k++) {
+    const p = oc[k], q = oc[(k + 1) % 8], g = new GB(), w = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    const o = 1.004;
+    g.quad([p[0] * o, Y_FLOOR, p[1] * o], [q[0] * o, Y_FLOOR, q[1] * o], [q[0] * o, 479.6, q[1] * o], [p[0] * o, 479.6, p[1] * o], [0, 0], [w / 9, 0], [w / 9, 33.6 / 8.4], [0, 33.6 / 8.4]);
+    const m = new THREE.Mesh(g.geo(), matCrownGlass);
+    const mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2, nl = Math.hypot(mx, mz);
+    m.userData.n = new THREE.Vector3(mx / nl, 0, mz / nl);
+    top.add(m); crownPanels.push(m);
+  }
+  // spire
+  const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 3.2, 52, 8, 1), matPaint); sp.position.y = 480 + 26; top.add(sp);
+  const drum = new THREE.Mesh(new THREE.CylinderGeometry(6, 7, 4, 8, 1), matPaint); drum.position.y = 482; top.add(drum);
+}
+// the ball: 41 stacked steel plates (how real damper spheres are built), cradle ring, bolts
+const ballG = new THREE.Group(); top.add(ballG);
+const NPL = 41;
+{
+  const plate = new THREE.CylinderGeometry(1, 1, 1, 48, 1);
+  const im = new THREE.InstancedMesh(plate, matBall, NPL); im.frustumCulled = false;
+  const m4 = new THREE.Matrix4(), th = 2 * R / NPL;
+  for (let i = 0; i < NPL; i++) {
+    const yc = -R + (i + 0.5) * th, r = Math.sqrt(Math.max(0, R * R - yc * yc)) * (i % 2 ? 0.985 : 1);
+    m4.compose(new THREE.Vector3(0, yc, 0), new THREE.Quaternion(), new THREE.Vector3(r, th * 0.985, r));
+    im.setMatrixAt(i, m4);
+  }
+  ballG.add(im);
+  const ring = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.86, R * 0.86, 0.5, 48, 1, true), matDark); ring.position.y = 0.36 * R; ballG.add(ring);
+  const ring2 = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.82, R * 0.82, 0.45, 48, 1, true), matDark); ring2.position.y = -0.78 * R + 0.2; ring2.scale.set(0.78, 1, 0.78); ballG.add(ring2);
+  const bolt = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.06, 0.06, 0.62, 6), matSteel, 48); bolt.frustumCulled = false;
+  for (let k = 0; k < 48; k++) { const a = k / 48 * Math.PI * 2; m4.compose(new THREE.Vector3(Math.cos(a) * R * 0.875, 0.36 * R, Math.sin(a) * R * 0.875), new THREE.Quaternion(), new THREE.Vector3(1, 1, 1)); bolt.setMatrixAt(k, m4); }
+  ballG.add(bolt);
+  // cable lugs at the four corners of the cradle
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const lug = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.9, 0.7), matDark); lug.position.set(sx * A_CAB, 0.36 * R + 0.55, sz * A_CAB); ballG.add(lug); }
+  // the pin that rides in the bumper ring
+  const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 2.0, 16), matSteel); pin.position.y = -R - 0.6; ballG.add(pin);
+}
+// cables: four pairs, parallel (a parallelogram, so the ball translates without turning)
+const cables = [], CAB_OFF = [];
+for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (const d of [-0.22, 0.22]) CAB_OFF.push([sx * A_CAB + d * sx, sz * A_CAB - d * sz]);
+const cabGeo = new THREE.CylinderGeometry(0.075, 0.075, 1, 8, 1); cabGeo.translate(0, 0.5, 0);
+for (const o of CAB_OFF) { const m = new THREE.Mesh(cabGeo, matDark); top.add(m); cables.push(m); }
+// the tuning frame: a square ring beam clamped onto the cables, hung from the ceiling by four rods
+const frame = new THREE.Group(); top.add(frame);
+{
+  const s = 2 * A_CAB + 1.6;
+  for (const [x, z, w, d] of [[0, A_CAB, s, 0.9], [0, -A_CAB, s, 0.9], [A_CAB, 0, 0.9, s], [-A_CAB, 0, 0.9, s]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, 1.1, d), matPaint); b.position.set(x, 0, z); frame.add(b); }
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const c = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.5, 1.2), matDark); c.position.set(sx * A_CAB, 0, sz * A_CAB); frame.add(c); }
+}
+const rods = [];
+const rodGeo = new THREE.CylinderGeometry(0.22, 0.22, 1, 8, 1); rodGeo.translate(0, 0.5, 0);
+for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const m = new THREE.Mesh(rodGeo, matSteel); m.userData.p = [sx * (A_CAB + 1.2), sz * (A_CAB + 1.2)]; top.add(m); rods.push(m); }
+// eight viscous dampers between the lower cradle and the floor
+const dampers = [];
+const bodyGeo = new THREE.CylinderGeometry(0.3, 0.3, 1, 14, 1); bodyGeo.translate(0, 0.5, 0);
+const rodG2 = new THREE.CylinderGeometry(0.09, 0.09, 1, 8, 1); rodG2.translate(0, 0.5, 0);
+for (let k = 0; k < 8; k++) {
+  const a = (k + 0.5) / 8 * Math.PI * 2;
+  const body = new THREE.Mesh(bodyGeo, matPaint), rod = new THREE.Mesh(rodG2, matSteel);
+  const foot = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.5, 0.9), matDark);
+  const anchor = new THREE.Vector3(Math.cos(a) * (R + 2.7), Y_FLOOR + 0.5, Math.sin(a) * (R + 2.7));
+  foot.position.copy(anchor).y -= 0.25;
+  top.add(body, rod, foot);
+  dampers.push({ body, rod, anchor, ball: new THREE.Vector3(Math.cos(a) * R * 0.62, -0.78 * R + 0.2, Math.sin(a) * R * 0.62) });
+}
+// bumper ring on the floor around the pin, eight snubbers
+const bumpers = [];
+{
+  const RR = E.STROKE + 0.42;
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(RR + 0.35, 0.28, 8, 48), matDark); ring.rotation.x = Math.PI / 2; ring.position.y = Y_FLOOR + 0.6; top.add(ring);
+  for (let k = 0; k < 8; k++) {
+    const a = k / 8 * Math.PI * 2, m = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.7, 0.6), new THREE.MeshStandardMaterial({ color: 0x9a9da0, roughness: 0.6, metalness: 0.2, emissive: 0xffffff, emissiveIntensity: 0 }));
+    m.position.set(Math.cos(a) * (RR + 0.05), Y_FLOOR + 0.6, Math.sin(a) * (RR + 0.05)); m.rotation.y = -a; top.add(m); bumpers.push(m);
+  }
+}
+// the city far below
+{
+  const n = 260, im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0xa9adb0, roughness: 0.7, metalness: 0.1 }), n);
+  const m4 = new THREE.Matrix4();
+  for (let i = 0; i < n; i++) {
+    const r = 150 + 1400 * Math.pow(E.rndU(4242, 3 * i), 0.8), a = E.rndU(4242, 3 * i + 1) * Math.PI * 2;
+    const h = 18 + 190 * Math.pow(E.rndU(4242, 3 * i + 2), 2.2) * (r < 500 ? 1 : 0.6);
+    const w = 22 + 26 * E.rndU(4243, i);
+    m4.compose(new THREE.Vector3(Math.round(r * Math.cos(a) / 70) * 70, h / 2, Math.round(r * Math.sin(a) / 70) * 70), new THREE.Quaternion(), new THREE.Vector3(w, h, w * (0.7 + 0.6 * E.rndU(4244, i))));
+    im.setMatrixAt(i, m4);
+  }
+  scene.add(im);
+  const gc = document.createElement('canvas'); gc.width = gc.height = 256; const g = gc.getContext('2d');
+  g.fillStyle = '#7f8487'; g.fillRect(0, 0, 256, 256); g.fillStyle = '#5c6164'; g.fillRect(0, 0, 256, 34); g.fillRect(0, 0, 34, 256);
+  const gt = new THREE.CanvasTexture(gc); gt.wrapS = gt.wrapT = THREE.RepeatWrapping; gt.repeat.set(4000 / 70, 4000 / 70); gt.anisotropy = 8; gt.colorSpace = THREE.SRGBColorSpace;
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.MeshStandardMaterial({ map: gt, roughness: 1, metalness: 0 }));
+  ground.rotation.x = -Math.PI / 2; ground.position.set(35, 0, 35); scene.add(ground);
+}
+
+// ---------------------------------------------------------------- cyanotype print (post-process)
+let rt = null;
+const post = new THREE.Scene(), postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+const postMat = new THREE.RawShaderMaterial({
+  uniforms: { tScene: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uRect: { value: new THREE.Vector4(0, 0, 1, 1) }, uDpr: { value: 1 },
+    uPaper: { value: new THREE.Vector3(238 / 255, 240 / 255, 234 / 255) }, uDeep: { value: new THREE.Vector3(12 / 255, 38 / 255, 74 / 255) },
+    uMid: { value: new THREE.Vector3(36 / 255, 88 / 255, 146 / 255) }, uPale: { value: new THREE.Vector3(222 / 255, 233 / 255, 238 / 255) }, uFlash: { value: 0 } },
+  vertexShader: `precision highp float; attribute vec3 position; varying vec2 vUv; void main(){ vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+  fragmentShader: `precision highp float;
+    uniform sampler2D tScene; uniform vec2 uRes; uniform vec4 uRect; uniform float uDpr, uFlash; uniform vec3 uPaper, uDeep, uMid, uPale; varying vec2 vUv;
+    float hash(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+    float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
+    float fbm(vec2 p){ float s = 0.0, a = 0.5; for (int k = 0; k < 5; k++) { s += a * vnoise(p); p = p * 2.03 + 7.1; a *= 0.5; } return s; }
+    void main(){
+      vec2 q = vUv * uRes / uDpr;                       // css px, origin bottom-left
+      vec4 c = texture2D(tScene, vUv);
+      float lum = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
+      float cloud = smoothstep(0.48, 0.82, fbm(q * vec2(0.0042, 0.011) + vec2(3.0, 1.0)));
+      float sky = mix(0.95, 0.66, pow(vUv.y, 1.2)) - 0.30 * cloud * (0.4 + 0.6 * vUv.y);
+      lum = sky * (1.0 - c.a) + lum;
+      float t = clamp(lum, 0.0, 1.2);
+      t = smoothstep(0.03, 0.88, pow(t, 0.8));
+      vec3 col = t < 0.5 ? mix(uDeep, uMid, t * 2.0) : mix(uMid, uPale, t * 2.0 - 1.0);
+      float dens = fbm(q * 0.0065 + 11.0);
+      col = mix(col, uPale, 0.18 * smoothstep(0.55, 0.8, dens));
+      col *= 1.0 - 0.07 * (hash(floor(q * uDpr) * 0.37) - 0.5);
+      col = mix(col, uPale, uFlash);
+      float dx = min(q.x - uRect.x, uRect.z - q.x), dy = min(q.y - uRect.y, uRect.w - q.y);
+      float bv = (fbm(vec2(q.x * 0.02, q.y * 0.035)) - 0.5) * 30.0 + (fbm(vec2(q.x * 0.5, q.y * 0.012)) - 0.5) * 10.0;
+      float bh = (fbm(vec2(q.x * 0.035, q.y * 0.02)) - 0.5) * 30.0 + (fbm(vec2(q.x * 0.012, q.y * 0.5)) - 0.5) * 10.0;
+      float brush = dx < dy ? bv : bh;
+      float m = smoothstep(0.0, 7.0, min(dx, dy) + brush + 10.0);
+      float speck = step(0.99965, hash(floor(q * 0.5)));
+      m *= 1.0 - speck * 0.7 * smoothstep(20.0, 60.0, min(dx, dy));
+      gl_FragColor = vec4(mix(uPaper, col, m), 1.0);
+    }`,
+  depthTest: false, depthWrite: false,
+});
+post.add(new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)), postMat));
+
+let W = 1, H = 1, LITE = false, litePR = 0;
+function resize(force) {
+  const st = $('#stage'), w = Math.max(2, st.clientWidth), h = Math.max(2, st.clientHeight);
+  if (w === W && h === H && rt && !force) return;
+  W = w; H = h;
+  const dpr = LITE ? 0.6 : Math.min(devicePixelRatio, 2);
+  renderer.setPixelRatio(dpr); renderer.setSize(W, H, false);
+  camera.aspect = W / H;
+  const lift = OG ? 1 : 1.2;           // keep the subject above the strip chart
+  if (OG) { camera.setViewOffset(W * 1.36, H, 0, 0, W, H); camera.aspect = W * 1.36 / H; }
+  else { camera.setViewOffset(W, H * lift, 0, H * (lift - 1), W, H); camera.aspect = W / (H * lift); }
+  camera.updateProjectionMatrix();
+  if (rt) rt.dispose();
+  rt = new THREE.WebGLRenderTarget(Math.round(W * dpr), Math.round(H * dpr), { type: THREE.HalfFloatType, samples: LITE ? 0 : 4 });
+  postMat.uniforms.tScene.value = rt.texture;
+  postMat.uniforms.uRes.value.set(Math.round(W * dpr), Math.round(H * dpr)); postMat.uniforms.uDpr.value = dpr;
+  const ins = MOBILE() ? 0.025 : 0.035;
+  if (OG) postMat.uniforms.uRect.value.set(W * 0.375, H * 0.07, W * 0.965, H * 0.93);
+  else postMat.uniforms.uRect.value.set(W * ins, H * ins, W * (1 - ins), H * (1 - ins));
+  stripDirty = true; sizeStrip();
+  if (FIXED) render();
+}
+new ResizeObserver(resize).observe($('#stage'));
+
+// ---------------------------------------------------------------- orbit
+{
+  let drag = null;
+  canvas.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, yaw: cam.yaw, pitch: cam.pitch }; canvas.setPointerCapture(e.pointerId); camGoal = null; });
+  canvas.addEventListener('pointermove', e => {
+    if (!drag) return;
+    cam.yaw = drag.yaw - (e.clientX - drag.x) * 0.006;
+    if (e.pointerType !== 'touch') cam.pitch = Math.max(-0.75, Math.min(0.35, drag.pitch + (e.clientY - drag.y) * 0.004));
+    if (FIXED) render();
+  });
+  const up = () => { drag = null; };
+  canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+  canvas.addEventListener('wheel', e => { e.preventDefault(); const v = VIEWS[S.view]; cam.dist = Math.max(v.dist * 0.45, Math.min(v.dist * 1.8, cam.dist * Math.exp(e.deltaY * 0.001))); if (FIXED) render(); }, { passive: false });
+}
+
+// ---------------------------------------------------------------- per-frame pose
+const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3(), yAxis = new THREE.Vector3(0, 1, 0);
+function orient(mesh, a, b) {           // unit-height cylinder along +y, from a to b
+  tmp.subVectors(b, a); const l = tmp.length();
+  mesh.position.copy(a); mesh.quaternion.setFromUnitVectors(yAxis, tmp.divideScalar(l)); mesh.scale.set(1, l, 1);
+  return l;
+}
+function sample(arr, t) {
+  const f = Math.min(E.N, Math.max(0, t / E.DT)), i = Math.min(E.N - 1, Math.floor(f)), w = f - i;
+  return arr[i] * (1 - w) + arr[i + 1] * w;
+}
+const POSE = { x: 0, u: 0, rise: 0, a: 0 };
+const cabA = CAB_OFF.map(() => new THREE.Vector3()), cabB = CAB_OFF.map(() => new THREE.Vector3());
+function pose() {
+  const r = S.ride, t = S.t;
+  const x = r ? sample(r.x, t) : 0, u = r ? sample(r.u, t) : 0;
+  const L = S.pending ? S.L : (r ? r.L : S.L);
+  const uu = Math.max(-0.98 * L, Math.min(0.98 * L, u));
+  const rise = L - Math.sqrt(L * L - uu * uu);
+  POSE.x = x; POSE.u = u; POSE.rise = rise; POSE.a = r ? sample(r.acc, t) : 0; POSE.L = L;
+  U.uSway.value = EXAG * x;
+  top.position.x = EXAG * x;
+  ballG.position.set(u, Y_BALL + rise, 0);
+  const yh = Y_ATT + L;
+  frame.position.set(0, yh + 0.75, 0);
+  CAB_OFF.forEach((o, k) => {
+    cabA[k].set(o[0] + u, Y_ATT + rise + 0.95, o[1]);
+    cabB[k].set(o[0], yh + 0.95, o[1]);
+    orient(cables[k], cabA[k], cabB[k]);
+  });
+  for (const rd of rods) { tmp2.set(rd.userData.p[0], yh + 1.2, rd.userData.p[1]); orient(rd, tmp2, tmp.set(rd.userData.p[0], Y_CEIL, rd.userData.p[1])); }
+  for (const d of dampers) {
+    const b = tmp2.copy(d.ball).add(ballG.position);
+    const lenD = d.anchor.distanceTo(b), body = Math.min(2.6, lenD * 0.55);
+    orient(d.rod, d.anchor, b);
+    d.rod.scale.y = lenD;
+    const dir = tmp.subVectors(b, d.anchor).normalize();
+    d.body.position.copy(d.anchor); d.body.quaternion.copy(d.rod.quaternion); d.body.scale.set(1, body, 1);
+    d.len = lenD;
+  }
+  const hit = Math.abs(u) > E.STROKE ? 1 : 0;
+  for (const bm of bumpers) bm.material.emissiveIntensity = hit * 0.9;
+  // cutaway: hide the crown panels that face the camera
+  camera.getWorldDirection(tmp);
+  for (const p of crownPanels) p.visible = !S.cut || p.userData.n.dot(tmp) > -0.3;
+}
+function placeCamera() {
+  if (camGoal) {
+    camT = Math.min(1, camT);
+    const e = camT * camT * (3 - 2 * camT);
+    for (const k of ['tx', 'ty', 'tz', 'dist', 'pitch']) cam[k] = camFrom[k] + (camGoal[k] - camFrom[k]) * e;
+    if (camT >= 1) camGoal = null;
+  }
+  const cp = Math.cos(cam.pitch);
+  camera.position.set(cam.tx + EXAG * POSE.x * (S.view === 'crown' ? 0.6 : 0) + cam.dist * cp * Math.sin(cam.yaw), cam.ty - cam.dist * Math.sin(cam.pitch), cam.tz + cam.dist * cp * Math.cos(cam.yaw));
+  camera.lookAt(cam.tx + EXAG * POSE.x * (S.view === 'crown' ? 0.6 : 0), cam.ty, cam.tz);
+  camera.updateMatrixWorld();
+}
+function render() {
+  if (!rt) return;
+  pose(); placeCamera(); renderer.info.reset();
+  renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(scene, camera);
+  renderer.setRenderTarget(null); renderer.render(post, postCam);
+  drawStrip();
+  $('#exag').textContent = `sway drawn ×${EXAG} · ball true size · ${fmt(S.t / 60, 1)} of 10 min`;
+  window.__frame = S.frame;
+  window.__state = { t: S.t, frame: S.frame, playing: S.playing, storm: S.storm };
+}
+
+// ---------------------------------------------------------------- the strip chart
+const stripC = $('#stripc'), sg = stripC.getContext('2d');
+let stripDirty = true, stripCols = -1, envCache = null;
+function sizeStrip() {
+  const dpr = Math.min(devicePixelRatio, 2), r = stripC.getBoundingClientRect();
+  stripC.width = Math.max(2, Math.round(r.width * dpr)); stripC.height = Math.max(2, Math.round(r.height * dpr));
+  envCache = null; stripDirty = true;
+}
+function envelopeOf(arr, cols) {
+  const lo = new Float32Array(cols), hi = new Float32Array(cols);
+  for (let c = 0; c < cols; c++) {
+    const i0 = Math.floor(c / cols * E.N), i1 = Math.max(i0 + 1, Math.floor((c + 1) / cols * E.N));
+    let a = Infinity, b = -Infinity;
+    for (let i = i0; i <= i1 && i <= E.N; i++) { const v = arr[i] / E.MG; if (v < a) a = v; if (v > b) b = v; }
+    lo[c] = a; hi[c] = b;
+  }
+  return { lo, hi };
+}
+function drawStrip() {
+  const r = S.ride; if (!r) return;
+  const dpr = Math.min(devicePixelRatio, 2), w = stripC.width, h = stripC.height;
+  const padL = 46 * dpr, padR = 12 * dpr, padT = 22 * dpr, padB = 18 * dpr, cols = Math.max(2, Math.floor(w - padL - padR));
+  const upto = Math.floor(Math.min(1, S.t / E.DUR) * cols);
+  if (!stripDirty && upto === stripCols) return;
+  stripDirty = false; stripCols = upto;
+  const lk = S.locked[S.storm];
+  if (!envCache || envCache.ride !== r || envCache.cols !== cols) envCache = { ride: r, cols, me: envelopeOf(r.acc, cols), lk: lk ? envelopeOf(lk.acc, cols) : null };
+  const scale = Math.max(lk ? lk.peak : r.peak, r.peak) * 1.08;
+  const Y = v => padT + (h - padT - padB) * (0.5 - 0.5 * v / scale);
+  sg.clearRect(0, 0, w, h);
+  sg.font = `500 ${10.5 * dpr}px "Geist Mono", monospace`; sg.fillStyle = 'rgba(15,47,82,.72)'; sg.textBaseline = 'middle';
+  sg.strokeStyle = 'rgba(15,47,82,.16)'; sg.lineWidth = dpr;
+  sg.beginPath();
+  for (let m = 0; m <= 10; m++) { const x = padL + cols * m / 10; sg.moveTo(x, padT); sg.lineTo(x, h - padB); }
+  sg.moveTo(padL, Y(0)); sg.lineTo(padL + cols, Y(0));
+  sg.stroke();
+  sg.textAlign = 'right';
+  const tick = scale > 30 ? 20 : scale > 12 ? 10 : 5;
+  for (let v = -Math.floor(scale / tick) * tick; v <= scale; v += tick) sg.fillText((v > 0 ? '+' : '') + v, padL - 6 * dpr, Y(v));
+  const narrow = w / dpr < 560;
+  sg.textAlign = 'left';
+  sg.fillText(narrow ? 'milli-g' : 'top-floor acceleration, milli-g', padL, 10 * dpr);
+  sg.textAlign = 'right';
+  sg.fillText(lk ? (narrow ? `locked ${fmt(lk.peak, 1)}` : `ghost: ball locked, ${fmt(lk.peak, 1)} mg`) : '', w - padR, 10 * dpr);
+  sg.textAlign = 'left'; sg.fillText('0', padL, h - 7 * dpr); sg.textAlign = 'right'; sg.fillText('10 min', padL + cols, h - 7 * dpr);
+  const band = (env, n, style) => { sg.fillStyle = style; for (let c = 0; c < n; c++) { const y0 = Y(env.hi[c]), y1 = Y(env.lo[c]); sg.fillRect(padL + c, y0, 1, Math.max(dpr, y1 - y0)); } };
+  if (envCache.lk) band(envCache.lk, cols, 'rgba(15,47,82,.16)');
+  band(envCache.me, upto, '#0f2f52');
+  // running peak
+  let pk = 0, hits = 0;
+  const iN = Math.floor(Math.min(1, S.t / E.DUR) * E.N);
+  if (S.done) { pk = r.peak; } else { for (let i = 0; i <= iN; i++) { const v = Math.abs(r.acc[i]); if (v > pk) pk = v; } pk /= E.MG; }
+  S.peakSoFar = pk;
+  sg.strokeStyle = '#0f2f52'; sg.setLineDash([4 * dpr, 3 * dpr]);
+  sg.beginPath(); sg.moveTo(padL, Y(pk)); sg.lineTo(padL + cols, Y(pk)); sg.moveTo(padL, Y(-pk)); sg.lineTo(padL + cols, Y(-pk)); sg.stroke(); sg.setLineDash([]);
+  sg.fillStyle = '#0f2f52'; sg.textAlign = 'center'; sg.font = `600 ${11 * dpr}px "Geist Mono", monospace`;
+  sg.fillText(`peak ${fmt(pk)} mg`, padL + cols * 0.5, 10 * dpr);
+}
+
+// ---------------------------------------------------------------- the map
+const mapC = $('#mapc'), mg = mapC.getContext('2d');
+const MAP = { L0: 8, L1: 18, z0: 0, z1: 0.30 };
+function mapXY(L, z) { const w = mapC.width, p = 34; return [p + (L - MAP.L0) / (MAP.L1 - MAP.L0) * (w - p - 8), 8 + (1 - (z - MAP.z0) / (MAP.z1 - MAP.z0)) * (w - p - 8)]; }
+function tone(v, lo, hi) {               // cyanotype ramp: calm = pale, rough = deep
+  const t = Math.max(0, Math.min(1, Math.log(v / lo) / Math.log(hi / lo)));
+  const a = [222, 233, 238], b = [36, 88, 146], c = [12, 38, 74];
+  const m = t < 0.5 ? a.map((x, i) => x + (b[i] - x) * t * 2) : b.map((x, i) => x + (c[i] - x) * (t * 2 - 1));
+  return `rgb(${m.map(Math.round).join(',')})`;
+}
+function drawMap() {
+  const si = S.storm, mp = S.maps[si], w = mapC.width, p = 34;
+  mg.fillStyle = '#eef0ea'; mg.fillRect(0, 0, w, w);
+  if (!mp.done) mapStep(si, Infinity);
+  const lo = mp.best.peak, hi = S.locked[si].peak * 1.25;
+  const cw = (w - p - 8) / 20, chh = (w - p - 8) / 20;
+  for (const q of mp.pts) if (!q.fine) { const [x, y] = mapXY(q.L, q.z); mg.fillStyle = tone(q.peak, lo, hi); mg.fillRect(x - cw / 2, y - chh / 2, cw + 0.6, chh + 0.6); }
+  for (const q of mp.pts) if (q.fine) { const [x, y] = mapXY(q.L, q.z); mg.fillStyle = tone(q.peak, lo, hi); mg.fillRect(x - cw / 8, y - chh / 8, cw / 4 + 0.4, chh / 4 + 0.4); }
+  mg.strokeStyle = '#0f2f52'; mg.lineWidth = 2; mg.strokeRect(p - cw / 2, 8 - chh / 2, w - p - 8 + cw, w - p - 8 + chh);
+  mg.fillStyle = '#0f2f52'; mg.font = '500 21px "Geist Mono", monospace'; mg.textAlign = 'center'; mg.textBaseline = 'top';
+  for (const L of [8, 10, 12, 14, 16, 18]) { const [x] = mapXY(L, 0); mg.fillText(L, x, w - 25); }
+  mg.textAlign = 'right'; mg.textBaseline = 'middle';
+  for (const z of [0, 0.1, 0.2, 0.3]) { const [, y] = mapXY(8, z); mg.fillText(Math.round(z * 100), p - 12, y); }
+  // textbook cross, best star, your rides
+  const [dx, dy] = mapXY(DH.L, DH.z);
+  mg.strokeStyle = '#0f2f52'; mg.lineWidth = 3; mg.beginPath(); mg.moveTo(dx - 9, dy - 9); mg.lineTo(dx + 9, dy + 9); mg.moveTo(dx + 9, dy - 9); mg.lineTo(dx - 9, dy + 9); mg.stroke();
+  const [bx, by] = mapXY(mp.best.L, mp.best.z);
+  mg.fillStyle = '#0f2f52'; mg.beginPath();
+  for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? 5 : 12; mg[k ? 'lineTo' : 'moveTo'](bx + rr * Math.cos(a), by + rr * Math.sin(a)); }
+  mg.closePath(); mg.fill(); mg.strokeStyle = '#eef0ea'; mg.lineWidth = 1.5; mg.stroke();
+  const mine = S.rides.filter(r => r.kind === 'ride' && r.si === si);
+  mine.forEach((r, k) => { const [x, y] = mapXY(Math.max(8, Math.min(18, r.L)), r.z); mg.beginPath(); mg.arc(x, y, 7, 0, Math.PI * 2); mg.fillStyle = '#eef0ea'; mg.fill(); mg.strokeStyle = '#0f2f52'; mg.lineWidth = 2.5; mg.stroke(); mg.fillStyle = '#0f2f52'; mg.font = '600 13px "Geist Mono", monospace'; mg.textAlign = 'center'; mg.fillText(k + 1, x, y + 0.5); });
+  $('#mapn').textContent = `${mp.pts.length} rides`;
+  $('#mapp').innerHTML = `Across: cable length 8–18 m. Up: damping 0–30 %. ✕ textbook ${fmt(S.dh[si].peak, 1)} mg · ★ best ${fmt(mp.best.peak, 1)} mg at ${fmt(mp.best.L)} m, ${fmt(mp.best.z * 100, 1)} %.`;
+}
+mapC.addEventListener('click', e => {
+  const r = mapC.getBoundingClientRect(), sx = mapC.width / r.width;
+  const x = (e.clientX - r.left) * sx, y = (e.clientY - r.top) * sx, w = mapC.width, p = 34;
+  const L = MAP.L0 + (x - p) / (w - p - 8) * (MAP.L1 - MAP.L0), z = MAP.z0 + (1 - (y - 8) / (w - p - 8)) * (MAP.z1 - MAP.z0);
+  S.L = Math.round(Math.max(6, Math.min(20, L)) / 0.05) * 0.05; S.L = +S.L.toFixed(2);
+  S.z = Math.round(Math.max(0, Math.min(0.3, z)) * 1000) / 1000;
+  syncKnobs(); changed('L');
+});
+
+// ---------------------------------------------------------------- loop
+let last = performance.now(), hitSaid = false;
+function advance(dt) {
+  S.frame++;
+  if (camGoal) camT += dt / 1.2;
+  if (S.playing && S.ride) {
+    S.t += dt * S.speed;
+    const iN = Math.floor(Math.min(E.N, S.t / E.DT));
+    if (S.kind === 'ride' && !hitSaid && iN > 0 && Math.abs(S.ride.u[iN]) > E.STROKE) { hitSaid = true; say('Clang: the ball hit the bumper ring, and the jolt goes straight into the top floor.'); }
+    if (S.t >= E.DUR) { if (S.kind === 'preview') { S.t = 0; } else finishRide(); }
+  } else if (S.done && !S.pending && !STILL) {
+    S.hold += dt;
+    if (S.hold > 4) { S.t = 0; S.done = false; S.playing = true; stripDirty = true; hitSaid = true; }
+  }
+  if (!S.pending && S.playing === false && !S.done && S.ride && !STILL && S.kind === 'demo') S.playing = true;
+  // background: compute the map for the current storm a few rides per frame
+  if (!S.maps[S.storm].done) mapStep(S.storm, 4);
+}
+const dts = [];
+function frameLoop(now) {
+  requestAnimationFrame(frameLoop);
+  const raw = (now - last) / 1000, dt = Math.min(0.1, raw); last = now;
+  // slow machine (software GL): after ~40 slow frames drop to a lighter render
+  if (!LITE && S.frame > 20) { dts.push(raw); if (dts.length > 40) dts.shift();
+    if (dts.length === 40 && [...dts].sort((a, b) => a - b)[20] > 0.045) { LITE = true; resize(true); } }
+  advance(dt);
+  render();
+}
+window.step = n => { for (let k = 0; k < n; k++) advance(1 / 60); render(); return S.frame; };
+
+// ---------------------------------------------------------------- probes for the tests
+function probe() {
+  top.updateMatrixWorld(true);
+  const w = o => o.getWorldPosition(new THREE.Vector3());
+  const bc = w(ballG);
+  const cab = cables.map((c, k) => { const a = cabA[k].clone().applyMatrix4(top.matrixWorld), b = cabB[k].clone().applyMatrix4(top.matrixWorld); return { len: a.distanceTo(b), dx: b.x - a.x }; });
+  const hz = frame.getWorldPosition(new THREE.Vector3());
+  const tri = renderer.info.render.triangles, calls = renderer.info.render.calls;
+  return { ball: bc.toArray(), topX: top.position.x, hangerY: hz.y - 0.75, cables: cab, dampers: dampers.map(d => d.len),
+    ballRelX: bc.x - top.position.x, ballRise: bc.y - Y_BALL, x: POSE.x, u: POSE.u, L: POSE.L, R,
+    plates: NPL, panelsVisible: crownPanels.filter(p => p.visible).length, triangles: tri, calls, bumperLit: bumpers[0].material.emissiveIntensity > 0 };
+}
+window.damper = {
+  state: (full) => (!S.ride ? { ready: false } : {
+    ready: true, lite: LITE, storm: S.storm, stormId: E.STORMS[S.storm].id, L: S.L, z: S.z, speed: S.speed, view: S.view, cut: S.cut, kind: S.kind,
+    t: S.t, playing: S.playing, done: S.done, pending: S.pending, say: S.say, frame: S.frame, revealed: S.revealed,
+    ride: { L: S.ride.L, z: S.ride.z, peak: S.ride.peak, tpk: S.ride.tpk, rms: S.ride.rms, umax: S.ride.umax, hits: S.ride.hits, accHash: E.hash(S.ride.acc), xHash: E.hash(S.ride.x), uHash: E.hash(S.ride.u) },
+    peakSoFar: S.peakSoFar, best: S.best.slice(), medal: S.medal.slice(),
+    dh: { ...DH, peaks: S.dh.map(r => r && r.peak) }, locked: S.locked.map(r => r && r.peak),
+    maps: S.maps.map(m => ({ done: m.done, n: m.pts.length, best: m.best && { L: m.best.L, z: m.best.z, peak: m.best.peak } })),
+    storms: E.STORMS.map(s => ({ id: s.id, seed: s.seed, rms: s.rms, n: s.n, bw: s.bw, U: s.U })),
+    loadHash: Object.fromEntries(E.STORMS.map((s, i) => [i, E.hash(E.load(i))])),
+    rides: full ? S.rides : S.rides.filter(r => r.kind !== 'map'),
+  }),
+  probe, render, startRide, E,
+};
+
+// ---------------------------------------------------------------- start
+syncKnobs(); board();
+baseline(0);
+if (FIXED) { mapStep(0, Infinity); }
+startRide('demo');
+if (STILL) { finishRide(); S.t = S.ride.tpk; }
+if (FIXED) {
+  const t0 = +(Q.get('t') || 300); S.t = t0;
+  if (OG) { S.view = 'crown'; cam.dist = 37; cam.ty = 456.6; }
+}
+say(STILL ? S.say : 'This ball was tuned last week: 15 m of cable, 2 % damping. Watch it swing out of step with the tower.');
+resize();
+if (document.fonts) document.fonts.ready.then(() => { stripDirty = true; if (FIXED || STILL) render(); });
+if (FIXED || STILL) render(); else requestAnimationFrame(frameLoop);
+
+</script>
+</body>
+</html>

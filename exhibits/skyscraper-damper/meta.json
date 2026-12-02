@@ -1,0 +1,11 @@
+{
+ "slug": "skyscraper-damper",
+ "title": "Skyscraper Damper",
+ "no": "064",
+ "date": "2026-12-02",
+ "kind": "Tuned mass damper · three.js",
+ "blurb": "An 800-tonne steel pendulum hangs in the cut-open crown of a 480 m tower, printed as a cyanotype. Set its cable length and damping, then ride a ten-minute hum, gale or typhoon: the sway is really integrated and your score is the top floor's peak acceleration. Beat the textbook tuning.",
+ "color": "#0c1831",
+ "exhibit": "skyscraperDamper",
+ "lane": "3d"
+}
