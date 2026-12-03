@@ -5,7 +5,7 @@
  "date": "2026-12-03",
  "kind": "WebCodecs · VP8 decoding",
  "blurb": "A pencil flipbook that is really a 63 KB VP8 video: every page you riffle is decoded by your browser's own WebCodecs decoder. Tear a page out and the pages after it are drawn on the wrong picture until the next keyframe; reprint the book with keyframes closer or further apart and weigh the trade.",
- "color": "#e0442a",
+ "color": "#4a4640",
  "exhibit": "flipbookCodec",
  "lane": "web"
 }
