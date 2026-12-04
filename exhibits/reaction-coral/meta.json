@@ -1,0 +1,11 @@
+{
+ "slug": "reaction-coral",
+ "title": "Reaction Coral",
+ "no": "066",
+ "date": "2026-12-04",
+ "kind": "Reaction-diffusion · WebGL2",
+ "blurb": "A sunlit coastal tide pool solving the Gray-Scott reaction-diffusion PDE across 65,536 cells in WebGL2. Drag Pearson's bifurcation map to morph staghorn branches into dividing polyps or brain labyrinths, and test nucleation and nutrient starvation.",
+ "color": "#e0188c",
+ "exhibit": "reactionCoral",
+ "lane": "science"
+}

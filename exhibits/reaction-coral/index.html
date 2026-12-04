@@ -1,0 +1,1652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reaction Coral — Gray–Scott Tide Pool · Curio</title>
+<meta name="description" content="A sunlit tide pool solving the Gray–Scott reaction–diffusion PDE across 65,536 cells in WebGL2. Drag the Pearson phase map to morph branching staghorn coral into mitosis polyps, brain labyrinths, and spiral surges.">
+<meta property="og:title" content="Reaction Coral — Gray–Scott Tide Pool">
+<meta property="og:description" content="65,536-cell Gray–Scott reaction–diffusion in a sunlit tide pool. Explore Pearson's bifurcation map, nucleation thresholds, and nutrient-starved extinction.">
+<meta property="og:image" content="https://blackman99.github.io/curio/reaction-coral/og.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Reaction Coral — Gray–Scott Tide Pool">
+<meta name="twitter:description" content="65,536-cell Gray–Scott reaction–diffusion in a sunlit tide pool. Explore Pearson's bifurcation map and coral morphologies.">
+<meta name="twitter:image" content="https://blackman99.github.io/curio/reaction-coral/og.png">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=BioRhyme:wght@600;800&family=Fira+Mono:wght@400;500&family=Karla:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+ --ground:#809ca2;
+ --card:rgba(208,223,224,0.80);
+ --card-solid:#d0dfe0;
+ --ink:#0e252b;
+ --muted:#2c4950;
+ --line:rgba(14,37,43,0.16);
+ --accent:#0694b5;
+ --accent-ink:#f5fbfc;
+ --accent-soft:rgba(6,148,181,0.15);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;min-height:100%;background:var(--ground);color:var(--ink);font-family:'Karla',sans-serif;-webkit-font-smoothing:antialiased}
+html.fixed *,html.fixed *::before,html.fixed *::after{transition:none!important;animation:none!important}
+body{overflow-x:hidden}
+a{color:inherit}
+
+#wrap{
+ max-width:1440px;margin:0 auto;padding:18px 22px;min-height:100vh;
+ display:grid;grid-template-columns:356px minmax(0,1fr);grid-template-rows:auto auto auto auto 1fr;gap:12px 22px;align-items:start;
+}
+
+.topbar{grid-column:1;display:flex;align-items:center;justify-content:space-between;gap:10px;font-family:'Fira Mono',monospace;font-size:12px;letter-spacing:.01em;color:var(--muted)}
+.back{text-decoration:none;font-weight:500;padding:4px 9px;border-radius:999px;background:var(--card);border:1px solid var(--line);white-space:nowrap;flex-shrink:0}
+.back:hover{border-color:var(--accent);color:var(--ink)}
+.kicker{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.head-card{grid-column:1;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+h1{margin:0 0 6px;font-family:'BioRhyme',serif;font-weight:800;font-size:32px;line-height:1.05;letter-spacing:-.02em;color:var(--ink)}
+.lead{margin:0;font-size:14.5px;line-height:1.42;color:var(--ink)}
+.say{margin:9px 0 0;padding-top:8px;border-top:1px solid var(--line);font-size:13.5px;line-height:1.38;color:var(--muted);min-height:38px}
+
+#stage{
+ grid-column:2;grid-row:1 / span 5;align-self:stretch;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-width:0;
+}
+.pool-frame{
+ position:relative;width:min(100%,calc(100vh - 64px),840px);aspect-ratio:1/1;
+ border-radius:28px;overflow:hidden;border:2px solid rgba(14,37,43,0.20);
+ box-shadow:0 18px 44px rgba(10,36,42,0.22);background:#5c747a;touch-action:none;
+}
+#pool,#pool2d{display:block;width:100%;height:100%;cursor:crosshair}
+#pool2d{display:none}
+.pool-note{
+ position:absolute;left:14px;bottom:12px;padding:4px 9px;border-radius:999px;
+ background:rgba(208,223,224,0.88);border:1px solid var(--line);
+ font-family:'Fira Mono',monospace;font-size:11px;color:var(--ink);pointer-events:none;
+}
+.pool-warn{
+ position:absolute;right:14px;top:12px;padding:5px 10px;border-radius:8px;
+ background:rgba(208,223,224,0.94);border:1px solid var(--accent);
+ font-family:'Fira Mono',monospace;font-size:11px;color:var(--ink);display:none;
+}
+
+.map-card{grid-column:1;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 0 8px}
+.sec-title{font-family:'Fira Mono',monospace;font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);white-space:nowrap}
+.fk-read{font-family:'Fira Mono',monospace;font-size:11.5px;color:var(--ink);font-weight:500;white-space:nowrap}
+#phase-svg{display:block;width:100%;height:auto;border-radius:9px;border:1px solid var(--line);cursor:crosshair;touch-action:none;user-select:none}
+
+.presets{grid-column:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:9px}
+button{
+ font-family:'Fira Mono',monospace;font-size:11.5px;line-height:1.2;
+ padding:7px 9px;border-radius:8px;border:1px solid var(--line);
+ background:rgba(235,244,244,0.72);color:var(--ink);cursor:pointer;text-align:left;
+ transition:background-color .14s,border-color .14s,color .14s;
+}
+button:hover{border-color:var(--accent)}
+button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button.act{text-align:center}
+
+.tools-card{grid-column:1;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 14px;display:flex;flex-direction:column;gap:8px}
+.row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.row-lbl{font-family:'Fira Mono',monospace;font-size:11px;color:var(--muted);min-width:44px}
+.seg{display:flex;gap:5px;flex:1;flex-wrap:wrap}
+.seg button{flex:1;text-align:center;padding:6px 6px;white-space:nowrap}
+.actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.actions-2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+
+.foot-read{grid-column:1;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 4px;font-family:'Fira Mono',monospace;font-size:11px;color:var(--muted)}
+#verify-res{color:var(--ink);font-weight:500}
+
+/* What is this modal */
+#what-modal{
+ position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;
+ padding:20px;background:rgba(14,37,43,0.46);
+}
+#what-modal.open{display:flex}
+.what-box{
+ width:min(720px,100%);max-height:86vh;overflow:auto;
+ background:#dde9ea;color:var(--ink);border:1px solid var(--line);border-radius:16px;
+ padding:22px 24px;box-shadow:0 24px 60px rgba(10,30,36,0.34);
+}
+.what-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.what-top h2{margin:0;font-family:'BioRhyme',serif;font-size:22px}
+.what-body p,.what-body li{font-size:14.5px;line-height:1.5}
+.what-body ul{padding-left:18px;margin:8px 0 12px}
+.what-body h4{margin:14px 0 6px;font-family:'BioRhyme',serif;font-size:15.5px}
+.eq{font-family:'Fira Mono',monospace;font-size:12.5px;background:rgba(14,37,43,0.07);padding:10px 12px;border-radius:8px;margin:8px 0 12px;line-height:1.6}
+.stat-tbl{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0 12px}
+.stat-tbl th,.stat-tbl td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left}
+.stat-tbl th{font-family:'Fira Mono',monospace;font-size:11px;color:var(--muted)}
+.mono{font-family:'Fira Mono',monospace;font-size:12px}
+.refs{font-size:13px;line-height:1.5;color:var(--muted)}
+
+/* Compact desktop for 1297x717 hall viewer iframe */
+@media (min-width:781px) and (max-height:740px){
+ #wrap{padding:8px 16px;gap:6px 18px;grid-template-columns:346px minmax(0,1fr);min-height:0}
+ .head-card{padding:8px 12px}
+ h1{font-size:23px;margin-bottom:2px}
+ .lead{font-size:12.5px;line-height:1.28}
+ .say{margin-top:4px;padding-top:4px;font-size:12px;min-height:24px}
+ .map-card{padding:7px 11px}
+ .sec-head{margin-bottom:4px}
+ #phase-svg{max-height:118px}
+ .presets{margin-top:5px;gap:4px}
+ button{padding:4px 7px;font-size:10.5px}
+ .seg button{padding:4px 5px}
+ .tools-card{padding:7px 11px;gap:4px}
+ .foot-read{font-size:10.5px;padding:0 2px}
+ .pool-frame{width:min(100%,calc(100vh - 18px),690px);border-radius:22px}
+}
+
+.og-card{display:none;grid-column:1;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 18px;font-family:'Fira Mono',monospace;font-size:12.5px;line-height:1.55;color:var(--ink)}
+.og-card .og-sub{color:var(--muted);font-size:11.5px;margin-top:4px}
+
+/* OG mode (1440x756 -> 1200x630) */
+html.og #wrap{max-width:1440px;padding:22px 32px;grid-template-columns:468px minmax(0,1fr);grid-template-rows:auto auto auto 1fr;gap:13px 32px;align-content:center}
+html.og .tools-card,html.og .presets,html.og .say,html.og .foot-read{display:none}
+html.og .og-card{display:block}
+html.og .head-card{padding:18px 22px}
+html.og h1{font-size:46px;margin-bottom:8px}
+html.og .lead{font-size:17px;line-height:1.42}
+html.og .map-card{padding:14px 18px;align-self:start}
+html.og #phase-svg{max-height:none}
+html.og .pool-frame{width:min(100%,calc(100vh - 44px),700px);border-radius:30px}
+html.og .pool-note{font-size:13px;padding:5px 12px}
+html.og #stage{grid-row:1 / span 4}
+
+/* Mobile reading order: header -> pool -> map -> controls */
+@media (max-width:780px){
+ #wrap{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;padding:12px 14px 22px;gap:10px}
+ .topbar,.head-card,#stage,.map-card,.tools-card,.foot-read{grid-column:1;grid-row:auto}
+ h1{font-size:27px}
+ .pool-frame{width:100%;max-width:100%;border-radius:20px}
+}
+</style>
+</head>
+<body>
+<div id="wrap">
+ <div class="topbar">
+  <a class="back" href="../">← Curio</a>
+  <span class="kicker">Curio · No. 066</span>
+ </div>
+
+ <header class="head-card">
+  <h1>Reaction Coral</h1>
+  <p class="lead">Two chemicals cross a sunlit tide pool. Nutrient <strong>U</strong> feeds autocatalyst <strong>V</strong> at rate <em>F</em> while <strong>V</strong> decays at <em>F</em>+<em>k</em>, sculpting living staghorn fingers, splitting polyps, and brain labyrinths.</p>
+  <p class="say" id="say" aria-live="polite">Tap the sunlit pool to drop coral larvae, or drag the (F, k) phase map below.</p>
+ </header>
+
+ <main id="stage">
+  <div class="pool-frame" id="pool-frame">
+   <canvas id="pool" width="768" height="768" aria-label="Interactive Gray-Scott reaction-diffusion tide pool"></canvas>
+   <canvas id="pool2d" width="256" height="256" aria-label="2D fallback Gray-Scott tide pool"></canvas>
+   <div class="pool-note" id="pool-note">256×256 · step 0 · Staghorn κ</div>
+   <div class="pool-warn" id="pool-warn"></div>
+  </div>
+ </main>
+
+ <section class="map-card" aria-label="Pearson phase diagram">
+  <div class="sec-head">
+   <span class="sec-title">Phase Map (F, k)</span>
+   <span class="fk-read" id="fk-read">F 0.0370 · k 0.0600</span>
+  </div>
+  <svg id="phase-svg" viewBox="0 0 320 156" role="img" aria-label="Bifurcation map of Gray-Scott feed rate F and kill rate k"></svg>
+  <div class="presets" id="presets"></div>
+ </section>
+
+ <section class="tools-card" aria-label="Tide-pool controls">
+  <div class="row">
+   <span class="row-lbl">Brush</span>
+   <div class="seg" id="tool-seg">
+    <button type="button" data-tool="larva" class="on">Drop Larva</button>
+    <button type="button" data-tool="graze">Graze Cut</button>
+   </div>
+  </div>
+  <div class="row">
+   <span class="row-lbl">Radius</span>
+   <div class="seg" id="rad-seg">
+    <button type="button" data-r="2">2 px</button>
+    <button type="button" data-r="6" class="on">6 px</button>
+    <button type="button" data-r="16">16 px</button>
+   </div>
+  </div>
+  <div class="row">
+   <span class="row-lbl">View</span>
+   <div class="seg" id="view-seg">
+    <button type="button" data-v="0" class="on">Reef</button>
+    <button type="button" data-v="1">UV² Front</button>
+    <button type="button" data-v="2">Raw U·V</button>
+   </div>
+  </div>
+  <div class="actions">
+   <button type="button" id="btn-pause" class="act">Pause</button>
+   <button type="button" id="btn-reseed" class="act">Reseed</button>
+   <button type="button" id="btn-clear" class="act">Clear</button>
+  </div>
+  <div class="actions-2">
+   <button type="button" id="btn-verify" class="act">Verify 65,536</button>
+   <button type="button" id="btn-what" class="act">What is this?</button>
+  </div>
+ </section>
+
+ <div class="og-card">
+  <div>∂U/∂t = D<sub>u</sub>∇²U − UV² + F(1 − U)</div>
+  <div>∂V/∂t = D<sub>v</sub>∇²V + UV² − (F + k)V</div>
+  <div class="og-sub">65,536 cells · κ Staghorn · λ Dividing · θ Labyrinth</div>
+ </div>
+
+ <div class="foot-read">
+  <span id="backend-read">WebGL2 RGBA32F</span>
+  <span id="verify-res">cov 0.0%</span>
+ </div>
+</div>
+
+<div id="what-modal" role="dialog" aria-modal="true" aria-labelledby="what-title">
+ <div class="what-box">
+  <div class="what-top">
+   <h2 id="what-title">Reaction Coral — What is this?</h2>
+   <button type="button" id="btn-close-what" class="act">Close</button>
+  </div>
+  <div class="what-body"><p><strong>Reaction Coral</strong> runs the two-chemical <strong>Gray–Scott reaction–diffusion</strong> equations (Gray &amp; Scott 1983, 1984; Pearson 1993) across a periodic 256&times;256 tide-pool grid in real time:</p>
+<div class="eq">&part;U/&part;t = D<sub>u</sub>&nabla;&sup2;U &minus; UV&sup2; + F(1 &minus; U)<br>&part;V/&part;t = D<sub>v</sub>&nabla;&sup2;V + UV&sup2; &minus; (F + k)V</div>
+<p>Here <strong>U</strong> is dissolved nutrient replenished from seawater at feed rate <em>F</em>, diffusing twice as fast (<em>D<sub>u</sub></em> = 2&times;10<sup>&minus;5</sup>) as living coral autocatalyst <strong>V</strong> (<em>D<sub>v</sub></em> = 10<sup>&minus;5</sup>), which turns 2<em>V</em> + <em>U</em> &rarr; 3<em>V</em> and decays at rate <em>F</em> + <em>k</em>. On the 256&times;256 grid (&Delta;x = 2.5/256, &Delta;t = 1), dimensionless diffusion ratios are &Delta;t&thinsp;D<sub>u</sub>/&Delta;x&sup2; = 0.2097152 and &Delta;t&thinsp;D<sub>v</sub>/&Delta;x&sup2; = 0.1048576.</p>
+
+<h4>What is calculated vs. rendered</h4>
+<ul>
+ <li><strong>Calculated live:</strong> Every U and V value at all 65,536 cells (WebGL2 ping-pong <code>RGBA32F</code> on GPU, or exact IEEE float32 CPU fallback via <code>makeGS()</code>), the analytical saddle-node fold curve <em>k</em> = &frac12;&radic;<em>F</em> &minus; <em>F</em>, the upper-branch Hopf curve ending at the Bogdanov–Takens point (<em>F</em> = 0.0625, <em>k</em> = 0.0625), and the live <code>Verify 65,536</code> cell-by-cell comparison against the CPU reference.</li>
+ <li><strong>Visual presentation:</strong> Height-field surface normals from &nabla;V, sunlit coastal stone rim, and shallow water caustics are rendered as a 3D tide-pool relief to show the active coral tips (<em>UV&sup2;</em>) against calcified branches.</li>
+</ul>
+
+<h4>Two counter-intuitive findings (30-seed NumPy/JS reference)</h4>
+<ul>
+ <li><strong>Random noise always dies:</strong> Unlike Turing&rsquo;s 1952 linear instability, the barren seawater state (<em>U</em> = 1, <em>V</em> = 0) is linearly stable everywhere. Seeding all 65,536 cells with uniform 4% noise decays to zero in 30/30 seeds within 600 steps (max <em>V</em> &le; 7.3e-29). Coral only ignites when a local colony exceeds a finite nucleation threshold: at <em>Staghorn</em> (0.037, 0.060), an <em>r</em> = 2 px droplet dissolves (<em>V</em><sub>max</sub> = 1.0e-81), while <em>r</em> = 3 px ignites (0.378).</li>
+ <li><strong>Too wide a droplet starves itself:</strong> At <em>Dividing Polyps</em> (0.028, 0.061), an <em>r</em> = 1 px speck dilutes away (2.4e-76), radii 2–14 px survive and split (0.366–0.394), yet a huge <em>r</em> = 16 px patch burns out interior nutrient <em>U</em> and self-extinguishes (3.5e-68). Switch to <strong>UV&sup2; Front</strong> view to watch hollow nutrient-starved cores form.</li>
+</ul>
+
+<h4>Pearson (1993) regimes at 1,800 steps (30 seeds, seed 1–30)</h4>
+<table class="stat-tbl">
+ <thead><tr><th>Species</th><th>(F, k)</th><th>Median reef (V &gt; 0.12)</th></tr></thead>
+ <tbody>
+  <tr><td>&kappa; Staghorn Coral</td><td>(0.037, 0.060)</td><td>32.3% (IQR 32.2–32.3%; seed 7: 32.2%)</td></tr>
+  <tr><td>&lambda; Dividing Polyps</td><td>(0.028, 0.061)</td><td>15.0%</td></tr>
+  <tr><td>&mu; Soliton Buds</td><td>(0.030, 0.062)</td><td>13.1%</td></tr>
+  <tr><td>&theta; Brain Labyrinth</td><td>(0.029, 0.057)</td><td>44.4%</td></tr>
+  <tr><td>&iota; Honeycomb Atolls</td><td>(0.039, 0.058)</td><td>62.2%</td></tr>
+  <tr><td>&alpha; Spiral Surge</td><td>(0.014, 0.053)</td><td>14.9%</td></tr>
+ </tbody>
+</table>
+
+<h4>References</h4>
+<p class="refs">
+ J. E. Pearson (1993), <em>Complex Patterns in a Simple System</em>, Science <strong>261</strong>(5118):189–192, <span class="mono">doi:10.1126/science.261.5118.189</span>.<br>
+ K. J. Lee, W. D. McCormick, Q. Ouyang &amp; H. L. Swinney (1993), <em>Pattern Formation by Interacting Chemical Fronts</em>, Science <strong>261</strong>(5118):192–194, <span class="mono">doi:10.1126/science.261.5118.192</span>.<br>
+ P. Gray &amp; S. K. Scott (1983, 1984), <em>Autocatalytic reactions in the isothermal, continuous stirred tank reactor</em>, Chem. Eng. Sci. <strong>38</strong>:29–43 &amp; <strong>39</strong>:1087–1097.
+</p></div>
+ </div>
+</div>
+
+<script>
+const STATS = {"presets": {"staghorn": {"name": "Staghorn Coral", "F": 0.037, "k": 0.06, "covMed": 32.26776123046875, "covQ1": 32.17048645019531, "covQ3": 32.33528137207031, "vmaxMed": 0.39380147144605826, "rimMed": 14.832305908203125, "seed7Cov": 32.171630859375, "seed7Vmax": 0.3936041616768131}, "mitosis": {"name": "Dividing Polyps", "F": 0.028, "k": 0.061, "covMed": 14.995574951171875, "covQ1": 14.952850341796875, "covQ3": 15.065765380859375, "vmaxMed": 0.38820733084234266, "rimMed": 9.273529052734375, "seed7Cov": 14.959716796875, "seed7Vmax": 0.3856037019435815}, "solitons": {"name": "Soliton Buds", "F": 0.03, "k": 0.062, "covMed": 13.072967529296875, "covQ1": 13.021087646484375, "covQ3": 13.132476806640625, "vmaxMed": 0.39465681594349566, "rimMed": 7.92999267578125, "seed7Cov": 13.01116943359375, "seed7Vmax": 0.3947075116572533}, "labyrinth": {"name": "Brain Labyrinth", "F": 0.029, "k": 0.057, "covMed": 44.3878173828125, "covQ1": 44.281005859375, "covQ3": 44.464111328125, "vmaxMed": 0.3924634852069476, "rimMed": 24.3896484375, "seed7Cov": 44.37255859375, "seed7Vmax": 0.40331875856576693}, "atolls": {"name": "Honeycomb Atolls", "F": 0.039, "k": 0.058, "covMed": 62.237548828125, "covQ1": 62.08381652832031, "covQ3": 62.332916259765625, "vmaxMed": 0.4036857693650143, "rimMed": 17.723846435546875, "seed7Cov": 62.07733154296875, "seed7Vmax": 0.404343691213949}, "waves": {"name": "Spiral Surge", "F": 0.014, "k": 0.053, "covMed": 14.91241455078125, "covQ1": 14.695358276367188, "covQ3": 15.233612060546875, "vmaxMed": 0.4173623853909917, "rimMed": 12.044525146484375, "seed7Cov": 14.71710205078125, "seed7Vmax": 0.4275961320754108}}, "nucleation": {"staghorn": [{"r": 1, "vmax": 2.6971184135869194e-83, "cov12": 0.0, "alive": false}, {"r": 2, "vmax": 1.0072598651933841e-81, "cov12": 0.0, "alive": false}, {"r": 3, "vmax": 0.37827081480558344, "cov12": 5.340576171875, "alive": true}, {"r": 4, "vmax": 0.38090869204639954, "cov12": 5.4107666015625, "alive": true}, {"r": 5, "vmax": 0.3784242899750937, "cov12": 5.67626953125, "alive": true}, {"r": 6, "vmax": 0.37882257124675983, "cov12": 5.6732177734375, "alive": true}, {"r": 8, "vmax": 0.3912690749129636, "cov12": 5.9478759765625, "alive": true}, {"r": 10, "vmax": 0.3779135670076198, "cov12": 6.512451171875, "alive": true}, {"r": 12, "vmax": 0.39913423477409143, "cov12": 6.59332275390625, "alive": true}, {"r": 14, "vmax": 0.3880857374967786, "cov12": 8.4014892578125, "alive": true}, {"r": 16, "vmax": 0.39278970524824053, "cov12": 8.47625732421875, "alive": true}, {"r": 20, "vmax": 0.4019540471355024, "cov12": 9.4757080078125, "alive": true}], "mitosis": [{"r": 1, "vmax": 2.352107111946609e-76, "cov12": 0.0, "alive": false}, {"r": 2, "vmax": 0.36576368071789833, "cov12": 1.7852783203125, "alive": true}, {"r": 3, "vmax": 0.3896523171044442, "cov12": 1.86309814453125, "alive": true}, {"r": 4, "vmax": 0.4032154522990196, "cov12": 1.947021484375, "alive": true}, {"r": 5, "vmax": 0.39248323425952625, "cov12": 2.08740234375, "alive": true}, {"r": 6, "vmax": 0.3929229721969516, "cov12": 2.215576171875, "alive": true}, {"r": 8, "vmax": 0.37671783332676295, "cov12": 1.5350341796875, "alive": true}, {"r": 10, "vmax": 0.3814468608177356, "cov12": 1.90582275390625, "alive": true}, {"r": 12, "vmax": 0.3940482071616501, "cov12": 2.447509765625, "alive": true}, {"r": 14, "vmax": 0.39358248363229204, "cov12": 3.72772216796875, "alive": true}, {"r": 16, "vmax": 3.4786995164972372e-68, "cov12": 0.0, "alive": false}, {"r": 20, "vmax": 3.6108748618929764e-69, "cov12": 0.0, "alive": false}]}, "noiseMaxV": 7.323325127702461e-29, "noiseDeadSeeds": 30, "Du": 0.2097152, "Dv": 0.1048576};
+function makeGS() {
+  const N = 256;
+  const CELLS = N * N;
+  const DU = 0.2097152;
+  const DV = 0.1048576;
+  const DU32 = Math.fround(DU);
+  const DV32 = Math.fround(DV);
+  const FOUR32 = Math.fround(4.0);
+  const ONE32 = Math.fround(1.0);
+
+  const PRESETS = [
+    { id: 'staghorn', name: 'Staghorn Coral', sym: 'κ', F: 0.037, k: 0.060, tag: 'Branching fingers' },
+    { id: 'mitosis', name: 'Dividing Polyps', sym: 'λ', F: 0.028, k: 0.061, tag: 'Cell division' },
+    { id: 'solitons', name: 'Soliton Buds', sym: 'μ', F: 0.030, k: 0.062, tag: 'Isolated spots' },
+    { id: 'labyrinth', name: 'Brain Labyrinth', sym: 'θ', F: 0.029, k: 0.057, tag: 'Maze ridges' },
+    { id: 'atolls', name: 'Honeycomb Atolls', sym: 'ι', F: 0.039, k: 0.058, tag: 'Inverse lagoons' },
+    { id: 'waves', name: 'Spiral Surge', sym: 'α', F: 0.014, k: 0.053, tag: 'Oscillating fronts' }
+  ];
+
+  const DEFAULT_COLONIES = [
+    [118, 122, 8, 5], [132, 128, 6, 9],
+    [82, 88, 7, 4], [74, 96, 4, 7],
+    [176, 78, 9, 5], [188, 86, 5, 6],
+    [76, 168, 5, 8], [88, 178, 7, 4],
+    [168, 174, 8, 5], [178, 164, 5, 7],
+    [124, 68, 7, 5], [138, 186, 6, 5]
+  ];
+
+  function mulberry32(a) {
+    a |= 0;
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+
+  function cellRand(seed, dropId, x, y) {
+    let h = Math.imul(seed | 0, 0x9E3779B1);
+    h = (h ^ Math.imul(dropId | 0, 0x85EBCA6B)) | 0;
+    h = (h ^ Math.imul(x | 0, 0x27D4EB2F)) | 0;
+    h = (h ^ Math.imul(y | 0, 0x165667B1)) | 0;
+    return mulberry32(h);
+  }
+
+  function foldK(F) {
+    if (F < 0 || F > 0.25) return NaN;
+    return 0.5 * Math.sqrt(F) - F;
+  }
+
+  function hopfF(k) {
+    if (k <= 0 || k > 0.0625) return NaN;
+    const sk = Math.sqrt(k);
+    const disc = k * (1.0 - 4.0 * sk);
+    return 0.5 * (sk - 2.0 * k - Math.sqrt(disc < 0 ? 0 : disc));
+  }
+
+  function upperSteady(F, k) {
+    const fk = F + k;
+    const disc = F * F - 4.0 * F * fk * fk;
+    if (disc < 0 || F <= 0) return { exists: false, F, k };
+    const sq = Math.sqrt(disc);
+    const Vp = (F + sq) / (2.0 * fk);
+    const Up = 1.0 - (fk / F) * Vp;
+    const tr = k - Vp * Vp;
+    const det = fk * (Vp * Vp - F);
+    return { exists: true, F, k, U: Up, V: Vp, tr, det, hopfStable: tr < 0 && det > 0 };
+  }
+
+  function createState(mode = 'f64') {
+    const f32 = mode === 'f32';
+    const Arr = f32 ? Float32Array : Float64Array;
+    return {
+      N,
+      f32,
+      U: new Arr(CELLS),
+      V: new Arr(CELLS),
+      U2: new Arr(CELLS),
+      V2: new Arr(CELLS),
+      F: 0.037,
+      k: 0.060,
+      step: 0,
+      seed: 7,
+      dropCount: 0
+    };
+  }
+
+  function clearPool(st) {
+    st.U.fill(1.0);
+    st.V.fill(0.0);
+    st.step = 0;
+    st.dropCount = 0;
+  }
+
+  function applyBrush(st, gx, gy, r, tool, seed, dropId) {
+    const cx = ((gx | 0) % N + N) % N;
+    const cy = ((gy | 0) % N + N) % N;
+    const rr = r * r;
+    const { U, V, f32 } = st;
+    for (let dy = -r; dy <= r; dy++) {
+      const y = (cy + dy + N) & 255;
+      const dy2 = dy * dy;
+      const row = y << 8;
+      for (let dx = -r; dx <= r; dx++) {
+        if (dx * dx + dy2 > rr) continue;
+        const x = (cx + dx + N) & 255;
+        const idx = row | x;
+        if (tool === 'graze') {
+          U[idx] = 1.0;
+          V[idx] = 0.0;
+        } else {
+          U[idx] = 0.5;
+          const v = 0.25 + 0.04 * (cellRand(seed, dropId, x, y) - 0.5);
+          V[idx] = f32 ? Math.fround(v) : v;
+        }
+      }
+    }
+  }
+
+  function seedPool(st, seed = 7) {
+    clearPool(st);
+    st.seed = seed | 0;
+    const { U, V, f32 } = st;
+    for (let i = 0; i < DEFAULT_COLONIES.length; i++) {
+      const [cx, cy, rx, ry] = DEFAULT_COLONIES[i];
+      for (let dy = -ry; dy <= ry; dy++) {
+        const y = (cy + dy + N) & 255;
+        const row = y << 8;
+        const ny = dy / ry;
+        for (let dx = -rx; dx <= rx; dx++) {
+          const nx = dx / rx;
+          if (nx * nx + ny * ny > 1.0) continue;
+          const x = (cx + dx + N) & 255;
+          const idx = row | x;
+          U[idx] = 0.5;
+          const v = 0.25 + 0.08 * (cellRand(st.seed, i, x, y) - 0.5);
+          V[idx] = f32 ? Math.fround(v) : v;
+        }
+      }
+    }
+  }
+
+  function seedNoise(st, seed = 7, amp = 0.04) {
+    clearPool(st);
+    st.seed = seed | 0;
+    const { U, V, f32 } = st;
+    for (let y = 0; y < N; y++) {
+      const row = y << 8;
+      for (let x = 0; x < N; x++) {
+        const idx = row | x;
+        const v = amp * cellRand(seed, 99, x, y);
+        U[idx] = 1.0;
+        V[idx] = f32 ? Math.fround(v) : v;
+      }
+    }
+  }
+
+  function stepF64(st, count) {
+    const F = st.F;
+    const fk = F + st.k;
+    let { U, V, U2, V2 } = st;
+    for (let s = 0; s < count; s++) {
+      for (let y = 0; y < N; y++) {
+        const ym = ((y - 1) & 255) << 8;
+        const y0 = y << 8;
+        const yp = ((y + 1) & 255) << 8;
+        if (y > 0 && y < 255) {
+          // Fast split for x=0, 1..254, x=255
+          let u = U[y0], v = V[y0];
+          let lu = ((U[y0 | 1] + U[y0 | 255]) + (U[yp] + U[ym])) - 4.0 * u;
+          let lv = ((V[y0 | 1] + V[y0 | 255]) + (V[yp] + V[ym])) - 4.0 * v;
+          let uvv = (u * v) * v;
+          let un = u + ((DU * lu - uvv) + F * (1.0 - u));
+          let vn = v + ((DV * lv + uvv) - fk * v);
+          U2[y0] = un < 0 ? 0 : un > 1 ? 1 : un;
+          V2[y0] = vn < 0 ? 0 : vn > 1 ? 1 : vn;
+
+          for (let x = 1; x < 255; x++) {
+            const i = y0 | x;
+            u = U[i]; v = V[i];
+            lu = ((U[i + 1] + U[i - 1]) + (U[yp | x] + U[ym | x])) - 4.0 * u;
+            lv = ((V[i + 1] + V[i - 1]) + (V[yp | x] + V[ym | x])) - 4.0 * v;
+            uvv = (u * v) * v;
+            un = u + ((DU * lu - uvv) + F * (1.0 - u));
+            vn = v + ((DV * lv + uvv) - fk * v);
+            U2[i] = un < 0 ? 0 : un > 1 ? 1 : un;
+            V2[i] = vn < 0 ? 0 : vn > 1 ? 1 : vn;
+          }
+
+          const i255 = y0 | 255;
+          u = U[i255]; v = V[i255];
+          lu = ((U[y0] + U[y0 | 254]) + (U[yp | 255] + U[ym | 255])) - 4.0 * u;
+          lv = ((V[y0] + V[y0 | 254]) + (V[yp | 255] + V[ym | 255])) - 4.0 * v;
+          uvv = (u * v) * v;
+          un = u + ((DU * lu - uvv) + F * (1.0 - u));
+          vn = v + ((DV * lv + uvv) - fk * v);
+          U2[i255] = un < 0 ? 0 : un > 1 ? 1 : un;
+          V2[i255] = vn < 0 ? 0 : vn > 1 ? 1 : vn;
+        } else {
+          for (let x = 0; x < N; x++) {
+            const i = y0 | x;
+            const xm = (x - 1) & 255;
+            const xp = (x + 1) & 255;
+            const u = U[i], v = V[i];
+            const lu = ((U[y0 | xp] + U[y0 | xm]) + (U[yp | x] + U[ym | x])) - 4.0 * u;
+            const lv = ((V[y0 | xp] + V[y0 | xm]) + (V[yp | x] + V[ym | x])) - 4.0 * v;
+            const uvv = (u * v) * v;
+            const un = u + ((DU * lu - uvv) + F * (1.0 - u));
+            const vn = v + ((DV * lv + uvv) - fk * v);
+            U2[i] = un < 0 ? 0 : un > 1 ? 1 : un;
+            V2[i] = vn < 0 ? 0 : vn > 1 ? 1 : vn;
+          }
+        }
+      }
+      const tmpU = U; U = U2; U2 = tmpU;
+      const tmpV = V; V = V2; V2 = tmpV;
+      st.step++;
+    }
+    st.U = U; st.V = V; st.U2 = U2; st.V2 = V2;
+  }
+
+  function stepF32(st, count) {
+    const F32 = Math.fround(st.F);
+    const fk32 = Math.fround(F32 + Math.fround(st.k));
+    const fr = Math.fround;
+    let { U, V, U2, V2 } = st;
+    for (let s = 0; s < count; s++) {
+      for (let y = 0; y < N; y++) {
+        const ym = ((y - 1) & 255) << 8;
+        const y0 = y << 8;
+        const yp = ((y + 1) & 255) << 8;
+        for (let x = 0; x < N; x++) {
+          const i = y0 | x;
+          const xm = (x - 1) & 255;
+          const xp = (x + 1) & 255;
+          const u = U[i], v = V[i];
+          const lux = fr(U[y0 | xp] + U[y0 | xm]);
+          const luy = fr(U[yp | x] + U[ym | x]);
+          const lu = fr(fr(lux + luy) - fr(FOUR32 * u));
+          const lvx = fr(V[y0 | xp] + V[y0 | xm]);
+          const lvy = fr(V[yp | x] + V[ym | x]);
+          const lv = fr(fr(lvx + lvy) - fr(FOUR32 * v));
+          const uvv = fr(fr(u * v) * v);
+          const feedU = fr(F32 * fr(ONE32 - u));
+          const killV = fr(fk32 * v);
+          const duTerm = fr(fr(DU32 * lu) - uvv);
+          const dvTerm = fr(fr(DV32 * lv) + uvv);
+          const un = fr(u + fr(duTerm + feedU));
+          const vn = fr(v + fr(dvTerm - killV));
+          U2[i] = un < 0 ? 0 : un > 1 ? ONE32 : un;
+          V2[i] = vn < 0 ? 0 : vn > 1 ? ONE32 : vn;
+        }
+      }
+      const tmpU = U; U = U2; U2 = tmpU;
+      const tmpV = V; V = V2; V2 = tmpV;
+      st.step++;
+    }
+    st.U = U; st.V = V; st.U2 = U2; st.V2 = V2;
+  }
+
+  function step(st, count = 1) {
+    if (count <= 0) return;
+    if (st.f32) stepF32(st, count);
+    else stepF64(st, count);
+  }
+
+  function polyHash(arr) {
+    const u32 = new Uint32Array(arr.buffer, arr.byteOffset, arr.byteLength >>> 2);
+    let h = 0;
+    let p = 1;
+    for (let i = 0; i < u32.length; i++) {
+      h = (h + Math.imul(u32[i], p)) | 0;
+      p = Math.imul(p, 0x9E3779B1);
+    }
+    return h >>> 0;
+  }
+
+  function metrics(U, V) {
+    let c12 = 0, c18 = 0, vmax = 0, umin = 1, uv2Sum = 0;
+    for (let i = 0; i < CELLS; i++) {
+      const u = U[i], v = V[i];
+      if (v > 0.12) c12++;
+      if (v > 0.18) c18++;
+      if (v > vmax) vmax = v;
+      if (u < umin) umin = u;
+      uv2Sum += (u * v) * v;
+    }
+    return {
+      cov12: c12 / CELLS,
+      cov18: c18 / CELLS,
+      vmax,
+      umin,
+      uv2Mean: uv2Sum / CELLS,
+      uHash: polyHash(U),
+      vHash: polyHash(V)
+    };
+  }
+
+  function runEvents(events, mode = 'f64') {
+    const st = createState(mode);
+    for (let i = 0; i < events.length; i++) {
+      const ev = events[i];
+      if (ev.t === 'seed') {
+        st.F = ev.F !== undefined ? ev.F : st.F;
+        st.k = ev.k !== undefined ? ev.k : st.k;
+        seedPool(st, ev.seed !== undefined ? ev.seed : 7);
+      } else if (ev.t === 'clear') {
+        clearPool(st);
+      } else if (ev.t === 'noise') {
+        seedNoise(st, ev.seed !== undefined ? ev.seed : 7, ev.amp !== undefined ? ev.amp : 0.04);
+      } else if (ev.t === 'fk') {
+        st.F = ev.F;
+        st.k = ev.k;
+      } else if (ev.t === 'brush') {
+        applyBrush(st, ev.gx, ev.gy, ev.r, ev.tool, ev.seed !== undefined ? ev.seed : st.seed, ev.dropId);
+        st.dropCount++;
+      } else if (ev.t === 'step') {
+        step(st, ev.n);
+      }
+    }
+    return st;
+  }
+
+  return {
+    N, CELLS, DU, DV, PRESETS, DEFAULT_COLONIES,
+    mulberry32, cellRand, foldK, hopfF, upperSteady,
+    createState, clearPool, applyBrush, seedPool, seedNoise,
+    step, polyHash, metrics, runEvents
+  };
+}
+
+const EN = makeGS();
+
+(function () {
+  const Q = new URLSearchParams(location.search);
+  const FIXED = Q.has('fixed');
+  const OG = Q.get('og');
+  const NOGL = Q.has('nogl');
+  const NOFLOAT = Q.has('nofloat');
+  const REDUCED = !FIXED && !OG && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (FIXED) document.documentElement.classList.add('fixed');
+  if (OG) document.documentElement.classList.add('og');
+
+  const N = EN.N;
+  const CELLS = EN.CELLS;
+  const SEED = 7;
+
+  // UI elements
+  const canvas = document.getElementById('pool');
+  const canvas2d = document.getElementById('pool2d');
+  const poolFrame = document.getElementById('pool-frame');
+  const poolNote = document.getElementById('pool-note');
+  const poolWarn = document.getElementById('pool-warn');
+  const sayEl = document.getElementById('say');
+  const fkReadEl = document.getElementById('fk-read');
+  const backendReadEl = document.getElementById('backend-read');
+  const verifyResEl = document.getElementById('verify-res');
+  const phaseSvg = document.getElementById('phase-svg');
+  const presetsWrap = document.getElementById('presets');
+  const whatModal = document.getElementById('what-modal');
+
+  // App state
+  let F = 0.037;
+  let k = 0.060;
+  let activePreset = 'staghorn';
+  let tool = 'larva';
+  let radius = 6;
+  let viewMode = 0;
+  let paused = REDUCED;
+  let stepCount = 0;
+  let frameCount = 0;
+  let causticTime = 0.0;
+  let dropId = 100;
+  let dropCount = 0;
+  let stepsPerFrame = 16;
+  let liteMode = false;
+  let backend = 'canvas2d-cpu';
+  let lastVerify = null;
+  let lastMetrics = { cov12: 0, cov18: 0, vmax: 0, umin: 1, uv2Mean: 0, uHash: 0, vHash: 0 };
+  const log = [];
+
+  // CPU mirror / fallback state (Float32Array)
+  const cpu = EN.createState('f32');
+  // Reusable float64 reference for live Verify button
+  const refCheck = EN.createState('f64');
+
+  // WebGL2 objects
+  let gl = null;
+  let texA = null, texB = null, fboA = null, fboB = null, ping = 0;
+  let packTex = null, packFbo = null;
+  let cpuTex = null;
+  let quadVBO = null, quadVAO = null;
+  let progStep = null, progPack = null, progDispGpu = null, progDispCpu = null;
+  let gpuDirty = false; // true if GPU stepped since last CPU sync
+
+  const VS_SRC = `#version 300 es
+  layout(location=0) in vec2 aPos;
+  out vec2 vUv;
+  void main() {
+    vUv = aPos * 0.5 + 0.5;
+    gl_Position = vec4(aPos, 0.0, 1.0);
+  }`;
+
+  const STEP_FS = `#version 300 es
+  precision highp float;
+  uniform sampler2D uState;
+  uniform float uF;
+  uniform float uFk;
+  out vec4 outColor;
+  const float DU = 0.2097152;
+  const float DV = 0.1048576;
+  void main() {
+    ivec2 ij = ivec2(gl_FragCoord.xy);
+    vec2 c = texelFetch(uState, ij, 0).xy;
+    vec2 xp = texelFetch(uState, ivec2((ij.x + 1) & 255, ij.y), 0).xy;
+    vec2 xm = texelFetch(uState, ivec2((ij.x + 255) & 255, ij.y), 0).xy;
+    vec2 yp = texelFetch(uState, ivec2(ij.x, (ij.y + 1) & 255), 0).xy;
+    vec2 ym = texelFetch(uState, ivec2(ij.x, (ij.y + 255) & 255), 0).xy;
+    vec2 lap = ((xp + xm) + (yp + ym)) - 4.0 * c;
+    float uvv = (c.x * c.y) * c.y;
+    float un = clamp(c.x + ((DU * lap.x - uvv) + uF * (1.0 - c.x)), 0.0, 1.0);
+    float vn = clamp(c.y + ((DV * lap.y + uvv) - uFk * c.y), 0.0, 1.0);
+    outColor = vec4(un, vn, 0.0, 1.0);
+  }`;
+
+  const PACK_FS = `#version 300 es
+  precision highp float;
+  uniform sampler2D uState;
+  uniform int uChan;
+  out vec4 outColor;
+  void main() {
+    ivec2 ij = ivec2(gl_FragCoord.xy);
+    vec2 c = texelFetch(uState, ij, 0).xy;
+    float val = (uChan == 0) ? c.x : c.y;
+    uint bits = floatBitsToUint(val);
+    uvec4 b = uvec4(bits & 0xFFu, (bits >> 8u) & 0xFFu, (bits >> 16u) & 0xFFu, (bits >> 24u) & 0xFFu);
+    outColor = (vec4(b) + 0.25) / 255.0;
+  }`;
+
+  function buildDispFS(isCpuPacked) {
+    const decode = isCpuPacked
+      ? `vec2 loadCell(ivec2 ij) {
+          vec4 p = texelFetch(uState, ij & 255, 0);
+          float u = p.r + p.g / 255.0;
+          float v = p.b + p.a / 255.0;
+          return vec2(u, v);
+        }`
+      : `vec2 loadCell(ivec2 ij) {
+          return texelFetch(uState, ij & 255, 0).xy;
+        }`;
+
+    return `#version 300 es
+    precision highp float;
+    uniform sampler2D uState;
+    uniform float uTime;
+    uniform int uView;
+    in vec2 vUv;
+    out vec4 outColor;
+    ${decode}
+    vec2 bilerpUV(vec2 uv) {
+      vec2 fc = uv * 256.0 - 0.5;
+      ivec2 i0 = ivec2(floor(fc));
+      vec2 f = fc - floor(fc);
+      vec2 c00 = loadCell(i0);
+      vec2 c10 = loadCell(i0 + ivec2(1, 0));
+      vec2 c01 = loadCell(i0 + ivec2(0, 1));
+      vec2 c11 = loadCell(i0 + ivec2(1, 1));
+      return mix(mix(c00, c10, f.x), mix(c01, c11, f.x), f.y);
+    }
+    float vnoise(vec2 p) {
+      vec2 i = floor(p), f = fract(p);
+      f = f * f * (3.0 - 2.0 * f);
+      float a = fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5453);
+      float b = fract(sin(dot(i + vec2(1.0, 0.0), vec2(127.1, 311.7))) * 43758.5453);
+      float c = fract(sin(dot(i + vec2(0.0, 1.0), vec2(127.1, 311.7))) * 43758.5453);
+      float d = fract(sin(dot(i + vec2(1.0, 1.0), vec2(127.1, 311.7))) * 43758.5453);
+      return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+    }
+    void main() {
+      vec2 uv = vec2(vUv.x, 1.0 - vUv.y);
+      vec2 c = bilerpUV(uv);
+      float u = c.x;
+      float v = c.y;
+      float px = 1.0 / 256.0;
+      float vx = bilerpUV(uv + vec2(px, 0.0)).y - bilerpUV(uv - vec2(px, 0.0)).y;
+      float vy = bilerpUV(uv + vec2(0.0, px)).y - bilerpUV(uv - vec2(0.0, px)).y;
+      float uvv = u * v * v;
+
+      // Coastal limestone rim mask around tide pool
+      vec2 p = (uv - 0.5) * 2.0;
+      float ang = atan(p.y, p.x);
+      float rimWave = 0.022 * sin(3.0 * ang + 0.7) + 0.014 * cos(5.0 * ang - 1.1) + 0.008 * sin(7.0 * ang + 0.3);
+      float rad = length(p) + rimWave;
+      float rockMask = smoothstep(0.905, 0.922, rad);
+      float shore = smoothstep(0.78, 0.915, rad);
+
+      vec3 col;
+      if (uView == 1) {
+        // UV^2 autocatalytic birth front
+        float act = clamp(uvv * 24.0, 0.0, 1.0);
+        vec3 base = mix(vec3(0.05, 0.25, 0.31), vec3(0.09, 0.42, 0.49), smoothstep(0.08, 0.34, v));
+        vec3 glow = mix(vec3(0.14, 0.80, 0.86), vec3(0.98, 0.91, 0.62), smoothstep(0.35, 0.95, act));
+        col = mix(base, glow, pow(act, 0.78));
+      } else if (uView == 2) {
+        // Raw U & V chemical map with V=0.15 contour line
+        vec3 cU = mix(vec3(0.07, 0.28, 0.34), vec3(0.24, 0.66, 0.73), u);
+        vec3 cV = mix(cU, vec3(0.92, 0.34, 0.46), smoothstep(0.04, 0.36, v));
+        float iso = 1.0 - smoothstep(0.0, 0.014, abs(v - 0.15));
+        col = mix(cV, vec3(0.98, 0.96, 0.88), iso * 0.85);
+      } else {
+        // V7 Sunlit shallow tide pool + 3D coral relief
+        float cau1 = sin(uv.x * 34.0 + uTime * 1.15 + sin(uv.y * 19.0 - uTime * 0.75));
+        float cau2 = cos(uv.y * 31.0 - uTime * 0.95 + cos(uv.x * 21.0 + uTime * 0.65));
+        float caustic = pow(clamp(0.5 + 0.5 * cau1 * cau2, 0.0, 1.0), 3.0);
+
+        vec3 basinDeep = vec3(0.06, 0.39, 0.48);
+        vec3 basinMid = vec3(0.12, 0.55, 0.63);
+        vec3 basinShelf = vec3(0.30, 0.64, 0.66);
+        vec3 water = mix(basinDeep, basinMid, clamp(0.45 + 0.45 * (1.0 - u) + 0.18 * (1.0 - length(p)), 0.0, 1.0));
+        water = mix(water, basinShelf, shore * 0.80);
+        water += vec3(0.12, 0.21, 0.22) * caustic * (0.65 - 0.35 * shore);
+
+        // Coral relief normals (lit from top-left morning sun)
+        vec3 Nrm = normalize(vec3(-vx * 16.0, vy * 16.0, 1.0));
+        vec3 L = normalize(vec3(-0.48, 0.56, 0.68));
+        vec3 H = normalize(L + vec3(0.0, 0.0, 1.0));
+        float ndotl = clamp(dot(Nrm, L), 0.0, 1.0);
+        float spec = pow(clamp(dot(Nrm, H), 0.0, 1.0), 14.0);
+        float coralT = smoothstep(0.085, 0.33, v) * (1.0 - smoothstep(0.855, 0.902, rad));
+        float tipT = smoothstep(0.010, 0.036, uvv);
+        float polyp = vnoise(uv * 115.0) * 0.06 - 0.03;
+
+        vec3 reefBase = vec3(0.75, 0.24, 0.36);
+        vec3 reefMid = vec3(0.93, 0.44, 0.39);
+        vec3 reefTip = vec3(0.98, 0.83, 0.67);
+        vec3 coral = mix(reefBase, reefMid, smoothstep(0.10, 0.28, v));
+        coral = mix(coral, reefTip, tipT * 0.68);
+        coral += vec3(polyp * 0.9, polyp * 0.7, polyp * 0.6);
+        coral *= (0.64 + 0.48 * ndotl);
+        coral += vec3(0.10, 0.09, 0.08) * spec;
+        // Soft ambient shadow halo under coral colonies
+        float rimAo = smoothstep(0.035, 0.095, v) * (1.0 - coralT);
+        water *= (1.0 - 0.26 * rimAo);
+
+        col = mix(water, coral, coralT);
+        col += vec3(0.03, 0.06, 0.07) * caustic * coralT * 0.4;
+      }
+
+      // Smooth multi-scale coastal limestone texture on rim
+      float strata = 0.55 * vnoise(uv * 14.0) + 0.30 * vnoise(uv * 32.0 + 4.1) + 0.15 * vnoise(uv * 68.0 - 2.7);
+      float grain = (strata - 0.5) * 0.11;
+      vec3 wetRim = vec3(0.35, 0.43, 0.44) + grain;
+      vec3 dryStone = vec3(0.49, 0.58, 0.60) + grain * 0.9;
+      float wetBand = smoothstep(0.905, 0.945, rad) * (1.0 - smoothstep(0.96, 1.01, rad));
+      vec3 stone = mix(wetRim, dryStone, smoothstep(0.955, 1.03, rad));
+      stone += vec3(0.06, 0.08, 0.08) * wetBand * clamp(0.6 + 0.4 * sin(ang * 2.0 + 0.8), 0.0, 1.0);
+      // Inner ledge shadow + crisp wet-waterline highlight into pool
+      float ledge = smoothstep(0.892, 0.916, rad) * (1.0 - rockMask);
+      col *= (1.0 - 0.18 * ledge);
+      float meniscus = exp(-pow((rad - 0.904) / 0.005, 2.0));
+      col += vec3(0.11, 0.17, 0.18) * meniscus * (1.0 - rockMask);
+      col = mix(col, stone, rockMask);
+
+      outColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+    }`;
+  }
+
+  function compileShader(type, src) {
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+      throw new Error(gl.getShaderInfoLog(sh) || 'shader compile failed');
+    }
+    return sh;
+  }
+
+  function createProgram(fsSrc) {
+    const p = gl.createProgram();
+    const vs = compileShader(gl.VERTEX_SHADER, VS_SRC);
+    const fs = compileShader(gl.FRAGMENT_SHADER, fsSrc);
+    gl.attachShader(p, vs);
+    gl.attachShader(p, fs);
+    gl.linkProgram(p);
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+      throw new Error(gl.getProgramInfoLog(p) || 'program link failed');
+    }
+    return p;
+  }
+
+  function makeFloatTex() {
+    const t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, N, N, 0, gl.RGBA, gl.FLOAT, null);
+    return t;
+  }
+
+  function makeFbo(tex) {
+    const f = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    return f;
+  }
+
+  function initWebGL2() {
+    if (NOGL) return 'canvas2d-cpu';
+    const ctx = canvas.getContext('webgl2', { antialias: false, alpha: false, preserveDrawingBuffer: true });
+    if (!ctx) return 'canvas2d-cpu';
+    gl = ctx;
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.pixelStorei(gl.PACK_ALIGNMENT, 1);
+
+    quadVAO = gl.createVertexArray();
+    gl.bindVertexArray(quadVAO);
+    quadVBO = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, quadVBO);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+    const extFloat = NOFLOAT ? null : gl.getExtension('EXT_color_buffer_float');
+    if (extFloat) {
+      texA = makeFloatTex();
+      texB = makeFloatTex();
+      fboA = makeFbo(texA);
+      const okA = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+      fboB = makeFbo(texB);
+      const okB = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      if (okA && okB) {
+        packTex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, packTex);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, N, N, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        packFbo = makeFbo(packTex);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+        progStep = createProgram(STEP_FS);
+        progPack = createProgram(PACK_FS);
+        progDispGpu = createProgram(buildDispFS(false));
+        return 'webgl2-gpu';
+      }
+    }
+
+    // Fallback: WebGL2 display shader with CPU float32 PDE
+    cpuTex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, cpuTex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, N, N, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    progDispCpu = createProgram(buildDispFS(true));
+    return 'webgl2-cpu';
+  }
+
+  const gpuUploadBuf = new Float32Array(CELLS * 4);
+  function uploadCpuToGpu() {
+    if (backend !== 'webgl2-gpu') return;
+    const { U, V } = cpu;
+    for (let i = 0; i < CELLS; i++) {
+      const k4 = i << 2;
+      gpuUploadBuf[k4] = U[i];
+      gpuUploadBuf[k4 + 1] = V[i];
+      gpuUploadBuf[k4 + 2] = 0;
+      gpuUploadBuf[k4 + 3] = 1;
+    }
+    const targetTex = ping === 0 ? texA : texB;
+    gl.bindTexture(gl.TEXTURE_2D, targetTex);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, N, N, gl.RGBA, gl.FLOAT, gpuUploadBuf);
+    gpuDirty = false;
+  }
+
+  const rawBytesA = new Uint8Array(CELLS * 4);
+  const rawBytesB = new Uint8Array(CELLS * 4);
+  function syncGpuToCpu() {
+    if (backend !== 'webgl2-gpu' || !gpuDirty) return;
+    const srcTex = ping === 0 ? texA : texB;
+    gl.disable(gl.BLEND);
+    gl.viewport(0, 0, N, N);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, packFbo);
+    gl.bindVertexArray(quadVAO);
+    gl.useProgram(progPack);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, srcTex);
+    gl.uniform1i(gl.getUniformLocation(progPack, 'uState'), 0);
+
+    gl.uniform1i(gl.getUniformLocation(progPack, 'uChan'), 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.readPixels(0, 0, N, N, gl.RGBA, gl.UNSIGNED_BYTE, rawBytesA);
+
+    gl.uniform1i(gl.getUniformLocation(progPack, 'uChan'), 1);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.readPixels(0, 0, N, N, gl.RGBA, gl.UNSIGNED_BYTE, rawBytesB);
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+    const fU = new Float32Array(rawBytesA.buffer);
+    const fV = new Float32Array(rawBytesB.buffer);
+    cpu.U.set(fU);
+    cpu.V.set(fV);
+    cpu.step = stepCount;
+    gpuDirty = false;
+  }
+
+  function stepSim(count) {
+    if (count <= 0) return;
+    if (backend === 'webgl2-gpu') {
+      gl.disable(gl.BLEND);
+      gl.viewport(0, 0, N, N);
+      gl.bindVertexArray(quadVAO);
+      gl.useProgram(progStep);
+      gl.uniform1i(gl.getUniformLocation(progStep, 'uState'), 0);
+      gl.uniform1f(gl.getUniformLocation(progStep, 'uF'), F);
+      gl.uniform1f(gl.getUniformLocation(progStep, 'uFk'), F + k);
+      const texLoc = gl.TEXTURE0;
+      gl.activeTexture(texLoc);
+      for (let s = 0; s < count; s++) {
+        const srcTex = ping === 0 ? texA : texB;
+        const dstFbo = ping === 0 ? fboB : fboA;
+        gl.bindFramebuffer(gl.FRAMEBUFFER, dstFbo);
+        gl.bindTexture(gl.TEXTURE_2D, srcTex);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        ping = 1 - ping;
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      stepCount += count;
+      gpuDirty = true;
+    } else {
+      cpu.F = F;
+      cpu.k = k;
+      EN.step(cpu, count);
+      stepCount = cpu.step;
+    }
+    if (log.length && log[log.length - 1].t === 'step') {
+      log[log.length - 1].n += count;
+    } else {
+      log.push({ t: 'step', n: count });
+    }
+  }
+
+  const cpuPackBuf = new Uint8Array(CELLS * 4);
+  const c2dCtx = canvas2d.getContext('2d');
+  const c2dImg = c2dCtx ? c2dCtx.createImageData(N, N) : null;
+
+  function render() {
+    if (backend === 'webgl2-gpu') {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = poolFrame.getBoundingClientRect();
+      const targetW = Math.max(256, Math.round(rect.width * dpr));
+      const targetH = Math.max(256, Math.round(rect.height * dpr));
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+      gl.disable(gl.BLEND);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.bindVertexArray(quadVAO);
+      gl.useProgram(progDispGpu);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, ping === 0 ? texA : texB);
+      gl.uniform1i(gl.getUniformLocation(progDispGpu, 'uState'), 0);
+      gl.uniform1f(gl.getUniformLocation(progDispGpu, 'uTime'), causticTime);
+      gl.uniform1i(gl.getUniformLocation(progDispGpu, 'uView'), viewMode);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    } else if (backend === 'webgl2-cpu') {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = poolFrame.getBoundingClientRect();
+      const targetW = Math.max(256, Math.round(rect.width * dpr));
+      const targetH = Math.max(256, Math.round(rect.height * dpr));
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+      const { U, V } = cpu;
+      for (let i = 0; i < CELLS; i++) {
+        const ui = Math.max(0, Math.min(65535, Math.round(U[i] * 65535)));
+        const vi = Math.max(0, Math.min(65535, Math.round(V[i] * 65535)));
+        const k4 = i << 2;
+        cpuPackBuf[k4] = ui >> 8;
+        cpuPackBuf[k4 + 1] = ui & 255;
+        cpuPackBuf[k4 + 2] = vi >> 8;
+        cpuPackBuf[k4 + 3] = vi & 255;
+      }
+      gl.bindTexture(gl.TEXTURE_2D, cpuTex);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, N, N, gl.RGBA, gl.UNSIGNED_BYTE, cpuPackBuf);
+      gl.disable(gl.BLEND);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.bindVertexArray(quadVAO);
+      gl.useProgram(progDispCpu);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, cpuTex);
+      gl.uniform1i(gl.getUniformLocation(progDispCpu, 'uState'), 0);
+      gl.uniform1f(gl.getUniformLocation(progDispCpu, 'uTime'), causticTime);
+      gl.uniform1i(gl.getUniformLocation(progDispCpu, 'uView'), viewMode);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    } else if (c2dCtx && c2dImg) {
+      const data = c2dImg.data;
+      const { U, V } = cpu;
+      for (let y = 0; y < N; y++) {
+        for (let x = 0; x < N; x++) {
+          const i = (y << 8) | x;
+          const u = U[i], v = V[i];
+          const px = ((x - 128) / 128), py = ((y - 128) / 128);
+          const rad = Math.hypot(px, py);
+          const k4 = i << 2;
+          if (rad > 0.94) {
+            data[k4] = 118; data[k4 + 1] = 136; data[k4 + 2] = 140; data[k4 + 3] = 255;
+          } else if (viewMode === 1) {
+            const act = Math.min(1, u * v * v * 24);
+            data[k4] = Math.round(14 + 230 * act);
+            data[k4 + 1] = Math.round(70 + 165 * act);
+            data[k4 + 2] = Math.round(86 + 110 * act);
+            data[k4 + 3] = 255;
+          } else if (viewMode === 2) {
+            data[k4] = Math.round(20 + 215 * Math.min(1, v * 2.5));
+            data[k4 + 1] = Math.round(70 + 95 * u);
+            data[k4 + 2] = Math.round(90 + 100 * u);
+            data[k4 + 3] = 255;
+          } else {
+            const t = Math.max(0, Math.min(1, (v - 0.085) / 0.25));
+            data[k4] = Math.round(24 + 215 * t);
+            data[k4 + 1] = Math.round(135 - 10 * t);
+            data[k4 + 2] = Math.round(156 - 42 * t);
+            data[k4 + 3] = 255;
+          }
+        }
+      }
+      c2dCtx.putImageData(c2dImg, 0, 0);
+    }
+    updateNote();
+  }
+
+  function updateNote() {
+    const p = EN.PRESETS.find(x => x.id === activePreset);
+    const label = p ? `${p.name} ${p.sym}` : 'Custom (F, k)';
+    poolNote.textContent = `256×256 · step ${stepCount} · ${label}`;
+    fkReadEl.textContent = `F ${F.toFixed(4)} · k ${k.toFixed(4)}`;
+    if (!lastVerify) {
+      verifyResEl.textContent = `cov ${(lastMetrics.cov12 * 100).toFixed(1)}%`;
+    }
+  }
+
+  // Phase map geometry
+  const F_MIN = 0.008, F_MAX = 0.068;
+  const K_MIN = 0.044, K_MAX = 0.068;
+  const SVG_W = 320, SVG_H = 156;
+  const PAD = { l: 28, r: 10, t: 10, b: 22 };
+  const PW = SVG_W - PAD.l - PAD.r;
+  const PH = SVG_H - PAD.t - PAD.b;
+
+  function fkToSvg(fv, kv) {
+    const x = PAD.l + ((fv - F_MIN) / (F_MAX - F_MIN)) * PW;
+    const y = PAD.t + ((K_MAX - kv) / (K_MAX - K_MIN)) * PH;
+    return [x, y];
+  }
+
+  function svgToFk(sx, sy) {
+    const fv = F_MIN + ((sx - PAD.l) / PW) * (F_MAX - F_MIN);
+    const kv = K_MAX - ((sy - PAD.t) / PH) * (K_MAX - K_MIN);
+    return [
+      Math.max(F_MIN, Math.min(F_MAX, +fv.toFixed(4))),
+      Math.max(K_MIN, Math.min(K_MAX, +kv.toFixed(4)))
+    ];
+  }
+
+  let crosshairEl = null, crossLabelEl = null;
+
+  function buildPhaseSvg() {
+    const foldPts = [];
+    for (let i = 0; i <= 60; i++) {
+      const fv = F_MIN + (0.0625 - F_MIN) * (i / 60);
+      const kv = EN.foldK(fv);
+      if (kv >= K_MIN - 0.003 && kv <= K_MAX + 0.003) {
+        const [x, y] = fkToSvg(fv, kv);
+        foldPts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+      }
+    }
+    const hopfPts = [];
+    for (let i = 0; i <= 60; i++) {
+      const kv = 0.044 + (0.0625 - 0.044) * (i / 60);
+      const fv = EN.hopfF(kv);
+      if (!Number.isNaN(fv) && fv >= F_MIN - 0.003 && fv <= F_MAX) {
+        const [x, y] = fkToSvg(fv, kv);
+        hopfPts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+      }
+    }
+    const [btx, bty] = fkToSvg(0.0625, 0.0625);
+
+    let pinsHtml = '';
+    for (const p of EN.PRESETS) {
+      const [px, py] = fkToSvg(p.F, p.k);
+      const isLeft = p.id === 'mitosis';
+      const tx = isLeft ? px - 6.5 : px + 6;
+      const anchor = isLeft ? 'end' : 'start';
+      const ty = p.id === 'staghorn' ? py - 5 : p.id === 'atolls' ? py + 9 : py + 3;
+      pinsHtml += `<g class="map-pin" data-id="${p.id}" style="cursor:pointer">
+        <circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="4.2" fill="#0694b5" stroke="#f5fbfc" stroke-width="1.3"/>
+        <text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="${anchor}" font-family="Fira Mono, monospace" font-size="9.5" fill="#0e252b" font-weight="500">${p.sym}</text>
+      </g>`;
+    }
+
+    const [cx, cy] = fkToSvg(F, k);
+    phaseSvg.innerHTML = `
+      <rect x="0" y="0" width="${SVG_W}" height="${SVG_H}" fill="#c6dce0"/>
+      <rect x="${PAD.l}" y="${PAD.t}" width="${PW}" height="${PH}" fill="#b3d1d6" stroke="rgba(14,37,43,0.14)"/>
+      <polyline fill="none" stroke="#1b5968" stroke-width="1.5" stroke-dasharray="3 2" points="${foldPts.join(' ')}"/>
+      <polyline fill="none" stroke="#8a2f46" stroke-width="1.5" points="${hopfPts.join(' ')}"/>
+      <circle cx="${btx.toFixed(1)}" cy="${bty.toFixed(1)}" r="3.2" fill="#0e252b"/>
+      <text x="${(btx - 16).toFixed(1)}" y="${(bty - 6).toFixed(1)}" font-family="Fira Mono, monospace" font-size="8.5" fill="#0e252b">BT</text>
+      <text x="${(PAD.l + 150).toFixed(1)}" y="${(PAD.t + 26).toFixed(1)}" font-family="Fira Mono, monospace" font-size="8.5" fill="#1b5968">saddle-node</text>
+      <text x="${(PAD.l + 114).toFixed(1)}" y="${(PAD.t + 104).toFixed(1)}" font-family="Fira Mono, monospace" font-size="8.5" fill="#8a2f46">Hopf</text>
+      <text x="${(PAD.l + PW / 2).toFixed(1)}" y="${SVG_H - 5}" text-anchor="middle" font-family="Fira Mono, monospace" font-size="9" fill="#2c4950">feed F →</text>
+      <text x="10" y="${(PAD.t + PH / 2).toFixed(1)}" text-anchor="middle" transform="rotate(-90 10 ${(PAD.t + PH / 2).toFixed(1)})" font-family="Fira Mono, monospace" font-size="9" fill="#2c4950">kill k →</text>
+      ${pinsHtml}
+      <g id="fk-cross" transform="translate(${cx.toFixed(1)},${cy.toFixed(1)})">
+        <circle r="7.5" fill="none" stroke="#0694b5" stroke-width="1.8"/>
+        <circle r="2.2" fill="#e0188c"/>
+      </g>
+    `;
+    crosshairEl = document.getElementById('fk-cross');
+  }
+
+  function updatePhaseCrosshair() {
+    if (!crosshairEl) return;
+    const [cx, cy] = fkToSvg(F, k);
+    crosshairEl.setAttribute('transform', `translate(${cx.toFixed(1)},${cy.toFixed(1)})`);
+    fkReadEl.textContent = `F ${F.toFixed(4)} · k ${k.toFixed(4)}`;
+  }
+
+  function buildPresetButtons() {
+    presetsWrap.innerHTML = '';
+    for (const p of EN.PRESETS) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.dataset.preset = p.id;
+      b.className = p.id === activePreset ? 'on' : '';
+      b.textContent = `${p.sym} ${p.name}`;
+      b.addEventListener('click', () => selectPreset(p.id));
+      presetsWrap.appendChild(b);
+    }
+  }
+
+  function syncPresetButtons() {
+    for (const b of presetsWrap.querySelectorAll('button')) {
+      b.classList.toggle('on', b.dataset.preset === activePreset);
+    }
+  }
+
+  function setFK(newF, newK, presetId = null, customMsg = null) {
+    F = Math.max(0.005, Math.min(0.08, +newF.toFixed(4)));
+    k = Math.max(0.035, Math.min(0.072, +newK.toFixed(4)));
+    activePreset = presetId;
+    log.push({ t: 'fk', F, k });
+    syncPresetButtons();
+    updatePhaseCrosshair();
+    if (customMsg) {
+      sayEl.textContent = customMsg;
+    } else if (presetId) {
+      const p = EN.PRESETS.find(x => x.id === presetId);
+      sayEl.textContent = `${p.name} (${p.sym}) at F=${F.toFixed(3)}, k=${k.toFixed(3)} — morphing existing colony.`;
+    } else {
+      sayEl.textContent = `Moved reaction parameters to F=${F.toFixed(4)}, k=${k.toFixed(4)}.`;
+    }
+    if (REDUCED || FIXED) {
+      render();
+      refreshMetrics();
+    }
+  }
+
+  function selectPreset(id) {
+    const p = EN.PRESETS.find(x => x.id === id);
+    if (!p) return;
+    // If pool was completely cleared, reseed so preset shows living coral
+    syncGpuToCpu();
+    const m = EN.metrics(cpu.U, cpu.V);
+    if (m.vmax < 0.01) {
+      reseedPool(false);
+    }
+    setFK(p.F, p.k, p.id);
+  }
+
+  function applyBrushAt(gx, gy, r = radius, brushTool = tool) {
+    syncGpuToCpu();
+    dropId++;
+    dropCount++;
+    EN.applyBrush(cpu, gx, gy, r, brushTool, SEED, dropId);
+    log.push({ t: 'brush', gx, gy, r, tool: brushTool, seed: SEED, dropId });
+    uploadCpuToGpu();
+    render();
+    refreshMetrics();
+    if (brushTool === 'graze') {
+      sayEl.textContent = `Grazed ${r} px clearing at (${gx}, ${gy}); surrounding fronts will regrow into the gap.`;
+    } else {
+      sayEl.textContent = `Dropped ${r} px coral larva at (${gx}, ${gy}) (drop #${dropCount}).`;
+    }
+  }
+
+  function reseedPool(msg = true) {
+    EN.seedPool(cpu, SEED);
+    cpu.F = F;
+    cpu.k = k;
+    stepCount = 0;
+    dropCount = 0;
+    log.length = 0;
+    log.push({ t: 'seed', seed: SEED, F, k });
+    uploadCpuToGpu();
+    const pre = FIXED ? 2200 : REDUCED ? 2200 : 900;
+    stepSim(pre);
+    render();
+    refreshMetrics();
+    if (msg) sayEl.textContent = `Reseeded 7 coastal coral colonies (seed ${SEED}, step ${stepCount}).`;
+  }
+
+  function clearWater() {
+    EN.clearPool(cpu);
+    stepCount = 0;
+    dropCount = 0;
+    log.length = 0;
+    log.push({ t: 'clear' });
+    log.push({ t: 'fk', F, k });
+    uploadCpuToGpu();
+    render();
+    refreshMetrics();
+    sayEl.textContent = 'Cleared to barren nutrient seawater (U=1, V=0). Drop a larva to ignite new coral.';
+  }
+
+  function refreshMetrics() {
+    syncGpuToCpu();
+    lastMetrics = EN.metrics(cpu.U, cpu.V);
+    if (!lastVerify) {
+      verifyResEl.textContent = `cov ${(lastMetrics.cov12 * 100).toFixed(1)}%`;
+    }
+    updateWindowState();
+  }
+
+  function runLiveVerify() {
+    syncGpuToCpu();
+    const st = EN.runEvents(log, backend === 'webgl2-gpu' ? 'f64' : 'f32');
+    let maxDv = 0;
+    let sumDv = 0;
+    let match = 0;
+    for (let i = 0; i < CELLS; i++) {
+      const dv = Math.abs(cpu.V[i] - st.V[i]);
+      if (dv > maxDv) maxDv = dv;
+      sumDv += dv;
+      if ((cpu.V[i] > 0.15) === (st.V[i] > 0.15)) match++;
+    }
+    const agreePct = (match / CELLS) * 100;
+    lastVerify = {
+      step: stepCount,
+      maxDv,
+      meanDv: sumDv / CELLS,
+      contourAgree: agreePct,
+      refCov12: EN.metrics(st.U, st.V).cov12
+    };
+    verifyResEl.textContent = `match ${agreePct.toFixed(2)}% · ΔV ${maxDv.toExponential(1)}`;
+    sayEl.textContent = `Checked all 65,536 cells at step ${stepCount}: ${agreePct.toFixed(2)}% contour match, max |ΔV| = ${maxDv.toExponential(2)}.`;
+    updateWindowState();
+  }
+
+  // Event bindings
+  let draggingPool = false;
+  let lastBrushCell = null;
+  function pointerToCell(clientX, clientY) {
+    const rect = poolFrame.getBoundingClientRect();
+    const u = Math.max(0, Math.min(0.9999, (clientX - rect.left) / rect.width));
+    const v = Math.max(0, Math.min(0.9999, (clientY - rect.top) / rect.height));
+    return [Math.floor(u * N), Math.floor(v * N)];
+  }
+
+  poolFrame.addEventListener('pointerdown', e => {
+    draggingPool = true;
+    poolFrame.setPointerCapture(e.pointerId);
+    const [gx, gy] = pointerToCell(e.clientX, e.clientY);
+    lastBrushCell = [gx, gy];
+    applyBrushAt(gx, gy);
+  });
+  poolFrame.addEventListener('pointermove', e => {
+    if (!draggingPool) return;
+    const [gx, gy] = pointerToCell(e.clientX, e.clientY);
+    if (!lastBrushCell || Math.hypot(gx - lastBrushCell[0], gy - lastBrushCell[1]) >= Math.max(2, radius * 0.6)) {
+      lastBrushCell = [gx, gy];
+      applyBrushAt(gx, gy);
+    }
+  });
+  poolFrame.addEventListener('pointerup', e => {
+    draggingPool = false;
+    lastBrushCell = null;
+    if (poolFrame.hasPointerCapture(e.pointerId)) poolFrame.releasePointerCapture(e.pointerId);
+  });
+
+  // Phase SVG interaction
+  let draggingMap = false;
+  function clientToSvgFk(clientX, clientY) {
+    const rect = phaseSvg.getBoundingClientRect();
+    const sx = ((clientX - rect.left) / rect.width) * SVG_W;
+    const sy = ((clientY - rect.top) / rect.height) * SVG_H;
+    return svgToFk(sx, sy);
+  }
+  phaseSvg.addEventListener('pointerdown', e => {
+    const pin = e.target.closest('.map-pin');
+    if (pin) {
+      selectPreset(pin.dataset.id);
+      return;
+    }
+    draggingMap = true;
+    phaseSvg.setPointerCapture(e.pointerId);
+    const [nf, nk] = clientToSvgFk(e.clientX, e.clientY);
+    setFK(nf, nk, null);
+  });
+  phaseSvg.addEventListener('pointermove', e => {
+    if (!draggingMap) return;
+    const [nf, nk] = clientToSvgFk(e.clientX, e.clientY);
+    setFK(nf, nk, null);
+  });
+  phaseSvg.addEventListener('pointerup', e => {
+    draggingMap = false;
+    if (phaseSvg.hasPointerCapture(e.pointerId)) phaseSvg.releasePointerCapture(e.pointerId);
+  });
+
+  document.getElementById('tool-seg').addEventListener('click', e => {
+    const b = e.target.closest('button[data-tool]');
+    if (!b) return;
+    tool = b.dataset.tool;
+    for (const x of document.querySelectorAll('#tool-seg button')) x.classList.toggle('on', x === b);
+    sayEl.textContent = tool === 'graze'
+      ? 'Graze Cut active: sweep across coral to carve clean channels.'
+      : 'Drop Larva active: tap seawater to nucleate new colonies.';
+  });
+
+  document.getElementById('rad-seg').addEventListener('click', e => {
+    const b = e.target.closest('button[data-r]');
+    if (!b) return;
+    radius = +b.dataset.r;
+    for (const x of document.querySelectorAll('#rad-seg button')) x.classList.toggle('on', x === b);
+    if (radius === 2) {
+      sayEl.textContent = 'Radius 2 px: thin droplets survive in Dividing Polyps but dissolve in Staghorn.';
+    } else if (radius === 16) {
+      sayEl.textContent = 'Radius 16 px: watch wide patches starve their own core in Dividing Polyps.';
+    } else {
+      sayEl.textContent = 'Radius 6 px: comfortably above the critical nucleation threshold.';
+    }
+  });
+
+  document.getElementById('view-seg').addEventListener('click', e => {
+    const b = e.target.closest('button[data-v]');
+    if (!b) return;
+    viewMode = +b.dataset.v;
+    for (const x of document.querySelectorAll('#view-seg button')) x.classList.toggle('on', x === b);
+    render();
+    sayEl.textContent = viewMode === 1
+      ? 'UV² Front highlights where nutrient U still fuels active coral growth tips.'
+      : viewMode === 2
+      ? 'Raw U·V false-color channels with the V = 0.15 colony contour.'
+      : 'Reef relief view lit by coastal morning sunlight.';
+  });
+
+  const btnPause = document.getElementById('btn-pause');
+  btnPause.addEventListener('click', () => {
+    paused = !paused;
+    btnPause.textContent = paused ? 'Play' : 'Pause';
+    btnPause.classList.toggle('on', paused);
+    if (paused) refreshMetrics();
+    updateWindowState();
+  });
+  document.getElementById('btn-reseed').addEventListener('click', () => reseedPool(true));
+  document.getElementById('btn-clear').addEventListener('click', clearWater);
+  document.getElementById('btn-verify').addEventListener('click', runLiveVerify);
+  document.getElementById('btn-what').addEventListener('click', () => whatModal.classList.add('open'));
+  document.getElementById('btn-close-what').addEventListener('click', () => whatModal.classList.remove('open'));
+  whatModal.addEventListener('click', e => { if (e.target === whatModal) whatModal.classList.remove('open'); });
+  window.addEventListener('resize', () => render());
+
+  // Helper encoding for readGrid()
+  function arrToB64(arr) {
+    const u8 = new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength);
+    let bin = '';
+    const CHUNK = 0x8000;
+    for (let i = 0; i < u8.length; i += CHUNK) {
+      bin += String.fromCharCode.apply(null, u8.subarray(i, i + CHUNK));
+    }
+    return btoa(bin);
+  }
+
+  function updateWindowState() {
+    const st = {
+      ready: true,
+      slug: 'reaction-coral',
+      backend,
+      step: stepCount,
+      frame: frameCount,
+      F,
+      k,
+      preset: activePreset,
+      tool,
+      radius,
+      view: viewMode,
+      paused,
+      fixed: FIXED,
+      reducedMotion: REDUCED,
+      liteMode,
+      seed: SEED,
+      dropCount,
+      metrics: lastMetrics,
+      lastVerify
+    };
+    window.__frame = frameCount;
+    window.__state = st;
+  }
+
+  window.coral = {
+    state() {
+      return {
+        ready: true,
+        slug: 'reaction-coral',
+        backend,
+        step: stepCount,
+        frame: frameCount,
+        F,
+        k,
+        preset: activePreset,
+        tool,
+        radius,
+        view: viewMode,
+        paused,
+        fixed: FIXED,
+        reducedMotion: REDUCED,
+        liteMode,
+        seed: SEED,
+        dropCount,
+        metrics: lastMetrics,
+        lastVerify,
+        log: log.slice()
+      };
+    },
+    readGrid() {
+      syncGpuToCpu();
+      const m = EN.metrics(cpu.U, cpu.V);
+      lastMetrics = m;
+      return {
+        N,
+        step: stepCount,
+        backend,
+        metrics: m,
+        uB64: arrToB64(cpu.U),
+        vB64: arrToB64(cpu.V)
+      };
+    },
+    poolPoint(gx, gy) {
+      const r = poolFrame.getBoundingClientRect();
+      return {
+        x: r.left + ((gx + 0.5) / N) * r.width,
+        y: r.top + ((gy + 0.5) / N) * r.height
+      };
+    },
+    mapPoint(fv, kv) {
+      const r = phaseSvg.getBoundingClientRect();
+      const [sx, sy] = fkToSvg(fv, kv);
+      return {
+        x: r.left + (sx / SVG_W) * r.width,
+        y: r.top + (sy / SVG_H) * r.height
+      };
+    },
+    brushAt(gx, gy, r = radius, brushTool = tool) {
+      applyBrushAt(gx, gy, r, brushTool);
+    },
+    setFK(fv, kv, presetId = null) {
+      setFK(fv, kv, presetId);
+    }
+  };
+
+  window.step = function (n = 1) {
+    const count = Math.max(0, n | 0);
+    for (let i = 0; i < count; i++) {
+      if (!paused) stepSim(stepsPerFrame);
+      causticTime += 1 / 60;
+      frameCount++;
+    }
+    render();
+    refreshMetrics();
+    return window.coral.state();
+  };
+
+  // Boot
+  backend = initWebGL2();
+  if (backend === 'canvas2d-cpu') {
+    canvas.style.display = 'none';
+    canvas2d.style.display = 'block';
+    stepsPerFrame = 8;
+    poolWarn.style.display = 'block';
+    poolWarn.textContent = 'WebGL2 unavailable — CPU 2D fallback';
+    backendReadEl.textContent = 'Canvas 2D CPU (WebGL2 51+ / Safari 15+ needed for GPU)';
+  } else if (backend === 'webgl2-cpu') {
+    stepsPerFrame = 8;
+    poolWarn.style.display = 'block';
+    poolWarn.textContent = 'Float FBO unavailable — CPU float32 fallback';
+    backendReadEl.textContent = 'WebGL2 CPU float32 (EXT_color_buffer_float absent)';
+  } else {
+    backendReadEl.textContent = 'WebGL2 RGBA32F';
+  }
+
+  buildPhaseSvg();
+  buildPresetButtons();
+  reseedPool(false);
+  if (REDUCED) {
+    btnPause.textContent = 'Play';
+    btnPause.classList.add('on');
+    sayEl.textContent = 'Reduced motion active: mature Staghorn reef shown static; tap or drag to explore.';
+  } else if (OG) {
+    sayEl.textContent = '256×256 Gray–Scott reef · (F=0.037, k=0.060)';
+  } else {
+    sayEl.textContent = 'Tap the sunlit pool to drop coral larvae, or drag the (F, k) phase map below.';
+  }
+
+  // Live animation loop with adaptive SwiftShader speed
+  const frameTimes = [];
+  let lastT = 0;
+  function tick(now) {
+    requestAnimationFrame(tick);
+    if (lastT > 0) {
+      frameTimes.push(now - lastT);
+      if (frameTimes.length > 24) frameTimes.shift();
+      if (!liteMode && frameTimes.length === 24) {
+        const sorted = frameTimes.slice().sort((a, b) => a - b);
+        if (sorted[12] > 42 && backend === 'webgl2-gpu') {
+          liteMode = true;
+          stepsPerFrame = 8;
+        }
+      }
+    }
+    lastT = now;
+    if (!paused) {
+      stepSim(stepsPerFrame);
+      causticTime += 1 / 60;
+      frameCount++;
+      render();
+      if (frameCount % 20 === 0) refreshMetrics();
+      else updateWindowState();
+    }
+  }
+
+  if (!FIXED) {
+    requestAnimationFrame(tick);
+  }
+})();
+
+</script>
+</body>
+</html>
