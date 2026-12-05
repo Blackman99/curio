@@ -1,0 +1,11 @@
+{
+ "slug": "lora-patchwork",
+ "title": "LoRA Patchwork",
+ "no": "067",
+ "date": "2026-12-05",
+ "kind": "Low-rank adaptation · Pop quilt",
+ "blurb": "Freeze a 32×32 quilt of pretrained weights and stitch two narrow strips B·A on top. Five models—full fine-tuning plus rank 8, 4, 2, and 1 LoRA—train live side by side, alongside their singular value spectra and post-hoc rank-r SVD truncation of full fine-tuning.",
+ "color": "#fcf86c",
+ "exhibit": "loraPatchwork",
+ "lane": "ml"
+}

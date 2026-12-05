@@ -1,0 +1,2267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LoRA Patchwork — Curio · No. 067</title>
+<meta name="description" content="Pop-art side-by-side bench comparing full fine-tuning against rank-1, 2, 4, and 8 LoRA adapters trained live in the browser, plus post-hoc SVD truncation and singular value spectra.">
+<meta property="og:title" content="LoRA Patchwork — Curio">
+<meta property="og:description" content="Freeze a 32×32 quilt of pretrained weights and stitch two narrow strips B·A on top: full fine-tuning vs rank 1, 2, 4, and 8 LoRA trained live in the browser.">
+<meta property="og:image" content="https://blackman99.github.io/curio/lora-patchwork/og.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="LoRA Patchwork — Curio">
+<meta name="twitter:description" content="Full fine-tuning vs rank 1, 2, 4, and 8 LoRA adapters trained live in the browser, with singular value spectra and post-hoc SVD truncation.">
+<meta name="twitter:image" content="https://blackman99.github.io/curio/lora-patchwork/og.png">
+<link rel="icon" href="../assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Paytone+One&family=Epilogue:wght@400;600;700;800&family=Overpass+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ground:#eef03a;
+  --paper:#ffffff;
+  --cream:#f7f5ec;
+  --ink:#111114;
+  --muted:#474752;
+  --violet:#6e20ff;
+  --violet-deep:#4c0ec9;
+  --violet-soft:#efe6ff;
+  --magenta:#e01894;
+  --magenta-soft:#ffe3f4;
+  --border:2.5px solid var(--ink);
+  --shadow:4px 4px 0 var(--ink);
+  --shadow-sm:2.5px 2.5px 0 var(--ink);
+  --font-display:'Paytone One',sans-serif;
+  --font-body:'Epilogue',sans-serif;
+  --font-mono:'Overpass Mono',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{
+  background:var(--ground);
+  color:var(--ink);
+  font-family:var(--font-body);
+  min-height:100%;
+  -webkit-font-smoothing:antialiased;
+}
+body{
+  background-color:var(--ground);
+  background-image:radial-gradient(rgba(17,17,20,0.11) 1.15px,transparent 1.15px);
+  background-size:11px 11px;
+  padding:11px 16px 13px;
+}
+html.fixed *,html.reduced *{
+  transition:none !important;
+  animation:none !important;
+}
+#wrap{
+  max-width:1408px;
+  margin:0 auto;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+}
+
+/* ---- Masthead ---- */
+header.mast{
+  display:grid;
+  grid-template-columns:auto 1fr auto;
+  align-items:center;
+  gap:12px 16px;
+  background:var(--paper);
+  border:var(--border);
+  box-shadow:var(--shadow);
+  padding:8px 14px;
+}
+.mast-left{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  flex-wrap:wrap;
+}
+a.back{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  text-decoration:none;
+  font-family:var(--font-mono);
+  font-weight:700;
+  font-size:12px;
+  color:var(--paper);
+  background:var(--violet);
+  border:2px solid var(--ink);
+  box-shadow:var(--shadow-sm);
+  padding:4px 9px;
+  line-height:1.1;
+}
+a.back:hover{background:var(--violet-deep);transform:translate(-1px,-1px)}
+.kicker{
+  font-family:var(--font-mono);
+  font-size:11.5px;
+  font-weight:700;
+  letter-spacing:.03em;
+  text-transform:uppercase;
+  color:var(--ink);
+  background:var(--violet-soft);
+  border:2px solid var(--ink);
+  padding:3px 8px;
+}
+h1{
+  font-family:var(--font-display);
+  font-size:28px;
+  line-height:1;
+  letter-spacing:-.01em;
+  color:var(--ink);
+}
+#sub{
+  font-family:var(--font-body);
+  font-size:13.5px;
+  font-weight:600;
+  line-height:1.3;
+  color:var(--ink);
+  border-left:2.5px dashed var(--ink);
+  padding-left:12px;
+}
+#sub strong{color:var(--violet);font-weight:800}
+
+/* ---- What is this? popover ---- */
+details.what{position:relative}
+details.what summary{
+  list-style:none;
+  cursor:pointer;
+  font-family:var(--font-mono);
+  font-size:12px;
+  font-weight:700;
+  background:var(--violet);
+  color:var(--paper);
+  border:2px solid var(--ink);
+  box-shadow:var(--shadow-sm);
+  padding:5px 10px;
+  user-select:none;
+  white-space:nowrap;
+}
+details.what summary::-webkit-details-marker{display:none}
+details.what[open] summary{background:var(--ink);color:var(--paper)}
+.what-body{
+  position:absolute;
+  right:0;
+  top:calc(100% + 8px);
+  width:min(580px, calc(100vw - 32px));
+  max-height:74vh;
+  overflow:auto;
+  z-index:60;
+  background:var(--paper);
+  border:var(--border);
+  box-shadow:6px 6px 0 var(--ink);
+  padding:16px 18px;
+  font-size:13px;
+  line-height:1.55;
+  color:var(--ink);
+}
+.what-body p{margin-bottom:9px}
+.what-body h3{font-family:var(--font-display);font-size:16px;margin:10px 0 6px}
+.what-body ul{margin:0 0 10px 18px}
+.what-body li{margin-bottom:6px}
+.what-body a{color:var(--violet);font-weight:700}
+.wtbl{width:100%;border-collapse:collapse;margin:6px 0 10px;font-family:var(--font-mono);font-size:11.5px}
+.wtbl th,.wtbl td{border:1.5px solid var(--ink);padding:4px 5px;text-align:right}
+.wtbl th:first-child,.wtbl td:first-child{text-align:left;font-family:var(--font-body);font-weight:700}
+.wtbl thead th{background:var(--violet-soft)}
+
+/* ---- Unified F6 Controls ---- */
+.controls{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:6px 9px;
+  background:var(--paper);
+  border:var(--border);
+  box-shadow:var(--shadow);
+  padding:6px 11px;
+}
+.grp{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:4px;
+}
+.grp-lbl{
+  font-family:var(--font-mono);
+  font-size:10.5px;
+  font-weight:700;
+  text-transform:uppercase;
+  letter-spacing:.04em;
+  color:var(--muted);
+  margin-right:2px;
+}
+.math-sym{text-transform:none !important;font-size:12px;color:var(--ink)}
+.sep{width:2px;height:20px;background:var(--ink);opacity:.22}
+button.btn{
+  font-family:var(--font-mono);
+  font-size:11px;
+  font-weight:700;
+  color:var(--ink);
+  background:var(--cream);
+  border:2px solid var(--ink);
+  box-shadow:2px 2px 0 var(--ink);
+  padding:4px 7px;
+  cursor:pointer;
+  line-height:1.15;
+  white-space:nowrap;
+}
+button.btn:hover{background:var(--violet-soft);transform:translate(-1px,-1px)}
+button.btn.on{
+  background:var(--violet);
+  color:var(--paper);
+  box-shadow:1.5px 1.5px 0 var(--ink);
+}
+button.btn.warn-on{
+  background:var(--ink);
+  color:var(--paper);
+  border-color:var(--violet);
+  box-shadow:2px 2px 0 var(--violet);
+}
+.slider-wrap{
+  display:flex;
+  align-items:center;
+  gap:5px;
+}
+.slider-wrap input[type=range]{
+  -webkit-appearance:none;
+  appearance:none;
+  width:78px;
+  height:10px;
+  background:var(--violet-soft);
+  border:2px solid var(--ink);
+  outline:none;
+  cursor:pointer;
+}
+.slider-wrap input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;
+  appearance:none;
+  width:16px;
+  height:18px;
+  background:var(--violet);
+  border:2px solid var(--ink);
+  box-shadow:1.5px 1.5px 0 var(--ink);
+  cursor:pointer;
+}
+.slider-wrap input[type=range]::-moz-range-thumb{
+  width:16px;
+  height:18px;
+  background:var(--violet);
+  border:2px solid var(--ink);
+  border-radius:0;
+  cursor:pointer;
+}
+.val-pill{
+  font-family:var(--font-mono);
+  font-size:11.5px;
+  font-weight:700;
+  min-width:44px;
+  text-align:center;
+  background:var(--violet-soft);
+  border:1.5px solid var(--ink);
+  padding:2px 5px;
+}
+
+/* ---- 5-Column F6 Comparison Bench ---- */
+#bench{
+  display:grid;
+  grid-template-columns:repeat(5, minmax(0, 1fr));
+  gap:12px;
+}
+.col-card{
+  background:var(--paper);
+  border:var(--border);
+  box-shadow:var(--shadow);
+  padding:8px 9px 7px;
+  display:flex;
+  flex-direction:column;
+  gap:7px;
+  position:relative;
+}
+.col-card.active-hi{
+  outline:3px solid var(--violet);
+  outline-offset:2px;
+}
+.col-head{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:4px;
+  border-bottom:2px dashed var(--ink);
+  padding-bottom:5px;
+}
+.col-title{
+  font-family:var(--font-display);
+  font-size:17px;
+  line-height:1.05;
+}
+.col-meta{
+  font-family:var(--font-mono);
+  font-size:10.5px;
+  font-weight:700;
+  color:var(--muted);
+  margin-top:2px;
+}
+.acc-badge{
+  font-family:var(--font-mono);
+  font-size:14px;
+  font-weight:700;
+  padding:3px 7px;
+  border:2px solid var(--ink);
+  box-shadow:2px 2px 0 var(--ink);
+  background:var(--cream);
+  color:var(--ink);
+  line-height:1.1;
+  white-space:nowrap;
+}
+.acc-badge.top{
+  background:var(--violet);
+  color:var(--paper);
+}
+.acc-badge.drop{
+  background:var(--magenta-soft);
+  color:var(--ink);
+  border-style:dashed;
+}
+.canv-pair{
+  display:flex;
+  flex-direction:column;
+  gap:7px;
+}
+.canv-box{
+  position:relative;
+  background:var(--cream);
+  border:2px solid var(--ink);
+  overflow:hidden;
+}
+.canv-box canvas{
+  display:block;
+  width:100%;
+  height:auto;
+}
+.canv-box.quilt-w{cursor:crosshair}
+.canv-tag{
+  position:absolute;
+  left:4px;
+  bottom:4px;
+  font-family:var(--font-mono);
+  font-size:9.5px;
+  font-weight:700;
+  background:rgba(255,255,255,0.92);
+  border:1.5px solid var(--ink);
+  padding:1px 4px;
+  pointer-events:none;
+}
+.col-foot{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  font-family:var(--font-mono);
+  font-size:10.5px;
+  font-weight:700;
+  color:var(--muted);
+  padding-top:2px;
+}
+.col-foot .delta-pos{color:var(--violet)}
+.col-foot .delta-neg{color:var(--magenta)}
+
+/* ---- Bottom Strip: Base/Target + Singular Value Spectrum + Cell Inspector ---- */
+.bottom-strip{
+  display:grid;
+  grid-template-columns:238px 1fr 270px;
+  gap:12px;
+  align-items:stretch;
+}
+.panel-card{
+  background:var(--paper);
+  border:var(--border);
+  box-shadow:var(--shadow);
+  padding:8px 11px;
+  display:flex;
+  flex-direction:column;
+  gap:5px;
+}
+.panel-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  font-family:var(--font-mono);
+  font-size:11px;
+  font-weight:700;
+  text-transform:uppercase;
+  letter-spacing:.03em;
+}
+.panel-head .pill{
+  background:var(--violet-soft);
+  border:1.5px solid var(--ink);
+  padding:1px 6px;
+  font-size:10px;
+}
+.ref-pair{
+  display:grid;
+  grid-template-columns:1fr auto 1fr;
+  align-items:center;
+  gap:6px;
+  flex:1;
+}
+.mini-q{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:3px;
+}
+.mini-q canvas{
+  width:84px;
+  height:84px;
+  border:2px solid var(--ink);
+  display:block;
+}
+.mini-q span{
+  font-family:var(--font-mono);
+  font-size:10px;
+  font-weight:700;
+}
+.arrow-mid{
+  font-family:var(--font-display);
+  font-size:20px;
+  color:var(--violet);
+}
+#svdSvg{
+  width:100%;
+  height:102px;
+  display:block;
+}
+.inspector-body{
+  font-family:var(--font-mono);
+  font-size:11px;
+  line-height:1.45;
+  color:var(--ink);
+  flex:1;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  gap:4px;
+}
+.inspector-eq{
+  background:var(--violet-soft);
+  border:1.5px solid var(--ink);
+  padding:4px 6px;
+  font-weight:700;
+  word-break:break-word;
+}
+.inspector-note{
+  font-family:var(--font-body);
+  font-size:11.5px;
+  color:var(--muted);
+  line-height:1.35;
+}
+.swatch-legend{
+  display:flex;
+  gap:9px;
+  flex-wrap:wrap;
+  font-family:var(--font-mono);
+  font-size:10px;
+  font-weight:700;
+  text-transform:none;
+}
+.sw{display:inline-flex;align-items:center;gap:4px}
+.sw i{display:inline-block;width:10px;height:10px;border:1.5px solid var(--ink)}
+
+/* ---- Compact desktop height for 1297x717 Hall Viewer iframe ---- */
+@media (min-width:761px) and (max-height:740px){
+  body{padding:6px 12px 8px}
+  #wrap{gap:6px}
+  header.mast{padding:5px 11px}
+  h1{font-size:22px}
+  #sub{font-size:12px}
+  .controls{padding:5px 10px;gap:5px 9px}
+  button.btn{padding:3px 7px;font-size:10.5px}
+  .slider-wrap input[type=range]{width:92px}
+  #bench{gap:9px}
+  .col-card{padding:6px 7px 5px;gap:4px}
+  .col-title{font-size:14.5px}
+  .col-meta{font-size:9.5px}
+  .acc-badge{font-size:12px;padding:2px 5px}
+  .canv-pair{gap:5px}
+  .canv-box.quilt-w canvas{max-height:168px;object-fit:contain;margin:0 auto}
+  .canv-box.quilt-d canvas{height:152px;width:100%;object-fit:fill}
+  .bottom-strip{grid-template-columns:204px 1fr 236px;gap:9px}
+  .panel-card{padding:5px 9px;gap:3px}
+  .mini-q canvas{width:68px;height:68px}
+  #svdSvg{height:76px}
+  .inspector-body{font-size:10px}
+}
+
+/* ---- OG social card framing (1440x756 -> 1200x630) ---- */
+html.og body{padding:10px 16px}
+html.og #wrap{gap:9px;max-width:1408px}
+html.og .controls,html.og details.what,html.og a.back{display:none}
+html.og header.mast{grid-template-columns:auto 1fr;padding:8px 14px}
+html.og h1{font-size:32px}
+html.og #sub{font-size:15px}
+html.og .col-card{padding:7px 8px 6px;gap:5px}
+html.og .canv-pair{gap:5px}
+html.og .canv-box.quilt-w canvas{max-height:212px;object-fit:contain;margin:0 auto}
+html.og .canv-box.quilt-d canvas{height:176px;width:100%;object-fit:fill}
+html.og .bottom-strip{grid-template-columns:236px 1fr 270px;gap:10px}
+html.og .panel-card{padding:7px 10px;gap:4px}
+html.og .mini-q canvas{width:76px;height:76px}
+html.og #svdSvg{height:90px}
+
+/* ---- Mobile 390px ---- */
+@media (max-width:760px){
+  body{padding:8px 10px 16px}
+  header.mast{grid-template-columns:1fr;gap:8px;padding:10px 11px}
+  .mast-left{gap:7px}
+  h1{font-size:24px}
+  #sub{border-left:none;border-top:2px dashed var(--ink);padding-left:0;padding-top:6px;font-size:12.5px}
+  details.what{justify-self:start}
+  .what-body{left:0;right:auto;width:calc(100vw - 24px)}
+  .controls{padding:8px 9px;gap:7px 8px}
+  .sep{display:none}
+  .slider-wrap input[type=range]{width:105px}
+  #bench{grid-template-columns:1fr;gap:10px}
+  .canv-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:stretch}
+  .canv-box.quilt-d canvas{height:100%;width:100%;object-fit:fill}
+  .bottom-strip{grid-template-columns:1fr;gap:10px}
+  .mini-q canvas{width:92px;height:92px}
+}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <header class="mast">
+    <div class="mast-left">
+      <a class="back" href="../">&larr; Curio</a>
+      <span class="kicker">Curio &middot; No. 067 &middot; Low-Rank Adaptation</span>
+      <h1>LoRA Patchwork</h1>
+    </div>
+    <p id="sub">Freeze the 32&times;32 quilt <strong>W<sub>0</sub></strong> and stitch two narrow strips <strong>B&middot;A</strong> across all five ranks at once.</p>
+    <details class="what" id="whatDetails">
+      <summary>What is this?</summary>
+      <div class="what-body"><p><strong>Low-Rank Adaptation (LoRA)</strong> freezes a pretrained weight matrix <em>W<sub>0</sub></em> and steers it toward a new task by adding a low-rank product <em>&Delta;W = (&alpha;/r) B&middot;A</em>, where <em>B</em> is 32&times;<em>r</em> and <em>A</em> is <em>r</em>&times;32 (<a href="https://arxiv.org/abs/2106.09685" target="_blank" rel="noopener">Hu et al., 2021</a>; building on intrinsic dimensionality in <a href="https://aclanthology.org/2021.acl-long.568/" target="_blank" rel="noopener">Aghajanyan et al., 2021</a>).</p>
+<p>Here the frozen quilt <em>W<sub>0</sub></em> (32&times;32 = 1,024 weights) is a real hidden layer of a 4-class MLP over fixed 2D Fourier features, pretrained for 360 Adam steps to 95.1% accuracy on a 4-color diamond quilt. All five columns share the same frozen <em>W<sub>0</sub></em>, biases, and readout head, and adapt <strong>only &Delta;W</strong> for 200 Adam steps (256 training points, evaluated on a 1,600-point test grid).</p>
+<h3>What the 30-seed benchmark shows</h3>
+<table class="wtbl">
+  <thead>
+    <tr><th>Target quilt</th><th>Full (100%)</th><th>r=1 (6.3%)</th><th>r=2 (12.5%)</th><th>r=4 (25%)</th><th>r=8 (50%)</th><th>SVD<sub>2</sub>(Full)</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Pinwheel</td><td>90.9%</td><td>35.2%</td><td>89.2%</td><td>91.3%</td><td>91.3%</td><td>56.0%</td></tr>
+    <tr><td>5&times;5 Quilt</td><td>90.4%</td><td>57.2%</td><td>81.8%</td><td>90.1%</td><td>90.2%</td><td>65.6%</td></tr>
+    <tr><td>Sine Wave</td><td>97.6%</td><td>84.8%</td><td>97.8%</td><td>98.3%</td><td>98.3%</td><td>71.2%</td></tr>
+    <tr><td>Bullseye</td><td>93.2%</td><td>52.3%</td><td>89.4%</td><td>93.8%</td><td>93.6%</td><td>72.1%</td></tr>
+  </tbody>
+</table>
+<ul>
+  <li><strong>LoRA is not SVD-truncated full fine-tuning:</strong> Full fine-tuning spreads 24.8% of its update energy (on Pinwheel) and 31.0% (on Sine Wave) past rank 4. Chopping &Delta;W<sub>full</sub> to its best rank-2 Eckart&ndash;Young SVD approximation drops Pinwheel to 56.0%, whereas training LoRA natively at <em>r</em>=2 reaches 89.2% (+31.1 pp median, ahead in 30/30 seeds). On Sine Wave, <em>r</em>=1 reaches 84.8% vs 53.1% for SVD<sub>1</sub>(Full) (+32.2 pp, 30/30 seeds).</li>
+  <li><strong>Dimensionality cliff and sweet spot:</strong> On 4-class Pinwheel, a single outer product (<em>r</em>=1) stalls at 35.2% (seed 7: 35.6%), while <em>r</em>=4 uses a quarter of the weights and matches or beats Full FT in 21/30 seeds (91.3% vs 90.9%).</li>
+  <li><strong>Why <em>A</em> is random and <em>B</em> is zero:</strong> Setting <em>B</em>=0 guarantees &Delta;W=0 at step 0, while random <em>A</em> gives &part;L/&part;B = (&alpha;/r) G&middot;A<sup>T</sup> &ne; 0. Flipping to <em>A=0, B=0</em> traps all four LoRA adapters at zero gradient forever while Full FT learns normally.</li>
+</ul>
+<p><strong>Real vs visual:</strong> Pretraining, all five Adam runs, 40&times;40 grid inference, one-sided Jacobi 32&times;32 SVD, and post-hoc SVD<sub><em>r</em></sub> truncation run live in browser float64 and match an independent NumPy reference bit-for-bit. Silkscreen dot patterns, dashed quilt stitches, and poster shadows are visual presentation.</p>
+</div>
+    </details>
+  </header>
+
+  <section class="controls" aria-label="LoRA bench controls">
+    <div class="grp" id="taskBtns">
+      <span class="grp-lbl">Target</span>
+      <button class="btn on" data-task="pinwheel">Pinwheel</button>
+      <button class="btn" data-task="mosaic">5&times;5 Quilt</button>
+      <button class="btn" data-task="wave">Sine Wave</button>
+      <button class="btn" data-task="bullseye">Bullseye</button>
+    </div>
+    <span class="sep"></span>
+    <div class="grp" id="modeBtns">
+      <span class="grp-lbl">Patch</span>
+      <button class="btn on" data-mode="lora">Trained LoRA (B&middot;A)</button>
+      <button class="btn" data-mode="svd">Chopped Full (SVD<sub>r</sub>)</button>
+    </div>
+    <span class="sep"></span>
+    <div class="grp slider-wrap">
+      <button class="btn" id="playBtn" title="Play or pause stitching">Pause</button>
+      <span class="grp-lbl">Step</span>
+      <input type="range" id="stepSlider" min="0" max="200" step="10" value="200" aria-label="Training step">
+      <span class="val-pill" id="stepVal">200</span>
+    </div>
+    <span class="sep"></span>
+    <div class="grp slider-wrap">
+      <span class="grp-lbl math-sym">&alpha;</span>
+      <input type="range" id="alphaSlider" min="0" max="8" step="0.5" value="4" aria-label="Adapter scale alpha">
+      <span class="val-pill" id="alphaVal">4.0</span>
+    </div>
+    <span class="sep"></span>
+    <div class="grp">
+      <button class="btn" id="initBtn" title="Toggle Hu et al. A~N, B=0 vs dead A=0, B=0">Init: A~N, B=0</button>
+      <button class="btn" id="peekBtn" title="Show frozen pretrained W0 quilt">Peek W<sub>0</sub></button>
+      <button class="btn" id="seedBtn" title="Retrain all five models with a new seed">New Seed</button>
+    </div>
+  </section>
+
+  <main id="bench" aria-label="Five-rank comparison bench"></main>
+
+  <section class="bottom-strip">
+    <div class="panel-card">
+      <div class="panel-head"><span>Pretrained &rarr; Target</span><span class="pill" id="seedPill">seed 7</span></div>
+      <div class="ref-pair">
+        <div class="mini-q">
+          <canvas id="baseMini" width="160" height="160"></canvas>
+          <span>Frozen W<sub>0</sub> (<b id="baseAccLbl">95.1%</b>)</span>
+        </div>
+        <div class="arrow-mid">&rarr;</div>
+        <div class="mini-q">
+          <canvas id="targetMini" width="160" height="160"></canvas>
+          <span id="targetNameLbl">Pinwheel</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-card">
+      <div class="panel-head">
+        <span>Singular Value Spectrum <span class="math-sym">&sigma;<sub>1</sub>&hellip;&sigma;<sub>16</sub> of &Delta;W</span></span>
+        <div class="swatch-legend">
+          <span class="sw"><i style="background:#d8d5ca"></i>Full FT</span>
+          <span class="sw"><i style="background:#6e20ff"></i>r=8 / r=4</span>
+          <span class="sw"><i style="background:#e01894"></i>r=2</span>
+          <span class="sw"><i style="background:#111114"></i>r=1</span>
+        </div>
+      </div>
+      <svg id="svdSvg" viewBox="0 0 760 110" preserveAspectRatio="none" role="img" aria-label="Singular value spectrum of weight updates"></svg>
+    </div>
+
+    <div class="panel-card">
+      <div class="panel-head"><span>Outer-Product Inspector</span><span class="pill" id="inspPill">hover &Delta;W</span></div>
+      <div class="inspector-body">
+        <div class="inspector-eq" id="inspEq">&Delta;W = (&alpha;/r) B&middot;A</div>
+        <div class="inspector-note" id="inspNote">Hover any patch in a LoRA quilt to see row i of B and column j of A multiply into cell (i, j).</div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+const STATS = {"n_seeds":30,"base_acc":"95.1%","default_seed":7,"pinwheel_full_med":"90.9%","pinwheel_full_s7":"90.3%","pinwheel_tail_med":"24.8%","pinwheel_r1_med":"35.2%","pinwheel_r1_s7":"35.6%","pinwheel_svd1_med":"22.2%","pinwheel_svd1_s7":"14.5%","pinwheel_gap1_med":"+11.8","pinwheel_beats_svd1":"29/30","pinwheel_beats_full1":"0/30","pinwheel_r2_med":"89.2%","pinwheel_r2_s7":"73.8%","pinwheel_svd2_med":"56.0%","pinwheel_svd2_s7":"53.1%","pinwheel_gap2_med":"+31.1","pinwheel_beats_svd2":"30/30","pinwheel_beats_full2":"4/30","pinwheel_r4_med":"91.3%","pinwheel_r4_s7":"90.5%","pinwheel_svd4_med":"87.4%","pinwheel_svd4_s7":"87.6%","pinwheel_gap4_med":"+3.7","pinwheel_beats_svd4":"30/30","pinwheel_beats_full4":"21/30","pinwheel_r8_med":"91.3%","pinwheel_r8_s7":"90.9%","pinwheel_svd8_med":"89.7%","pinwheel_svd8_s7":"89.4%","pinwheel_gap8_med":"+1.4","pinwheel_beats_svd8":"30/30","pinwheel_beats_full8":"21/30","mosaic_full_med":"90.4%","mosaic_full_s7":"91.8%","mosaic_tail_med":"21.6%","mosaic_r1_med":"57.2%","mosaic_r1_s7":"61.4%","mosaic_svd1_med":"47.8%","mosaic_svd1_s7":"49.0%","mosaic_gap1_med":"+8.8","mosaic_beats_svd1":"26/30","mosaic_beats_full1":"0/30","mosaic_r2_med":"81.8%","mosaic_r2_s7":"79.9%","mosaic_svd2_med":"65.6%","mosaic_svd2_s7":"66.2%","mosaic_gap2_med":"+16.2","mosaic_beats_svd2":"30/30","mosaic_beats_full2":"0/30","mosaic_r4_med":"90.1%","mosaic_r4_s7":"91.0%","mosaic_svd4_med":"87.0%","mosaic_svd4_s7":"88.6%","mosaic_gap4_med":"+2.7","mosaic_beats_svd4":"30/30","mosaic_beats_full4":"8/30","mosaic_r8_med":"90.2%","mosaic_r8_s7":"90.9%","mosaic_svd8_med":"89.6%","mosaic_svd8_s7":"90.8%","mosaic_gap8_med":"+0.4","mosaic_beats_svd8":"23/30","mosaic_beats_full8":"12/30","wave_full_med":"97.6%","wave_full_s7":"96.9%","wave_tail_med":"31.0%","wave_r1_med":"84.8%","wave_r1_s7":"90.6%","wave_svd1_med":"53.1%","wave_svd1_s7":"52.8%","wave_gap1_med":"+32.2","wave_beats_svd1":"30/30","wave_beats_full1":"1/30","wave_r2_med":"97.8%","wave_r2_s7":"96.6%","wave_svd2_med":"71.2%","wave_svd2_s7":"74.6%","wave_gap2_med":"+26.5","wave_beats_svd2":"30/30","wave_beats_full2":"19/30","wave_r4_med":"98.3%","wave_r4_s7":"97.3%","wave_svd4_med":"92.5%","wave_svd4_s7":"91.3%","wave_gap4_med":"+5.5","wave_beats_svd4":"30/30","wave_beats_full4":"28/30","wave_r8_med":"98.3%","wave_r8_s7":"97.4%","wave_svd8_med":"97.0%","wave_svd8_s7":"96.2%","wave_gap8_med":"+1.3","wave_beats_svd8":"29/30","wave_beats_full8":"29/30","bullseye_full_med":"93.2%","bullseye_full_s7":"94.2%","bullseye_tail_med":"17.8%","bullseye_r1_med":"52.3%","bullseye_r1_s7":"47.7%","bullseye_svd1_med":"42.5%","bullseye_svd1_s7":"42.4%","bullseye_gap1_med":"+9.7","bullseye_beats_svd1":"28/30","bullseye_beats_full1":"0/30","bullseye_r2_med":"89.4%","bullseye_r2_s7":"95.0%","bullseye_svd2_med":"72.1%","bullseye_svd2_s7":"73.1%","bullseye_gap2_med":"+17.5","bullseye_beats_svd2":"30/30","bullseye_beats_full2":"11/30","bullseye_r4_med":"93.8%","bullseye_r4_s7":"94.8%","bullseye_svd4_med":"92.1%","bullseye_svd4_s7":"93.4%","bullseye_gap4_med":"+1.8","bullseye_beats_svd4":"30/30","bullseye_beats_full4":"27/30","bullseye_r8_med":"93.6%","bullseye_r8_s7":"95.0%","bullseye_svd8_med":"93.0%","bullseye_svd8_s7":"94.2%","bullseye_gap8_med":"+0.6","bullseye_beats_svd8":"28/30","bullseye_beats_full8":"23/30"};
+// Self-contained float64 LoRA engine (bit-exact with ref.py).
+// Wrapped in a closure-free factory so it runs identically in Node, browser main thread, or Web Worker.
+function makeLoRA() {
+  const D = 32;
+  const C = 4;
+  const RANKS = [0, 8, 4, 2, 1];
+  const PI = 3.14159265358979323846;
+  const LN2 = 0.69314718055994530942;
+  const FREQS = [
+    [1, 0], [0, 1], [1, 1], [1, -1],
+    [2, 0], [0, 2], [2, 1], [1, 2], [2, -1], [1, -2],
+    [3, 0], [0, 3], [2, 2], [2, -2], [3, 1], [1, 3]
+  ];
+  const TAN_PI8 = 0.41421356237309504880;
+  const PI_4 = 0.78539816339744830962;
+  const PI_2 = 1.57079632679489661923;
+
+  // Counter-based mulberry32 hash -> [0, 1)
+  function u01(seed, idx) {
+    let h = (seed + Math.imul(idx + 1, 0x6D2B79F5)) | 0;
+    h = Math.imul(h ^ (h >>> 15), h | 1);
+    h ^= h + Math.imul(h ^ (h >>> 7), h | 61);
+    return ((h ^ (h >>> 14)) >>> 0) / 4294967296.0;
+  }
+
+  function gauss12(seed, idx) {
+    let s = 0.0;
+    const base = idx * 12;
+    for (let k = 0; k < 12; k++) s += u01(seed, base + k);
+    return s - 6.0;
+  }
+
+  // Exact range-reduced sin(pi * t) and cos(pi * t) via 12-term Taylor on [0, 0.5]
+  function cosPiSmall(u) {
+    // u in [0, 0.5], x = pi * u, x2 = x * x
+    const x = PI * u;
+    const x2 = x * x;
+    let r = 1.0;
+    // 1 - x^2/2! + x^4/4! - ... + x^20/20! (Horner)
+    r = 1.0 - x2 / (20.0 * 19.0) * r;
+    r = 1.0 - x2 / (18.0 * 17.0) * r;
+    r = 1.0 - x2 / (16.0 * 15.0) * r;
+    r = 1.0 - x2 / (14.0 * 13.0) * r;
+    r = 1.0 - x2 / (12.0 * 11.0) * r;
+    r = 1.0 - x2 / (10.0 * 9.0) * r;
+    r = 1.0 - x2 / (8.0 * 7.0) * r;
+    r = 1.0 - x2 / (6.0 * 5.0) * r;
+    r = 1.0 - x2 / (4.0 * 3.0) * r;
+    r = 1.0 - x2 / (2.0 * 1.0) * r;
+    return r;
+  }
+
+  function sinPiSmall(u) {
+    const x = PI * u;
+    const x2 = x * x;
+    let r = 1.0;
+    r = 1.0 - x2 / (21.0 * 20.0) * r;
+    r = 1.0 - x2 / (19.0 * 18.0) * r;
+    r = 1.0 - x2 / (17.0 * 16.0) * r;
+    r = 1.0 - x2 / (15.0 * 14.0) * r;
+    r = 1.0 - x2 / (13.0 * 12.0) * r;
+    r = 1.0 - x2 / (11.0 * 10.0) * r;
+    r = 1.0 - x2 / (9.0 * 8.0) * r;
+    r = 1.0 - x2 / (7.0 * 6.0) * r;
+    r = 1.0 - x2 / (5.0 * 4.0) * r;
+    r = 1.0 - x2 / (3.0 * 2.0) * r;
+    return x * r;
+  }
+
+  function cosPi(t) {
+    let a = t < 0.0 ? -t : t;
+    a = a - 2.0 * Math.floor(a * 0.5);
+    if (a > 1.0) a = 2.0 - a;
+    if (a <= 0.5) return cosPiSmall(a);
+    return -cosPiSmall(1.0 - a);
+  }
+
+  function sinPi(t) {
+    let sgn = 1.0;
+    let a = t;
+    if (a < 0.0) { sgn = -1.0; a = -a; }
+    a = a - 2.0 * Math.floor(a * 0.5);
+    if (a > 1.0) { a = 2.0 - a; sgn = -sgn; }
+    if (a <= 0.5) return sgn * sinPiSmall(a);
+    return sgn * sinPiSmall(1.0 - a);
+  }
+
+  const _f64 = new Float64Array(1);
+  const _u32 = new Uint32Array(_f64.buffer);
+  function ldexp2(val, k) {
+    // Exact multiply by 2^k for normal range k in [-1020, 1020]
+    if (k < -1020) return 0.0;
+    if (k > 1020) return val > 0 ? 1e308 : -1e308;
+    _u32[0] = 0;
+    _u32[1] = ((k + 1023) & 0x7FF) << 20;
+    return val * _f64[0];
+  }
+
+  function expFast(x) {
+    if (x < -700.0) return 0.0;
+    if (x > 700.0) return 1e304;
+    const k = Math.floor(x / LN2 + 0.5);
+    const r = x - k * LN2;
+    let p = 1.0;
+    p = 1.0 + r / 14.0 * p;
+    p = 1.0 + r / 13.0 * p;
+    p = 1.0 + r / 12.0 * p;
+    p = 1.0 + r / 11.0 * p;
+    p = 1.0 + r / 10.0 * p;
+    p = 1.0 + r / 9.0 * p;
+    p = 1.0 + r / 8.0 * p;
+    p = 1.0 + r / 7.0 * p;
+    p = 1.0 + r / 6.0 * p;
+    p = 1.0 + r / 5.0 * p;
+    p = 1.0 + r / 4.0 * p;
+    p = 1.0 + r / 3.0 * p;
+    p = 1.0 + r / 2.0 * p;
+    p = 1.0 + r * p;
+    return ldexp2(p, k);
+  }
+
+  function atanSmall(z) {
+    // |z| <= tan(pi/8) ~ 0.41421356 -> 17 terms gives < 2e-15
+    const z2 = z * z;
+    let s = 1.0 / 33.0;
+    s = 1.0 / 31.0 - z2 * s;
+    s = 1.0 / 29.0 - z2 * s;
+    s = 1.0 / 27.0 - z2 * s;
+    s = 1.0 / 25.0 - z2 * s;
+    s = 1.0 / 23.0 - z2 * s;
+    s = 1.0 / 21.0 - z2 * s;
+    s = 1.0 / 19.0 - z2 * s;
+    s = 1.0 / 17.0 - z2 * s;
+    s = 1.0 / 15.0 - z2 * s;
+    s = 1.0 / 13.0 - z2 * s;
+    s = 1.0 / 11.0 - z2 * s;
+    s = 1.0 / 9.0 - z2 * s;
+    s = 1.0 / 7.0 - z2 * s;
+    s = 1.0 / 5.0 - z2 * s;
+    s = 1.0 / 3.0 - z2 * s;
+    s = 1.0 - z2 * s;
+    return z * s;
+  }
+
+  function atanPos(t) {
+    if (t <= TAN_PI8) return atanSmall(t);
+    if (t <= 1.0) return PI_4 + atanSmall((t - 1.0) / (t + 1.0));
+    const inv = 1.0 / t;
+    if (inv <= TAN_PI8) return PI_2 - atanSmall(inv);
+    return PI_4 - atanSmall((inv - 1.0) / (inv + 1.0));
+  }
+
+  function atan2Exact(y, x) {
+    if (x === 0.0) {
+      if (y > 0.0) return PI_2;
+      if (y < 0.0) return -PI_2;
+      return 0.0;
+    }
+    const ay = y < 0.0 ? -y : y;
+    const ax = x < 0.0 ? -x : x;
+    const a = atanPos(ay / ax);
+    if (x > 0.0) return y >= 0.0 ? a : -a;
+    return y >= 0.0 ? (PI - a) : (a - PI);
+  }
+
+  // Polynomial 32-bit hash of Float64Array (matches numpy uint32 multiply.accumulate)
+  function polyHash(arr) {
+    const f = arr instanceof Float64Array ? arr : Float64Array.from(arr);
+    const u = new Uint32Array(f.buffer, f.byteOffset, f.length * 2);
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < u.length; i++) {
+      h = (Math.imul(h, 16777619) + u[i]) >>> 0;
+    }
+    return h >>> 0;
+  }
+
+  function featMatrix(xy, N) {
+    const Phi = new Float64Array(N * D);
+    for (let i = 0; i < N; i++) {
+      const x = xy[i * 2], y = xy[i * 2 + 1];
+      const base = i * D;
+      for (let f = 0; f < 16; f++) {
+        const arg = FREQS[f][0] * x + FREQS[f][1] * y;
+        Phi[base + f] = cosPi(arg) * 0.25;
+        Phi[base + 16 + f] = sinPi(arg) * 0.25;
+      }
+    }
+    return Phi;
+  }
+
+  function labelPoint(task, x, y) {
+    if (task === 'base') {
+      let c = 0;
+      if (x >= 0.0 && y >= 0.0) c = 0;
+      else if (x < 0.0 && y >= 0.0) c = 1;
+      else if (x < 0.0 && y < 0.0) c = 2;
+      else c = 3;
+      const r = (x < 0.0 ? -x : x) + (y < 0.0 ? -y : y);
+      if (r < 0.78) c = (c + 2) & 3;
+      return c;
+    }
+    if (task === 'pinwheel') {
+      const r = Math.sqrt(x * x + y * y);
+      let ang = atan2Exact(y, x) + 3.2 * r;
+      const twoPi = 2.0 * PI;
+      ang = ang - twoPi * Math.floor(ang / twoPi);
+      const q = Math.floor((ang / twoPi) * 4.0);
+      return q & 3;
+    }
+    if (task === 'mosaic') {
+      let ix = Math.floor((x + 1.0) * 2.5);
+      let iy = Math.floor((y + 1.0) * 2.5);
+      if (ix < 0) ix = 0; if (ix > 4) ix = 4;
+      if (iy < 0) iy = 0; if (iy > 4) iy = 4;
+      return (ix + 2 * iy + ((ix * iy) & 1)) & 3;
+    }
+    if (task === 'wave') {
+      return y > 0.35 * sinPi(x) ? 0 : 2;
+    }
+    if (task === 'bullseye') {
+      const r = Math.sqrt(x * x + y * y);
+      let b = Math.floor(r / 0.30);
+      if (b > 3) b = 3;
+      return b;
+    }
+    return 0;
+  }
+
+  function makeGrid(n) {
+    const N = n * n;
+    const xy = new Float64Array(N * 2);
+    for (let j = 0; j < n; j++) {
+      const y = -0.96 + (1.92 * j) / (n - 1);
+      for (let i = 0; i < n; i++) {
+        const x = -0.96 + (1.92 * i) / (n - 1);
+        const idx = (j * n + i) * 2;
+        xy[idx] = x;
+        xy[idx + 1] = y;
+      }
+    }
+    return xy;
+  }
+
+  function makeLabels(task, xy, N) {
+    const Y = new Int32Array(N);
+    for (let i = 0; i < N; i++) {
+      Y[i] = labelPoint(task, xy[i * 2], xy[i * 2 + 1]);
+    }
+    return Y;
+  }
+
+  function samplePoints(seed, N) {
+    const xy = new Float64Array(N * 2);
+    for (let i = 0; i < N; i++) {
+      xy[i * 2] = u01(seed, i * 2) * 2.0 - 1.0;
+      xy[i * 2 + 1] = u01(seed, i * 2 + 1) * 2.0 - 1.0;
+    }
+    return xy;
+  }
+
+  // Forward pass on N samples with weights W (D*D), b (D), V (C*D), c (C)
+  // Returns { acc, loss, preds (Int32Array), probs (Float64Array N*C) }
+  function evaluate(W, b, V, c, Phi, Y, N) {
+    const preds = new Int32Array(N);
+    let correct = 0;
+    let lossSum = 0.0;
+    const h = new Float64Array(D);
+    const lg = new Float64Array(C);
+    for (let i = 0; i < N; i++) {
+      const pBase = i * D;
+      for (let j = 0; j < D; j++) {
+        let s = b[j];
+        const wBase = j * D;
+        for (let k = 0; k < D; k++) s += W[wBase + k] * Phi[pBase + k];
+        h[j] = s > 0.0 ? s : 0.0;
+      }
+      let m = -1e300;
+      for (let q = 0; q < C; q++) {
+        let s = c[q];
+        const vBase = q * D;
+        for (let j = 0; j < D; j++) s += V[vBase + j] * h[j];
+        lg[q] = s;
+        if (s > m) m = s;
+      }
+      let zSum = 0.0;
+      let bestQ = 0;
+      let bestVal = -1.0;
+      for (let q = 0; q < C; q++) {
+        const e = expFast(lg[q] - m);
+        lg[q] = e;
+        zSum += e;
+      }
+      for (let q = 0; q < C; q++) {
+        const p = lg[q] / zSum;
+        if (p > bestVal) { bestVal = p; bestQ = q; }
+      }
+      preds[i] = bestQ;
+      if (Y) {
+        if (bestQ === Y[i]) correct++;
+        const py = lg[Y[i]] / zSum;
+        // simple safe -log via not-needed-for-training; use exact margin loss proxy or exact log?
+        // Actually we only need exact accuracy + margin/CE; let's compute exact log via lnExact if needed.
+        lossSum += (1.0 - py);
+      }
+    }
+    return {
+      acc: Y ? correct / N : 0.0,
+      brier: Y ? lossSum / N : 0.0,
+      preds: preds
+    };
+  }
+
+  // Exact Pretraining of Base Quilt (W0, b0, V0, c0)
+  function pretrain(seed, steps, lr, wd) {
+    const N = 400;
+    const xy = samplePoints(seed, N);
+    const Phi = featMatrix(xy, N);
+    const Y = makeLabels('base', xy, N);
+    const W = new Float64Array(D * D);
+    const b = new Float64Array(D);
+    const V = new Float64Array(C * D);
+    const c = new Float64Array(C);
+    for (let i = 0; i < D * D; i++) W[i] = gauss12(seed + 11, i) * 0.25;
+    for (let i = 0; i < C * D; i++) V[i] = gauss12(seed + 23, i) * 0.25;
+
+    const mW = new Float64Array(D * D), vW = new Float64Array(D * D);
+    const mb = new Float64Array(D), vb = new Float64Array(D);
+    const mV = new Float64Array(C * D), vV = new Float64Array(C * D);
+    const mc = new Float64Array(C), vc = new Float64Array(C);
+    const gW = new Float64Array(D * D), gb = new Float64Array(D);
+    const gV = new Float64Array(C * D), gc = new Float64Array(C);
+    const Z = new Float64Array(D);
+    const H = new Float64Array(D);
+    const lg = new Float64Array(C);
+    const dL = new Float64Array(C);
+    const invN = 1.0 / N;
+    let b1t = 1.0, b2t = 1.0;
+
+    for (let t = 1; t <= steps; t++) {
+      gW.fill(0.0); gb.fill(0.0); gV.fill(0.0); gc.fill(0.0);
+      for (let i = 0; i < N; i++) {
+        const pBase = i * D;
+        for (let j = 0; j < D; j++) {
+          let s = b[j];
+          const wBase = j * D;
+          for (let k = 0; k < D; k++) s += W[wBase + k] * Phi[pBase + k];
+          Z[j] = s;
+          H[j] = s > 0.0 ? s : 0.0;
+        }
+        let mx = -1e300;
+        for (let q = 0; q < C; q++) {
+          let s = c[q];
+          const vBase = q * D;
+          for (let j = 0; j < D; j++) s += V[vBase + j] * H[j];
+          lg[q] = s;
+          if (s > mx) mx = s;
+        }
+        let zSum = 0.0;
+        for (let q = 0; q < C; q++) { const e = expFast(lg[q] - mx); lg[q] = e; zSum += e; }
+        const yi = Y[i];
+        for (let q = 0; q < C; q++) {
+          const dl = (lg[q] / zSum - (q === yi ? 1.0 : 0.0)) * invN;
+          dL[q] = dl;
+          gc[q] += dl;
+          const vBase = q * D;
+          for (let j = 0; j < D; j++) gV[vBase + j] += dl * H[j];
+        }
+        for (let j = 0; j < D; j++) {
+          let dh = 0.0;
+          for (let q = 0; q < C; q++) dh += dL[q] * V[q * D + j];
+          const dz = Z[j] > 0.0 ? dh : 0.0;
+          gb[j] += dz;
+          const wBase = j * D;
+          for (let k = 0; k < D; k++) gW[wBase + k] += dz * Phi[pBase + k];
+        }
+      }
+      b1t *= 0.9;
+      b2t *= 0.999;
+      const ib1 = 1.0 / (1.0 - b1t);
+      const ib2 = 1.0 / (1.0 - b2t);
+      for (let i = 0; i < D * D; i++) {
+        const g = gW[i] + wd * W[i];
+        const m = 0.9 * mW[i] + 0.1 * g; mW[i] = m;
+        const v = 0.999 * vW[i] + 0.001 * g * g; vW[i] = v;
+        W[i] -= lr * (m * ib1) / (Math.sqrt(v * ib2) + 1e-8);
+      }
+      for (let i = 0; i < D; i++) {
+        const g = gb[i];
+        const m = 0.9 * mb[i] + 0.1 * g; mb[i] = m;
+        const v = 0.999 * vb[i] + 0.001 * g * g; vb[i] = v;
+        b[i] -= lr * (m * ib1) / (Math.sqrt(v * ib2) + 1e-8);
+      }
+      for (let i = 0; i < C * D; i++) {
+        const g = gV[i] + wd * V[i];
+        const m = 0.9 * mV[i] + 0.1 * g; mV[i] = m;
+        const v = 0.999 * vV[i] + 0.001 * g * g; vV[i] = v;
+        V[i] -= lr * (m * ib1) / (Math.sqrt(v * ib2) + 1e-8);
+      }
+      for (let i = 0; i < C; i++) {
+        const g = gc[i];
+        const m = 0.9 * mc[i] + 0.1 * g; mc[i] = m;
+        const v = 0.999 * vc[i] + 0.001 * g * g; vc[i] = v;
+        c[i] -= lr * (m * ib1) / (Math.sqrt(v * ib2) + 1e-8);
+      }
+    }
+    return { W, b, V, c };
+  }
+
+  // Compute dW = scale * B @ A  (B: D x r, A: r x D)
+  function composeBA(B, A, r, scale, out) {
+    const dW = out || new Float64Array(D * D);
+    for (let i = 0; i < D; i++) {
+      const bBase = i * r;
+      const wBase = i * D;
+      for (let j = 0; j < D; j++) {
+        let s = 0.0;
+        for (let k = 0; k < r; k++) s += B[bBase + k] * A[k * D + j];
+        dW[wBase + j] = scale * s;
+      }
+    }
+    return dW;
+  }
+
+  // Exact One-Sided Jacobi SVD of a D x D matrix M: M = U * diag(S) * V^T
+  // Deterministic fixed-sweep order so JS and Python produce bit-identical S, U, V.
+  function svd32(M) {
+    // Store columns of A_mat (= M) in column-major for fast column dot products: col p is colA[p*D .. (p+1)*D-1]
+    const colA = new Float64Array(D * D);
+    const colV = new Float64Array(D * D);
+    for (let i = 0; i < D; i++) {
+      for (let j = 0; j < D; j++) {
+        colA[j * D + i] = M[i * D + j];
+      }
+      colV[i * D + i] = 1.0;
+    }
+    const maxSweeps = 12;
+    for (let sw = 0; sw < maxSweeps; sw++) {
+      let rotated = false;
+      for (let p = 0; p < D - 1; p++) {
+        const pOff = p * D;
+        for (let q = p + 1; q < D; q++) {
+          const qOff = q * D;
+          let app = 0.0, aqq = 0.0, apq = 0.0;
+          for (let i = 0; i < D; i++) {
+            const x = colA[pOff + i];
+            const y = colA[qOff + i];
+            app += x * x;
+            aqq += y * y;
+            apq += x * y;
+          }
+          const thresh = 1e-14 * Math.sqrt(app * aqq);
+          if (Math.abs(apq) <= thresh) continue;
+          rotated = true;
+          const tau = (aqq - app) / (2.0 * apq);
+          const t = tau >= 0.0
+            ? 1.0 / (tau + Math.sqrt(1.0 + tau * tau))
+            : -1.0 / (-tau + Math.sqrt(1.0 + tau * tau));
+          const cs = 1.0 / Math.sqrt(1.0 + t * t);
+          const sn = t * cs;
+          for (let i = 0; i < D; i++) {
+            const ap = colA[pOff + i], aq = colA[qOff + i];
+            colA[pOff + i] = cs * ap - sn * aq;
+            colA[qOff + i] = sn * ap + cs * aq;
+            const vp = colV[pOff + i], vq = colV[qOff + i];
+            colV[pOff + i] = cs * vp - sn * vq;
+            colV[qOff + i] = sn * vp + cs * vq;
+          }
+        }
+      }
+      if (!rotated) break;
+    }
+    const norms = new Float64Array(D);
+    const order = [];
+    for (let p = 0; p < D; p++) {
+      let ss = 0.0;
+      const pOff = p * D;
+      for (let i = 0; i < D; i++) ss += colA[pOff + i] * colA[pOff + i];
+      norms[p] = Math.sqrt(ss);
+      order.push(p);
+    }
+    order.sort((a, b) => (norms[b] !== norms[a] ? norms[b] - norms[a] : a - b));
+    const S = new Float64Array(D);
+    const U = new Float64Array(D * D); // row-major: U[i*D + k]
+    const V = new Float64Array(D * D); // row-major: V[i*D + k]
+    for (let k = 0; k < D; k++) {
+      const p = order[k];
+      const sk = norms[p];
+      S[k] = sk;
+      const pOff = p * D;
+      for (let i = 0; i < D; i++) {
+        U[i * D + k] = sk > 1e-15 ? colA[pOff + i] / sk : 0.0;
+        V[i * D + k] = colV[pOff + i];
+      }
+    }
+    return { U, S, V };
+  }
+
+  // Reconstruct rank-r Eckart-Young truncation from SVD {U, S, V}
+  function svdTruncate(svd, r) {
+    const out = new Float64Array(D * D);
+    for (let i = 0; i < D; i++) {
+      const iBase = i * D;
+      for (let j = 0; j < D; j++) {
+        const jBase = j * D;
+        let s = 0.0;
+        for (let k = 0; k < r; k++) {
+          s += svd.S[k] * svd.U[iBase + k] * svd.V[jBase + k];
+        }
+        out[iBase + j] = s;
+      }
+    }
+    return out;
+  }
+
+  // Create stateful trainer for one rank (rank=0 => Full FT; rank>0 => LoRA)
+  function createModel(rank, seed, alpha, initMode) {
+    const invSqrtD = 1.0 / Math.sqrt(D);
+    const zeroInit = initMode === 'zero';
+    if (rank === 0) {
+      return {
+        rank: 0,
+        alpha: alpha,
+        scale: 1.0,
+        step: 0,
+        b1t: 1.0,
+        b2t: 1.0,
+        dW: new Float64Array(D * D),
+        mW: new Float64Array(D * D),
+        vW: new Float64Array(D * D)
+      };
+    }
+    const A = new Float64Array(rank * D);
+    const B = new Float64Array(D * rank);
+    if (!zeroInit) {
+      const initSeed = seed + rank * 131;
+      for (let i = 0; i < rank * D; i++) A[i] = gauss12(initSeed, i) * invSqrtD;
+    }
+    return {
+      rank: rank,
+      alpha: alpha,
+      scale: alpha / rank,
+      step: 0,
+      b1t: 1.0,
+      b2t: 1.0,
+      A: A,
+      B: B,
+      dW: new Float64Array(D * D),
+      mA: new Float64Array(rank * D),
+      vA: new Float64Array(rank * D),
+      mB: new Float64Array(D * rank),
+      vB: new Float64Array(D * rank)
+    };
+  }
+
+  // Run one Adam step for model M on (Phi, Y) with frozen (W0, b0, V0, c0)
+  function trainStep(M, base, Phi, Y, N, lr, wd) {
+    const W0 = base.W, b0 = base.b, V0 = base.V, c0 = base.c;
+    const r = M.rank;
+    const dW = M.dW;
+    if (r > 0) composeBA(M.B, M.A, r, M.scale, dW);
+
+    const gW = new Float64Array(D * D);
+    const Z = new Float64Array(D);
+    const H = new Float64Array(D);
+    const lg = new Float64Array(C);
+    const dL = new Float64Array(C);
+    const invN = 1.0 / N;
+
+    for (let i = 0; i < N; i++) {
+      const pBase = i * D;
+      for (let j = 0; j < D; j++) {
+        let s = b0[j];
+        const wBase = j * D;
+        for (let k = 0; k < D; k++) s += (W0[wBase + k] + dW[wBase + k]) * Phi[pBase + k];
+        Z[j] = s;
+        H[j] = s > 0.0 ? s : 0.0;
+      }
+      let mx = -1e300;
+      for (let q = 0; q < C; q++) {
+        let s = c0[q];
+        const vBase = q * D;
+        for (let j = 0; j < D; j++) s += V0[vBase + j] * H[j];
+        lg[q] = s;
+        if (s > mx) mx = s;
+      }
+      let zSum = 0.0;
+      for (let q = 0; q < C; q++) { const e = expFast(lg[q] - mx); lg[q] = e; zSum += e; }
+      const yi = Y[i];
+      for (let q = 0; q < C; q++) dL[q] = (lg[q] / zSum - (q === yi ? 1.0 : 0.0)) * invN;
+      for (let j = 0; j < D; j++) {
+        let dh = 0.0;
+        for (let q = 0; q < C; q++) dh += dL[q] * V0[q * D + j];
+        const dz = Z[j] > 0.0 ? dh : 0.0;
+        const wBase = j * D;
+        for (let k = 0; k < D; k++) gW[wBase + k] += dz * Phi[pBase + k];
+      }
+    }
+
+    for (let i = 0; i < D * D; i++) gW[i] += wd * dW[i];
+
+    M.step += 1;
+    M.b1t *= 0.9;
+    M.b2t *= 0.999;
+    const ib1 = 1.0 / (1.0 - M.b1t);
+    const ib2 = 1.0 / (1.0 - M.b2t);
+
+    if (r === 0) {
+      for (let i = 0; i < D * D; i++) {
+        const g = gW[i];
+        const m = 0.9 * M.mW[i] + 0.1 * g; M.mW[i] = m;
+        const v = 0.999 * M.vW[i] + 0.001 * g * g; M.vW[i] = v;
+        dW[i] -= lr * (m * ib1) / (Math.sqrt(v * ib2) + 1e-8);
+      }
+    } else {
+      const sc = M.scale;
+      const gB = new Float64Array(D * r);
+      const gA = new Float64Array(r * D);
+      // gB[i,k] = sc * sum_j gW[i,j] * A[k,j]
+      for (let i = 0; i < D; i++) {
+        const wBase = i * D;
+        const bBase = i * r;
+        for (let k = 0; k < r; k++) {
+          let s = 0.0;
+          const aBase = k * D;
+          for (let j = 0; j < D; j++) s += gW[wBase + j] * M.A[aBase + j];
+          gB[bBase + k] = sc * s;
+        }
+      }
+      // gA[k,j] = sc * sum_i B[i,k] * gW[i,j]
+      for (let k = 0; k < r; k++) {
+        const aBase = k * D;
+        for (let j = 0; j < D; j++) {
+          let s = 0.0;
+          for (let i = 0; i < D; i++) s += M.B[i * r + k] * gW[i * D + j];
+          gA[aBase + j] = sc * s;
+        }
+      }
+      for (let i = 0; i < r * D; i++) {
+        const g = gA[i];
+        const m = 0.9 * M.mA[i] + 0.1 * g; M.mA[i] = m;
+        const v = 0.999 * M.vA[i] + 0.001 * g * g; M.vA[i] = v;
+        M.A[i] -= lr * (m * ib1) / (Math.sqrt(v * ib2) + 1e-8);
+      }
+      for (let i = 0; i < D * r; i++) {
+        const g = gB[i];
+        const m = 0.9 * M.mB[i] + 0.1 * g; M.mB[i] = m;
+        const v = 0.999 * M.vB[i] + 0.001 * g * g; M.vB[i] = v;
+        M.B[i] -= lr * (m * ib1) / (Math.sqrt(v * ib2) + 1e-8);
+      }
+      composeBA(M.B, M.A, r, sc, dW);
+    }
+  }
+
+  function frobNorm(arr) {
+    let s = 0.0;
+    for (let i = 0; i < arr.length; i++) s += arr[i] * arr[i];
+    return Math.sqrt(s);
+  }
+
+  function addScaled(W0, dW, mult) {
+    const out = new Float64Array(D * D);
+    for (let i = 0; i < D * D; i++) out[i] = W0[i] + mult * dW[i];
+    return out;
+  }
+
+  // Snapshot one model (plus SVD truncation of full if provided)
+  function snapshotModel(M, base, PhiTe, YTe, YBase, NTe) {
+    const W = addScaled(base.W, M.dW, 1.0);
+    const ev = evaluate(W, base.b, base.V, base.c, PhiTe, YTe, NTe);
+    const evBase = evaluate(W, base.b, base.V, base.c, PhiTe, YBase, NTe);
+    const svd = svd32(M.dW);
+    return {
+      rank: M.rank,
+      step: M.step,
+      dW: new Float64Array(M.dW),
+      A: M.rank > 0 ? new Float64Array(M.A) : null,
+      B: M.rank > 0 ? new Float64Array(M.B) : null,
+      S: svd.S,
+      U: M.rank === 0 ? svd.U : null,
+      V: M.rank === 0 ? svd.V : null,
+      acc: ev.acc,
+      baseAcc: evBase.acc,
+      preds: ev.preds,
+      norm: frobNorm(M.dW),
+      hashDW: polyHash(M.dW),
+      hashS: polyHash(svd.S)
+    };
+  }
+
+  return {
+    D, C, RANKS, FREQS,
+    u01, gauss12, cosPi, sinPi, expFast, atan2Exact, polyHash,
+    featMatrix, labelPoint, makeGrid, makeLabels, samplePoints,
+    evaluate, pretrain, composeBA, svd32, svdTruncate,
+    createModel, trainStep, frobNorm, addScaled, snapshotModel
+  };
+}
+
+(function () {
+  const Q = new URLSearchParams(location.search);
+  const FIXED = Q.has('fixed');
+  const OG = Q.has('og');
+  const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (FIXED) document.documentElement.classList.add('fixed');
+  if (REDUCED) document.documentElement.classList.add('reduced');
+  if (OG) document.documentElement.classList.add('og');
+
+  const E = makeLoRA();
+  const D = E.D;
+  const RANKS = E.RANKS; // [0, 8, 4, 2, 1]
+  const CHECK_STEPS = [];
+  for (let s = 0; s <= 200; s += 10) CHECK_STEPS.push(s);
+
+  const TASK_META = {
+    pinwheel: { name: 'Pinwheel',  note: '4-color spiral twist' },
+    mosaic:   { name: '5×5 Quilt', note: 'high-frequency 5×5 patchwork' },
+    wave:     { name: 'Sine Wave', note: '2-color op-art wave' },
+    bullseye: { name: 'Bullseye',  note: '4-ring pop target' }
+  };
+
+  // Pop-art 4-class quilt palette (RGBA)
+  const CLASS_RGB = [
+    [110,  32, 255], // 0: Electric Violet
+    [243, 242,  56], // 1: Acid Lemon
+    [232,  24, 148], // 2: Hot Magenta
+    [ 22,  22,  28], // 3: Screenprint Ink
+  ];
+
+  const state = {
+    ready: false,
+    task: Q.get('task') && TASK_META[Q.get('task')] ? Q.get('task') : 'pinwheel',
+    mode: Q.get('mode') === 'svd' ? 'svd' : 'lora',
+    initMode: Q.get('init') === 'zero' ? 'zero' : 'asym',
+    seed: Q.get('seed') ? (+Q.get('seed') || 7) : 7,
+    alpha: Q.get('alpha') !== null ? Math.max(0, Math.min(8, +Q.get('alpha'))) : 4.0,
+    stepIdx: 20, // 0..20 => step 0..200
+    peekBase: false,
+    playing: !FIXED && !REDUCED && !OG,
+    hoverRank: null,
+    hoverI: -1,
+    hoverJ: -1,
+    frame: 0,
+    t: 0,
+    // Computed pretrained backbone + current run cache
+    base: null,
+    baseAcc: 0,
+    basePreds: null,
+    Xte: null,
+    PhiTe: null,
+    Ybase: null,
+    Yte: null,
+    // Live training state
+    models: null,
+    PhiTr: null,
+    Ytr: null,
+    trainedUpTo: -1, // checkpoint index computed so far (0..20)
+    checkpoints: [], // array of length <=21; each has { step, cols: [snap0..snap4], svdCols: {8,4,2,1} }
+    log: []
+  };
+
+  // DOM refs
+  const benchEl = document.getElementById('bench');
+  const subEl = document.getElementById('sub');
+  const stepSlider = document.getElementById('stepSlider');
+  const stepVal = document.getElementById('stepVal');
+  const alphaSlider = document.getElementById('alphaSlider');
+  const alphaVal = document.getElementById('alphaVal');
+  const playBtn = document.getElementById('playBtn');
+  const initBtn = document.getElementById('initBtn');
+  const peekBtn = document.getElementById('peekBtn');
+  const seedBtn = document.getElementById('seedBtn');
+  const seedPill = document.getElementById('seedPill');
+  const baseAccLbl = document.getElementById('baseAccLbl');
+  const targetNameLbl = document.getElementById('targetNameLbl');
+  const baseMini = document.getElementById('baseMini');
+  const targetMini = document.getElementById('targetMini');
+  const svdSvg = document.getElementById('svdSvg');
+  const inspPill = document.getElementById('inspPill');
+  const inspEq = document.getElementById('inspEq');
+  const inspNote = document.getElementById('inspNote');
+
+  // Build 5 column cards once
+  const colRefs = {};
+  const COL_INFO = [
+    { rank: 0, title: 'FULL FT',   params: '1,024 · 100%', short: 'Full' },
+    { rank: 8, title: 'LoRA r=8',  params: '512 · 50%',    short: 'r=8' },
+    { rank: 4, title: 'LoRA r=4',  params: '256 · 25%',    short: 'r=4' },
+    { rank: 2, title: 'LoRA r=2',  params: '128 · 12.5%',  short: 'r=2' },
+    { rank: 1, title: 'LoRA r=1',  params: '64 · 6.3%',    short: 'r=1' }
+  ];
+
+  for (const ci of COL_INFO) {
+    const card = document.createElement('article');
+    card.className = 'col-card';
+    card.dataset.rank = String(ci.rank);
+    card.innerHTML =
+      `<div class="col-head">` +
+        `<div><div class="col-title">${ci.title}</div><div class="col-meta">${ci.params}</div></div>` +
+        `<div class="acc-badge" data-role="acc">--.-%</div>` +
+      `</div>` +
+      `<div class="canv-pair">` +
+        `<div class="canv-box quilt-w"><canvas width="260" height="260" data-role="w"></canvas><span class="canv-tag" data-role="wtag">&Delta;W</span></div>` +
+        `<div class="canv-box quilt-d"><canvas width="240" height="200" data-role="d"></canvas><span class="canv-tag" data-role="dtag">Quilt</span></div>` +
+      `</div>` +
+      `<div class="col-foot"><span data-role="delta">vs Full: --</span><span data-role="norm">&Vert;&Delta;W&Vert; 0.0</span></div>`;
+    benchEl.appendChild(card);
+
+    const wCanvas = card.querySelector('[data-role="w"]');
+    const dCanvas = card.querySelector('[data-role="d"]');
+    colRefs[ci.rank] = {
+      card,
+      accEl: card.querySelector('[data-role="acc"]'),
+      wCanvas,
+      wCtx: wCanvas.getContext('2d'),
+      dCanvas,
+      dCtx: dCanvas.getContext('2d'),
+      wTag: card.querySelector('[data-role="wtag"]'),
+      dTag: card.querySelector('[data-role="dtag"]'),
+      deltaEl: card.querySelector('[data-role="delta"]'),
+      normEl: card.querySelector('[data-role="norm"]')
+    };
+
+    card.addEventListener('pointerenter', () => {
+      state.hoverRank = ci.rank;
+      updateSpectrum();
+    });
+    card.addEventListener('pointerleave', () => {
+      if (state.hoverRank === ci.rank) state.hoverRank = null;
+      state.hoverI = -1;
+      state.hoverJ = -1;
+      redrawWeightCanvas(ci.rank);
+      updateSpectrum();
+      updateInspector();
+    });
+    wCanvas.addEventListener('pointermove', (ev) => {
+      const rect = wCanvas.getBoundingClientRect();
+      const px = (ev.clientX - rect.left) / rect.width * wCanvas.width;
+      const py = (ev.clientY - rect.top) / rect.height * wCanvas.height;
+      const geom = weightGeom(ci.rank, wCanvas.width);
+      const j = Math.floor((px - geom.mx) / geom.cell);
+      const i = Math.floor((py - geom.my) / geom.cell);
+      if (i >= 0 && i < D && j >= 0 && j < D) {
+        if (state.hoverI !== i || state.hoverJ !== j || state.hoverRank !== ci.rank) {
+          state.hoverRank = ci.rank;
+          state.hoverI = i;
+          state.hoverJ = j;
+          redrawWeightCanvas(ci.rank);
+          updateInspector();
+        }
+      } else if (state.hoverI !== -1) {
+        state.hoverI = -1; state.hoverJ = -1;
+        redrawWeightCanvas(ci.rank);
+        updateInspector();
+      }
+    });
+  }
+
+  function weightGeom(rank, size) {
+    if (rank === 0) {
+      const pad = 10;
+      const mSize = size - pad * 2;
+      return { mx: pad, my: pad, mSize, cell: mSize / D, stripW: 0, gap: 0 };
+    }
+    const pad = 8;
+    const stripW = rank === 8 ? 38 : rank === 4 ? 26 : rank === 2 ? 18 : 13;
+    const gap = 8;
+    const mx = pad + stripW + gap;
+    const my = pad + stripW + gap;
+    const mSize = size - mx - pad;
+    return { mx, my, mSize, cell: mSize / D, stripW, gap, pad };
+  }
+
+  // Diverging pop-art color for weights: magenta (-) <-> cream (0) <-> violet (+)
+  function weightColor(v, vmax) {
+    const t = Math.max(-1, Math.min(1, v / (vmax || 1)));
+    const a = Math.abs(t);
+    const e = Math.pow(a, 0.78);
+    if (t >= 0) {
+      const r = Math.round(250 + (110 - 250) * e);
+      const g = Math.round(248 + ( 32 - 248) * e);
+      const b = Math.round(240 + (255 - 240) * e);
+      return `rgb(${r},${g},${b})`;
+    } else {
+      const r = Math.round(250 + (228 - 250) * e);
+      const g = Math.round(248 + ( 20 - 248) * e);
+      const b = Math.round(240 + (146 - 240) * e);
+      return `rgb(${r},${g},${b})`;
+    }
+  }
+
+  // Render a 40x40 pop-art stitched decision quilt onto a canvas
+  function drawDecisionQuilt(ctx, W, H, preds) {
+    const n = 40;
+    const img = ctx.createImageData(W, H);
+    const data = img.data;
+    for (let py = 0; py < H; py++) {
+      // y goes top (+0.96) to bottom (-0.96) -> invert j so y=+1 is top!
+      const gy = Math.min(n - 1, Math.floor((1 - py / H) * n));
+      for (let px = 0; px < W; px++) {
+        const gx = Math.min(n - 1, Math.floor((px / W) * n));
+        const idx = gy * n + gx;
+        const cls = preds[idx];
+        // Crisp black quilt seam between adjacent classes
+        let seam = false;
+        if (px + 1 < W) {
+          const gx2 = Math.min(n - 1, Math.floor(((px + 1) / W) * n));
+          if (gx2 !== gx && preds[gy * n + gx2] !== cls) seam = true;
+        }
+        if (!seam && py + 1 < H) {
+          const gy2 = Math.min(n - 1, Math.floor((1 - (py + 1) / H) * n));
+          if (gy2 !== gy && preds[gy2 * n + gx] !== cls) seam = true;
+        }
+        const o = (py * W + px) * 4;
+        if (seam) {
+          data[o] = 17; data[o + 1] = 17; data[o + 2] = 20; data[o + 3] = 255;
+        } else {
+          const rgb = CLASS_RGB[cls];
+          // Subtle screenprint quilt texture (tiny halftone/stitch dots)
+          let r = rgb[0], g = rgb[1], b = rgb[2];
+          if (cls === 3 && ((px % 8 === 4) && (py % 8 === 4))) {
+            r = 238; g = 240; b = 58; // lemon stitch pinprick on ink black
+          } else if (cls === 0 && ((px + py) % 9 === 0)) {
+            r = Math.min(255, r + 16); g = Math.min(255, g + 10);
+          } else if (cls === 2 && ((px - py + 512) % 9 === 0)) {
+            r = Math.min(255, r + 16); g = Math.min(255, g + 12);
+          }
+          data[o] = r; data[o + 1] = g; data[o + 2] = b; data[o + 3] = 255;
+        }
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    // Dashed inner stitch frame
+    ctx.save();
+    ctx.strokeStyle = 'rgba(17,17,20,0.45)';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([4, 4]);
+    ctx.strokeRect(5.5, 5.5, W - 11, H - 11);
+    ctx.restore();
+  }
+
+  function getActiveSnap(rank) {
+    const ck = state.checkpoints[Math.min(state.stepIdx, state.checkpoints.length - 1)];
+    if (!ck) return null;
+    const baseCol = ck.cols.find(c => c.rank === rank);
+    if (state.mode === 'svd' && rank > 0) {
+      return ck.svdCols[rank];
+    }
+    return baseCol;
+  }
+
+  function redrawWeightCanvas(rank) {
+    const ref = colRefs[rank];
+    const ctx = ref.wCtx;
+    const S = ref.wCanvas.width;
+    ctx.fillStyle = '#f7f5ec';
+    ctx.fillRect(0, 0, S, S);
+
+    const ck = state.checkpoints[Math.min(state.stepIdx, state.checkpoints.length - 1)];
+    if (!ck) return;
+    const col = getActiveSnap(rank);
+    const scaleMult = state.alpha / 4.0;
+    const showBase = state.peekBase;
+    const mat = showBase ? state.base.W : col.dW;
+    const mult = showBase ? 1.0 : scaleMult;
+
+    // Consistent scale so magnitudes are visually comparable
+    let vmax = 0.0;
+    for (let i = 0; i < D * D; i++) {
+      const a = Math.abs(mat[i] * mult);
+      if (a > vmax) vmax = a;
+    }
+    if (vmax < 0.25) vmax = 0.25;
+
+    const g = weightGeom(rank, S);
+
+    // Draw main 32x32 matrix quilt
+    for (let i = 0; i < D; i++) {
+      const y = g.my + i * g.cell;
+      for (let j = 0; j < D; j++) {
+        ctx.fillStyle = weightColor(mat[i * D + j] * mult, vmax);
+        ctx.fillRect(g.mx + j * g.cell, y, Math.ceil(g.cell), Math.ceil(g.cell));
+      }
+    }
+    // Crisp black border around 32x32 matrix
+    ctx.strokeStyle = '#111114';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(g.mx - 1, g.my - 1, g.mSize + 2, g.mSize + 2);
+
+    // For LoRA ranks (1, 2, 4, 8): draw the narrow B (left) and A (top) fabric strips!
+    if (rank > 0) {
+      const stripCell = g.stripW / rank;
+      if (state.mode === 'lora' && !showBase) {
+        const A = col.A, B = col.B;
+        let maxB = 0.2, maxA = 0.2;
+        for (let i = 0; i < B.length; i++) if (Math.abs(B[i]) > maxB) maxB = Math.abs(B[i]);
+        for (let i = 0; i < A.length; i++) if (Math.abs(A[i]) > maxA) maxA = Math.abs(A[i]);
+        // B strip: left of matrix (D rows x r cols)
+        for (let i = 0; i < D; i++) {
+          for (let k = 0; k < rank; k++) {
+            ctx.fillStyle = weightColor(B[i * rank + k] * scaleMult, maxB);
+            ctx.fillRect(g.pad + k * stripCell, g.my + i * g.cell, Math.ceil(stripCell), Math.ceil(g.cell));
+          }
+        }
+        ctx.strokeStyle = '#e01894';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(g.pad - 1, g.my - 1, g.stripW + 2, g.mSize + 2);
+
+        // A strip: top of matrix (r rows x D cols)
+        for (let k = 0; k < rank; k++) {
+          for (let j = 0; j < D; j++) {
+            ctx.fillStyle = weightColor(A[k * D + j], maxA);
+            ctx.fillRect(g.mx + j * g.cell, g.pad + k * stripCell, Math.ceil(g.cell), Math.ceil(stripCell));
+          }
+        }
+        ctx.strokeStyle = '#6e20ff';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(g.mx - 1, g.pad - 1, g.mSize + 2, g.stripW + 2);
+
+        // Corner multiply emblem
+        ctx.fillStyle = '#111114';
+        ctx.font = 'bold 12px "Overpass Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('B·A', g.pad + g.stripW * 0.5, g.pad + g.stripW * 0.5);
+      } else if (state.mode === 'svd' && !showBase) {
+        // Chopped Full (SVD_r): draw U_r * Sigma_r and V_r^T dashed cut-strips
+        const full = ck.cols[0];
+        let maxU = 0.2, maxV = 0.2;
+        for (let i = 0; i < D; i++) {
+          for (let k = 0; k < rank; k++) {
+            const u = Math.abs(full.U[i * D + k] * full.S[k]);
+            const v = Math.abs(full.V[i * D + k]);
+            if (u > maxU) maxU = u;
+            if (v > maxV) maxV = v;
+          }
+        }
+        for (let i = 0; i < D; i++) {
+          for (let k = 0; k < rank; k++) {
+            ctx.fillStyle = weightColor(full.U[i * D + k] * full.S[k] * scaleMult, maxU);
+            ctx.fillRect(g.pad + k * stripCell, g.my + i * g.cell, Math.ceil(stripCell), Math.ceil(g.cell));
+          }
+        }
+        for (let k = 0; k < rank; k++) {
+          for (let j = 0; j < D; j++) {
+            ctx.fillStyle = weightColor(full.V[j * D + k], maxV);
+            ctx.fillRect(g.mx + j * g.cell, g.pad + k * stripCell, Math.ceil(g.cell), Math.ceil(stripCell));
+          }
+        }
+        ctx.save();
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = '#111114';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(g.pad - 1, g.my - 1, g.stripW + 2, g.mSize + 2);
+        ctx.strokeRect(g.mx - 1, g.pad - 1, g.mSize + 2, g.stripW + 2);
+        ctx.restore();
+        ctx.fillStyle = '#e01894';
+        ctx.font = 'bold 10px "Overpass Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('SVD', g.pad + g.stripW * 0.5, g.pad + g.stripW * 0.5);
+      } else {
+        // Peeking W0
+        ctx.fillStyle = '#111114';
+        ctx.font = 'bold 11px "Overpass Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('W0', g.pad + g.stripW * 0.5, g.pad + g.stripW * 0.5);
+      }
+    }
+
+    // Hover crosshair across row i of B, col j of A, and cell (i, j)
+    if (state.hoverRank === rank && state.hoverI >= 0 && state.hoverJ >= 0) {
+      const i = state.hoverI, j = state.hoverJ;
+      ctx.save();
+      ctx.strokeStyle = '#eef03a';
+      ctx.lineWidth = 2.5;
+      if (rank > 0) {
+        ctx.strokeRect(g.pad, g.my + i * g.cell, g.stripW, g.cell);
+        ctx.strokeRect(g.mx + j * g.cell, g.pad, g.cell, g.stripW);
+      }
+      ctx.strokeStyle = '#111114';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(g.mx + j * g.cell - 1, g.my + i * g.cell - 1, g.cell + 2, g.cell + 2);
+      ctx.strokeStyle = '#eef03a';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(g.mx + j * g.cell - 1, g.my + i * g.cell - 1, g.cell + 2, g.cell + 2);
+      ctx.restore();
+    }
+
+    ref.wTag.textContent = showBase ? 'Frozen W₀'
+      : rank === 0 ? 'ΔW (32×32)'
+      : state.mode === 'svd' ? `SVD_${rank}(Full)`
+      : `B·A (r=${rank})`;
+  }
+
+  function evalDisplayCol(rank) {
+    const ck = state.checkpoints[Math.min(state.stepIdx, state.checkpoints.length - 1)];
+    if (!ck) return { acc: 0, preds: state.basePreds, norm: 0 };
+    if (state.peekBase) {
+      return { acc: state.baseAcc, preds: state.basePreds, norm: 0 };
+    }
+    const col = getActiveSnap(rank);
+    const mult = state.alpha / 4.0;
+    if (Math.abs(mult - 1.0) < 1e-12) {
+      return { acc: col.acc, preds: col.preds, norm: col.norm };
+    }
+    const W = E.addScaled(state.base.W, col.dW, mult);
+    const ev = E.evaluate(W, state.base.b, state.base.V, state.base.c, state.PhiTe, state.Yte, 1600);
+    return { acc: ev.acc, preds: ev.preds, norm: col.norm * mult };
+  }
+
+  function updateSubtitle() {
+    const ck = state.checkpoints[Math.min(state.stepIdx, state.checkpoints.length - 1)];
+    if (!ck) return;
+    const tName = TASK_META[state.task].name;
+    if (state.peekBase) {
+      subEl.innerHTML = `Peeking at the frozen base quilt <strong>W<sub>0</sub></strong> (pre-trained to ${(state.baseAcc * 100).toFixed(1)}% on the diamond pattern).`;
+      return;
+    }
+    if (state.initMode === 'zero') {
+      subEl.innerHTML = `<strong>Zero-init trap (A=0, B=0):</strong> gradients vanish for all four LoRA columns (&Delta;W = 0), while Full FT still trains.`;
+      return;
+    }
+    const fullD = evalDisplayCol(0);
+    const r2D = evalDisplayCol(2);
+    const r4D = evalDisplayCol(4);
+    const r1D = evalDisplayCol(1);
+    if (state.alpha === 0) {
+      subEl.innerHTML = `At <strong>&alpha; = 0</strong>, every patch is muted and all five columns snap back to the frozen base quilt.`;
+      return;
+    }
+    if (state.mode === 'svd') {
+      if (state.task === 'wave') {
+        subEl.innerHTML = `<strong>Chopped Full (SVD<sub>r</sub>):</strong> truncating Full FT to rank 1 collapses Sine Wave to <strong>${(r1D.acc * 100).toFixed(1)}%</strong>.`;
+      } else {
+        subEl.innerHTML = `<strong>Chopped Full (SVD<sub>r</sub>):</strong> truncating Full FT to rank 2 drops ${tName} to <strong>${(r2D.acc * 100).toFixed(1)}%</strong>.`;
+      }
+      return;
+    }
+    if (ck.step < 200) {
+      subEl.innerHTML = `Stitching <strong>${tName}</strong> live across all five ranks (step ${ck.step}).`;
+      return;
+    }
+    if (state.task === 'wave') {
+      subEl.innerHTML = `On <strong>Sine Wave</strong>, a single rank-1 strip reaches <strong>${(r1D.acc * 100).toFixed(1)}%</strong> &mdash; toggle Chopped Full to see SVD<sub>1</sub> collapse.`;
+    } else if (state.task === 'bullseye') {
+      subEl.innerHTML = `On <strong>Bullseye</strong>, rank-2 LoRA hits <strong>${(r2D.acc * 100).toFixed(1)}%</strong> and rivals Full FT, while rank 1 stalls.`;
+    } else {
+      subEl.innerHTML = `On <strong>${tName}</strong>, rank-4 LoRA matches Full FT at <strong>${(r4D.acc * 100).toFixed(1)}%</strong> using a quarter of the weights.`;
+    }
+  }
+
+  function updateSpectrum() {
+    const ck = state.checkpoints[Math.min(state.stepIdx, state.checkpoints.length - 1)];
+    if (!ck) return;
+    const W = 760, H = 110;
+    const padL = 34, padR = 14, padT = 12, padB = 22;
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+    const K = 16;
+
+    const fullS = ck.cols[0].S;
+    let maxS = 1.0;
+    for (const c of ck.cols) {
+      for (let k = 0; k < K; k++) if (c.S[k] > maxS) maxS = c.S[k];
+    }
+    const mult = state.peekBase ? 0.0 : state.alpha / 4.0;
+    const fullE = Array.from(fullS).reduce((a, v) => a + v * v, 0) || 1;
+    const tailE = Array.from(fullS.slice(4)).reduce((a, v) => a + v * v, 0) / fullE;
+
+    const xOf = k => padL + (k + 0.5) * (plotW / K);
+    const yOf = s => padT + plotH * (1 - Math.min(1, s / maxS));
+    const barW = (plotW / K) * 0.62;
+
+    let svg = '';
+    // Gridlines
+    for (let t = 0; t <= 2; t++) {
+      const y = padT + (plotH * t) / 2;
+      const val = (maxS * mult * (1 - t / 2)).toFixed(1);
+      svg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#111114" stroke-opacity="0.16" stroke-dasharray="3,3"/>`;
+      svg += `<text x="${padL - 5}" y="${y + 3.5}" text-anchor="end" font-family="Overpass Mono,monospace" font-size="9" font-weight="700" fill="#474752">${val}</text>`;
+    }
+
+    // Highlight tail > 4 region
+    const xTail = padL + 4 * (plotW / K);
+    svg += `<rect x="${xTail}" y="${padT}" width="${W - padR - xTail}" height="${plotH}" fill="#eef03a" fill-opacity="0.28"/>`;
+    svg += `<text x="${W - padR - 4}" y="${padT + 11}" text-anchor="end" font-family="Overpass Mono,monospace" font-size="9.5" font-weight="700" fill="#111114">Full tail (&sigma;5..32): ${(tailE * 100).toFixed(1)}% energy</text>`;
+
+    // Full FT bars
+    for (let k = 0; k < K; k++) {
+      const h = plotH - (yOf(fullS[k]) - padT);
+      const x = xOf(k) - barW / 2;
+      const y = yOf(fullS[k]);
+      const hi = state.hoverRank === 0;
+      svg += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(0.5, h).toFixed(1)}" fill="${hi ? '#111114' : '#d8d5ca'}" stroke="#111114" stroke-width="1.3"/>`;
+      svg += `<text x="${xOf(k).toFixed(1)}" y="${H - 6}" text-anchor="middle" font-family="Overpass Mono,monospace" font-size="9" font-weight="700" fill="#111114">${k + 1}</text>`;
+    }
+
+    // LoRA rank curves (or SVD cut markers)
+    const styles = {
+      8: { col: '#6e20ff', dash: '5,3', w: 2.2 },
+      4: { col: '#4c0ec9', dash: '',    w: 2.6 },
+      2: { col: '#e01894', dash: '',    w: 2.4 },
+      1: { col: '#111114', dash: '',    w: 2.6 }
+    };
+    for (const r of [8, 4, 2, 1]) {
+      const c = state.mode === 'svd' ? ck.svdCols[r] : ck.cols.find(x => x.rank === r);
+      const st = styles[r];
+      const dim = state.hoverRank !== null && state.hoverRank !== r;
+      const op = dim ? 0.22 : 0.96;
+      const pts = [];
+      for (let k = 0; k < Math.min(K, r + 1); k++) {
+        pts.push(`${xOf(k).toFixed(1)},${yOf(c.S[k]).toFixed(1)}`);
+      }
+      svg += `<polyline points="${pts.join(' ')}" fill="none" stroke="${st.col}" stroke-width="${state.hoverRank === r ? 3.5 : st.w}" ${st.dash ? `stroke-dasharray="${st.dash}"` : ''} opacity="${op}"/>`;
+      for (let k = 0; k < r; k++) {
+        svg += `<circle cx="${xOf(k).toFixed(1)}" cy="${yOf(c.S[k]).toFixed(1)}" r="${state.hoverRank === r ? 4.2 : 3.1}" fill="${st.col}" stroke="#ffffff" stroke-width="1" opacity="${op}"/>`;
+      }
+      // Explicit zero-cliff dot at k = r
+      if (r < K) {
+        svg += `<circle cx="${xOf(r).toFixed(1)}" cy="${yOf(0).toFixed(1)}" r="3.2" fill="#ffffff" stroke="${st.col}" stroke-width="2" opacity="${op}"/>`;
+      }
+    }
+
+    svdSvg.innerHTML = svg;
+  }
+
+  function updateInspector() {
+    const ck = state.checkpoints[Math.min(state.stepIdx, state.checkpoints.length - 1)];
+    if (!ck) return;
+    const mult = state.alpha / 4.0;
+    if (state.hoverRank !== null && state.hoverI >= 0 && state.hoverJ >= 0) {
+      const r = state.hoverRank, i = state.hoverI, j = state.hoverJ;
+      const col = getActiveSnap(r);
+      const val = (state.peekBase ? state.base.W[i * D + j] : col.dW[i * D + j] * mult);
+      inspPill.textContent = `${r === 0 ? 'Full' : 'r=' + r} · (${i},${j})`;
+      if (state.peekBase) {
+        inspEq.textContent = `W₀[${i},${j}] = ${val.toFixed(4)}`;
+        inspNote.textContent = 'Frozen pretrained weight — never modified by any LoRA strip.';
+      } else if (r === 0) {
+        inspEq.textContent = `ΔW[${i},${j}] = ${val.toFixed(4)}`;
+        inspNote.textContent = 'Full FT updates all 1,024 entries independently (unconstrained rank ≤ 32).';
+      } else if (state.mode === 'svd') {
+        const full = ck.cols[0];
+        const terms = [];
+        for (let k = 0; k < Math.min(r, 3); k++) {
+          const t = full.S[k] * full.U[i * D + k] * full.V[j * D + k] * mult;
+          terms.push(t.toFixed(2));
+        }
+        inspEq.textContent = `SVD_${r}[${i},${j}] = ${terms.join(' + ')}${r > 3 ? ' + …' : ''} = ${val.toFixed(3)}`;
+        inspNote.textContent = `Post-hoc top-${r} singular modes chopped from Full FT.`;
+      } else {
+        const sc = state.alpha / r;
+        const terms = [];
+        for (let k = 0; k < Math.min(r, 2); k++) {
+          const bk = col.B[i * r + k];
+          const ak = col.A[k * D + j];
+          terms.push(`(${bk.toFixed(2)}·${ak.toFixed(2)})`);
+        }
+        inspEq.textContent = `ΔW[${i},${j}] = ${sc.toFixed(2)}·[${terms.join('+')}${r > 2 ? '+…' : ''}] = ${val.toFixed(3)}`;
+        inspNote.textContent = `Row ${i} of magenta B dotted with column ${j} of violet A (${r} term${r > 1 ? 's' : ''}).`;
+      }
+      return;
+    }
+    inspPill.textContent = state.mode === 'svd' ? 'SVD chop' : 'B·A product';
+    if (state.mode === 'svd') {
+      inspEq.textContent = 'ΔW_chop = Σ_{k=1..r} σ_k u_k v_kᵀ';
+      inspNote.textContent = 'Eckart–Young rank-r truncation of Full FT: optimal in Frobenius norm, yet worse on the task than native LoRA.';
+    } else {
+      inspEq.textContent = `ΔW = (${state.alpha.toFixed(1)}/r) · B · A`;
+      inspNote.textContent = 'Hover any square in a LoRA quilt to highlight row i of B, column j of A, and their live outer-product sum.';
+    }
+  }
+
+  function renderAll() {
+    const ck = state.checkpoints[Math.min(state.stepIdx, state.checkpoints.length - 1)];
+    if (!ck) return;
+    stepSlider.value = String(ck.step);
+    stepVal.textContent = String(ck.step);
+    alphaSlider.value = String(state.alpha);
+    alphaVal.textContent = state.alpha.toFixed(1);
+    seedPill.textContent = `seed ${state.seed}`;
+    targetNameLbl.textContent = TASK_META[state.task].name;
+
+    const fullDisp = evalDisplayCol(0);
+    for (const ci of COL_INFO) {
+      const r = ci.rank;
+      const ref = colRefs[r];
+      const disp = evalDisplayCol(r);
+      ref.accEl.textContent = `${(disp.acc * 100).toFixed(1)}%`;
+      ref.accEl.classList.remove('top', 'drop');
+      if (!state.peekBase && ck.step > 0) {
+        if (r > 0 && disp.acc >= fullDisp.acc - 0.005 && disp.acc > 0.7) {
+          ref.accEl.classList.add('top');
+        } else if (r > 0 && (state.initMode === 'zero' || disp.acc < fullDisp.acc - 0.15)) {
+          ref.accEl.classList.add('drop');
+        }
+      }
+      redrawWeightCanvas(r);
+      drawDecisionQuilt(ref.dCtx, ref.dCanvas.width, ref.dCanvas.height, disp.preds);
+      ref.dTag.textContent = state.peekBase ? 'Base W₀' : `${TASK_META[state.task].name}`;
+      if (r === 0) {
+        ref.deltaEl.className = '';
+        ref.deltaEl.textContent = 'baseline';
+      } else if (state.mode === 'svd' && !state.peekBase) {
+        const loraOrig = ck.cols.find(c => c.rank === r);
+        const mult = state.alpha / 4.0;
+        const loraAcc = Math.abs(mult - 1.0) < 1e-12 ? loraOrig.acc : E.evaluate(E.addScaled(state.base.W, loraOrig.dW, mult), state.base.b, state.base.V, state.base.c, state.PhiTe, state.Yte, 1600).acc;
+        const pp = (disp.acc - loraAcc) * 100;
+        ref.deltaEl.className = pp >= 0 ? 'delta-pos' : 'delta-neg';
+        ref.deltaEl.textContent = `vs LoRA: ${pp >= 0 ? '+' : ''}${pp.toFixed(1)}pp`;
+      } else {
+        const pp = (disp.acc - fullDisp.acc) * 100;
+        ref.deltaEl.className = pp >= -0.5 ? 'delta-pos' : 'delta-neg';
+        ref.deltaEl.textContent = `vs Full: ${pp >= 0 ? '+' : ''}${pp.toFixed(1)}pp`;
+      }
+      ref.normEl.textContent = `‖ΔW‖ ${disp.norm.toFixed(1)}`;
+    }
+    updateSpectrum();
+    updateSubtitle();
+    updateInspector();
+  }
+
+  function recordLog() {
+    const ck = state.checkpoints[Math.min(state.stepIdx, state.checkpoints.length - 1)];
+    if (!ck) return;
+    const cols = COL_INFO.map(ci => {
+      const col = getActiveSnap(ci.rank);
+      const disp = evalDisplayCol(ci.rank);
+      return { rank: ci.rank, acc: disp.acc, hashDW: col.hashDW, hashS: col.hashS };
+    });
+    state.log.push({
+      task: state.task,
+      seed: state.seed,
+      dataSeed: 200 + state.seed,
+      initMode: state.initMode,
+      mode: state.mode,
+      alpha: state.alpha,
+      step: ck.step,
+      cols
+    });
+  }
+
+  function buildCheckpoint(step) {
+    const snaps = state.models.map(M => E.snapshotModel(M, state.base, state.PhiTe, state.Yte, state.Ybase, 1600));
+    const full = snaps[0];
+    const svdCols = {};
+    for (const r of [8, 4, 2, 1]) {
+      const tr = E.svdTruncate({ U: full.U, S: full.S, V: full.V }, r);
+      const ev = E.evaluate(E.addScaled(state.base.W, tr, 1.0), state.base.b, state.base.V, state.base.c, state.PhiTe, state.Yte, 1600);
+      const S = new Float64Array(D);
+      for (let k = 0; k < r; k++) S[k] = full.S[k];
+      svdCols[r] = {
+        rank: r, step, dW: tr, S,
+        acc: ev.acc, preds: ev.preds,
+        norm: E.frobNorm(tr),
+        hashDW: E.polyHash(tr),
+        hashS: E.polyHash(S)
+      };
+    }
+    return { step, cols: snaps, svdCols };
+  }
+
+  function startRun(syncAll) {
+    const dataSeed = 200 + state.seed;
+    const Xtr = E.samplePoints(dataSeed, 256);
+    state.PhiTr = E.featMatrix(Xtr, 256);
+    state.Ytr = E.makeLabels(state.task, Xtr, 256);
+    state.Yte = E.makeLabels(state.task, state.Xte, 1600);
+    drawDecisionQuilt(targetMini.getContext('2d'), targetMini.width, targetMini.height, state.Yte);
+
+    state.models = RANKS.map(r => E.createModel(r, state.seed, 4.0, state.initMode));
+    state.checkpoints = [buildCheckpoint(0)];
+    state.trainedUpTo = 0;
+
+    if (syncAll) {
+      for (let ci = 1; ci < CHECK_STEPS.length; ci++) {
+        for (let s = 0; s < 10; s++) {
+          for (const M of state.models) E.trainStep(M, state.base, state.PhiTr, state.Ytr, 256, 0.025, 1e-3);
+        }
+        state.checkpoints.push(buildCheckpoint(CHECK_STEPS[ci]));
+        state.trainedUpTo = ci;
+      }
+      const qStep = Q.get('step');
+      if (qStep !== null) {
+        state.stepIdx = Math.max(0, Math.min(20, Math.round((+qStep) / 10)));
+      } else {
+        state.stepIdx = 20;
+      }
+      state.playing = false;
+      playBtn.textContent = 'Play';
+      renderAll();
+      recordLog();
+    } else {
+      state.stepIdx = 0;
+      state.playing = true;
+      playBtn.textContent = 'Pause';
+      renderAll();
+    }
+  }
+
+  function ensureTrainedTo(targetIdx) {
+    while (state.trainedUpTo < targetIdx && state.trainedUpTo < 20) {
+      for (let s = 0; s < 10; s++) {
+        for (const M of state.models) E.trainStep(M, state.base, state.PhiTr, state.Ytr, 256, 0.025, 1e-3);
+      }
+      state.trainedUpTo += 1;
+      state.checkpoints.push(buildCheckpoint(CHECK_STEPS[state.trainedUpTo]));
+    }
+  }
+
+  function syncControlUI() {
+    document.querySelectorAll('#taskBtns button').forEach(b => b.classList.toggle('on', b.dataset.task === state.task));
+    document.querySelectorAll('#modeBtns button').forEach(b => b.classList.toggle('on', b.dataset.mode === state.mode));
+    initBtn.textContent = state.initMode === 'zero' ? 'Init: A=0, B=0' : 'Init: A~N, B=0';
+    initBtn.classList.toggle('warn-on', state.initMode === 'zero');
+    peekBtn.classList.toggle('on', state.peekBase);
+    playBtn.textContent = state.playing ? 'Pause' : 'Play';
+  }
+
+  // Wire controls
+  document.querySelectorAll('#taskBtns button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.task = btn.dataset.task;
+      state.peekBase = false;
+      syncControlUI();
+      startRun(FIXED || REDUCED);
+    });
+  });
+
+  document.querySelectorAll('#modeBtns button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.mode = btn.dataset.mode;
+      state.peekBase = false;
+      syncControlUI();
+      ensureTrainedTo(state.stepIdx);
+      renderAll();
+      recordLog();
+    });
+  });
+
+  stepSlider.addEventListener('input', () => {
+    const idx = Math.max(0, Math.min(20, Math.round((+stepSlider.value) / 10)));
+    state.playing = false;
+    state.peekBase = false;
+    ensureTrainedTo(idx);
+    state.stepIdx = idx;
+    syncControlUI();
+    renderAll();
+    recordLog();
+  });
+
+  alphaSlider.addEventListener('input', () => {
+    state.alpha = +alphaSlider.value;
+    state.peekBase = false;
+    syncControlUI();
+    renderAll();
+    recordLog();
+  });
+
+  playBtn.addEventListener('click', () => {
+    state.peekBase = false;
+    if (state.playing) {
+      state.playing = false;
+    } else {
+      if (state.stepIdx >= 20) state.stepIdx = 0;
+      state.playing = true;
+    }
+    syncControlUI();
+    renderAll();
+  });
+
+  initBtn.addEventListener('click', () => {
+    state.initMode = state.initMode === 'asym' ? 'zero' : 'asym';
+    state.peekBase = false;
+    syncControlUI();
+    startRun(FIXED || REDUCED);
+  });
+
+  peekBtn.addEventListener('click', () => {
+    state.peekBase = !state.peekBase;
+    syncControlUI();
+    renderAll();
+  });
+
+  seedBtn.addEventListener('click', () => {
+    state.seed = state.seed === 7 ? 19 : (state.seed === 19 ? 29 : state.seed + 1);
+    state.peekBase = false;
+    syncControlUI();
+    startRun(FIXED || REDUCED);
+  });
+
+  // Wall-clock paced live stitching loop (200 ms per 10-step checkpoint -> ~4.0 s total!)
+  let lastAdvanceWall = 0;
+  function tickLive(now) {
+    requestAnimationFrame(tickLive);
+    if (!state.ready) return;
+    if (state.playing) {
+      if (!lastAdvanceWall) lastAdvanceWall = now;
+      if (now - lastAdvanceWall >= 210) {
+        lastAdvanceWall = now;
+        if (state.stepIdx < 20) {
+          const nextIdx = state.stepIdx + 1;
+          ensureTrainedTo(nextIdx);
+          state.stepIdx = nextIdx;
+          renderAll();
+          if (state.stepIdx === 20) {
+            state.playing = false;
+            syncControlUI();
+            recordLog();
+          }
+        } else {
+          state.playing = false;
+          syncControlUI();
+        }
+      }
+    } else {
+      lastAdvanceWall = 0;
+    }
+    state.frame += 1;
+    state.t = now * 0.001;
+    window.__frame = state.frame;
+    window.__state = getPublicState();
+  }
+
+  function getPublicState() {
+    const ck = state.checkpoints[Math.min(state.stepIdx, state.checkpoints.length - 1)];
+    const cols = ck ? COL_INFO.map(ci => {
+      const col = getActiveSnap(ci.rank);
+      const disp = evalDisplayCol(ci.rank);
+      return {
+        rank: ci.rank,
+        acc: disp.acc,
+        norm: disp.norm,
+        hashDW: col.hashDW,
+        hashS: col.hashS,
+        top4S: Array.from(col.S.slice(0, 4))
+      };
+    }) : [];
+    return {
+      ready: state.ready,
+      frame: state.frame,
+      t: state.t,
+      task: state.task,
+      mode: state.mode,
+      initMode: state.initMode,
+      seed: state.seed,
+      dataSeed: 200 + state.seed,
+      alpha: state.alpha,
+      step: ck ? ck.step : 0,
+      trainedSteps: state.trainedUpTo * 10,
+      peekBase: state.peekBase,
+      playing: state.playing,
+      baseAcc: state.baseAcc,
+      baseHashW: state.base ? E.polyHash(state.base.W) : 0,
+      cols,
+      logLen: state.log.length
+    };
+  }
+
+  // Deterministic ?fixed stepping API
+  window.step = function (n) {
+    const count = Math.max(1, n | 0);
+    for (let k = 0; k < count; k++) {
+      state.frame += 1;
+      state.t += 1 / 60;
+    }
+    renderAll();
+    window.__frame = state.frame;
+    window.__state = getPublicState();
+    return window.__state;
+  };
+
+  window.loraPatchwork = {
+    state: () => getPublicState(),
+    log: () => state.log.slice(),
+    setTask: (t) => { if (TASK_META[t]) { state.task = t; state.peekBase = false; syncControlUI(); startRun(true); } },
+    setMode: (m) => { if (m === 'lora' || m === 'svd') { state.mode = m; state.peekBase = false; syncControlUI(); ensureTrainedTo(state.stepIdx); renderAll(); recordLog(); } },
+    setAlpha: (a) => { state.alpha = Math.max(0, Math.min(8, +a)); state.peekBase = false; syncControlUI(); renderAll(); recordLog(); },
+    setStep: (s) => { const idx = Math.max(0, Math.min(20, Math.round((+s) / 10))); state.playing = false; state.peekBase = false; ensureTrainedTo(idx); state.stepIdx = idx; syncControlUI(); renderAll(); recordLog(); },
+    setInit: (im) => { if (im === 'asym' || im === 'zero') { state.initMode = im; state.peekBase = false; syncControlUI(); startRun(true); } },
+    hoverCell: (rank, i, j) => { state.hoverRank = rank; state.hoverI = i; state.hoverJ = j; redrawWeightCanvas(rank); updateSpectrum(); updateInspector(); }
+  };
+
+  window.addEventListener('resize', () => {
+    if (state.ready) renderAll();
+  });
+
+  // Boot: pretrain base W0 once, draw base mini-quilt, start adaptation
+  function boot() {
+    state.base = E.pretrain(7, 360, 0.03, 1e-3);
+    state.Xte = E.makeGrid(40);
+    state.PhiTe = E.featMatrix(state.Xte, 1600);
+    state.Ybase = E.makeLabels('base', state.Xte, 1600);
+    const evBase = E.evaluate(state.base.W, state.base.b, state.base.V, state.base.c, state.PhiTe, state.Ybase, 1600);
+    state.baseAcc = evBase.acc;
+    state.basePreds = evBase.preds;
+    baseAccLbl.textContent = `${(state.baseAcc * 100).toFixed(1)}%`;
+    drawDecisionQuilt(baseMini.getContext('2d'), baseMini.width, baseMini.height, state.basePreds);
+
+    syncControlUI();
+    startRun(FIXED || REDUCED || OG);
+    state.ready = true;
+    window.__frame = state.frame;
+    window.__state = getPublicState();
+
+    if (!FIXED) {
+      requestAnimationFrame(tickLive);
+    }
+  }
+
+  // Wait briefly for Google Fonts (capped at 1.2s) before initial render
+  if (document.fonts && document.fonts.ready) {
+    Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1200))]).then(boot);
+  } else {
+    boot();
+  }
+})();
+
+</script>
+</body>
+</html>
