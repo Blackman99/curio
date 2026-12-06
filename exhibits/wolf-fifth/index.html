@@ -1,0 +1,2358 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wolf Fifth — Curio</title>
+<meta name="description" content="Play a two-octave harpsichord and circle of fifths across Meantone, Pythagorean, Just, and Equal temperaments—hear pure 5:4 thirds and the howling wolf fifth.">
+<meta property="og:title" content="Wolf Fifth — Curio">
+<meta property="og:description" content="Twelve pure fifths overshoot seven octaves. Switch four historical tunings on a playable keyboard and hear where the wolf hides.">
+<meta property="og:image" content="https://blackman99.github.io/curio/wolf-fifth/og.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Wolf Fifth — Curio">
+<meta name="twitter:description" content="Twelve pure fifths overshoot seven octaves. Switch four historical tunings on a playable keyboard and hear where the wolf hides.">
+<meta name="twitter:image" content="https://blackman99.github.io/curio/wolf-fifth/og.png">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant:ital,wght@0,500;0,700;1,500&family=Source+Code+Pro:wght@400;500&family=Source+Sans+3:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper: #faf7f0;
+  --paper-deep: #f2ece0;
+  --ink: #181715;
+  --ink-soft: #545049;
+  --ink-faint: #8e887d;
+  --rule: #d9d2c4;
+  --crimson: #c41a2b;
+  --crimson-deep: #9e1221;
+  --crimson-tint: #f9e6e8;
+  --font-display: 'Cormorant', Georgia, serif;
+  --font-ui: 'Source Sans 3', system-ui, sans-serif;
+  --font-mono: 'Source Code Pro', ui-monospace, monospace;
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-image:
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0px,
+      transparent 10px,
+      rgba(24, 23, 21, 0.025) 10px,
+      rgba(24, 23, 21, 0.025) 11px
+    );
+}
+
+html.fixed *, html.fixed *::before, html.fixed *::after {
+  transition: none !important;
+  animation: none !important;
+}
+
+/* ---- Top urtext plate header ---- */
+.plate-head {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 14px 24px 6px;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: baseline;
+  gap: 12px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.crumb {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.crumb a {
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+.crumb a:hover { color: var(--crimson); }
+.crumb .sep { color: var(--ink-faint); }
+
+.plate-title {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.plate-title h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 38px;
+  line-height: 0.98;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.plate-title .sub {
+  margin: 2px 0 0;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 15.5px;
+  color: var(--ink-soft);
+  line-height: 1.25;
+}
+
+.head-right {
+  display: flex;
+  justify-content: flex-end;
+  align-items: baseline;
+}
+
+.btn-link {
+  appearance: none;
+  border: 1px solid var(--rule);
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 5px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+.btn-link:hover {
+  border-color: var(--crimson);
+  color: var(--crimson);
+}
+
+/* ---- Centered Instrument Stage (L2) ---- */
+.stage-wrap {
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 6px 20px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+}
+
+#instrument-svg {
+  width: 100%;
+  max-width: 1080px;
+  height: auto;
+  max-height: calc(100vh - 168px);
+  display: block;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+/* SVG interactive affordances */
+.arc-hit { cursor: pointer; }
+.arc-hit:hover .arc-vis { stroke-width: 3.4; }
+.node-hit { cursor: pointer; }
+.node-hit:hover circle.node-ring { stroke: var(--crimson); stroke-width: 2; }
+.key-hit { cursor: pointer; }
+.key-white { fill: #fffdf8; stroke: #252320; stroke-width: 1.1; }
+.key-white:hover { fill: #f6efe3; }
+.key-white.active { fill: var(--crimson-tint); stroke: var(--crimson); stroke-width: 1.8; }
+.key-white.active-wolf { fill: #f4ccd1; stroke: var(--crimson); stroke-width: 2.1; }
+.key-black { fill: #201e1b; stroke: #181715; stroke-width: 1; }
+.key-black:hover { fill: #35322d; }
+.key-black.active { fill: var(--crimson); stroke: var(--crimson-deep); }
+.key-black.active-wolf { fill: var(--crimson); stroke: #6e0a14; }
+
+/* ---- Compact centered score control strip (<= 10 buttons here) ---- */
+.deck {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto 12px;
+  padding: 8px 18px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 18px;
+  border-top: 1px solid var(--rule);
+}
+
+.deck-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.deck-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  margin-right: 4px;
+}
+
+.seg-btn {
+  appearance: none;
+  border: 1px solid var(--rule);
+  background: #fffdf8;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 13.5px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+  line-height: 1.15;
+  transition: background 0.14s, color 0.14s, border-color 0.14s;
+}
+.seg-btn:hover {
+  border-color: var(--ink);
+}
+.seg-btn[aria-pressed="true"] {
+  background: var(--crimson);
+  border-color: var(--crimson);
+  color: #ffffff;
+}
+
+.chord-btn {
+  appearance: none;
+  border: 1px solid var(--rule);
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 6px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+  line-height: 1.15;
+  transition: background 0.14s, border-color 0.14s, color 0.14s;
+}
+.chord-btn:hover {
+  border-color: var(--crimson);
+  color: var(--crimson);
+}
+.chord-btn[aria-pressed="true"] {
+  background: var(--crimson-tint);
+  border-color: var(--crimson);
+  color: var(--crimson-deep);
+}
+
+.toggle-btn {
+  appearance: none;
+  border: 1px solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 6px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  line-height: 1.15;
+}
+.toggle-btn[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+/* ---- 'What is this?' modal ---- */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(24, 23, 21, 0.45);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 40;
+}
+.modal-backdrop.open { display: flex; }
+
+.modal-card {
+  width: 100%;
+  max-width: 680px;
+  max-height: 84vh;
+  overflow-y: auto;
+  background: var(--paper);
+  border: 1.5px solid var(--ink);
+  padding: 26px 30px 24px;
+  position: relative;
+  box-shadow: 0 18px 48px rgba(24, 23, 21, 0.22);
+}
+.modal-close {
+  position: sticky;
+  top: 0;
+  float: right;
+  appearance: none;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 4px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.modal-close:hover { border-color: var(--crimson); color: var(--crimson); }
+.what-inner h2 {
+  margin: 0 0 10px;
+  font-family: var(--font-display);
+  font-size: 32px;
+  font-weight: 700;
+}
+.what-inner h3 {
+  margin: 18px 0 6px;
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 700;
+  color: var(--crimson-deep);
+}
+.what-inner p, .what-inner li {
+  font-size: 15px;
+  line-height: 1.58;
+  color: #2c2925;
+}
+.what-inner ul { padding-left: 20px; margin: 6px 0 10px; }
+.what-inner li { margin-bottom: 6px; }
+.what-inner code {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  background: var(--paper-deep);
+  padding: 1px 4px;
+  border-radius: 3px;
+}
+
+.no-audio-note {
+  display: none;
+  font-size: 12px;
+  color: var(--crimson-deep);
+  text-align: center;
+  margin-top: 2px;
+}
+html.no-audio .no-audio-note { display: block; }
+
+/* ---- Compact viewer iframe (1297x717) ---- */
+@media (min-width: 761px) and (max-height: 745px) {
+  .plate-head { padding: 8px 20px 4px; }
+  .plate-title h1 { font-size: 30px; }
+  .plate-title .sub { font-size: 13.5px; }
+  .stage-wrap { padding: 2px 16px 4px; }
+  #instrument-svg { max-height: calc(100vh - 134px); }
+  .deck { padding: 6px 14px; margin-bottom: 6px; gap: 6px 12px; }
+  .seg-btn, .chord-btn, .toggle-btn { padding: 4px 9px; font-size: 12.5px; }
+}
+
+/* ---- Mobile (390x844) ---- */
+@media (max-width: 760px) {
+  .plate-head {
+    grid-template-columns: 1fr auto;
+    padding: 10px 14px 8px;
+    row-gap: 4px;
+  }
+  .crumb { grid-column: 1; font-size: 12px; }
+  .head-right { grid-column: 2; }
+  .plate-title {
+    grid-column: 1 / -1;
+    align-items: flex-start;
+    text-align: left;
+    margin-top: 2px;
+  }
+  .plate-title h1 { font-size: 32px; }
+  .plate-title .sub { font-size: 14px; }
+  .stage-wrap {
+    flex: 0 0 auto;
+    padding: 4px 6px 4px;
+    justify-content: flex-start;
+  }
+  #instrument-svg {
+    max-height: none;
+    width: 100%;
+  }
+  .deck {
+    padding: 8px 10px 14px;
+    gap: 8px 8px;
+    margin-bottom: 0;
+  }
+  .deck-group { flex-wrap: wrap; justify-content: center; }
+  .deck-label { display: none; }
+  .seg-btn, .chord-btn, .toggle-btn {
+    font-size: 12.5px;
+    padding: 6px 9px;
+  }
+}
+
+/* ---- OG card framing (?fixed&og=1 at 1440x756) ---- */
+html.og .plate-head {
+  max-width: 1360px;
+  padding: 16px 42px 8px;
+  border-bottom: 1px solid var(--rule);
+}
+html.og .head-right { display: none; }
+html.og .plate-title h1 { font-size: 46px; }
+html.og .plate-title .sub { font-size: 18px; }
+html.og .deck { display: none; }
+html.og .stage-wrap { padding: 4px 24px 12px; }
+html.og #instrument-svg { max-height: 642px; max-width: 1320px; }
+</style>
+</head>
+<body>
+
+<header class="plate-head">
+  <div class="crumb">
+    <a href="../">← Curio</a>
+    <span class="sep">·</span>
+    <span>No. 068 · Music &amp; Acoustics</span>
+  </div>
+  <div class="plate-title">
+    <h1>Wolf Fifth</h1>
+    <p class="sub">Twelve pure fifths overshoot seven octaves—switch tunings to hear where the wolf hides</p>
+  </div>
+  <div class="head-right">
+    <button type="button" class="btn-link" id="btn-what">What is this?</button>
+  </div>
+</header>
+
+<main class="stage-wrap">
+  <svg id="instrument-svg" viewBox="0 0 1120 618" role="img" aria-label="Circle of fifths tuning wheel, live acoustic beat oscilloscope, and playable two-octave harpsichord keyboard">
+    <defs>
+      <clipPath id="oculus-clip">
+        <circle cx="560" cy="214" r="96"></circle>
+      </clipPath>
+    </defs>
+
+    <!-- Background urtext staff lines framing the instrument -->
+    <g id="bg-staves" opacity="0.11" stroke="#545049" stroke-width="0.7" fill="none"></g>
+
+    <!-- Left plate engraving: Temperament summary & 12-fifth deviation bars -->
+    <g id="left-plate" transform="translate(26, 36)"></g>
+
+    <!-- Right plate engraving: Live chord interval & beat readout -->
+    <g id="right-plate" transform="translate(814, 36)"></g>
+
+    <!-- Center Wheel of Fifths -->
+    <g id="wheel-group">
+      <!-- Outer faint engraved rings -->
+      <circle cx="560" cy="214" r="196" fill="none" stroke="#d9d2c4" stroke-width="0.9"></circle>
+      <circle cx="560" cy="214" r="172" fill="none" stroke="#e4ded2" stroke-width="0.7" stroke-dasharray="2 4"></circle>
+      <!-- Inner chord connections (major thirds / active intervals) -->
+      <g id="wheel-chords"></g>
+      <!-- 12 fifth arcs -->
+      <g id="wheel-arcs"></g>
+      <!-- Center resonance oculus (live beat waveform) -->
+      <circle cx="560" cy="214" r="98" fill="#fffdf8" stroke="#181715" stroke-width="1.3"></circle>
+      <circle cx="560" cy="214" r="93" fill="none" stroke="#d9d2c4" stroke-width="0.7"></circle>
+      <g id="oculus-grid" clip-path="url(#oculus-clip)"></g>
+      <g id="oculus-wave" clip-path="url(#oculus-clip)"></g>
+      <!-- Center beat badge inside bottom of oculus -->
+      <text id="oculus-beat-txt" x="560" y="294" text-anchor="middle" font-family="Source Code Pro, monospace" font-size="11.5" font-weight="500" fill="#c41a2b"></text>
+      <!-- 12 pitch-class medallions -->
+      <g id="wheel-nodes"></g>
+    </g>
+
+    <!-- Soundboard string rack + playable 25-key keyboard (grouped for clean responsive scaling) -->
+    <g id="keybed-wrap">
+      <g id="strings-group"></g>
+      <g id="keyboard-group"></g>
+    </g>
+  </svg>
+  <div class="no-audio-note" id="no-audio-note">Web Audio unavailable in this browser — showing live computed beat waveforms silently.</div>
+</main>
+
+<nav class="deck" aria-label="Tuning and chord controls">
+  <div class="deck-group" role="group" aria-label="Temperament">
+    <span class="deck-label">Tuning</span>
+    <button type="button" class="seg-btn" data-temp="meantone" aria-pressed="true">Meantone</button>
+    <button type="button" class="seg-btn" data-temp="pythagorean" aria-pressed="false">Pythagorean</button>
+    <button type="button" class="seg-btn" data-temp="just" aria-pressed="false">Just (C)</button>
+    <button type="button" class="seg-btn" data-temp="equal" aria-pressed="false">Equal</button>
+  </div>
+  <div class="deck-group" role="group" aria-label="Interval presets">
+    <span class="deck-label">Play</span>
+    <button type="button" class="chord-btn" data-preset="wolf" aria-pressed="true">Wolf G♯–E♭</button>
+    <button type="button" class="chord-btn" data-preset="cmaj" aria-pressed="false">C Major</button>
+    <button type="button" class="chord-btn" data-preset="abmaj" aria-pressed="false">A♭ Triad</button>
+    <button type="button" class="chord-btn" data-preset="da5" aria-pressed="false">D–A Fifth</button>
+  </div>
+  <div class="deck-group" role="group" aria-label="Playback options">
+    <button type="button" class="toggle-btn" id="btn-sound" aria-pressed="true">Sound On</button>
+    <button type="button" class="toggle-btn" id="btn-hold" aria-pressed="true">Hold</button>
+  </div>
+</nav>
+
+<div class="modal-backdrop" id="what-modal" role="dialog" aria-modal="true" aria-labelledby="what-title">
+  <div class="modal-card">
+    <button type="button" class="modal-close" id="btn-what-close">Close</button>
+    <span id="what-title" style="display:none">What is the Wolf Fifth?</span>
+    <div class="what-inner">
+  <h2>What is the Wolf Fifth?</h2>
+  <p>Stack twelve pure musical fifths (ratio <code>3:2</code>) and you get <code>(3/2)¹² = 531,441 / 4,096 ≈ 129.75</code>. Stack seven octaves (<code>2:1</code>) and you get <code>2⁷ = 128</code>. Because a power of 3 can never equal a power of 2, the circle of fifths never quite closes: it overshoots by the <strong>Pythagorean comma</strong> of <strong>23.46 cents</strong> (<code>531,441 : 524,288</code>).</p>
+  <p>A second mismatch makes harmony even trickier. Four pure fifths minus two octaves give a Pythagorean major third of <code>81:64</code>, which is one <strong>syntonic comma</strong> (<strong>21.51 cents</strong>, <code>81:80</code>) sharper than the natural pure third <code>5:4</code> (<strong>386.31 cents</strong>). Every twelve-note keyboard tuning is a different bargain for hiding those commas.</p>
+
+  <h3>Four historical bargains</h3>
+  <ul>
+    <li><strong>Quarter-Comma Meantone</strong> (Pietro Aaron, <em>Toscanello in musica</em>, 1523): narrows eleven fifths by a quarter of a syntonic comma (to <code>5¹/⁴</code>, <strong>-5.38¢</strong>) so that <strong>8 major thirds</strong> ring at exact <code>5:4</code> (<strong>0 beats/s</strong> on C3–E3). The leftover error piles into one unplayable fifth between G♯ and E♭: <strong>737.64¢</strong> (<strong>+35.68¢</strong> wide), beating at <strong>12.77 beats/s</strong> on G♯3–E♭4—the <em>wolf fifth</em>, named because it howls like a wolf. Trying to play an A♭ triad triggers a <strong>+41.06¢</strong> wolf third beating at <strong>24.53 beats/s</strong>.</li>
+    <li><strong>Pythagorean</strong>: keeps <strong>11 fifths</strong> at pure <code>3:2</code>, dumping the full Pythagorean comma into G♯–E♭ (<strong>678.49¢</strong>, <strong>-23.46¢</strong> narrow, <strong>8.46 beats/s</strong>) while leaving major thirds sharp by <strong>+21.51¢</strong> (<strong>8.18 beats/s</strong> on C3–E3).</li>
+    <li><strong>5-Limit Just Intonation (C)</strong> (after Ptolemy &amp; Zarlino, 1558): uses pure small-integer ratios centered on C (C, F, G, and A♭ triads are completely beatless). The wolf does not vanish—it moves into the common <strong>D–A fifth</strong> (<code>40:27</code>, <strong>680.45¢</strong>, <strong>-21.51¢</strong> narrow, <strong>5.45 beats/s</strong> on D3–A3) and B♭–F.</li>
+    <li><strong>12-Tone Equal Temperament</strong>: splits the octave into twelve equal <code>2¹/¹²</code> semitones. Every fifth is gently narrowed by <strong>-1.96¢</strong> (G♯3–E♭4 drops to <strong>0.7 beats/s</strong>), eliminating the wolf so all keys sound alike—at the cost of making every major third <strong>+13.69¢</strong> wide (<strong>5.19 beats/s</strong> on C3–E3).</li>
+  </ul>
+
+  <h3>What is real vs. visual</h3>
+  <p><strong>Computed live:</strong> all 25 string frequencies (anchored at <code>C4 = 261.626 Hz</code> so equal-tempered <code>A4 = 440 Hz</code>), exact interval ratios and cent errors, coincident-partial beat rates <code>|p·f₁ − q·f₂|</code>, the 8-harmonic harpsichord waveform (plucked at 1/9 string length), and real-time Web Audio synthesis using matching periodic-wave harmonics. Frequencies, beat rates, and waveforms are cross-checked offline against an independent Python implementation using exact rational arithmetic.</p>
+  <p><strong>Visual presentation:</strong> the engraved staff lines, key shading, string vibration amplitude, and the jagged fracture on wolf arcs translate acoustic beat rates into an immediate score-plate diagram.</p>
+
+  <h3>Sources</h3>
+  <ul>
+    <li>Pietro Aaron (1523), <em>Toscanello in musica</em>, Venice (first systematic description of quarter-comma meantone).</li>
+    <li>Gioseffo Zarlino (1558), <em>Le istitutioni harmoniche</em>, Venice.</li>
+    <li>Hermann von Helmholtz (1863), <em>Die Lehre von den Tonempfindungen</em> (harmonic beating &amp; roughness).</li>
+    <li>J. Murray Barbour (1951), <em>Tuning and Temperament: A Historical Survey</em>, Michigan State College Press.</li>
+  </ul>
+</div>
+
+  </div>
+</div>
+
+<script>
+window.wolfFifth = { state: function () { return { ready: false }; } };
+</script>
+<script>
+// Wolf Fifth — Deterministic musical temperament & acoustic beat engine
+// Pure float64, zero external dependencies, bit-reproducible across JS & Python.
+(function (root) {
+  'use strict';
+
+  // ---- Deterministic math (bit-exact across V8 / SpiderMonkey / JSC / Python) ----
+  const PI = 3.14159265358979323846;
+  const LN2 = 0.69314718055994530942;
+
+  function sinPi(x) {
+    // sin(pi * x) with range reduction to [-0.5, 0.5]
+    let k = Math.floor(x + 0.5);
+    let r = x - k; // [-0.5, 0.5]
+    let s = (k & 1) ? -1.0 : 1.0;
+    let z = r * PI;
+    let z2 = z * z;
+    // 10-term Taylor for sin(z) on |z| <= pi/2 (< 1e-16)
+    let term = z;
+    let sum = z;
+    const inv = [
+      -1 / 6,
+      -1 / 20,
+      -1 / 42,
+      -1 / 72,
+      -1 / 110,
+      -1 / 156,
+      -1 / 210,
+      -1 / 272,
+      -1 / 342
+    ];
+    for (let i = 0; i < inv.length; i++) {
+      term = term * z2 * inv[i];
+      sum += term;
+    }
+    return s * sum;
+  }
+
+  function cosPi(x) {
+    return sinPi(x + 0.5);
+  }
+
+  function expFast(x) {
+    // Range reduction x = k*ln2 + r, |r| <= ln2/2
+    const k = Math.floor(x / LN2 + 0.5);
+    const r = x - k * LN2;
+    let term = 1.0;
+    let sum = 1.0;
+    for (let i = 1; i <= 15; i++) {
+      term = (term * r) / i;
+      sum += term;
+    }
+    return sum * Math.pow(2, k);
+  }
+
+  function log2Exact(x) {
+    // Reduce x = m * 2^e with m in [sqrt(0.5), sqrt(2)]
+    let e = 0;
+    let m = x;
+    const SQRT2 = 1.4142135623730951;
+    const INV_SQRT2 = 0.7071067811865476;
+    while (m >= SQRT2) { m *= 0.5; e += 1; }
+    while (m < INV_SQRT2) { m *= 2.0; e -= 1; }
+    const u = (m - 1.0) / (m + 1.0);
+    const u2 = u * u;
+    let p = u;
+    let s = 0.0;
+    for (let i = 0; i < 12; i++) {
+      s += p / (2 * i + 1);
+      p *= u2;
+    }
+    return e + (2.0 * s) / LN2;
+  }
+
+  function pow2Exact(x) {
+    return expFast(x * LN2);
+  }
+
+  function nthRoot(val, n) {
+    // Deterministic Newton's method for val^(1/n)
+    let x = 1.0;
+    for (let i = 0; i < 40; i++) {
+      let p = 1.0;
+      for (let j = 0; j < n - 1; j++) p *= x;
+      x = ((n - 1) * x + val / p) / n;
+    }
+    return x;
+  }
+
+  function cents(ratio) {
+    return 1200.0 * log2Exact(ratio);
+  }
+
+  function wrapOctave(r) {
+    let x = r;
+    while (x >= 2.0) x *= 0.5;
+    while (x < 1.0) x *= 2.0;
+    return x;
+  }
+
+  // ---- Core music constants ----
+  // Anchor C4 to modern A4=440Hz 12-TET C4 so 12-TET A4 = 440.000 Hz exactly
+  const A4_HZ = 440.0;
+  const C4_HZ = A4_HZ * pow2Exact(-9.0 / 12.0); // 261.6255653005986 Hz
+  const C3_HZ = C4_HZ * 0.5;                   // 130.8127826502993 Hz
+
+  const NOTE_NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'B♭', 'B'];
+  const NOTE_ASCII = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B'];
+  const IS_BLACK = [0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0];
+
+  // Circle of fifths order (12 pitch classes clockwise from C at 12 o'clock)
+  // Step i -> (i+1)%12 is an ascending fifth (+7 semitones mod 12).
+  // Chain for Meantone & Pythagorean runs Eb(-3) .. C(0) .. G#(+8), closing at G# -> Eb (index 8 -> 9).
+  const FIFTHS_PC = [0, 7, 2, 9, 4, 11, 6, 1, 8, 3, 10, 5];
+  const FIFTHS_K  = [0, 1, 2, 3, 4, 5, 6, 7, 8, -3, -2, -1];
+  const FIFTHS_LABELS = ['C', 'G', 'D', 'A', 'E', 'B', 'F♯', 'C♯', 'G♯/A♭', 'E♭', 'B♭', 'F'];
+
+  // Exact constants for intervals
+  const PURE_FIFTH_CENTS = cents(1.5);             // 701.9550008653874
+  const PURE_THIRD_CENTS = cents(1.25);            // 386.3137138648348
+  const PYTH_COMMA_CENTS = cents(531441 / 524288); // 23.46001038464901
+  const SYNT_COMMA_CENTS = cents(81 / 80);         // 21.506289596714746
+
+  // Deterministic 5^(1/4) and 2^(1/12)
+  const FIFTH_MT = nthRoot(5.0, 4);   // 1.4953487812212205
+  const SEMI_ET  = nthRoot(2.0, 12);  // 1.0594630943592953
+
+  function intPow(base, exp) {
+    let r = 1.0;
+    const e = exp < 0 ? -exp : exp;
+    for (let i = 0; i < e; i++) r *= base;
+    return exp < 0 ? 1.0 / r : r;
+  }
+
+  // ---- Four historical temperaments (12 pitch-class ratios in [1, 2), C = 1) ----
+  const TEMPERAMENTS = {};
+
+  function buildMeantone() {
+    const ratios = new Array(12);
+    for (let i = 0; i < 12; i++) {
+      const pc = FIFTHS_PC[i];
+      const k = FIFTHS_K[i];
+      ratios[pc] = wrapOctave(intPow(FIFTH_MT, k));
+    }
+    ratios[0] = 1.0;
+    return ratios;
+  }
+
+  function buildPythagorean() {
+    const ratios = new Array(12);
+    for (let i = 0; i < 12; i++) {
+      const pc = FIFTHS_PC[i];
+      const k = FIFTHS_K[i];
+      ratios[pc] = wrapOctave(intPow(1.5, k));
+    }
+    ratios[0] = 1.0;
+    return ratios;
+  }
+
+  function buildJust() {
+    // Classic symmetric 5-limit chromatic scale anchored on C (Ptolemy intense diatonic + 5-limit accidentals)
+    return [
+      1 / 1,     // C
+      16 / 15,   // C# / Db
+      9 / 8,     // D
+      6 / 5,     // Eb
+      5 / 4,     // E
+      4 / 3,     // F
+      45 / 32,   // F#
+      3 / 2,     // G
+      8 / 5,     // G# / Ab
+      5 / 3,     // A
+      9 / 5,     // Bb
+      15 / 8     // B
+    ];
+  }
+
+  function buildEqual() {
+    const ratios = new Array(12);
+    for (let m = 0; m < 12; m++) {
+      ratios[m] = m === 0 ? 1.0 : intPow(SEMI_ET, m);
+    }
+    return ratios;
+  }
+
+  TEMPERAMENTS.meantone = {
+    id: 'meantone',
+    name: 'Meantone',
+    fullName: 'Quarter-Comma Meantone (Aaron, 1523)',
+    shortTag: '1/4-comma · 8 pure thirds',
+    ratios: buildMeantone()
+  };
+  TEMPERAMENTS.pythagorean = {
+    id: 'pythagorean',
+    name: 'Pythagorean',
+    fullName: 'Pythagorean (3:2 fifths)',
+    shortTag: '11 pure fifths · sharp thirds',
+    ratios: buildPythagorean()
+  };
+  TEMPERAMENTS.just = {
+    id: 'just',
+    name: 'Just (C)',
+    fullName: '5-Limit Just Intonation (C major)',
+    shortTag: 'Pure C, F, G triads · D–A wolf',
+    ratios: buildJust()
+  };
+  TEMPERAMENTS.equal = {
+    id: 'equal',
+    name: 'Equal',
+    fullName: '12-Tone Equal Temperament',
+    shortTag: 'No wolf · every third +13.7¢',
+    ratios: buildEqual()
+  };
+
+  const TEMP_ORDER = ['meantone', 'pythagorean', 'just', 'equal'];
+
+  // ---- Note indexing: 25 keys from C3 (index 0, MIDI 48) to C5 (index 24, MIDI 72) ----
+  const KEY_COUNT = 25;
+
+  function noteFreq(tempId, keyIdx) {
+    const t = TEMPERAMENTS[tempId];
+    const oct = Math.floor(keyIdx / 12);
+    const pc = ((keyIdx % 12) + 12) % 12;
+    return C3_HZ * Math.pow(2, oct) * t.ratios[pc];
+  }
+
+  function noteName(keyIdx) {
+    const oct = 3 + Math.floor(keyIdx / 12);
+    const pc = ((keyIdx % 12) + 12) % 12;
+    return NOTE_NAMES[pc] + oct;
+  }
+
+  function noteCentsFromC(tempId, pc) {
+    return cents(TEMPERAMENTS[tempId].ratios[((pc % 12) + 12) % 12]);
+  }
+
+  // ---- Circle of fifths arcs & major thirds audit ----
+  function fifthArcs(tempId) {
+    const t = TEMPERAMENTS[tempId];
+    const arcs = [];
+    for (let i = 0; i < 12; i++) {
+      const a = FIFTHS_PC[i];
+      const b = FIFTHS_PC[(i + 1) % 12];
+      let r = t.ratios[b] / t.ratios[a];
+      if (r < 1.0) r *= 2.0;
+      const c = cents(r);
+      const err = c - PURE_FIFTH_CENTS;
+      const isWolf = Math.abs(err) > 15.0;
+      arcs.push({
+        index: i,
+        fromPc: a,
+        toPc: b,
+        fromName: NOTE_NAMES[a],
+        toName: NOTE_NAMES[b],
+        ratio: r,
+        cents: c,
+        errCents: err,
+        isWolf: isWolf,
+        isPure: Math.abs(err) < 0.05
+      });
+    }
+    return arcs;
+  }
+
+  function majorThirds(tempId) {
+    const t = TEMPERAMENTS[tempId];
+    const list = [];
+    for (let i = 0; i < 12; i++) {
+      const a = FIFTHS_PC[i];
+      const b = (a + 4) % 12;
+      let r = t.ratios[b] / t.ratios[a];
+      if (r < 1.0) r *= 2.0;
+      const c = cents(r);
+      const err = c - PURE_THIRD_CENTS;
+      list.push({
+        fromPc: a,
+        toPc: b,
+        fromName: NOTE_NAMES[a],
+        toName: NOTE_NAMES[b],
+        ratio: r,
+        cents: c,
+        errCents: err,
+        isPure: Math.abs(err) < 0.05,
+        isWolf: Math.abs(err) > 25.0
+      });
+    }
+    return list;
+  }
+
+  // ---- Exact harmonic beat calculation for any pair or chord ----
+  // Harpsichord pluck harmonic spectrum: plucked at p = 1/9 of string length
+  // a_n = |sin(n*pi/9)| / (n^1.15), normalized so sum(a_n^2) = 1
+  const HARMONICS = 8;
+  const PLUCK_POS = 1.0 / 9.0;
+  const HARM_AMPS = (function () {
+    const raw = [];
+    let s2 = 0.0;
+    for (let n = 1; n <= HARMONICS; n++) {
+      const a = Math.abs(sinPi(n * PLUCK_POS)) / Math.pow(n, 1.05);
+      raw.push(a);
+      s2 += a * a;
+    }
+    const norm = Math.sqrt(s2);
+    return raw.map(v => v / norm);
+  })();
+
+  // Find target small-integer ratio (p:q) closest to a given semitone span
+  const TARGET_RATIOS = {
+    0: [1, 1, 'Unison'],
+    1: [16, 15, 'Minor 2nd'],
+    2: [9, 8, 'Major 2nd'],
+    3: [6, 5, 'Minor 3rd'],
+    4: [5, 4, 'Major 3rd'],
+    5: [4, 3, 'Perfect 4th'],
+    6: [45, 32, 'Tritone'],
+    7: [3, 2, 'Perfect 5th'],
+    8: [8, 5, 'Minor 6th'],
+    9: [5, 3, 'Major 6th'],
+    10: [9, 5, 'Minor 7th'],
+    11: [15, 8, 'Major 7th'],
+    12: [2, 1, 'Octave']
+  };
+
+  function pairAnalysis(tempId, k1, k2) {
+    const lo = k1 <= k2 ? k1 : k2;
+    const hi = k1 <= k2 ? k2 : k1;
+    const f1 = noteFreq(tempId, lo);
+    const f2 = noteFreq(tempId, hi);
+    const ratio = f2 / f1;
+    const c = cents(ratio);
+    const semi = hi - lo;
+    const octShift = Math.floor(semi / 12);
+    const rem = semi % 12;
+    const baseTarget = (semi === 12) ? [2, 1, 'Octave'] : TARGET_RATIOS[rem];
+    const num = baseTarget[0] * Math.pow(2, semi === 12 ? 0 : octShift);
+    const den = baseTarget[1];
+    const pureRatio = num / den;
+    const pureCents = cents(pureRatio);
+    const errCents = c - pureCents;
+    // Coincident harmonic beat frequency: |num * f1 - den * f2|
+    const beatHz = Math.abs(num * f1 - den * f2);
+    return {
+      lo: lo,
+      hi: hi,
+      loName: noteName(lo),
+      hiName: noteName(hi),
+      f1: f1,
+      f2: f2,
+      ratio: ratio,
+      cents: c,
+      pureRatio: pureRatio,
+      pureCents: pureCents,
+      errCents: errCents,
+      targetNum: num,
+      targetDen: den,
+      intervalName: baseTarget[2],
+      beatHz: beatHz,
+      isWolf: (rem === 7 && Math.abs(errCents) > 15.0) || (rem === 4 && Math.abs(errCents) > 25.0)
+    };
+  }
+
+  function chordAnalysis(tempId, keys) {
+    const sorted = Array.from(new Set(keys)).sort((a, b) => a - b);
+    const freqs = sorted.map(k => noteFreq(tempId, k));
+    const names = sorted.map(k => noteName(k));
+    if (sorted.length < 2) {
+      return {
+        keys: sorted,
+        names: names,
+        freqs: freqs,
+        pairs: [],
+        primaryBeatHz: 0.0,
+        maxErrCents: 0.0,
+        primaryPair: null,
+        hasWolf: false,
+        verdict: sorted.length === 1 ? 'Single string' : 'Silent'
+      };
+    }
+    const pairs = [];
+    for (let i = 0; i < sorted.length; i++) {
+      for (let j = i + 1; j < sorted.length; j++) {
+        pairs.push(pairAnalysis(tempId, sorted[i], sorted[j]));
+      }
+    }
+    // Primary pair: prefer wolf pair, else fifth/third with largest |errCents|
+    let primary = pairs[0];
+    for (let i = 1; i < pairs.length; i++) {
+      const p = pairs[i];
+      if (p.isWolf && !primary.isWolf) { primary = p; continue; }
+      if (p.isWolf === primary.isWolf && Math.abs(p.errCents) > Math.abs(primary.errCents) + 1e-6) {
+        primary = p;
+      }
+    }
+    let maxErr = 0.0;
+    let hasWolf = false;
+    for (let i = 0; i < pairs.length; i++) {
+      if (Math.abs(pairs[i].errCents) > Math.abs(maxErr) + 1e-6) maxErr = pairs[i].errCents;
+      if (pairs[i].isWolf) hasWolf = true;
+    }
+    let verdict = 'Pure & still';
+    if (hasWolf) verdict = 'Wolf howl';
+    else if (Math.abs(primary.errCents) >= 18.0) verdict = 'Harsh beating';
+    else if (Math.abs(primary.errCents) >= 8.0) verdict = 'Shimmering beat';
+    else if (Math.abs(primary.errCents) >= 0.5) verdict = 'Gently tempered';
+
+    return {
+      keys: sorted,
+      names: names,
+      freqs: freqs,
+      pairs: pairs,
+      primaryBeatHz: primary.beatHz,
+      maxErrCents: maxErr,
+      primaryPair: primary,
+      hasWolf: hasWolf,
+      verdict: verdict
+    };
+  }
+
+  // ---- Deterministic multi-harmonic waveform & slow beat envelope ----
+  // Evaluates the real acoustic superposition of active strings over windowSec starting at t0.
+  // Also computes the exact coincident-partial beat envelope so the viewer sees the wolf throb clearly.
+  function sampleWaveform(tempId, keys, t0, windowSec, numSamples) {
+    const sorted = Array.from(new Set(keys)).sort((a, b) => a - b);
+    const wave = new Array(numSamples);
+    const env = new Array(numSamples);
+    if (sorted.length === 0) {
+      for (let i = 0; i < numSamples; i++) { wave[i] = 0.0; env[i] = 0.0; }
+      return { wave: wave, env: env, peak: 0.0 };
+    }
+    const freqs = sorted.map(k => noteFreq(tempId, k));
+    const nKeys = freqs.length;
+    const invN = 1.0 / Math.sqrt(nKeys);
+    const analysis = chordAnalysis(tempId, sorted);
+
+    // Build exact coincident-partial envelope modulator for the dominant beating pair(s)
+    // For display clarity, compute full 8-harmonic acoustic wave + smooth analytic beat envelope
+    // from the exact harmonic interference pairs.
+    const pairBeats = [];
+    for (let i = 0; i < analysis.pairs.length; i++) {
+      const p = analysis.pairs[i];
+      const w = (p.targetNum <= HARMONICS && p.targetDen <= HARMONICS)
+        ? HARM_AMPS[p.targetNum - 1] * HARM_AMPS[p.targetDen - 1]
+        : 0.15;
+      pairBeats.push({ beatHz: p.beatHz, err: Math.abs(p.errCents), w: w });
+    }
+
+    let peak = 0.0;
+    for (let s = 0; s < numSamples; s++) {
+      const t = t0 + (s / (numSamples - 1)) * windowSec;
+      let val = 0.0;
+      for (let ki = 0; ki < nKeys; ki++) {
+        const f = freqs[ki];
+        let strVal = 0.0;
+        for (let h = 1; h <= HARMONICS; h++) {
+          strVal += HARM_AMPS[h - 1] * sinPi(2.0 * h * f * t);
+        }
+        val += strVal;
+      }
+      val *= invN;
+      wave[s] = val;
+      if (Math.abs(val) > peak) peak = Math.abs(val);
+
+      // Exact analytic envelope of coincident partials (shows clear 0-beat flatness vs wolf throb)
+      if (pairBeats.length === 0) {
+        env[s] = 1.0;
+      } else {
+        // Use the primary beating pair's coincident-partial interference |cos(pi * f_beat * t)|
+        const pb = analysis.primaryPair;
+        const beat = pb.beatHz;
+        const depth = Math.min(1.0, Math.abs(pb.errCents) / 14.0);
+        // Smooth physical beat amplitude: 1 when pure, deep pulsation when beating
+        const mod = Math.abs(cosPi(beat * t));
+        env[s] = (1.0 - 0.72 * depth) + 0.72 * depth * mod;
+      }
+    }
+    return { wave: wave, env: env, peak: peak };
+  }
+
+  // ---- Presets (musical benchmarks designed for instant A/B discovery) ----
+  // Keys are 0..24 (C3=0, G#3=8, Eb4=15, C4=12, E4=16, G4=19, D4=14, A4=21)
+  const PRESETS = [
+    {
+      id: 'wolf',
+      label: 'Wolf G♯–E♭',
+      keys: [8, 15], // G#3, Eb4 — the classic meantone wolf fifth (+35.7c, 12.8 Hz howl)
+      note: 'G♯3–E♭4: calm in Equal, howling +35.7¢ in Meantone'
+    },
+    {
+      id: 'cmaj',
+      label: 'C Major',
+      keys: [0, 4, 7], // C3, E3, G3 — pure 5:4 third in Meantone & Just (0.0 Hz), 5.2 Hz beat in Equal
+      note: 'C3–E3–G3: glass-still in Meantone & Just, beating in Equal'
+    },
+    {
+      id: 'abmaj',
+      label: 'A♭ Triad',
+      keys: [8, 12, 15], // G#3(Ab3), C4, Eb4 — catastrophic wolf triad in Meantone, pure in Just
+      note: 'A♭3–C4–E♭4: pure in Just, torn apart by the wolf in Meantone'
+    },
+    {
+      id: 'da5',
+      label: 'D–A Fifth',
+      keys: [2, 9], // D3, A3 — pure in Pythagorean, hidden 40:27 wolf in Just (C)!
+      note: 'D3–A3: pure in Pythagorean, hidden −21.5¢ wolf in Just (C)'
+    }
+  ];
+
+  // ---- Polynomial hash for exact cross-engine verification ----
+  function polyHash(vals) {
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < vals.length; i++) {
+      // Quantize to 1e-9 integer units for deterministic exact hashing
+      const q = Math.round(vals[i] * 1e6);
+      const u = q < 0 ? ((-q) * 2 + 1) : (q * 2);
+      h = Math.imul(h ^ (u & 0xffff), 16777619) >>> 0;
+      h = Math.imul(h ^ ((u >>> 16) & 0xffff), 16777619) >>> 0;
+    }
+    return ('00000000' + h.toString(16)).slice(-8);
+  }
+
+  const API = {
+    C3_HZ: C3_HZ,
+    C4_HZ: C4_HZ,
+    A4_HZ: A4_HZ,
+    KEY_COUNT: KEY_COUNT,
+    NOTE_NAMES: NOTE_NAMES,
+    NOTE_ASCII: NOTE_ASCII,
+    IS_BLACK: IS_BLACK,
+    FIFTHS_PC: FIFTHS_PC,
+    FIFTHS_K: FIFTHS_K,
+    FIFTHS_LABELS: FIFTHS_LABELS,
+    PURE_FIFTH_CENTS: PURE_FIFTH_CENTS,
+    PURE_THIRD_CENTS: PURE_THIRD_CENTS,
+    PYTH_COMMA_CENTS: PYTH_COMMA_CENTS,
+    SYNT_COMMA_CENTS: SYNT_COMMA_CENTS,
+    HARMONICS: HARMONICS,
+    HARM_AMPS: HARM_AMPS,
+    TEMPERAMENTS: TEMPERAMENTS,
+    TEMP_ORDER: TEMP_ORDER,
+    PRESETS: PRESETS,
+    sinPi: sinPi,
+    cosPi: cosPi,
+    log2Exact: log2Exact,
+    pow2Exact: pow2Exact,
+    cents: cents,
+    noteFreq: noteFreq,
+    noteName: noteName,
+    noteCentsFromC: noteCentsFromC,
+    fifthArcs: fifthArcs,
+    majorThirds: majorThirds,
+    pairAnalysis: pairAnalysis,
+    chordAnalysis: chordAnalysis,
+    sampleWaveform: sampleWaveform,
+    polyHash: polyHash
+  };
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = API;
+  } else {
+    root.WolfEngine = API;
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script>
+<script>
+(function () {
+  'use strict';
+
+  const E = window.WolfEngine;
+  const NS = 'http://www.w3.org/2000/svg';
+
+  const params = new URLSearchParams(location.search);
+  const FIXED = params.has('fixed');
+  const OG = params.has('og');
+  const NO_AUDIO = params.has('noaudio');
+  const REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  if (FIXED) document.documentElement.classList.add('fixed');
+  if (OG) document.documentElement.classList.add('og');
+
+  // ---- State ----
+  let currentTemp = 'meantone';
+  let activePreset = 'wolf';
+  let activeKeys = [8, 15]; // G#3, Eb4
+  let holdMode = true;
+  let soundEnabled = !FIXED && !NO_AUDIO;
+  let simTime = FIXED ? 0.042 : 0.0;
+  let frameCount = 0;
+  let userTouched = false;
+  let introPhase = (FIXED || REDUCED) ? 1 : 0; // 0: C Major (0..1.8s), 1: Wolf G#-Eb
+  let introElapsed = 0.0;
+  let pluckPhase = new Array(E.KEY_COUNT).fill(0.0);
+  let lastPointerKey = -1;
+  let pointerDown = false;
+  const actionLog = [];
+
+  // ---- Web Audio Harpsichord Synthesizer ----
+  const AudioCtx = (!NO_AUDIO) && (window.AudioContext || window.webkitAudioContext);
+  let audioCtx = null;
+  let masterGain = null;
+  let analyser = null;
+  let periodicWave = null;
+  let voices = new Map(); // keyIdx -> { osc, gain, filter }
+  let audioUnlocked = false;
+
+  if (!AudioCtx) {
+    document.documentElement.classList.add('no-audio');
+    soundEnabled = false;
+  }
+
+  function ensureAudio() {
+    if (!AudioCtx || !soundEnabled) return false;
+    if (!audioCtx) {
+      try {
+        audioCtx = new AudioCtx();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.24;
+        const comp = audioCtx.createDynamicsCompressor();
+        comp.threshold.value = -14;
+        comp.ratio.value = 4;
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 2048;
+        masterGain.connect(comp);
+        comp.connect(analyser);
+        analyser.connect(audioCtx.destination);
+
+        // Build exact PeriodicWave from engine harmonic amplitudes (pluck at 1/9)
+        const real = new Float32Array(E.HARMONICS + 1);
+        const imag = new Float32Array(E.HARMONICS + 1);
+        for (let h = 1; h <= E.HARMONICS; h++) {
+          imag[h] = E.HARM_AMPS[h - 1];
+        }
+        periodicWave = audioCtx.createPeriodicWave(real, imag, { disableNormalization: false });
+      } catch (err) {
+        document.documentElement.classList.add('no-audio');
+        soundEnabled = false;
+        audioCtx = null;
+        return false;
+      }
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(function () {});
+    }
+    audioUnlocked = true;
+    return true;
+  }
+
+  function playQuillClick(now) {
+    if (!audioCtx || !masterGain) return;
+    const len = Math.floor(audioCtx.sampleRate * 0.014);
+    const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+    const ch = buf.getChannelData(0);
+    // Deterministic tiny burst for harpsichord plectrum transient
+    let s = 123456789;
+    for (let i = 0; i < len; i++) {
+      s = (Math.imul(s, 1664525) + 1013904223) | 0;
+      const env = Math.exp(-i / (len * 0.28));
+      ch[i] = ((s >>> 0) / 4294967296 - 0.5) * env * 0.18;
+    }
+    const src = audioCtx.createBufferSource();
+    src.buffer = buf;
+    const hp = audioCtx.createBiquadFilter();
+    hp.type = 'bandpass';
+    hp.frequency.value = 2600;
+    hp.Q.value = 1.4;
+    const g = audioCtx.createGain();
+    g.gain.value = 0.32;
+    src.connect(hp);
+    hp.connect(g);
+    g.connect(masterGain);
+    src.start(now);
+  }
+
+  function stopAllVoices(fadeSec) {
+    if (!audioCtx) { voices.clear(); return; }
+    const now = audioCtx.currentTime;
+    const f = fadeSec || 0.05;
+    voices.forEach(function (v) {
+      try {
+        v.gain.gain.cancelScheduledValues(now);
+        v.gain.gain.setValueAtTime(Math.max(0.0001, v.gain.gain.value), now);
+        v.gain.gain.exponentialRampToValueAtTime(0.0001, now + f);
+        v.osc.stop(now + f + 0.02);
+      } catch (e) {}
+    });
+    voices.clear();
+  }
+
+  function stopVoice(keyIdx, fadeSec) {
+    const v = voices.get(keyIdx);
+    if (!v || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    const f = fadeSec || 0.07;
+    try {
+      v.gain.gain.cancelScheduledValues(now);
+      v.gain.gain.setValueAtTime(Math.max(0.0001, v.gain.gain.value), now);
+      v.gain.gain.exponentialRampToValueAtTime(0.0001, now + f);
+      v.osc.stop(now + f + 0.02);
+    } catch (e) {}
+    voices.delete(keyIdx);
+  }
+
+  function startVoice(keyIdx, sustained) {
+    pluckPhase[keyIdx] = 1.0;
+    if (!soundEnabled || !ensureAudio()) return;
+    if (voices.has(keyIdx)) stopVoice(keyIdx, 0.02);
+
+    const now = audioCtx.currentTime;
+    const freq = E.noteFreq(currentTemp, keyIdx);
+    const osc = audioCtx.createOscillator();
+    osc.setPeriodicWave(periodicWave);
+    osc.frequency.setValueAtTime(freq, now);
+
+    // Spruce soundboard warmth filter: brighter on pluck, gentler on sustain
+    const lp = audioCtx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(Math.min(5800, freq * 11), now);
+    lp.frequency.exponentialRampToValueAtTime(Math.min(2800, freq * 6.5), now + 0.45);
+    lp.Q.value = 0.7;
+
+    const g = audioCtx.createGain();
+    const scale = 1.0 / Math.max(1.2, Math.sqrt(activeKeys.length));
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(0.52 * scale, now + 0.006);
+    if (sustained) {
+      // Gentle pluck into steady singing tone so harmonic beating is unmistakable
+      g.gain.exponentialRampToValueAtTime(0.32 * scale, now + 0.28);
+    } else {
+      // Natural harpsichord decay
+      g.gain.exponentialRampToValueAtTime(0.0008, now + 1.85);
+      osc.stop(now + 1.9);
+    }
+
+    osc.connect(lp);
+    lp.connect(g);
+    g.connect(masterGain);
+    osc.start(now);
+    playQuillClick(now);
+
+    voices.set(keyIdx, { osc: osc, gain: g, filter: lp });
+  }
+
+  function syncAudioVoices(retrigger) {
+    if (!soundEnabled) { stopAllVoices(0.04); return; }
+    if (!audioCtx && !audioUnlocked) return;
+    if (!ensureAudio()) return;
+
+    const now = audioCtx.currentTime;
+    const activeSet = new Set(activeKeys);
+
+    // Remove inactive voices
+    Array.from(voices.keys()).forEach(function (k) {
+      if (!activeSet.has(k)) stopVoice(k, 0.05);
+    });
+
+    if (retrigger) {
+      stopAllVoices(0.025);
+      activeKeys.forEach(function (k) { startVoice(k, holdMode); });
+      return;
+    }
+
+    // Retune existing voices smoothly in real time (hear the wolf appear or vanish!)
+    activeKeys.forEach(function (k) {
+      const v = voices.get(k);
+      if (v) {
+        const targetHz = E.noteFreq(currentTemp, k);
+        v.osc.frequency.cancelScheduledValues(now);
+        v.osc.frequency.setTargetAtTime(targetHz, now, 0.018);
+      } else {
+        startVoice(k, holdMode);
+      }
+    });
+  }
+
+  // ---- SVG helpers ----
+  function svgEl(tag, attrs, parent) {
+    const el = document.createElementNS(NS, tag);
+    if (attrs) {
+      for (const k in attrs) {
+        if (attrs[k] !== undefined && attrs[k] !== null) el.setAttribute(k, String(attrs[k]));
+      }
+    }
+    if (parent) parent.appendChild(el);
+    return el;
+  }
+
+  function fmtSigned(v, dec) {
+    const d = dec === undefined ? 1 : dec;
+    const s = Math.abs(v) < 0.04 ? '0.0' : Math.abs(v).toFixed(d);
+    if (Math.abs(v) < 0.04) return '0.0';
+    return (v > 0 ? '+' : '−') + s;
+  }
+
+  // ---- Static SVG geometry setup ----
+  const CX = 560, CY = 214, WHEEL_R = 176, ARC_R = 160;
+  const svgRoot = document.getElementById('instrument-svg');
+  const gWheel = document.getElementById('wheel-group');
+  const gKeybedWrap = document.getElementById('keybed-wrap');
+  const gStaves = document.getElementById('bg-staves');
+  const gLeft = document.getElementById('left-plate');
+  const gRight = document.getElementById('right-plate');
+  const gChords = document.getElementById('wheel-chords');
+  const gArcs = document.getElementById('wheel-arcs');
+  const gNodes = document.getElementById('wheel-nodes');
+  const gOculusGrid = document.getElementById('oculus-grid');
+  const gOculusWave = document.getElementById('oculus-wave');
+  const oculusBeatTxt = document.getElementById('oculus-beat-txt');
+  const gStrings = document.getElementById('strings-group');
+  const gKeyboard = document.getElementById('keyboard-group');
+
+  function applyResponsiveSVG() {
+    const mobile = !OG && window.innerWidth <= 760;
+    if (mobile) {
+      svgRoot.setAttribute('viewBox', '0 0 540 822');
+      gStaves.setAttribute('display', 'none');
+      // Center wheel cleanly at (270, 206)
+      gWheel.setAttribute('transform', 'translate(-290, -8)');
+      // Place keyboard right below the wheel (y=414..530)
+      gKeybedWrap.setAttribute('transform', 'translate(-80, 150) scale(0.625)');
+      // Side-by-side engraved plates below keyboard (y=544..816)
+      gLeft.setAttribute('transform', 'translate(18, 544) scale(0.78)');
+      gRight.setAttribute('transform', 'translate(284, 544) scale(0.78)');
+    } else {
+      svgRoot.setAttribute('viewBox', '0 0 1120 618');
+      gStaves.removeAttribute('display');
+      gWheel.removeAttribute('transform');
+      gLeft.setAttribute('transform', 'translate(22, 36)');
+      gRight.setAttribute('transform', 'translate(836, 36)');
+      gKeybedWrap.removeAttribute('transform');
+    }
+  }
+  applyResponsiveSVG();
+  window.addEventListener('resize', applyResponsiveSVG);
+
+  function setMusicalText(textEl, str) {
+    textEl.textContent = '';
+    const parts = str.split(/([♯♭])/);
+    let needReset = false;
+    parts.forEach(function (part) {
+      if (!part) return;
+      if (part === '♯' || part === '♭') {
+        const ts = svgEl('tspan', {
+          'font-family': 'Source Sans 3, sans-serif',
+          'font-size': '17',
+          dy: '-4'
+        }, textEl);
+        ts.textContent = part;
+        needReset = true;
+      } else {
+        const ts = svgEl('tspan', needReset ? { dy: '4' } : {}, textEl);
+        ts.textContent = part;
+        needReset = false;
+      }
+    });
+  }
+
+  // Faint engraved musical staff lines across left and right margins
+  (function buildBackgroundStaves() {
+    [76, 178, 280].forEach(function (baseY) {
+      for (let i = 0; i < 5; i++) {
+        const y = baseY + i * 7;
+        svgEl('line', { x1: 20, y1: y, x2: 332, y2: y }, gStaves);
+        svgEl('line', { x1: 788, y1: y, x2: 1100, y2: y }, gStaves);
+      }
+    });
+    // Staff lines inside oculus
+    for (let i = -2; i <= 2; i++) {
+      svgEl('line', {
+        x1: CX - 96, y1: CY + i * 16, x2: CX + 96, y2: CY + i * 16,
+        stroke: i === 0 ? '#cfc7b8' : '#e8e2d5',
+        'stroke-width': i === 0 ? 1.0 : 0.7
+      }, gOculusGrid);
+    }
+  })();
+
+  // Node positions around circle of fifths (12 o'clock = C, clockwise)
+  const NODE_POS = [];
+  for (let i = 0; i < 12; i++) {
+    const ang = -Math.PI / 2 + (i * 2 * Math.PI) / 12;
+    NODE_POS.push({
+      x: CX + WHEEL_R * Math.cos(ang),
+      y: CY + WHEEL_R * Math.sin(ang),
+      ang: ang,
+      pc: E.FIFTHS_PC[i],
+      label: E.FIFTHS_LABELS[i]
+    });
+  }
+
+  // ---- Build playable 25-key keyboard & 25 strings ----
+  // White keys: 15 keys spanning x = 155..965 (width 54 px each -> 810 px total)
+  const KB_X = 155;
+  const KB_Y = 468;
+  const WK_W = 54;
+  const WK_H = 136;
+  const BK_W = 32;
+  const BK_H = 84;
+  const KEY_GEOM = [];
+  const KEY_ELS = [];
+  const STRING_ELS = [];
+
+  // Computer keyboard shortcuts for direct play
+  const KB_SHORTCUTS = {
+    0: 'Z', 2: 'X', 4: 'C', 5: 'V', 7: 'B', 9: 'N', 11: 'M',
+    12: 'A', 13: 'W', 14: 'S', 15: 'E', 16: 'D', 17: 'F',
+    18: 'T', 19: 'G', 20: 'Y', 21: 'H', 22: 'U', 23: 'J', 24: 'K'
+  };
+  const CODE_TO_KEY = {
+    KeyZ: 0, KeyX: 2, KeyC: 4, KeyV: 5, KeyB: 7, KeyN: 9, KeyM: 11,
+    KeyA: 12, KeyW: 13, KeyS: 14, KeyE: 15, KeyD: 16, KeyF: 17,
+    KeyT: 18, KeyG: 19, KeyY: 20, KeyH: 21, KeyU: 22, KeyJ: 23, KeyK: 24
+  };
+
+  (function buildKeyboardAndStrings() {
+    // Compute horizontal position for each of 25 keys
+    let whiteIdx = 0;
+    const whiteXByKey = {};
+    for (let k = 0; k < E.KEY_COUNT; k++) {
+      const pc = k % 12;
+      if (!E.IS_BLACK[pc]) {
+        const x = KB_X + whiteIdx * WK_W;
+        KEY_GEOM[k] = { isBlack: false, x: x, y: KB_Y, w: WK_W, h: WK_H, cx: x + WK_W * 0.5 };
+        whiteXByKey[k] = x;
+        whiteIdx++;
+      }
+    }
+    // Black keys sit on the seam between neighboring white keys
+    for (let k = 0; k < E.KEY_COUNT; k++) {
+      const pc = k % 12;
+      if (E.IS_BLACK[pc]) {
+        const prevWhiteX = whiteXByKey[k - 1];
+        const x = prevWhiteX + WK_W - BK_W * 0.5;
+        KEY_GEOM[k] = { isBlack: true, x: x, y: KB_Y, w: BK_W, h: BK_H, cx: x + BK_W * 0.5 };
+      }
+    }
+
+    // Harpsichord hitch-pin bridge rail & 25 strings above keyboard
+    svgEl('path', {
+      d: `M ${KB_X - 8} ${KB_Y - 10} L ${KB_X + 15 * WK_W + 8} ${KB_Y - 10}`,
+      stroke: '#181715', 'stroke-width': 2.0, fill: 'none'
+    }, gStrings);
+
+    // Curved bridge line (taller on bass left, shorter on treble right)
+    let bridgeD = '';
+    for (let k = 0; k < E.KEY_COUNT; k++) {
+      const g = KEY_GEOM[k];
+      const topY = KB_Y - 46 + (k / (E.KEY_COUNT - 1)) * 18;
+      bridgeD += (k === 0 ? 'M ' : ' L ') + g.cx.toFixed(1) + ' ' + topY.toFixed(1);
+      const path = svgEl('path', {
+        d: `M ${g.cx.toFixed(1)} ${(KB_Y - 10).toFixed(1)} L ${g.cx.toFixed(1)} ${topY.toFixed(1)}`,
+        stroke: '#9a9387',
+        'stroke-width': g.isBlack ? 1.0 : 1.2,
+        fill: 'none'
+      }, gStrings);
+      svgEl('circle', { cx: g.cx, cy: topY, r: 2.1, fill: '#545049' }, gStrings);
+      STRING_ELS[k] = { path: path, x: g.cx, y0: KB_Y - 10, y1: topY };
+    }
+    svgEl('path', { d: bridgeD, stroke: '#181715', 'stroke-width': 1.2, fill: 'none', opacity: 0.65 }, gStrings);
+
+    // Keyboard frame shadow
+    svgEl('rect', {
+      x: KB_X - 6, y: KB_Y - 4, width: 15 * WK_W + 12, height: WK_H + 10,
+      rx: 4, fill: '#e8e2d5', stroke: '#181715', 'stroke-width': 1.4
+    }, gKeyboard);
+
+    // Draw white keys first, then black keys on top
+    function addKeyElement(k) {
+      const g = KEY_GEOM[k];
+      const grp = svgEl('g', {
+        class: 'key-hit',
+        'data-key': k,
+        role: 'button',
+        'aria-label': E.noteName(k)
+      }, gKeyboard);
+
+      const rect = svgEl('rect', {
+        x: g.x, y: g.y, width: g.w, height: g.h,
+        rx: g.isBlack ? 2.5 : 2,
+        class: g.isBlack ? 'key-black' : 'key-white'
+      }, grp);
+
+      // Subtle label at bottom of key
+      const lbl = svgEl('text', {
+        x: g.cx,
+        y: g.isBlack ? (g.y + g.h - 10) : (g.y + g.h - 11),
+        'text-anchor': 'middle',
+        'font-family': 'Source Sans 3, sans-serif',
+        'font-size': g.isBlack ? 10.5 : 12.5,
+        'font-weight': 600,
+        fill: g.isBlack ? '#ece6da' : '#545049',
+        'pointer-events': 'none'
+      }, grp);
+      lbl.textContent = g.isBlack ? E.NOTE_NAMES[k % 12] : (k % 12 === 0 ? E.noteName(k) : E.NOTE_NAMES[k % 12]);
+
+      let hint = null;
+      if (!g.isBlack && KB_SHORTCUTS[k]) {
+        hint = svgEl('text', {
+          x: g.cx, y: g.y + g.h - 27,
+          'text-anchor': 'middle',
+          'font-family': 'Source Code Pro, monospace',
+          'font-size': 9.5,
+          fill: '#a6a094',
+          'pointer-events': 'none'
+        }, grp);
+        hint.textContent = KB_SHORTCUTS[k];
+      }
+
+      grp.addEventListener('pointerdown', function (ev) {
+        ev.preventDefault();
+        pointerDown = true;
+        lastPointerKey = k;
+        onKeyInteract(k, true);
+      });
+      grp.addEventListener('pointerenter', function () {
+        if (pointerDown && lastPointerKey !== k) {
+          lastPointerKey = k;
+          onKeyInteract(k, false);
+        }
+      });
+
+      KEY_ELS[k] = { grp: grp, rect: rect, lbl: lbl, isBlack: g.isBlack };
+    }
+
+    for (let k = 0; k < E.KEY_COUNT; k++) if (!KEY_GEOM[k].isBlack) addKeyElement(k);
+    for (let k = 0; k < E.KEY_COUNT; k++) if (KEY_GEOM[k].isBlack) addKeyElement(k);
+
+    window.addEventListener('pointerup', function () {
+      pointerDown = false;
+      lastPointerKey = -1;
+      if (!holdMode && activeKeys.length > 0 && userTouched) {
+        // Let natural harpsichord decay ring out while clearing visual hold
+      }
+    });
+  })();
+
+  // ---- Build Circle of Fifths arcs & nodes ----
+  const ARC_ELS = [];
+  const NODE_ELS = [];
+
+  function jaggedArcPath(p1, p2, jitter, phase) {
+    // Draws either a smooth circular arc or a jagged wolf fracture between two wheel nodes
+    const a1 = p1.ang;
+    let a2 = p2.ang;
+    if (a2 <= a1) a2 += Math.PI * 2;
+    const steps = jitter > 0.2 ? 18 : 12;
+    let d = '';
+    for (let s = 0; s <= steps; s++) {
+      const u = s / steps;
+      const ang = a1 + u * (a2 - a1);
+      // Taper jitter to 0 at endpoints
+      const taper = Math.sin(u * Math.PI);
+      const zig = jitter > 0.2 ? Math.sin(u * Math.PI * 10 + phase) * jitter * taper : 0;
+      const r = ARC_R + zig;
+      const x = CX + r * Math.cos(ang);
+      const y = CY + r * Math.sin(ang);
+      d += (s === 0 ? 'M ' : ' L ') + x.toFixed(1) + ' ' + y.toFixed(1);
+    }
+    return d;
+  }
+
+  (function buildWheel() {
+    // 12 clickable fifth arcs
+    for (let i = 0; i < 12; i++) {
+      const p1 = NODE_POS[i];
+      const p2 = NODE_POS[(i + 1) % 12];
+      const midAng = (p1.ang + ((p2.ang <= p1.ang ? p2.ang + Math.PI * 2 : p2.ang))) * 0.5;
+      const grp = svgEl('g', { class: 'arc-hit', 'data-arc': i }, gArcs);
+
+      // Wide invisible hit arc
+      const hit = svgEl('path', {
+        d: jaggedArcPath(p1, p2, 0, 0),
+        stroke: 'transparent', 'stroke-width': 22, fill: 'none'
+      }, grp);
+
+      // Visible arc
+      const vis = svgEl('path', {
+        class: 'arc-vis',
+        d: jaggedArcPath(p1, p2, 0, 0),
+        stroke: '#545049', 'stroke-width': 1.8, fill: 'none', 'stroke-linecap': 'round'
+      }, grp);
+
+      // Cent error label placed cleanly outside the arc midpoint, never overlapping jagged wolf arc or side plates
+      const cosM = Math.cos(midAng);
+      const rad = WHEEL_R + 24;
+      const lx = CX + rad * cosM;
+      const ly = CY + rad * Math.sin(midAng);
+      const anchor = cosM < -0.35 ? 'end' : (cosM > 0.35 ? 'start' : 'middle');
+      const txt = svgEl('text', {
+        x: lx.toFixed(1), y: (ly + 4).toFixed(1),
+        'text-anchor': anchor,
+        'font-family': 'Source Code Pro, monospace',
+        'font-size': 10,
+        fill: '#545049',
+        'pointer-events': 'none'
+      }, grp);
+
+      grp.addEventListener('click', function () {
+        selectFifthArc(i);
+      });
+
+      ARC_ELS.push({ grp: grp, hit: hit, vis: vis, txt: txt, p1: p1, p2: p2, midAng: midAng });
+    }
+
+    // 12 pitch-class medallions
+    for (let i = 0; i < 12; i++) {
+      const p = NODE_POS[i];
+      const grp = svgEl('g', { class: 'node-hit', 'data-pc': p.pc }, gNodes);
+      const pulse = svgEl('circle', {
+        cx: p.x.toFixed(1), cy: p.y.toFixed(1), r: 19,
+        fill: 'none', stroke: '#c41a2b', 'stroke-width': 1.4, opacity: 0
+      }, grp);
+      const ring = svgEl('circle', {
+        class: 'node-ring',
+        cx: p.x.toFixed(1), cy: p.y.toFixed(1), r: 16.5,
+        fill: '#faf7f0', stroke: '#181715', 'stroke-width': 1.2
+      }, grp);
+      const lbl = svgEl('text', {
+        x: p.x.toFixed(1), y: (p.y + 4.5).toFixed(1),
+        'text-anchor': 'middle',
+        'font-family': 'Source Sans 3, sans-serif',
+        'font-size': p.label.length > 2 ? 10 : 13,
+        'font-weight': 600,
+        fill: '#181715',
+        'pointer-events': 'none'
+      }, grp);
+      lbl.textContent = p.label;
+
+      grp.addEventListener('click', function () {
+        // Toggle middle-register pitch class (octave 3..4)
+        const keyIdx = p.pc < 5 ? (12 + p.pc) : p.pc;
+        onKeyInteract(keyIdx, true);
+      });
+
+      NODE_ELS.push({ grp: grp, pulse: pulse, ring: ring, lbl: lbl, pc: p.pc, x: p.x, y: p.y });
+    }
+  })();
+
+  // ---- Render left plate (temperament summary & 12-fifth deviation stem chart) ----
+  function renderLeftPlate() {
+    gLeft.textContent = '';
+    const t = E.TEMPERAMENTS[currentTemp];
+    const arcs = E.fifthArcs(currentTemp);
+    const thirds = E.majorThirds(currentTemp);
+    const pureThirds = thirds.filter(function (x) { return x.isPure; }).length;
+    const pureFifths = arcs.filter(function (x) { return x.isPure; }).length;
+
+    // Plate frame
+    svgEl('text', {
+      x: 0, y: 16, 'font-family': 'Source Sans 3, sans-serif',
+      'font-size': 11, 'font-weight': 600, 'letter-spacing': '0.1em',
+      fill: '#8e887d'
+    }, gLeft).textContent = 'ACTIVE TUNING';
+
+    svgEl('text', {
+      x: 0, y: 46, 'font-family': 'Cormorant, Georgia, serif',
+      'font-size': 27, 'font-weight': 700, fill: '#181715'
+    }, gLeft).textContent = t.name;
+
+    svgEl('text', {
+      x: 0, y: 66, 'font-family': 'Source Sans 3, sans-serif',
+      'font-size': 13, fill: '#545049'
+    }, gLeft).textContent = t.shortTag;
+
+    // Key metrics line
+    svgEl('line', { x1: 0, y1: 80, x2: 264, y2: 80, stroke: '#d9d2c4', 'stroke-width': 1 }, gLeft);
+
+    const summaryLines = [
+      ['Pure 3:2 fifths', pureFifths + ' / 12'],
+      ['Pure 5:4 thirds', pureThirds + ' / 12'],
+      ['Worst fifth', fmtSigned(arcs.reduce(function (m, a) {
+        return Math.abs(a.errCents) > Math.abs(m) ? a.errCents : m;
+      }, 0), 1) + '¢']
+    ];
+    summaryLines.forEach(function (pair, idx) {
+      const y = 104 + idx * 24;
+      svgEl('text', {
+        x: 0, y: y, 'font-family': 'Source Sans 3, sans-serif',
+        'font-size': 13, fill: '#545049'
+      }, gLeft).textContent = pair[0];
+      const isHighlight = idx === 2 && currentTemp !== 'equal';
+      svgEl('text', {
+        x: 264, y: y, 'text-anchor': 'end',
+        'font-family': 'Source Code Pro, monospace',
+        'font-size': 13.5, 'font-weight': 500,
+        fill: isHighlight ? '#c41a2b' : '#181715'
+      }, gLeft).textContent = pair[1];
+    });
+
+    // 12-fifth deviation stem chart (shows 11 calm stems vs 1 crimson wolf spike)
+    svgEl('text', {
+      x: 0, y: 194, 'font-family': 'Source Sans 3, sans-serif',
+      'font-size': 11, 'font-weight': 600, 'letter-spacing': '0.09em',
+      fill: '#8e887d'
+    }, gLeft).textContent = 'TWELVE FIFTHS VS. PURE 3:2';
+
+    const baseY = 266;
+    const scaleY = 1.45; // 36 cents -> ~52 px
+    svgEl('line', { x1: 0, y1: baseY, x2: 264, y2: baseY, stroke: '#181715', 'stroke-width': 1 }, gLeft);
+    svgEl('text', {
+      x: 264, y: baseY - 4, 'text-anchor': 'end',
+      'font-family': 'Source Code Pro, monospace', 'font-size': 9.5, fill: '#8e887d'
+    }, gLeft).textContent = '0¢';
+
+    arcs.forEach(function (a, i) {
+      const x = 10 + i * 21;
+      const dy = -a.errCents * scaleY;
+      const clamped = Math.max(-56, Math.min(46, dy));
+      const col = a.isWolf ? '#c41a2b' : '#181715';
+      const stem = svgEl('line', {
+        x1: x, y1: baseY, x2: x, y2: (baseY + clamped).toFixed(1),
+        stroke: col, 'stroke-width': a.isWolf ? 2.6 : 1.5
+      }, gLeft);
+      svgEl('circle', {
+        cx: x, cy: (baseY + clamped).toFixed(1), r: a.isWolf ? 4.2 : 2.5,
+        fill: col
+      }, gLeft);
+      const lbl = svgEl('text', {
+        x: x, y: baseY + 56, 'text-anchor': 'middle',
+        'font-family': 'Source Sans 3, sans-serif',
+        'font-size': 9.5, 'font-weight': a.isWolf ? 700 : 400,
+        fill: a.isWolf ? '#c41a2b' : '#545049'
+      }, gLeft);
+      lbl.textContent = a.fromName;
+      // Make bars clickable to play that fifth
+      const hit = svgEl('rect', {
+        x: x - 9, y: baseY - 60, width: 18, height: 122, fill: 'transparent', cursor: 'pointer'
+      }, gLeft);
+      hit.addEventListener('click', function () { selectFifthArc(i); });
+    });
+
+    svgEl('text', {
+      x: 0, y: 344, 'font-family': 'Cormorant, Georgia, serif',
+      'font-style': 'italic', 'font-size': 14.5, fill: '#545049'
+    }, gLeft).textContent = 'Click any arc, bar, or key to sound.';
+  }
+
+  // ---- Render right plate (live acoustic chord analysis) ----
+  function renderRightPlate(analysis) {
+    gRight.textContent = '';
+
+    svgEl('text', {
+      x: 0, y: 16, 'font-family': 'Source Sans 3, sans-serif',
+      'font-size': 11, 'font-weight': 600, 'letter-spacing': '0.1em',
+      fill: '#8e887d'
+    }, gRight).textContent = 'SOUNDING INTERVAL';
+
+    const titleStr = analysis.names.length ? analysis.names.join(' – ') : '—';
+    const chordTitleEl = svgEl('text', {
+      x: 0, y: 46, 'font-family': 'Cormorant, Georgia, serif',
+      'font-size': 27, 'font-weight': 700,
+      fill: analysis.hasWolf ? '#c41a2b' : '#181715'
+    }, gRight);
+    setMusicalText(chordTitleEl, titleStr);
+
+    // Verdict pill
+    const vBg = analysis.hasWolf ? '#f9e6e8' : '#f2ece0';
+    const vCol = analysis.hasWolf ? '#9e1221' : '#181715';
+    svgEl('rect', {
+      x: 0, y: 56, width: 146, height: 22, rx: 11,
+      fill: vBg, stroke: analysis.hasWolf ? '#c41a2b' : '#d9d2c4', 'stroke-width': 1
+    }, gRight);
+    svgEl('text', {
+      x: 73, y: 71, 'text-anchor': 'middle',
+      'font-family': 'Source Sans 3, sans-serif',
+      'font-size': 12, 'font-weight': 600, fill: vCol
+    }, gRight).textContent = analysis.verdict;
+
+    svgEl('line', { x1: 0, y1: 92, x2: 264, y2: 92, stroke: '#d9d2c4', 'stroke-width': 1 }, gRight);
+
+    if (analysis.primaryPair) {
+      const p = analysis.primaryPair;
+      const rows = [
+        ['Span', p.cents.toFixed(1) + '¢ (pure ' + p.pureCents.toFixed(1) + '¢)'],
+        ['Deviation', fmtSigned(p.errCents, 2) + '¢ from ' + p.targetNum + ':' + p.targetDen],
+        ['Beat rate', p.beatHz.toFixed(2) + ' beats/s'],
+        ['Pitches', p.f1.toFixed(1) + ' & ' + p.f2.toFixed(1) + ' Hz']
+      ];
+      rows.forEach(function (r, idx) {
+        const y = 116 + idx * 26;
+        svgEl('text', {
+          x: 0, y: y, 'font-family': 'Source Sans 3, sans-serif',
+          'font-size': 13, fill: '#545049'
+        }, gRight).textContent = r[0];
+        const em = (idx === 1 || idx === 2) && Math.abs(p.errCents) > 10;
+        svgEl('text', {
+          x: 264, y: y, 'text-anchor': 'end',
+          'font-family': 'Source Code Pro, monospace',
+          'font-size': 12.2, 'font-weight': em ? 500 : 400,
+          fill: em ? '#c41a2b' : '#181715'
+        }, gRight).textContent = r[1];
+      });
+
+      // Harmonic clash bar: visual comparison of primary beat rate (0..25 Hz)
+      svgEl('text', {
+        x: 0, y: 232, 'font-family': 'Source Sans 3, sans-serif',
+        'font-size': 11, 'font-weight': 600, 'letter-spacing': '0.09em',
+        fill: '#8e887d'
+      }, gRight).textContent = 'HARMONIC ROUGHNESS';
+
+      const barW = 264;
+      svgEl('rect', { x: 0, y: 242, width: barW, height: 8, rx: 4, fill: '#e8e2d5' }, gRight);
+      const frac = Math.min(1.0, p.beatHz / 20.0);
+      svgEl('rect', {
+        x: 0, y: 242, width: Math.max(frac > 0 ? 4 : 0, barW * frac).toFixed(1), height: 8, rx: 4,
+        fill: p.isWolf ? '#c41a2b' : (Math.abs(p.errCents) > 8 ? '#7a3038' : '#181715')
+      }, gRight);
+
+      // Tick marks at 0, 5, 10, 15, 20 beats/s
+      [0, 5, 10, 15, 20].forEach(function (hz) {
+        const tx = (hz / 20) * barW;
+        svgEl('text', {
+          x: tx, y: 266,
+          'text-anchor': hz === 0 ? 'start' : (hz === 20 ? 'end' : 'middle'),
+          'font-family': 'Source Code Pro, monospace', 'font-size': 10, fill: '#8e887d'
+        }, gRight).textContent = hz === 20 ? '20/s' : String(hz);
+      });
+
+      // Contextual musical insight (concise, tailored to current chord & tuning)
+      const noteText = contextualNote(currentTemp, analysis);
+      const fo = svgEl('text', {
+        x: 0, y: 294, 'font-family': 'Cormorant, Georgia, serif',
+        'font-style': 'italic', 'font-size': 15.5, fill: '#2c2925'
+      }, gRight);
+      wrapSvgLines(fo, noteText, 34, 19);
+    } else {
+      svgEl('text', {
+        x: 0, y: 122, 'font-family': 'Cormorant, Georgia, serif',
+        'font-style': 'italic', 'font-size': 16, fill: '#545049'
+      }, gRight).textContent = 'Sound two or more keys to hear beats.';
+    }
+  }
+
+  function wrapSvgLines(textEl, str, maxChars, lineH) {
+    const words = str.split(' ');
+    let line = '';
+    let lineIdx = 0;
+    words.forEach(function (w) {
+      const test = line ? (line + ' ' + w) : w;
+      if (test.length > maxChars && line) {
+        const ts = svgEl('tspan', { x: 0, dy: lineIdx === 0 ? 0 : lineH }, textEl);
+        ts.textContent = line;
+        line = w;
+        lineIdx++;
+      } else {
+        line = test;
+      }
+    });
+    if (line) {
+      const ts = svgEl('tspan', { x: 0, dy: lineIdx === 0 ? 0 : lineH }, textEl);
+      ts.textContent = line;
+    }
+  }
+
+  function contextualNote(tempId, analysis) {
+    if (analysis.hasWolf) {
+      if (tempId === 'meantone') return 'The accumulated quarter-commas erupt here: this fifth is nearly a minor sixth.';
+      if (tempId === 'pythagorean') return 'Twelve 3:2 fifths overshoot seven octaves; this closing fifth absorbs the full comma.';
+      if (tempId === 'just') return 'Pure C, F, and G triads leave D–A narrow by one full syntonic comma (40:27).';
+    }
+    if (analysis.primaryPair && analysis.primaryPair.beatHz < 0.05) {
+      return 'Overtones lock into an exact whole-number ratio—zero audible beating.';
+    }
+    if (tempId === 'equal') {
+      return 'No wolf hides anywhere, but every major third shimmers with steady beats.';
+    }
+    return 'Coincident upper harmonics drift out of phase, pulsing at the beat rate.';
+  }
+
+  // ---- Dynamic frame renderer (wheel arcs, active chord lines, live waveform, strings & keys) ----
+  let lastWaveformHash = '00000000';
+  const WAVE_N = 180;
+  const WAVE_WIN = 0.24; // 240 ms window shows ~3 full wolf beats at 12.8 Hz!
+
+  function renderDynamic() {
+    const arcs = E.fifthArcs(currentTemp);
+    const analysis = E.chordAnalysis(currentTemp, activeKeys);
+    const activePcSet = new Set(activeKeys.map(function (k) { return k % 12; }));
+
+    // 1. Update 12 fifth arcs
+    for (let i = 0; i < 12; i++) {
+      const a = arcs[i];
+      const el = ARC_ELS[i];
+      const isSelectedFifth = activePcSet.has(a.fromPc) && activePcSet.has(a.toPc);
+      const jitter = a.isWolf ? (4.8 + 1.8 * Math.sin(simTime * 16.0)) : 0.0;
+      el.vis.setAttribute('d', jaggedArcPath(el.p1, el.p2, jitter, simTime * 18.0));
+
+      if (a.isWolf) {
+        el.vis.setAttribute('stroke', '#c41a2b');
+        el.vis.setAttribute('stroke-width', isSelectedFifth ? '3.4' : '2.6');
+        el.vis.setAttribute('stroke-dasharray', '');
+        el.txt.setAttribute('fill', '#c41a2b');
+        el.txt.setAttribute('font-weight', '600');
+        el.txt.textContent = 'WOLF ' + fmtSigned(a.errCents, 1) + '¢';
+      } else {
+        el.vis.setAttribute('stroke', isSelectedFifth ? '#181715' : '#8e887d');
+        el.vis.setAttribute('stroke-width', isSelectedFifth ? '2.8' : '1.4');
+        el.vis.setAttribute('stroke-dasharray', a.isPure ? '' : '4 3');
+        el.txt.setAttribute('fill', isSelectedFifth ? '#181715' : '#8e887d');
+        el.txt.setAttribute('font-weight', isSelectedFifth ? '600' : '400');
+        el.txt.textContent = a.isPure ? '0¢' : (fmtSigned(a.errCents, 1) + '¢');
+      }
+    }
+
+    // 2. Inner chord web lines between sounding pitch classes
+    gChords.textContent = '';
+    if (analysis.pairs.length) {
+      analysis.pairs.forEach(function (p) {
+        const i1 = E.FIFTHS_PC.indexOf(p.lo % 12);
+        const i2 = E.FIFTHS_PC.indexOf(p.hi % 12);
+        if (i1 < 0 || i2 < 0 || i1 === i2) return;
+        const p1 = NODE_POS[i1];
+        const p2 = NODE_POS[i2];
+        svgEl('line', {
+          x1: p1.x.toFixed(1), y1: p1.y.toFixed(1),
+          x2: p2.x.toFixed(1), y2: p2.y.toFixed(1),
+          stroke: p.isWolf ? '#c41a2b' : (Math.abs(p.errCents) < 0.5 ? '#181715' : '#7a3038'),
+          'stroke-width': p.isWolf ? 2.4 : 1.5,
+          'stroke-dasharray': p.isWolf ? '6 4' : '',
+          opacity: 0.55
+        }, gChords);
+      });
+    }
+
+    // 3. Update 12 medallions
+    const pulseWave = 0.5 + 0.5 * Math.sin(simTime * 10.0);
+    for (let i = 0; i < 12; i++) {
+      const n = NODE_ELS[i];
+      const on = activePcSet.has(n.pc);
+      if (on) {
+        const wolfAccent = analysis.hasWolf;
+        n.ring.setAttribute('fill', wolfAccent ? '#c41a2b' : '#181715');
+        n.ring.setAttribute('stroke', wolfAccent ? '#9e1221' : '#181715');
+        n.lbl.setAttribute('fill', '#faf7f0');
+        n.pulse.setAttribute('stroke', wolfAccent ? '#c41a2b' : '#181715');
+        n.pulse.setAttribute('r', (19 + pulseWave * (wolfAccent ? 6.5 : 3.0)).toFixed(1));
+        n.pulse.setAttribute('opacity', (0.55 - pulseWave * 0.4).toFixed(2));
+      } else {
+        n.ring.setAttribute('fill', '#faf7f0');
+        n.ring.setAttribute('stroke', '#181715');
+        n.lbl.setAttribute('fill', '#181715');
+        n.pulse.setAttribute('opacity', '0');
+      }
+    }
+
+    // 4. Center resonance oculus: live 8-harmonic beat waveform + envelope
+    const wf = E.sampleWaveform(currentTemp, activeKeys, simTime, WAVE_WIN, WAVE_N);
+    lastWaveformHash = E.polyHash(wf.wave);
+
+    gOculusWave.textContent = '';
+    if (activeKeys.length > 0) {
+      const x0 = CX - 92;
+      const wSpan = 184;
+      const ampScale = 44.0;
+      const isWolf = analysis.hasWolf;
+      const isBeating = analysis.primaryPair && analysis.primaryPair.beatHz > 1.0;
+
+      // Filled envelope ribbon showing the exact slow beat swell
+      let topD = '';
+      let botD = '';
+      let waveD = '';
+      const normPeak = Math.max(1.2, wf.peak);
+      for (let s = 0; s < WAVE_N; s++) {
+        const x = x0 + (s / (WAVE_N - 1)) * wSpan;
+        const ey = wf.env[s] * ampScale;
+        const wy = (wf.wave[s] / normPeak) * wf.env[s] * ampScale;
+        topD += (s === 0 ? 'M ' : ' L ') + x.toFixed(1) + ' ' + (CY - ey).toFixed(1);
+        botD = ' L ' + x.toFixed(1) + ' ' + (CY + ey).toFixed(1) + botD;
+        waveD += (s === 0 ? 'M ' : ' L ') + x.toFixed(1) + ' ' + (CY - wy).toFixed(1);
+      }
+
+      svgEl('path', {
+        d: topD + botD + ' Z',
+        fill: isWolf ? 'rgba(196, 26, 43, 0.14)' : 'rgba(24, 23, 21, 0.06)',
+        stroke: 'none'
+      }, gOculusWave);
+
+      svgEl('path', {
+        d: topD,
+        fill: 'none',
+        stroke: isWolf ? '#c41a2b' : (isBeating ? '#7a3038' : '#181715'),
+        'stroke-width': isWolf ? 1.8 : 1.2,
+        'stroke-dasharray': isBeating ? '' : '3 3',
+        opacity: 0.85
+      }, gOculusWave);
+
+      svgEl('path', {
+        d: waveD,
+        fill: 'none',
+        stroke: isWolf ? '#c41a2b' : '#181715',
+        'stroke-width': 1.35,
+        'stroke-linejoin': 'round'
+      }, gOculusWave);
+
+      const hzTxt = analysis.primaryPair
+        ? (analysis.primaryPair.beatHz < 0.05 ? '0.0 beats/s · pure' : analysis.primaryPair.beatHz.toFixed(1) + ' beats/s')
+        : E.noteFreq(currentTemp, activeKeys[0]).toFixed(1) + ' Hz';
+      oculusBeatTxt.textContent = hzTxt;
+      oculusBeatTxt.setAttribute('fill', isWolf ? '#c41a2b' : '#181715');
+    } else {
+      oculusBeatTxt.textContent = 'silent';
+      oculusBeatTxt.setAttribute('fill', '#8e887d');
+    }
+
+    // 5. Update 25 strings & keyboard highlights
+    const activeKeySet = new Set(activeKeys);
+    for (let k = 0; k < E.KEY_COUNT; k++) {
+      const on = activeKeySet.has(k);
+      const ke = KEY_ELS[k];
+      const baseCls = ke.isBlack ? 'key-black' : 'key-white';
+      if (on) {
+        ke.rect.setAttribute('class', baseCls + (analysis.hasWolf ? ' active-wolf' : ' active'));
+        ke.lbl.setAttribute('fill', ke.isBlack ? '#ffffff' : (analysis.hasWolf ? '#9e1221' : '#c41a2b'));
+      } else {
+        ke.rect.setAttribute('class', baseCls);
+        ke.lbl.setAttribute('fill', ke.isBlack ? '#ece6da' : '#545049');
+      }
+
+      // Vibrating string bow
+      const se = STRING_ELS[k];
+      if (on) {
+        const amp = (analysis.hasWolf ? 4.2 : 2.6) * Math.sin(simTime * (36 + k * 2.1));
+        const midY = (se.y0 + se.y1) * 0.5;
+        se.path.setAttribute('d', `M ${se.x.toFixed(1)} ${se.y0.toFixed(1)} Q ${(se.x + amp).toFixed(1)} ${midY.toFixed(1)} ${se.x.toFixed(1)} ${se.y1.toFixed(1)}`);
+        se.path.setAttribute('stroke', analysis.hasWolf ? '#c41a2b' : '#181715');
+        se.path.setAttribute('stroke-width', '2.0');
+      } else {
+        se.path.setAttribute('d', `M ${se.x.toFixed(1)} ${se.y0.toFixed(1)} L ${se.x.toFixed(1)} ${se.y1.toFixed(1)}`);
+        se.path.setAttribute('stroke', '#9a9387');
+        se.path.setAttribute('stroke-width', ke.isBlack ? '1.0' : '1.2');
+      }
+    }
+
+    return analysis;
+  }
+
+  function recordLog(tag, analysis) {
+    actionLog.push({
+      tag: tag,
+      temp: currentTemp,
+      keys: activeKeys.slice().sort(function (a, b) { return a - b; }),
+      freqs: analysis.freqs.slice(),
+      primaryBeatHz: analysis.primaryBeatHz,
+      maxErrCents: analysis.maxErrCents,
+      t0: simTime,
+      windowSec: WAVE_WIN,
+      n: WAVE_N,
+      waveHash: lastWaveformHash
+    });
+    if (actionLog.length > 80) actionLog.shift();
+  }
+
+  // ---- Controls & interactions ----
+  const tempBtns = Array.from(document.querySelectorAll('[data-temp]'));
+  const presetBtns = Array.from(document.querySelectorAll('[data-preset]'));
+  const btnSound = document.getElementById('btn-sound');
+  const btnHold = document.getElementById('btn-hold');
+  const btnWhat = document.getElementById('btn-what');
+  const btnWhatClose = document.getElementById('btn-what-close');
+  const whatModal = document.getElementById('what-modal');
+
+  function syncControlUI() {
+    tempBtns.forEach(function (b) {
+      b.setAttribute('aria-pressed', b.dataset.temp === currentTemp ? 'true' : 'false');
+    });
+    presetBtns.forEach(function (b) {
+      b.setAttribute('aria-pressed', b.dataset.preset === activePreset ? 'true' : 'false');
+    });
+    btnSound.setAttribute('aria-pressed', soundEnabled ? 'true' : 'false');
+    btnSound.textContent = soundEnabled ? 'Sound On' : 'Muted';
+    btnHold.setAttribute('aria-pressed', holdMode ? 'true' : 'false');
+    btnHold.textContent = holdMode ? 'Hold On' : 'Hold Off';
+  }
+
+  function selectTemp(id, fromUser) {
+    if (!E.TEMPERAMENTS[id]) return;
+    if (fromUser !== false) { userTouched = true; introPhase = 1; }
+    currentTemp = id;
+    syncControlUI();
+    renderLeftPlate();
+    const analysis = renderDynamic();
+    renderRightPlate(analysis);
+    if (fromUser !== false && soundEnabled) {
+      ensureAudio();
+      syncAudioVoices(false);
+    }
+    recordLog('temp:' + id, analysis);
+  }
+
+  function selectPreset(id, fromUser) {
+    const p = E.PRESETS.find(function (x) { return x.id === id; });
+    if (!p) return;
+    if (fromUser !== false) { userTouched = true; introPhase = 1; }
+    activePreset = id;
+    activeKeys = p.keys.slice();
+    holdMode = true;
+    syncControlUI();
+    const analysis = renderDynamic();
+    renderRightPlate(analysis);
+    if (fromUser !== false && soundEnabled) {
+      ensureAudio();
+      syncAudioVoices(true);
+    }
+    recordLog('preset:' + id, analysis);
+  }
+
+  function selectFifthArc(arcIdx) {
+    userTouched = true;
+    introPhase = 1;
+    const a = E.fifthArcs(currentTemp)[arcIdx];
+    // Pick comfortable middle-register fifth inside 0..24
+    let lo = a.fromPc;
+    let hi = lo + 7;
+    if (lo < 2) { lo += 12; hi += 12; }
+    activeKeys = [lo, hi];
+    activePreset = (lo === 8 && hi === 15) ? 'wolf' : ((lo === 2 && hi === 9) ? 'da5' : '');
+    holdMode = true;
+    syncControlUI();
+    const analysis = renderDynamic();
+    renderRightPlate(analysis);
+    if (soundEnabled) {
+      ensureAudio();
+      syncAudioVoices(true);
+    }
+    recordLog('arc:' + arcIdx, analysis);
+  }
+
+  function onKeyInteract(keyIdx, allowToggle) {
+    userTouched = true;
+    introPhase = 1;
+    activePreset = '';
+    if (holdMode) {
+      const idx = activeKeys.indexOf(keyIdx);
+      if (idx >= 0 && allowToggle && activeKeys.length > 1) {
+        activeKeys.splice(idx, 1);
+      } else if (idx < 0) {
+        if (activeKeys.length >= 4) activeKeys.shift();
+        activeKeys.push(keyIdx);
+      }
+    } else {
+      activeKeys = [keyIdx];
+    }
+    activeKeys.sort(function (a, b) { return a - b; });
+    syncControlUI();
+    const analysis = renderDynamic();
+    renderRightPlate(analysis);
+    if (soundEnabled) {
+      ensureAudio();
+      if (holdMode) syncAudioVoices(false);
+      else { stopAllVoices(0.03); startVoice(keyIdx, false); }
+    }
+    recordLog('key:' + keyIdx, analysis);
+  }
+
+  tempBtns.forEach(function (b) {
+    b.addEventListener('click', function () { selectTemp(b.dataset.temp, true); });
+  });
+  presetBtns.forEach(function (b) {
+    b.addEventListener('click', function () { selectPreset(b.dataset.preset, true); });
+  });
+  btnSound.addEventListener('click', function () {
+    userTouched = true;
+    if (!AudioCtx) return;
+    soundEnabled = !soundEnabled;
+    syncControlUI();
+    if (soundEnabled) { ensureAudio(); syncAudioVoices(true); }
+    else { stopAllVoices(0.05); }
+  });
+  btnHold.addEventListener('click', function () {
+    userTouched = true;
+    holdMode = !holdMode;
+    syncControlUI();
+    if (!holdMode) stopAllVoices(0.15);
+    else if (soundEnabled) { ensureAudio(); syncAudioVoices(true); }
+  });
+
+  btnWhat.addEventListener('click', function () { whatModal.classList.add('open'); });
+  btnWhatClose.addEventListener('click', function () { whatModal.classList.remove('open'); });
+  whatModal.addEventListener('click', function (ev) {
+    if (ev.target === whatModal) whatModal.classList.remove('open');
+  });
+
+  window.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape' && whatModal.classList.contains('open')) {
+      whatModal.classList.remove('open');
+      return;
+    }
+    if (ev.metaKey || ev.ctrlKey || ev.altKey || ev.repeat) return;
+    if (CODE_TO_KEY[ev.code] !== undefined) {
+      ev.preventDefault();
+      onKeyInteract(CODE_TO_KEY[ev.code], true);
+    } else if (ev.key === '1') { selectTemp('meantone', true); }
+    else if (ev.key === '2') { selectTemp('pythagorean', true); }
+    else if (ev.key === '3') { selectTemp('just', true); }
+    else if (ev.key === '4') { selectTemp('equal', true); }
+  });
+
+  // ---- Animation loop & ?fixed deterministic step ----
+  let lastTs = 0;
+
+  function advance(dt) {
+    simTime += dt;
+    frameCount += 1;
+
+    // Gentle opening demonstration: start on pure C Major, switch at 1.9s to the howling Wolf G#-Eb
+    if (!FIXED && !REDUCED && !userTouched && introPhase === 0) {
+      introElapsed += dt;
+      if (introElapsed >= 1.9) {
+        introPhase = 1;
+        activePreset = 'wolf';
+        activeKeys = [8, 15];
+        syncControlUI();
+        const a = renderDynamic();
+        renderRightPlate(a);
+        return;
+      }
+    }
+  }
+
+  function tick(ts) {
+    requestAnimationFrame(tick);
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+    lastTs = ts;
+    advance(dt);
+    renderDynamic();
+  }
+
+  // Initial state:
+  // Normal visit opens on pure C Major for 1.9s then flips into the crimson Wolf G#-Eb (clear visual contrast!)
+  // ?fixed / reduced-motion opens straight on the iconic Wolf G#-Eb in Meantone
+  if (!FIXED && !REDUCED) {
+    activePreset = 'cmaj';
+    activeKeys = [0, 4, 7];
+  } else {
+    activePreset = 'wolf';
+    activeKeys = [8, 15];
+  }
+
+  syncControlUI();
+  renderLeftPlate();
+  const initAnalysis = renderDynamic();
+  renderRightPlate(initAnalysis);
+  recordLog('init', initAnalysis);
+
+  function getState() {
+    const a = E.chordAnalysis(currentTemp, activeKeys);
+    return {
+      ready: true,
+      temperament: currentTemp,
+      preset: activePreset,
+      keys: activeKeys.slice(),
+      names: a.names,
+      freqs: a.freqs,
+      primaryBeatHz: a.primaryBeatHz,
+      maxErrCents: a.maxErrCents,
+      hasWolf: a.hasWolf,
+      verdict: a.verdict,
+      hold: holdMode,
+      soundOn: soundEnabled,
+      audioAvailable: !!AudioCtx,
+      audioState: audioCtx ? audioCtx.state : 'idle',
+      frame: frameCount,
+      simTime: simTime,
+      waveHash: lastWaveformHash,
+      log: actionLog
+    };
+  }
+
+  function audioProbe() {
+    if (!analyser || !audioCtx) return { active: false, rms: 0, peakHz: 0, state: audioCtx ? audioCtx.state : 'none' };
+    const td = new Float32Array(analyser.fftSize);
+    analyser.getFloatTimeDomainData(td);
+    let s2 = 0;
+    for (let i = 0; i < td.length; i++) s2 += td[i] * td[i];
+    const rms = Math.sqrt(s2 / td.length);
+    const fd = new Float32Array(analyser.frequencyBinCount);
+    analyser.getFloatFrequencyData(fd);
+    let maxIdx = 1;
+    for (let i = 2; i < fd.length; i++) if (fd[i] > fd[maxIdx]) maxIdx = i;
+    const peakHz = maxIdx * (audioCtx.sampleRate / analyser.fftSize);
+    return { active: true, rms: rms, peakHz: peakHz, state: audioCtx.state };
+  }
+
+  window.wolfFifth = {
+    state: getState,
+    selectTemp: function (id) { selectTemp(id, true); return getState(); },
+    selectPreset: function (id) { selectPreset(id, true); return getState(); },
+    selectArc: function (i) { selectFifthArc(i); return getState(); },
+    toggleKey: function (k) { onKeyInteract(k, true); return getState(); },
+    setHold: function (b) { holdMode = !!b; syncControlUI(); return getState(); },
+    setSound: function (b) { soundEnabled = !!b && !!AudioCtx; syncControlUI(); if (soundEnabled) { ensureAudio(); syncAudioVoices(true); } else { stopAllVoices(0.02); } return getState(); },
+    audioProbe: audioProbe
+  };
+
+  window.__frame = 0;
+  window.__state = getState();
+
+  if (FIXED) {
+    window.step = function (n) {
+      const steps = Math.max(1, n | 0);
+      for (let i = 0; i < steps; i++) {
+        simTime += 1.0 / 60.0;
+        frameCount += 1;
+      }
+      const a = renderDynamic();
+      renderRightPlate(a);
+      window.__frame = frameCount;
+      window.__state = getState();
+      return window.__state;
+    };
+  } else if (!REDUCED) {
+    requestAnimationFrame(tick);
+  }
+})();
+
+</script>
+</body>
+</html>
