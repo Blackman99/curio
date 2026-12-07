@@ -1,0 +1,11 @@
+{
+ "slug": "pigment-mix",
+ "title": "Pigment Mix",
+ "no": "069",
+ "date": "2026-12-07",
+ "kind": "Spectral Oil Painting",
+ "blurb": "Why does blue paint plus yellow paint make vivid emerald green, while linear sRGB turns dead grey? Paint directly on sunlit Belgian linen with six oil pigments mixed by 36-wavelength Kubelka-Munk absorption and scattering, then slide the optical curtain to compare the exact same paint weights in sRGB.",
+ "color": "#7c8858",
+ "exhibit": "pigmentMix",
+ "lane": "science"
+}

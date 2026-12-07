@@ -1,0 +1,2480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pigment Mix — Curio No. 069</title>
+<meta name="description" content="Paint with six oil pigments on sunlit linen using 36-wavelength Kubelka-Munk spectral mixing, and drag the optical curtain to compare against linear sRGB.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Pigment Mix — Curio No. 069">
+<meta property="og:description" content="Why blue plus yellow paint turns vivid emerald green while RGB turns grey. Real 36-wavelength Kubelka-Munk spectral oil painting on sunlit linen.">
+<meta property="og:image" content="https://blackman99.github.io/curio/pigment-mix/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Pigment Mix — Curio No. 069">
+<meta name="twitter:description" content="Why blue plus yellow paint turns vivid emerald green while RGB turns grey. Real 36-wavelength Kubelka-Munk spectral oil painting on sunlit linen.">
+<meta name="twitter:image" content="https://blackman99.github.io/curio/pigment-mix/og.png">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;1,400&family=Sono:wght@400;500&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: rgba(248, 244, 236, 0.92);
+    --paper-solid: #f7f3eb;
+    --ink: #1e211e;
+    --ink-soft: #4e544d;
+    --line: rgba(30, 33, 30, 0.14);
+    --emerald: #1b8a42;
+    --emerald-deep: #136e33;
+    --emerald-soft: rgba(27, 138, 66, 0.14);
+    --shadow: 0 10px 28px rgba(24, 26, 22, 0.18), 0 1px 3px rgba(24, 26, 22, 0.12);
+    --f-serif: 'Lora', Georgia, serif;
+    --f-sans: 'Work Sans', system-ui, sans-serif;
+    --f-mono: 'Sono', ui-monospace, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #b9aa90;
+    color: var(--ink);
+    font-family: var(--f-sans);
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .fixed-mode *,
+  .fixed-mode *::before,
+  .fixed-mode *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
+  }
+
+  #stage {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    display: block;
+    cursor: crosshair;
+    touch-action: none;
+  }
+
+  /* Optical Split Curtain */
+  #curtain {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 54%;
+    width: 0;
+    z-index: 12;
+    pointer-events: none;
+  }
+  .curtain-line {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -1px;
+    width: 2px;
+    background: rgba(252, 249, 242, 0.92);
+    box-shadow: 0 0 0 1px rgba(22, 26, 22, 0.24), 0 0 14px rgba(20, 24, 20, 0.28);
+  }
+  .curtain-tag {
+    position: absolute;
+    top: 18px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    box-shadow: 0 4px 12px rgba(20, 22, 18, 0.14);
+    font-family: var(--f-sans);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--ink);
+  }
+  .curtain-tag.left {
+    right: 12px;
+    color: var(--emerald-deep);
+    border-color: rgba(27, 138, 66, 0.35);
+  }
+  .curtain-tag.right {
+    left: 12px;
+    color: var(--ink-soft);
+  }
+  #curtain-handle {
+    position: absolute;
+    top: 48%;
+    left: 0;
+    transform: translate(-50%, -50%);
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--paper-solid);
+    border: 2px solid var(--emerald);
+    box-shadow: var(--shadow);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: auto;
+    cursor: ew-resize;
+    touch-action: none;
+    color: var(--emerald);
+  }
+  #curtain-handle:hover {
+    background: #ffffff;
+    transform: translate(-50%, -50%) scale(1.06);
+  }
+
+  /* Draggable Spectrometer Sample Ring */
+  #loupe-dot {
+    position: fixed;
+    left: 44%;
+    top: 48%;
+    transform: translate(-50%, -50%);
+    width: 30px;
+    height: 30px;
+    z-index: 14;
+    cursor: grab;
+    touch-action: none;
+    filter: drop-shadow(0 2px 6px rgba(18, 22, 18, 0.38));
+  }
+  #loupe-dot:active { cursor: grabbing; }
+
+  /* Floating Top-Left Title Plate (no sidebar, lightweight placard) */
+  .title-plate {
+    position: fixed;
+    top: 16px;
+    left: 18px;
+    z-index: 20;
+    max-width: 296px;
+    padding: 12px 15px 13px;
+    border-radius: 14px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow);
+    pointer-events: auto;
+  }
+  .nav-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--ink-soft);
+    margin-bottom: 5px;
+    flex-wrap: wrap;
+  }
+  .back-link {
+    color: var(--emerald-deep);
+    text-decoration: none;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+  }
+  .back-link:hover { text-decoration: underline; }
+  .eyebrow {
+    font-family: var(--f-mono);
+    font-size: 10.5px;
+    color: var(--ink-soft);
+    letter-spacing: 0.02em;
+  }
+  .title-plate h1 {
+    font-family: var(--f-serif);
+    font-size: 26px;
+    font-weight: 600;
+    line-height: 1.08;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+  }
+  .subtitle {
+    margin-top: 5px;
+    font-size: 12.5px;
+    line-height: 1.38;
+    color: var(--ink-soft);
+  }
+  #fallback-note {
+    margin-top: 6px;
+    font-size: 11px;
+    color: var(--emerald-deep);
+    font-weight: 500;
+  }
+
+  /* Top-Right What is this? Disclosure */
+  .info-wrap {
+    position: fixed;
+    top: 16px;
+    right: 18px;
+    z-index: 30;
+    max-width: min(410px, calc(100vw - 36px));
+  }
+  details.what-box > summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow);
+    font-family: var(--f-sans);
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ink);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    float: right;
+  }
+  details.what-box > summary::-webkit-details-marker { display: none; }
+  details.what-box > summary:hover { border-color: var(--emerald); color: var(--emerald-deep); }
+  details.what-box[open] > summary {
+    border-color: var(--emerald);
+    color: var(--emerald-deep);
+    background: #ffffff;
+  }
+  .what-body {
+    clear: both;
+    margin-top: 44px;
+    padding: 16px 18px;
+    border-radius: 14px;
+    background: rgba(251, 248, 242, 0.97);
+    border: 1px solid var(--line);
+    box-shadow: 0 18px 42px rgba(18, 20, 16, 0.25);
+    max-height: min(68vh, 520px);
+    overflow-y: auto;
+    font-size: 13px;
+    line-height: 1.56;
+    color: var(--ink);
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  .what-body h4 {
+    font-family: var(--f-serif);
+    font-size: 14.5px;
+    font-weight: 600;
+    margin: 12px 0 5px;
+    color: var(--emerald-deep);
+  }
+  .what-body p { margin-bottom: 8px; }
+  .what-body ul { padding-left: 18px; margin-bottom: 8px; }
+  .what-body li { margin-bottom: 5px; }
+  .what-body code {
+    font-family: var(--f-mono);
+    font-size: 11.5px;
+    background: rgba(27, 138, 66, 0.09);
+    padding: 1px 4px;
+    border-radius: 4px;
+  }
+
+  /* Compact Floating Reflectance Card (Bottom-Right) */
+  #spec-card {
+    position: fixed;
+    right: 18px;
+    bottom: 18px;
+    z-index: 20;
+    width: 232px;
+    padding: 10px 12px 10px;
+    border-radius: 14px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow);
+    pointer-events: auto;
+  }
+  .spec-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 5px;
+  }
+  #spec-mix-name {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #spec-peak {
+    font-family: var(--f-mono);
+    font-size: 10px;
+    color: var(--emerald-deep);
+    flex-shrink: 0;
+  }
+  #spec-svg {
+    display: block;
+    width: 100%;
+    height: 62px;
+    border-radius: 7px;
+    background: rgba(30, 33, 30, 0.05);
+  }
+  .spec-swatches {
+    margin-top: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 10.5px;
+    font-weight: 500;
+    color: var(--ink-soft);
+  }
+  .sw-pair {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  /* Bottom Centered Palette Dock (6 paint tubes + minimal knife tools) */
+  .dock {
+    position: fixed;
+    left: 50%;
+    bottom: 18px;
+    transform: translateX(-50%);
+    z-index: 22;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: 18px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow);
+    max-width: calc(100vw - 24px);
+  }
+  #tube-rack {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .tube-btn {
+    appearance: none;
+    border: 1.5px solid transparent;
+    background: transparent;
+    border-radius: 11px;
+    padding: 4px 6px 5px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    cursor: pointer;
+    font-family: var(--f-sans);
+    color: var(--ink);
+    transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+  }
+  .tube-btn:hover {
+    background: rgba(30, 33, 30, 0.05);
+    transform: translateY(-2px);
+  }
+  .tube-btn.active {
+    border-color: var(--emerald);
+    background: var(--emerald-soft);
+    transform: translateY(-3px);
+  }
+  .tube-lbl {
+    font-size: 10px;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    color: var(--ink);
+  }
+  .tube-btn.active .tube-lbl {
+    color: var(--emerald-deep);
+    font-weight: 600;
+  }
+
+  .dock-sep {
+    width: 1px;
+    height: 36px;
+    background: var(--line);
+    flex-shrink: 0;
+  }
+  .tool-group {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .act-btn {
+    appearance: none;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.72);
+    color: var(--ink);
+    font-family: var(--f-sans);
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 8px 10px;
+    border-radius: 10px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
+  }
+  .act-btn:hover {
+    border-color: var(--emerald);
+    color: var(--emerald-deep);
+    background: #ffffff;
+  }
+  .act-btn.active {
+    background: var(--emerald);
+    border-color: var(--emerald);
+    color: #ffffff;
+  }
+  .act-btn.primary {
+    border-color: rgba(27, 138, 66, 0.45);
+    color: var(--emerald-deep);
+  }
+
+  /* OG Card framing (?fixed&og=1 at 1440x756) */
+  .og-mode .info-wrap,
+  .og-mode .dock,
+  .og-mode #spec-card,
+  .og-mode #loupe-dot,
+  .og-mode .back-link {
+    display: none !important;
+  }
+  .og-mode .title-plate {
+    top: 28px;
+    left: 32px;
+    max-width: 390px;
+    padding: 18px 22px 20px;
+  }
+  .og-mode .title-plate h1 {
+    font-size: 40px;
+  }
+  .og-mode .subtitle {
+    font-size: 16px;
+  }
+  .og-mode .curtain-tag {
+    top: 30px;
+    font-size: 14px;
+    padding: 8px 16px;
+  }
+  .og-mode #curtain-handle {
+    width: 54px;
+    height: 54px;
+  }
+
+  /* Hall iframe & medium widths */
+  @media (max-width: 1180px) {
+    #spec-card {
+      bottom: 94px;
+      width: 192px;
+    }
+  }
+
+  /* Mobile 390x844 layout: 0 horizontal overflow, generous open canvas */
+  @media (max-width: 720px) {
+    .title-plate {
+      top: 10px;
+      left: 10px;
+      padding: 8px 11px 9px;
+      max-width: calc(100vw - 130px);
+      border-radius: 12px;
+    }
+    .title-plate h1 { font-size: 20px; }
+    .subtitle { display: none; }
+    .eyebrow { display: none; }
+    .info-wrap { top: 10px; right: 10px; }
+    details.what-box > summary { padding: 7px 11px; font-size: 11.5px; }
+    .curtain-tag {
+      top: 86px;
+      font-size: 9.5px;
+      padding: 4px 8px;
+    }
+    #spec-card,
+    #loupe-dot { display: none; }
+    .dock {
+      bottom: 10px;
+      padding: 7px 8px;
+      gap: 6px;
+      flex-direction: column;
+      width: calc(100vw - 20px);
+      border-radius: 14px;
+    }
+    #tube-rack {
+      width: 100%;
+      justify-content: space-between;
+      gap: 2px;
+    }
+    .tube-btn { padding: 3px 3px 4px; flex: 1; min-width: 0; }
+    .tube-btn svg { width: 22px; height: 28px; }
+    .tube-lbl { font-size: 8.5px; }
+    .dock-sep { display: none; }
+    .tool-group {
+      width: 100%;
+      justify-content: space-between;
+      gap: 4px;
+    }
+    .act-btn {
+      flex: 1;
+      padding: 7px 4px;
+      font-size: 10.5px;
+      text-align: center;
+    }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="stage" aria-label="Interactive oil painting canvas with Kubelka-Munk spectral pigment mixing"></canvas>
+
+<div id="curtain">
+  <div class="curtain-line"></div>
+  <div class="curtain-tag left">Spectral Paint</div>
+  <div class="curtain-tag right">Linear sRGB</div>
+  <div id="curtain-handle" role="slider" aria-label="Optical comparison curtain" aria-valuemin="6" aria-valuemax="94" aria-valuenow="54" tabindex="0">
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M8 7 L3 12 L8 17"/><path d="M16 7 L21 12 L16 17"/>
+    </svg>
+  </div>
+</div>
+
+<div id="loupe-dot" title="Drag to sample reflectance spectrum">
+  <svg viewBox="0 0 30 30" width="30" height="30" aria-hidden="true">
+    <circle cx="15" cy="15" r="12" fill="none" stroke="#faf7f0" stroke-width="2.8"/>
+    <circle cx="15" cy="15" r="12" fill="none" stroke="#1e211e" stroke-width="1"/>
+    <circle class="loupe-fill" cx="15" cy="15" r="7.5" fill="#2c7260" stroke="#faf7f0" stroke-width="1.4"/>
+  </svg>
+</div>
+
+<header class="title-plate">
+  <div class="nav-row">
+    <a class="back-link" href="../">&larr; Curio</a>
+    <span class="eyebrow">Curio &middot; No. 069 &middot; Spectral Paint</span>
+  </div>
+  <h1>Pigment Mix</h1>
+  <p class="subtitle">Blue + yellow makes emerald green by light absorption, while RGB turns grey. Paint directly or drag the curtain.</p>
+  <p id="fallback-note" hidden>Running in Canvas 2D spectral mode.</p>
+</header>
+
+<div class="info-wrap">
+  <details class="what-box">
+    <summary>What is this?</summary>
+    <div class="what-body">
+      <p><strong>Why does blue paint plus yellow paint make vivid green, while blue plus yellow in RGB turns dead grey?</strong></p>
+<p>A computer screen adds three narrow bands of light together: when you average blue and yellow in linear sRGB, the red, green, and blue channels cancel toward neutral grey. Real oil paint works by <em>subtractive absorption and internal scattering</em> across the continuous visible spectrum (380&ndash;730&nbsp;nm).</p>
+<p>French Ultramarine (PB29) absorbs yellow and orange light strongly (560&ndash;650&nbsp;nm) yet still reflects a substantial shoulder of blue-green light around 500&ndash;540&nbsp;nm. Cadmium Yellow Medium (PY35) absorbs short blue wavelengths below 480&nbsp;nm and reflects almost everything above 510&nbsp;nm. When the two pigments are mixed on linen, the only spectral window where neither pigment absorbs heavily sits around <strong>520&ndash;530&nbsp;nm&mdash;emerald green</strong>.</p>
+<h4>What is actually computed</h4>
+<ul>
+  <li><strong>Two-constant Kubelka&ndash;Munk theory</strong> (Kubelka &amp; Munk 1931; Duncan 1940): each pixel stores a 6-pigment concentration vector. At every frame the shader evaluates 36 wavelengths (380&ndash;730&nbsp;nm at 10&nbsp;nm spacing), combining absorption <em>K(&lambda;)</em> and scattering <em>S(&lambda;)</em> linearly by pigment concentration, then solving <em>R<sub>&infin;</sub>(&lambda;) = 1 + a &minus; &radic;(a<sup>2</sup> + 2a)</em> where <em>a = K/S</em>.</li>
+  <li><strong>CIE 1931 2&deg; + D65 integration</strong> (ISO/CIE 11664-1, 11664-2): the mixed reflectance spectrum is integrated against D65 daylight and the standard observer matching functions, then mapped to sRGB (IEC 61966-2-1).</li>
+  <li><strong>Real pigment surprises built into the physics</strong> (verified offline against an independent Python/NumPy implementation):
+    <ul>
+      <li><em>Ultramarine 65% + Cadmium Yellow 35%</em>: spectral green (<code>#2c7260</code>, chroma C* 26.7, peak 520&nbsp;nm) vs. linear sRGB cold grey (<code>#9d9aa2</code>, C* 4.6&mdash;a 5.8&times; chroma collapse, &Delta;E 36.4).</li>
+      <li><em>Ultramarine 50% + Burnt Sienna 50%</em>: the classic oil painter&rsquo;s neutral grey (<code>#504e4a</code>, C* 2.7), whereas linear sRGB invents a bright violet (<code>#815193</code>, C* 42.8, &Delta;E 45.5).</li>
+      <li><em>Cadmium Yellow 50% + Ivory Black 50%</em>: shifts into a muted Zorn olive green (<code>#606b45</code>, hue 120&deg;) instead of murky yellow-ochre (<code>#b9ae2a</code>, &Delta;E 51.0).</li>
+      <li><em>Titanium White (PW6)</em> carries nearly 9&times; the scattering power of Ultramarine, reproducing real tinting strength rather than linear washout.</li>
+    </ul>
+  </li>
+</ul>
+<h4>What is visual craft</h4>
+<p>The raw Belgian linen weave, palette-knife bristle striations, impasto edge ridges, and north-window studio lighting are procedural surface shading layers added on top of the exact spectral albedo. The six pigment reflectance curves are representative artists&rsquo; oil curves calibrated strictly inside the sRGB gamut so pure pigments match identically across both sides of the curtain.</p>
+<h4>References</h4>
+<p>P. Kubelka &amp; F. Munk (1931), <em>Ein Beitrag zur Optik der Farbanstriche</em>, Z. tech. Phys. 12, 593&ndash;601; D. R. Duncan (1940), <em>The Colour of Pigment Mixtures</em>, Proc. Phys. Soc. 52(3), 390&ndash;401; ISO/CIE 11664-1 &amp; 11664-2 (CIE 1931 2&deg; Standard Observer &amp; D65 Illuminant).</p>
+
+    </div>
+  </details>
+</div>
+
+<aside id="spec-card" aria-label="Sampled reflectance spectrum">
+  <div class="spec-head">
+    <span id="spec-mix-name">Ultramarine + Cad. Yellow</span>
+    <span id="spec-peak">520 nm</span>
+  </div>
+  <svg id="spec-svg" viewBox="0 0 180 62" preserveAspectRatio="none">
+    <defs>
+      <linearGradient id="wl-grad" x1="0" y1="0" x2="1" y2="0"></linearGradient>
+    </defs>
+    <path id="spec-area" d="" fill="url(#wl-grad)" opacity="0.34"/>
+    <path id="spec-curve" d="" fill="none" stroke="#1e211e" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/>
+    <rect x="0" y="55" width="180" height="5" rx="2" fill="url(#wl-grad)" opacity="0.88"/>
+  </svg>
+  <div class="spec-swatches">
+    <span class="sw-pair">
+      <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle id="swatch-km" cx="8" cy="8" r="6.8" fill="#2c7260" stroke="#1e211e" stroke-width="1"/></svg>
+      <span>Paint</span>
+    </span>
+    <span class="sw-pair">
+      <span>sRGB</span>
+      <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle id="swatch-rgb" cx="8" cy="8" r="6.8" fill="#9d9aa2" stroke="#1e211e" stroke-width="1"/></svg>
+    </span>
+  </div>
+</aside>
+
+<nav class="dock" aria-label="Palette and painting tools">
+  <div id="tube-rack"></div>
+  <div class="dock-sep" aria-hidden="true"></div>
+  <div class="tool-group">
+    <button type="button" id="btn-tool" class="act-btn">Knife: Paint</button>
+    <button type="button" id="btn-size" class="act-btn">Size M</button>
+    <button type="button" id="btn-reset" class="act-btn">Study</button>
+    <button type="button" id="btn-clear" class="act-btn">Clear</button>
+    <button type="button" id="btn-export" class="act-btn primary">Save PNG</button>
+  </div>
+</nav>
+
+<script>
+// Pigment Mix — Two-constant Kubelka-Munk 36-wavelength spectral mixing engine (380..730 nm, 10 nm step)
+// Shared by Node verification scripts, browser UI spectrometer, and CPU fallback renderer.
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.PigmentEngine = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  const N_WL = 36;
+  const WL = [];
+  for (let i = 0; i < N_WL; i++) WL.push(380 + i * 10);
+
+  // CIE 1931 2-degree Standard Observer (ISO/CIE 11664-1), 380..730 nm at 10 nm
+  const X_BAR = [
+    0.001368, 0.004243, 0.014310, 0.043510, 0.134380, 0.283900,
+    0.348280, 0.336200, 0.290800, 0.195360, 0.095640, 0.032010,
+    0.004900, 0.009300, 0.063270, 0.165500, 0.290400, 0.433450,
+    0.594500, 0.762100, 0.916300, 1.026300, 1.062200, 1.002600,
+    0.854450, 0.642400, 0.447900, 0.283500, 0.164900, 0.087400,
+    0.046770, 0.022700, 0.011359, 0.005790, 0.002899, 0.001440
+  ];
+  const Y_BAR = [
+    0.000039, 0.000120, 0.000396, 0.001210, 0.004000, 0.011600,
+    0.023000, 0.038000, 0.060000, 0.090980, 0.139020, 0.208020,
+    0.323000, 0.503000, 0.710000, 0.862000, 0.954000, 0.994950,
+    0.995000, 0.952000, 0.870000, 0.757000, 0.631000, 0.503000,
+    0.381000, 0.265000, 0.175000, 0.107000, 0.061000, 0.032000,
+    0.017000, 0.008210, 0.004102, 0.002091, 0.001047, 0.000520
+  ];
+  const Z_BAR = [
+    0.006450, 0.020050, 0.067850, 0.207400, 0.645600, 1.385600,
+    1.747060, 1.772110, 1.669200, 1.287640, 0.812950, 0.465180,
+    0.272000, 0.158200, 0.078250, 0.042160, 0.020300, 0.008750,
+    0.003900, 0.002100, 0.001650, 0.001100, 0.000800, 0.000340,
+    0.000190, 0.000050, 0.000020, 0.000000, 0.000000, 0.000000,
+    0.000000, 0.000000, 0.000000, 0.000000, 0.000000, 0.000000
+  ];
+
+  // CIE Standard Illuminant D65 (ISO/CIE 11664-2), 380..730 nm at 10 nm
+  const D65 = [
+    49.9755, 54.6482, 82.7549, 91.4860, 93.4318, 86.6823,
+    104.8650, 117.0080, 117.8120, 114.8610, 115.9230, 108.8110,
+    109.3540, 107.8020, 104.7900, 107.6890, 104.4050, 104.0460,
+    100.0000, 96.3342, 95.7880, 88.6856, 90.0062, 89.5991,
+    87.6987, 83.2886, 83.6992, 80.0268, 80.2146, 82.2778,
+    78.2842, 69.7213, 71.6091, 74.3490, 61.6040, 69.8856
+  ];
+
+  let normY = 0;
+  for (let i = 0; i < N_WL; i++) normY += D65[i] * Y_BAR[i];
+  const W_X = new Float64Array(N_WL);
+  const W_Y = new Float64Array(N_WL);
+  const W_Z = new Float64Array(N_WL);
+  let whiteX = 0, whiteY = 0, whiteZ = 0;
+  for (let i = 0; i < N_WL; i++) {
+    W_X[i] = (D65[i] * X_BAR[i]) / normY;
+    W_Y[i] = (D65[i] * Y_BAR[i]) / normY;
+    W_Z[i] = (D65[i] * Z_BAR[i]) / normY;
+    whiteX += W_X[i];
+    whiteY += W_Y[i];
+    whiteZ += W_Z[i];
+  }
+  const WHITE_XYZ = [whiteX, whiteY, whiteZ];
+
+  // IEC 61966-2-1 XYZ -> linear sRGB matrix
+  const M_XYZ_SRGB = [
+    [ 3.2406, -1.5372, -0.4986],
+    [-0.9689,  1.8758,  0.0415],
+    [ 0.0557, -0.2040,  1.0570]
+  ];
+  // Exact inverse of M_XYZ_SRGB (linear sRGB -> XYZ)
+  const M_SRGB_XYZ = [
+    [0.4123955889674142, 0.3575834307637148, 0.1804926473817016],
+    [0.2125862307855955, 0.7151703037034109, 0.0722004986433362],
+    [0.0192972154917469, 0.1191838645808485, 0.9504971251315798]
+  ];
+
+  // 6 Classic artists' oil pigments: 36-band reflectance R_inf(lambda) & scattering S_i
+  // All 6 pure spectra sit strictly inside the sRGB gamut (lin in [0, 1]^3).
+  const PIGMENTS = [
+    {
+      id: 'ultramarine',
+      name: 'Ultramarine',
+      short: 'Ultramarine',
+      code: 'PB29',
+      S: 0.55,
+      R: [
+        0.140, 0.205, 0.295, 0.385, 0.460, 0.518,
+        0.556, 0.574, 0.548, 0.488, 0.405, 0.308,
+        0.224, 0.160, 0.115, 0.084, 0.062, 0.048,
+        0.040, 0.036, 0.034, 0.033, 0.033, 0.034,
+        0.036, 0.039, 0.044, 0.052, 0.066, 0.092,
+        0.136, 0.210, 0.312, 0.420, 0.510, 0.570
+      ]
+    },
+    {
+      id: 'cadmium-yellow',
+      name: 'Cadmium Yellow',
+      short: 'Cad. Yellow',
+      code: 'PY35',
+      S: 1.60,
+      R: [
+        0.052, 0.052, 0.052, 0.053, 0.054, 0.055,
+        0.058, 0.062, 0.070, 0.088, 0.135, 0.252,
+        0.448, 0.635, 0.748, 0.805, 0.835, 0.850,
+        0.860, 0.866, 0.870, 0.872, 0.873, 0.873,
+        0.873, 0.872, 0.871, 0.870, 0.869, 0.868,
+        0.867, 0.866, 0.865, 0.864, 0.863, 0.862
+      ]
+    },
+    {
+      id: 'vermilion',
+      name: 'Vermilion',
+      short: 'Vermilion',
+      code: 'PR108',
+      S: 1.35,
+      R: [
+        0.042, 0.042, 0.041, 0.041, 0.041, 0.040,
+        0.040, 0.040, 0.040, 0.041, 0.042, 0.043,
+        0.044, 0.045, 0.046, 0.048, 0.052, 0.058,
+        0.072, 0.105, 0.185, 0.352, 0.555, 0.692,
+        0.760, 0.794, 0.812, 0.822, 0.828, 0.831,
+        0.833, 0.834, 0.834, 0.834, 0.833, 0.832
+      ]
+    },
+    {
+      id: 'titanium-white',
+      name: 'Titanium White',
+      short: 'Tit. White',
+      code: 'PW6',
+      S: 4.80,
+      R: [
+        0.085, 0.180, 0.480, 0.790, 0.895, 0.922,
+        0.932, 0.938, 0.941, 0.943, 0.944, 0.945,
+        0.946, 0.946, 0.947, 0.947, 0.947, 0.947,
+        0.947, 0.947, 0.947, 0.946, 0.946, 0.946,
+        0.945, 0.945, 0.944, 0.944, 0.943, 0.943,
+        0.942, 0.942, 0.941, 0.941, 0.940, 0.940
+      ]
+    },
+    {
+      id: 'burnt-sienna',
+      name: 'Burnt Sienna',
+      short: 'Burnt Sienna',
+      code: 'PBr7',
+      S: 0.85,
+      R: [
+        0.036, 0.036, 0.037, 0.038, 0.039, 0.040,
+        0.042, 0.044, 0.046, 0.049, 0.052, 0.056,
+        0.060, 0.065, 0.072, 0.080, 0.092, 0.110,
+        0.136, 0.172, 0.218, 0.270, 0.316, 0.352,
+        0.382, 0.405, 0.422, 0.436, 0.448, 0.458,
+        0.466, 0.472, 0.478, 0.482, 0.486, 0.489
+      ]
+    },
+    {
+      id: 'ivory-black',
+      name: 'Ivory Black',
+      short: 'Ivory Black',
+      code: 'PBk9',
+      S: 0.35,
+      R: [
+        0.038, 0.039, 0.040, 0.041, 0.042, 0.043,
+        0.044, 0.044, 0.043, 0.042, 0.041, 0.039,
+        0.038, 0.036, 0.035, 0.034, 0.033, 0.032,
+        0.031, 0.030, 0.029, 0.029, 0.028, 0.028,
+        0.028, 0.028, 0.028, 0.028, 0.028, 0.028,
+        0.028, 0.028, 0.029, 0.029, 0.029, 0.030
+      ]
+    }
+  ];
+
+  // Unprimed raw Belgian linen base colour (linear sRGB)
+  const LINEN_LIN = [0.415, 0.348, 0.252];
+
+  function clamp01(x) { return x < 0 ? 0 : (x > 1 ? 1 : x); }
+
+  function linToSrgbChan(u) {
+    u = clamp01(u);
+    return u <= 0.0031308 ? 12.92 * u : 1.055 * Math.pow(u, 1 / 2.4) - 0.055;
+  }
+
+  function linToSrgb(lin) {
+    return [linToSrgbChan(lin[0]), linToSrgbChan(lin[1]), linToSrgbChan(lin[2])];
+  }
+
+  function srgbToHex(srgb) {
+    const h = (v) => {
+      const n = Math.max(0, Math.min(255, Math.round(v * 255)));
+      return (n < 16 ? '0' : '') + n.toString(16);
+    };
+    return '#' + h(srgb[0]) + h(srgb[1]) + h(srgb[2]);
+  }
+
+  function spectrumToXYZ(R) {
+    let X = 0, Y = 0, Z = 0;
+    for (let i = 0; i < N_WL; i++) {
+      const r = R[i];
+      X += r * W_X[i];
+      Y += r * W_Y[i];
+      Z += r * W_Z[i];
+    }
+    return [X, Y, Z];
+  }
+
+  function xyzToLin(xyz) {
+    return [
+      M_XYZ_SRGB[0][0] * xyz[0] + M_XYZ_SRGB[0][1] * xyz[1] + M_XYZ_SRGB[0][2] * xyz[2],
+      M_XYZ_SRGB[1][0] * xyz[0] + M_XYZ_SRGB[1][1] * xyz[1] + M_XYZ_SRGB[1][2] * xyz[2],
+      M_XYZ_SRGB[2][0] * xyz[0] + M_XYZ_SRGB[2][1] * xyz[1] + M_XYZ_SRGB[2][2] * xyz[2]
+    ];
+  }
+
+  function linToXYZ(lin) {
+    const r = clamp01(lin[0]), g = clamp01(lin[1]), b = clamp01(lin[2]);
+    return [
+      M_SRGB_XYZ[0][0] * r + M_SRGB_XYZ[0][1] * g + M_SRGB_XYZ[0][2] * b,
+      M_SRGB_XYZ[1][0] * r + M_SRGB_XYZ[1][1] * g + M_SRGB_XYZ[1][2] * b,
+      M_SRGB_XYZ[2][0] * r + M_SRGB_XYZ[2][1] * g + M_SRGB_XYZ[2][2] * b
+    ];
+  }
+
+  function labF(t) {
+    const d = 6 / 29;
+    return t > d * d * d ? Math.cbrt(t) : t / (3 * d * d) + 4 / 29;
+  }
+
+  function xyzToLab(xyz) {
+    const fx = labF(xyz[0] / WHITE_XYZ[0]);
+    const fy = labF(xyz[1] / WHITE_XYZ[1]);
+    const fz = labF(xyz[2] / WHITE_XYZ[2]);
+    const L = 116 * fy - 16;
+    const a = 500 * (fx - fy);
+    const b = 200 * (fy - fz);
+    const C = Math.hypot(a, b);
+    let h = Math.atan2(b, a) * (180 / Math.PI);
+    if (h < 0) h += 360;
+    return { L, a, b, C, h };
+  }
+
+  function deltaE76(lab1, lab2) {
+    return Math.hypot(lab1.L - lab2.L, lab1.a - lab2.a, lab1.b - lab2.b);
+  }
+
+  // Precompute K_i(lambda) = S_i * (1 - R_i)^2 / (2 R_i), pure linear RGB, pure sRGB
+  const K_TABLE = [];
+  const S_VALS = [];
+  const PURE_LIN = [];
+  const PURE_SRGB = [];
+  const PURE_HEX = [];
+
+  for (let p = 0; p < PIGMENTS.length; p++) {
+    const pig = PIGMENTS[p];
+    const K = new Float64Array(N_WL);
+    for (let i = 0; i < N_WL; i++) {
+      const r = pig.R[i];
+      K[i] = pig.S * ((1 - r) * (1 - r)) / (2 * r);
+    }
+    K_TABLE.push(K);
+    S_VALS.push(pig.S);
+    const xyz = spectrumToXYZ(pig.R);
+    const lin = xyzToLin(xyz);
+    const srgb = linToSrgb(lin);
+    PURE_LIN.push(lin);
+    PURE_SRGB.push(srgb);
+    PURE_HEX.push(srgbToHex(srgb));
+  }
+
+  // Two-constant Kubelka-Munk mixture evaluation
+  function mixKM(weights) {
+    let sum = 0;
+    for (let p = 0; p < 6; p++) sum += weights[p] > 0 ? weights[p] : 0;
+    if (sum <= 1e-12) {
+      const srgb = linToSrgb(LINEN_LIN);
+      const xyz = linToXYZ(LINEN_LIN);
+      return {
+        empty: true,
+        R: new Float64Array(N_WL).fill(0.42),
+        xyz,
+        lin: LINEN_LIN.slice(),
+        srgb,
+        hex: srgbToHex(srgb),
+        lab: xyzToLab(xyz),
+        visPeakNm: 570
+      };
+    }
+    const w = [0, 0, 0, 0, 0, 0];
+    let Smix = 0;
+    for (let p = 0; p < 6; p++) {
+      w[p] = (weights[p] > 0 ? weights[p] : 0) / sum;
+      Smix += w[p] * S_VALS[p];
+    }
+    const R = new Float64Array(N_WL);
+    let bestVis = -1, bestIdx = 0;
+    for (let i = 0; i < N_WL; i++) {
+      let Kmix = 0;
+      for (let p = 0; p < 6; p++) Kmix += w[p] * K_TABLE[p][i];
+      const a = Kmix / Smix;
+      const r = 1 + a - Math.sqrt(a * a + 2 * a);
+      R[i] = r;
+      const vis = r * Y_BAR[i];
+      if (vis > bestVis) { bestVis = vis; bestIdx = i; }
+    }
+    const xyz = spectrumToXYZ(R);
+    const lin = xyzToLin(xyz);
+    const srgb = linToSrgb(lin);
+    return {
+      empty: false,
+      R,
+      xyz,
+      lin,
+      srgb,
+      hex: srgbToHex(srgb),
+      lab: xyzToLab(xyz),
+      visPeakNm: WL[bestIdx]
+    };
+  }
+
+  // Linear sRGB mixture evaluation (same pigment weights)
+  function mixLinearRGB(weights) {
+    let sum = 0;
+    for (let p = 0; p < 6; p++) sum += weights[p] > 0 ? weights[p] : 0;
+    if (sum <= 1e-12) {
+      const srgb = linToSrgb(LINEN_LIN);
+      const xyz = linToXYZ(LINEN_LIN);
+      return { empty: true, xyz, lin: LINEN_LIN.slice(), srgb, hex: srgbToHex(srgb), lab: xyzToLab(xyz) };
+    }
+    let lr = 0, lg = 0, lb = 0;
+    for (let p = 0; p < 6; p++) {
+      const wp = (weights[p] > 0 ? weights[p] : 0) / sum;
+      lr += wp * PURE_LIN[p][0];
+      lg += wp * PURE_LIN[p][1];
+      lb += wp * PURE_LIN[p][2];
+    }
+    const lin = [clamp01(lr), clamp01(lg), clamp01(lb)];
+    const srgb = linToSrgb(lin);
+    const xyz = linToXYZ(lin);
+    return { empty: false, xyz, lin, srgb, hex: srgbToHex(srgb), lab: xyzToLab(xyz) };
+  }
+
+  // Direct gamma-encoded sRGB mixture (for completeness in reference comparisons)
+  function mixGammaSRGB(weights) {
+    let sum = 0;
+    for (let p = 0; p < 6; p++) sum += weights[p] > 0 ? weights[p] : 0;
+    if (sum <= 1e-12) {
+      const srgb = linToSrgb(LINEN_LIN);
+      return { empty: true, srgb, hex: srgbToHex(srgb) };
+    }
+    let r = 0, g = 0, b = 0;
+    for (let p = 0; p < 6; p++) {
+      const wp = (weights[p] > 0 ? weights[p] : 0) / sum;
+      r += wp * PURE_SRGB[p][0];
+      g += wp * PURE_SRGB[p][1];
+      b += wp * PURE_SRGB[p][2];
+    }
+    const srgb = [clamp01(r), clamp01(g), clamp01(b)];
+    return { empty: false, srgb, hex: srgbToHex(srgb) };
+  }
+
+  // Counter-based Mulberry32 PRNG (exact 32-bit integer arithmetic)
+  function mulberry32At(seed, idx) {
+    let a = (Math.imul(idx + 1, 0x6D2B79F5) ^ (seed | 0)) >>> 0;
+    a = Math.imul(a ^ (a >>> 15), a | 1) >>> 0;
+    a = (a ^ (a + Math.imul(a ^ (a >>> 7), a | 61))) >>> 0;
+    return ((a ^ (a >>> 14)) >>> 0) / 4294967296;
+  }
+
+  // Deterministic opening Colorist's Study: sequence of palette-knife strokes
+  // Coordinates in normalized canvas UV [0, 1] x [0, 1] (y=0 top, y=1 bottom).
+  // Designed to showcase:
+  // 1) Bold diagonal sweep of French Ultramarine (upper-left across center)
+  // 2) Sweeping impasto of Cadmium Yellow Medium (lower-right crossing center)
+  // 3) Knife-blended central emerald swirl where Ultramarine + Cadmium Yellow collide right across the split curtain!
+  // 4) Studio accents around the edges: Vermilion + Ultramarine plum, Cadmium Yellow + Ivory Black Zorn olive,
+  //    Ultramarine + Titanium White cerulean highlight, Ultramarine + Burnt Sienna Payne's grey shadow.
+  function makeOpeningStrokes(seed) {
+    const strokes = [];
+    const rand = (i) => mulberry32At(seed | 0, i);
+
+    function addCurve(pigment, p0, p1, p2, radius, load, steps, mode, jitterIdx) {
+      const pts = [];
+      for (let k = 0; k <= steps; k++) {
+        const t = k / steps;
+        const u = 1 - t;
+        const jx = (rand(jitterIdx + k * 2) - 0.5) * 0.008;
+        const jy = (rand(jitterIdx + k * 2 + 1) - 0.5) * 0.008;
+        const x = u * u * p0[0] + 2 * u * t * p1[0] + t * t * p2[0] + jx;
+        const y = u * u * p0[1] + 2 * u * t * p1[1] + t * t * p2[1] + jy;
+        pts.push([x, y]);
+      }
+      strokes.push({ pigment, radius, load, mode: mode || 'paint', pts });
+    }
+
+    // Broad under-layers of Ultramarine sweeping from top-left through center-right
+    addCurve(0, [0.04, 0.14], [0.34, 0.24], [0.64, 0.44], 0.135, 0.88, 22, 'paint', 10);
+    addCurve(0, [0.08, 0.34], [0.40, 0.40], [0.76, 0.50], 0.125, 0.85, 22, 'paint', 70);
+    addCurve(0, [0.16, 0.06], [0.52, 0.16], [0.84, 0.30], 0.105, 0.78, 20, 'paint', 130);
+    addCurve(0, [0.02, 0.58], [0.28, 0.54], [0.54, 0.60], 0.115, 0.82, 20, 'paint', 190);
+
+    // Rich Cadmium Yellow sweeping from bottom-right across center into the Ultramarine!
+    addCurve(1, [0.95, 0.72], [0.64, 0.60], [0.34, 0.46], 0.130, 0.74, 24, 'paint', 250);
+    addCurve(1, [0.88, 0.88], [0.54, 0.76], [0.24, 0.66], 0.120, 0.82, 22, 'paint', 310);
+    addCurve(1, [0.92, 0.46], [0.66, 0.42], [0.44, 0.34], 0.105, 0.62, 20, 'paint', 370);
+    addCurve(1, [0.78, 0.22], [0.56, 0.32], [0.36, 0.40], 0.095, 0.54, 18, 'paint', 430);
+
+    // Palette-knife blending passes right through the central zone (x ~ 0.36..0.72)
+    // Produces lush emerald & viridian greens under KM, dead neutral grey under sRGB!
+    addCurve(0, [0.32, 0.36], [0.52, 0.48], [0.72, 0.52], 0.088, 0.46, 18, 'paint', 490);
+    addCurve(1, [0.70, 0.58], [0.50, 0.50], [0.34, 0.44], 0.082, 0.38, 18, 'paint', 550);
+    addCurve(0, [0.40, 0.54], [0.56, 0.44], [0.68, 0.38], 0.072, 0.36, 16, 'paint', 610);
+
+    // Studio accent studies along the flanks:
+    // 1) Burnt Sienna + Ultramarine (upper right -> Painter's neutral Payne's grey vs fake purple!)
+    addCurve(4, [0.86, 0.12], [0.74, 0.20], [0.62, 0.24], 0.078, 0.72, 16, 'paint', 670);
+    addCurve(0, [0.66, 0.16], [0.76, 0.22], [0.86, 0.26], 0.062, 0.52, 14, 'paint', 720);
+
+    // 2) Vermilion bold impasto slash (lower left -> fiery warm coral & deep plum against Ultramarine)
+    addCurve(2, [0.08, 0.86], [0.22, 0.78], [0.36, 0.74], 0.082, 0.84, 16, 'paint', 770);
+    addCurve(1, [0.26, 0.84], [0.36, 0.80], [0.46, 0.78], 0.068, 0.62, 14, 'paint', 820);
+
+    // 3) Titanium White sunlit crest over Ultramarine (upper left -> luminous cerulean tint)
+    addCurve(3, [0.14, 0.24], [0.26, 0.22], [0.38, 0.26], 0.066, 0.44, 14, 'paint', 870);
+
+    // 4) Ivory Black + Cadmium Yellow (bottom right -> Zorn olive green!)
+    addCurve(5, [0.84, 0.86], [0.74, 0.82], [0.64, 0.80], 0.062, 0.58, 14, 'paint', 920);
+    addCurve(1, [0.70, 0.86], [0.78, 0.80], [0.86, 0.76], 0.058, 0.54, 14, 'paint', 970);
+
+    // Final energetic knife-smudge swirls across the central emerald core
+    addCurve(0, [0.38, 0.42], [0.54, 0.46], [0.68, 0.54], 0.085, 0.75, 18, 'smudge', 1020);
+    addCurve(1, [0.64, 0.42], [0.52, 0.54], [0.38, 0.56], 0.078, 0.70, 18, 'smudge', 1080);
+
+    return strokes;
+  }
+
+  return {
+    N_WL,
+    WL,
+    X_BAR,
+    Y_BAR,
+    Z_BAR,
+    D65,
+    W_X,
+    W_Y,
+    W_Z,
+    WHITE_XYZ,
+    M_XYZ_SRGB,
+    M_SRGB_XYZ,
+    PIGMENTS,
+    K_TABLE,
+    S_VALS,
+    PURE_LIN,
+    PURE_SRGB,
+    PURE_HEX,
+    LINEN_LIN,
+    clamp01,
+    linToSrgbChan,
+    linToSrgb,
+    srgbToHex,
+    spectrumToXYZ,
+    xyzToLin,
+    linToXYZ,
+    xyzToLab,
+    deltaE76,
+    mixKM,
+    mixLinearRGB,
+    mixGammaSRGB,
+    mulberry32At,
+    makeOpeningStrokes
+  };
+});
+
+</script>
+<script>
+(function () {
+  'use strict';
+
+  const E = window.PigmentEngine;
+  const params = new URLSearchParams(location.search);
+  const FIXED = params.has('fixed');
+  const OG_MODE = params.has('og');
+  const FORCE_CPU = params.has('nowebgl2') || params.has('cpu');
+  const UNLIT = params.has('unlit');
+  const SEED = params.has('seed') ? (parseInt(params.get('seed'), 10) || 7) : 7;
+  const REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const canvas = document.getElementById('stage');
+  const curtainEl = document.getElementById('curtain');
+  const curtainHandle = document.getElementById('curtain-handle');
+  const loupeEl = document.getElementById('loupe-dot');
+  const specCard = document.getElementById('spec-card');
+  const specSvg = document.getElementById('spec-svg');
+  const swatchKm = document.getElementById('swatch-km');
+  const swatchRgb = document.getElementById('swatch-rgb');
+  const specNameEl = document.getElementById('spec-mix-name');
+  const fallbackNote = document.getElementById('fallback-note');
+
+  const BRUSH_SIZES = [
+    { key: 'S', label: 'Small', radius: 0.042 },
+    { key: 'M', label: 'Medium', radius: 0.072 },
+    { key: 'L', label: 'Large', radius: 0.112 }
+  ];
+
+  // State
+  const S = {
+    ready: false,
+    backend: 'none',
+    simW: 768,
+    simH: 480,
+    pigment: 0, // Ultramarine default active tube
+    tool: 'paint', // 'paint' | 'smudge'
+    brushIdx: 1,
+    splitX: 0.54, // 0..1 curtain position
+    viewMode: 'split', // 'split' | 'spectral' | 'rgb'
+    loupeU: 0.46, // spectrometer sample point in UV (0..1, y top=0)
+    loupeV: 0.50,
+    strokeCount: 0,
+    userTouchedCurtain: FIXED || REDUCED,
+    userPainted: false,
+    frame: 0,
+    time: 0,
+    lit: !UNLIT,
+    lastProbe: null,
+    lastExportOk: false,
+    seed: SEED
+  };
+
+  // Detect software GL (SwiftShader) to adapt sim resolution cleanly
+  function isSoftwareRenderer(gl) {
+    try {
+      const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+      if (dbg) {
+        const ren = String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '');
+        if (/swiftshader|llvmpipe|software/i.test(ren)) return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  // ---- WebGL2 Backend ----
+  function createGLBackend() {
+    if (FORCE_CPU) return null;
+    const gl = canvas.getContext('webgl2', {
+      alpha: false,
+      antialias: false,
+      depth: false,
+      stencil: false,
+      preserveDrawingBuffer: true
+    });
+    if (!gl) return null;
+    const extFloat = gl.getExtension('EXT_color_buffer_float');
+    if (!extFloat) return null;
+
+    const soft = isSoftwareRenderer(gl);
+    const simW = soft ? 448 : 768;
+    const simH = soft ? 280 : 480;
+    S.simW = simW;
+    S.simH = simH;
+
+    function compile(type, src) {
+      const sh = gl.createShader(type);
+      gl.shaderSource(sh, src);
+      gl.compileShader(sh);
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+        const info = gl.getShaderInfoLog(sh);
+        gl.deleteShader(sh);
+        throw new Error('Shader compile: ' + info);
+      }
+      return sh;
+    }
+    function link(vsSrc, fsSrc) {
+      const p = gl.createProgram();
+      gl.attachShader(p, compile(gl.VERTEX_SHADER, vsSrc));
+      gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fsSrc));
+      gl.linkProgram(p);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+        const info = gl.getProgramInfoLog(p);
+        gl.deleteProgram(p);
+        throw new Error('Program link: ' + info);
+      }
+      return p;
+    }
+
+    const VS = `#version 300 es
+      const vec2 POS[3] = vec2[3](vec2(-1.0, -1.0), vec2(3.0, -1.0), vec2(-1.0, 3.0));
+      out vec2 vUv;
+      void main() {
+        vec2 p = POS[gl_VertexID];
+        vUv = p * 0.5 + 0.5;
+        gl_Position = vec4(p, 0.0, 1.0);
+      }`;
+
+    // Paint / Smudge MRT shader writing texA (c0..c3) and texB (c4, c5, thickness, ridge)
+    const FS_STAMP = `#version 300 es
+      precision highp float;
+      in vec2 vUv;
+      uniform sampler2D uTexA;
+      uniform sampler2D uTexB;
+      uniform vec2 uP0;
+      uniform vec2 uP1;
+      uniform float uRadius;
+      uniform float uLoad;
+      uniform float uAspect;
+      uniform int uPigment;
+      uniform int uMode; // 0 = paint, 1 = smudge
+      uniform float uSeed;
+
+      layout(location = 0) out vec4 outA;
+      layout(location = 1) out vec4 outB;
+
+      float hash12(vec2 p) {
+        vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+        p3 += dot(p3, p3.yzx + 33.33);
+        return fract((p3.x + p3.y) * p3.z);
+      }
+
+      void main() {
+        vec4 curA = texture(uTexA, vUv);
+        vec4 curB = texture(uTexB, vUv);
+
+        // Convert to aspect-corrected space (y-up in GL texture; inputs in y-up UV)
+        vec2 sc = vec2(uAspect, 1.0);
+        vec2 p = vUv * sc;
+        vec2 a = uP0 * sc;
+        vec2 b = uP1 * sc;
+        vec2 ab = b - a;
+        float len = length(ab);
+        vec2 dir = len > 1e-5 ? (ab / len) : vec2(1.0, 0.0);
+        vec2 nrm = vec2(-dir.y, dir.x);
+
+        vec2 ap = p - a;
+        float along = clamp(dot(ap, dir), 0.0, len);
+        vec2 closest = a + dir * along;
+        vec2 diff = p - closest;
+        float d = length(diff);
+
+        if (d > uRadius * 1.18) {
+          outA = curA;
+          outB = curB;
+          return;
+        }
+
+        // Across-stroke coordinate [-1, 1] for bristle tracks and impasto ridges
+        float perp = dot(diff, nrm) / max(uRadius, 1e-4);
+        float normD = d / max(uRadius, 1e-4);
+
+        // Bristle striations along the knife/brush travel direction
+        float bristles = 0.55
+          + 0.24 * sin(perp * 26.0 + uSeed * 11.3)
+          + 0.14 * sin(perp * 57.0 - uSeed * 7.1 + along * 9.0)
+          + 0.07 * sin(perp * 105.0 + uSeed * 3.7);
+        float edgeMask = 1.0 - smoothstep(0.70, 1.06, normD + (0.5 - bristles) * 0.18);
+        if (edgeMask <= 0.001) {
+          outA = curA;
+          outB = curB;
+          return;
+        }
+
+        // Impasto bead at stroke edges + fine bristle grooves inside
+        float rim = exp(-pow((abs(perp) - 0.80) / 0.14, 2.0)) * (1.0 - smoothstep(0.88, 1.12, normD));
+        float groove = (bristles - 0.5) * 0.55;
+
+        vec4 pigA = vec4(
+          uPigment == 0 ? 1.0 : 0.0,
+          uPigment == 1 ? 1.0 : 0.0,
+          uPigment == 2 ? 1.0 : 0.0,
+          uPigment == 3 ? 1.0 : 0.0
+        );
+        vec2 pigB = vec2(
+          uPigment == 4 ? 1.0 : 0.0,
+          uPigment == 5 ? 1.0 : 0.0
+        );
+
+        float curSum = curA.x + curA.y + curA.z + curA.w + curB.x + curB.y;
+        float curH = curB.z;
+        float curR = curB.w;
+
+        if (uMode == 0) {
+          // Wet-on-wet paint deposition: mixes smoothly with existing wet pigment
+          float dep = clamp(uLoad * edgeMask * (0.72 + 0.42 * bristles), 0.0, 0.96);
+          float newH = clamp(curH + dep * (1.0 - curH * 0.35), 0.0, 1.0);
+          vec4 nextA;
+          vec2 nextB;
+          if (curSum < 1e-4) {
+            nextA = pigA;
+            nextB = pigB;
+          } else {
+            vec4 cAn = curA / curSum;
+            vec2 cBn = curB.xy / curSum;
+            // Blend weight balances existing thick paint vs new brush load
+            float blend = clamp(dep / (dep + curH * 0.65 + 0.14), 0.0, 0.92);
+            nextA = mix(cAn, pigA, blend);
+            nextB = mix(cBn, pigB, blend);
+            float ns = nextA.x + nextA.y + nextA.z + nextA.w + nextB.x + nextB.y;
+            if (ns > 1e-5) { nextA /= ns; nextB /= ns; }
+          }
+          float ridgeTarget = clamp(0.28 + 0.45 * newH + 0.38 * rim + 0.22 * groove, 0.0, 1.35);
+          float nextR = mix(curR, ridgeTarget, clamp(edgeMask * 0.85, 0.0, 1.0));
+          outA = nextA;
+          outB = vec4(nextB, newH, nextR);
+        } else {
+          // Palette-knife smudge: pulls pigment from upstream along stroke direction
+          float pull = uRadius * 0.58 * (0.65 + 0.55 * bristles);
+          vec2 srcUv = clamp(vUv - (dir / sc) * pull, vec2(0.002), vec2(0.998));
+          vec4 srcA = texture(uTexA, srcUv);
+          vec4 srcB = texture(uTexB, srcUv);
+          float srcSum = srcA.x + srcA.y + srcA.z + srcA.w + srcB.x + srcB.y;
+          float srcH = srcB.z;
+          float k = clamp(uLoad * edgeMask * 0.62, 0.0, 0.82);
+
+          vec4 nextA = curA;
+          vec2 nextB = curB.xy;
+          float nextH = curH;
+          if (srcSum > 1e-4 && srcH > 0.01) {
+            vec4 sAn = srcA / srcSum;
+            vec2 sBn = srcB.xy / srcSum;
+            if (curSum < 1e-4) {
+              nextA = sAn;
+              nextB = sBn;
+              nextH = mix(curH, srcH * 0.88, k);
+            } else {
+              vec4 cAn = curA / curSum;
+              vec2 cBn = curB.xy / curSum;
+              float wSrc = k * srcH;
+              float wCur = (1.0 - k * 0.55) * max(curH, 0.15);
+              float denom = max(wSrc + wCur, 1e-5);
+              nextA = (cAn * wCur + sAn * wSrc) / denom;
+              nextB = (cBn * wCur + sBn * wSrc) / denom;
+              float ns = nextA.x + nextA.y + nextA.z + nextA.w + nextB.x + nextB.y;
+              if (ns > 1e-5) { nextA /= ns; nextB /= ns; }
+              nextH = clamp(mix(curH, max(curH, srcH * 0.94), k * 0.7), 0.0, 1.0);
+            }
+          }
+          float ridgeTarget = clamp(mix(curR, srcB.w, 0.45) + 0.32 * rim + 0.26 * groove, 0.0, 1.35);
+          float nextR = mix(curR, ridgeTarget, clamp(edgeMask * 0.8, 0.0, 1.0));
+          outA = nextA;
+          outB = vec4(nextB, nextH, nextR);
+        }
+      }`;
+
+    // Full-screen 36-wavelength Kubelka-Munk spectral display + Linear sRGB split comparison
+    const FS_DISPLAY = `#version 300 es
+      precision highp float;
+      in vec2 vUv;
+      uniform sampler2D uTexA;
+      uniform sampler2D uTexB;
+      uniform sampler2D uKTex0; // 36x1 RGBA32F: K0, K1, K2, K3
+      uniform sampler2D uKTex1; // 36x1 RGBA32F: K4, K5, 0, 0
+      uniform sampler2D uWTex;  // 36x1 RGBA32F: W_X, W_Y, W_Z, 0
+      uniform vec4 uS0;         // S0, S1, S2, S3
+      uniform vec2 uS1;         // S4, S5
+      uniform vec3 uPureLin[6];
+      uniform vec3 uLinenLin;
+      uniform vec2 uSimSize;
+      uniform vec2 uViewSize;
+      uniform float uSplitX;
+      uniform int uViewMode;    // 0 = split, 1 = full spectral, 2 = full rgb
+      uniform int uLit;
+      uniform float uTime;
+      out vec4 fragColor;
+
+      vec3 linToSrgb(vec3 u) {
+        vec3 c = clamp(u, 0.0, 1.0);
+        vec3 lo = 12.92 * c;
+        vec3 hi = 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055;
+        return mix(hi, lo, step(c, vec3(0.0031308)));
+      }
+
+      float linenWeave(vec2 uv) {
+        vec2 px = uv * vec2(320.0, 200.0);
+        float warp = sin(px.x * 6.2831853);
+        float weft = sin(px.y * 6.2831853);
+        float over = sin((px.x + px.y) * 3.1415926);
+        float coarse = 0.5 + 0.5 * sin(px.x * 0.43 + sin(px.y * 0.37) * 0.6);
+        return 0.5 + 0.25 * (warp * 0.55 + weft * 0.45) + 0.14 * over + 0.11 * (coarse - 0.5);
+      }
+
+      void main() {
+        // Aspect-preserving cover mapping so canvas fills 100vw x 100vh without distortion
+        float simAsp = uSimSize.x / uSimSize.y;
+        float viewAsp = uViewSize.x / uViewSize.y;
+        vec2 uv = vUv;
+        if (viewAsp > simAsp) {
+          float s = simAsp / viewAsp;
+          uv.y = (uv.y - 0.5) * s + 0.5;
+        } else {
+          float s = viewAsp / simAsp;
+          uv.x = (uv.x - 0.5) * s + 0.5;
+        }
+
+        vec4 cA = texture(uTexA, uv);
+        vec4 cB = texture(uTexB, uv);
+        float wSum = cA.x + cA.y + cA.z + cA.w + cB.x + cB.y;
+        float thick = clamp(cB.z, 0.0, 1.0);
+
+        // Unprimed raw Belgian linen substrate with subtle natural fiber tone variation
+        float weave = linenWeave(uv);
+        float weaveDx = linenWeave(uv + vec2(1.0 / uSimSize.x, 0.0)) - weave;
+        float weaveDy = linenWeave(uv + vec2(0.0, 1.0 / uSimSize.y)) - weave;
+        vec3 linen = uLinenLin * (0.91 + 0.15 * weave);
+
+        bool useRgb = (uViewMode == 2) || (uViewMode == 0 && vUv.x > uSplitX);
+
+        vec3 albedo = linen;
+        if (wSum > 1e-5 && thick > 0.002) {
+          vec4 wA = cA / wSum;
+          vec2 wB = cB.xy / wSum;
+
+          vec3 paintLin;
+          if (!useRgb) {
+            // Exact 36-wavelength two-constant Kubelka-Munk + CIE 1931 2deg D65 integration
+            float Smix = dot(wA, uS0) + dot(wB, uS1);
+            vec3 xyz = vec3(0.0);
+            for (int i = 0; i < 36; i++) {
+              vec4 k0 = texelFetch(uKTex0, ivec2(i, 0), 0);
+              vec4 k1 = texelFetch(uKTex1, ivec2(i, 0), 0);
+              vec4 wxyz = texelFetch(uWTex, ivec2(i, 0), 0);
+              float Kmix = dot(wA, k0) + dot(wB, k1.xy);
+              float a = Kmix / Smix;
+              float R = 1.0 + a - sqrt(a * a + 2.0 * a);
+              xyz += R * wxyz.xyz;
+            }
+            // IEC 61966-2-1 XYZ -> linear sRGB
+            paintLin = vec3(
+               3.2406 * xyz.x - 1.5372 * xyz.y - 0.4986 * xyz.z,
+              -0.9689 * xyz.x + 1.8758 * xyz.y + 0.0415 * xyz.z,
+               0.0557 * xyz.x - 0.2040 * xyz.y + 1.0570 * xyz.z
+            );
+            paintLin = clamp(paintLin, 0.0, 1.0);
+          } else {
+            // Identical pigment weights mixed in linear sRGB
+            paintLin = wA.x * uPureLin[0]
+                     + wA.y * uPureLin[1]
+                     + wA.z * uPureLin[2]
+                     + wA.w * uPureLin[3]
+                     + wB.x * uPureLin[4]
+                     + wB.y * uPureLin[5];
+            paintLin = clamp(paintLin, 0.0, 1.0);
+          }
+
+          // Smooth coverage transition from raw linen to opaque impasto oil film
+          float cover = smoothstep(0.0, 0.42, thick);
+          albedo = mix(linen, paintLin, cover);
+        }
+
+        vec3 colLin = albedo;
+        if (uLit == 1) {
+          // Impasto height normal from neighboring ridge values + linen grain
+          vec2 tx = 1.0 / uSimSize;
+          float hL = texture(uTexB, uv - vec2(tx.x, 0.0)).w;
+          float hR = texture(uTexB, uv + vec2(tx.x, 0.0)).w;
+          float hD = texture(uTexB, uv - vec2(0.0, tx.y)).w;
+          float hU = texture(uTexB, uv + vec2(0.0, tx.y)).w;
+          float linenVis = pow(max(0.0, 1.0 - thick), 2.0);
+          float gx = (hR - hL) * 2.7 + weaveDx * linenVis * 0.95;
+          float gy = (hU - hD) * 2.7 + weaveDy * linenVis * 0.95;
+          vec3 N = normalize(vec3(-gx, -gy, 1.0));
+
+          // Soft north-window studio daylight from upper-left with gentle breeze shimmer
+          float breeze = sin(uTime * 0.45) * 0.03;
+          vec3 L = normalize(vec3(-0.42 + breeze, 0.56, 0.72));
+          vec3 V = vec3(0.0, 0.0, 1.0);
+          vec3 H = normalize(L + V);
+
+          float ndl = max(dot(N, L), 0.0);
+          float diffuse = 0.76 + 0.30 * ndl;
+          // Subtle warm-north studio daylight falloff across the canvas
+          float windowGrad = 1.04 - 0.14 * length((vUv - vec2(0.28, 0.76)) * vec2(1.0, 0.85));
+          // Linseed-oil sheen on thick impasto ridges (restrained, painterly)
+          float spec = pow(max(dot(N, H), 0.0), 30.0) * (0.045 + 0.085 * thick);
+          colLin = albedo * diffuse * windowGrad + vec3(1.0, 0.985, 0.96) * spec;
+        }
+
+        fragColor = vec4(linToSrgb(colLin), 1.0);
+      }`;
+
+    const progStamp = link(VS, FS_STAMP);
+    const progDisp = link(VS, FS_DISPLAY);
+    const vao = gl.createVertexArray();
+
+    function makeSimTex() {
+      const t = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, simW, simH, 0, gl.RGBA, gl.FLOAT, null);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      return t;
+    }
+
+    // Check OES_texture_float_linear; fallback to NEAREST if absent
+    const linFloat = gl.getExtension('OES_texture_float_linear');
+    function setFilter(t) {
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      const f = linFloat ? gl.LINEAR : gl.NEAREST;
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, f);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, f);
+    }
+
+    const texA = [makeSimTex(), makeSimTex()];
+    const texB = [makeSimTex(), makeSimTex()];
+    texA.forEach(setFilter);
+    texB.forEach(setFilter);
+
+    const fbos = [0, 1].map((i) => {
+      const fb = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texA[i], 0);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, texB[i], 0);
+      gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
+      return fb;
+    });
+    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
+      return null;
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+    // Single-attachment FBOs for fast 1x1 readPixels of exact GPU pigment weights
+    const readFboA = [0, 1].map((i) => {
+      const fb = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texA[i], 0);
+      return fb;
+    });
+    const readFboB = [0, 1].map((i) => {
+      const fb = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texB[i], 0);
+      return fb;
+    });
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+    // Upload 36-band K and CIE D65*XYZ weight lookup textures (RGBA32F, 36x1)
+    function makeDataTex(arr36x4) {
+      const t = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, 36, 1, 0, gl.RGBA, gl.FLOAT, arr36x4);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      return t;
+    }
+    const kData0 = new Float32Array(36 * 4);
+    const kData1 = new Float32Array(36 * 4);
+    const wData = new Float32Array(36 * 4);
+    for (let i = 0; i < 36; i++) {
+      kData0[i * 4 + 0] = E.K_TABLE[0][i];
+      kData0[i * 4 + 1] = E.K_TABLE[1][i];
+      kData0[i * 4 + 2] = E.K_TABLE[2][i];
+      kData0[i * 4 + 3] = E.K_TABLE[3][i];
+      kData1[i * 4 + 0] = E.K_TABLE[4][i];
+      kData1[i * 4 + 1] = E.K_TABLE[5][i];
+      wData[i * 4 + 0] = E.W_X[i];
+      wData[i * 4 + 1] = E.W_Y[i];
+      wData[i * 4 + 2] = E.W_Z[i];
+    }
+    const kTex0 = makeDataTex(kData0);
+    const kTex1 = makeDataTex(kData1);
+    const wTex = makeDataTex(wData);
+
+    const pureFlat = new Float32Array(18);
+    for (let p = 0; p < 6; p++) {
+      pureFlat[p * 3 + 0] = E.PURE_LIN[p][0];
+      pureFlat[p * 3 + 1] = E.PURE_LIN[p][1];
+      pureFlat[p * 3 + 2] = E.PURE_LIN[p][2];
+    }
+
+    // Uniform locations
+    const uSt = {
+      texA: gl.getUniformLocation(progStamp, 'uTexA'),
+      texB: gl.getUniformLocation(progStamp, 'uTexB'),
+      p0: gl.getUniformLocation(progStamp, 'uP0'),
+      p1: gl.getUniformLocation(progStamp, 'uP1'),
+      rad: gl.getUniformLocation(progStamp, 'uRadius'),
+      load: gl.getUniformLocation(progStamp, 'uLoad'),
+      asp: gl.getUniformLocation(progStamp, 'uAspect'),
+      pig: gl.getUniformLocation(progStamp, 'uPigment'),
+      mode: gl.getUniformLocation(progStamp, 'uMode'),
+      seed: gl.getUniformLocation(progStamp, 'uSeed')
+    };
+    const uDp = {
+      texA: gl.getUniformLocation(progDisp, 'uTexA'),
+      texB: gl.getUniformLocation(progDisp, 'uTexB'),
+      k0: gl.getUniformLocation(progDisp, 'uKTex0'),
+      k1: gl.getUniformLocation(progDisp, 'uKTex1'),
+      wt: gl.getUniformLocation(progDisp, 'uWTex'),
+      s0: gl.getUniformLocation(progDisp, 'uS0'),
+      s1: gl.getUniformLocation(progDisp, 'uS1'),
+      pure: gl.getUniformLocation(progDisp, 'uPureLin'),
+      linen: gl.getUniformLocation(progDisp, 'uLinenLin'),
+      simSz: gl.getUniformLocation(progDisp, 'uSimSize'),
+      viewSz: gl.getUniformLocation(progDisp, 'uViewSize'),
+      splitX: gl.getUniformLocation(progDisp, 'uSplitX'),
+      viewMode: gl.getUniformLocation(progDisp, 'uViewMode'),
+      lit: gl.getUniformLocation(progDisp, 'uLit'),
+      time: gl.getUniformLocation(progDisp, 'uTime')
+    };
+
+    let ping = 0;
+    const readBufA = new Float32Array(4);
+    const readBufB = new Float32Array(4);
+    const readPx = new Uint8Array(4);
+
+    function clear() {
+      for (let i = 0; i < 2; i++) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fbos[i]);
+        gl.viewport(0, 0, simW, simH);
+        gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      ping = 0;
+    }
+
+    // Inputs p0, p1 are in top-left UV [0, 1] x [0, 1] (y=0 top); flip y to GL bottom-left
+    function stamp(x0, y0, x1, y1, radius, load, pigment, mode, seedVal) {
+      const dst = 1 - ping;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbos[dst]);
+      gl.viewport(0, 0, simW, simH);
+      gl.useProgram(progStamp);
+      gl.bindVertexArray(vao);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texA[ping]); gl.uniform1i(uSt.texA, 0);
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texB[ping]); gl.uniform1i(uSt.texB, 1);
+      gl.uniform2f(uSt.p0, x0, 1 - y0);
+      gl.uniform2f(uSt.p1, x1, 1 - y1);
+      gl.uniform1f(uSt.rad, radius);
+      gl.uniform1f(uSt.load, load);
+      gl.uniform1f(uSt.asp, simW / simH);
+      gl.uniform1i(uSt.pig, pigment);
+      gl.uniform1i(uSt.mode, mode === 'smudge' ? 1 : 0);
+      gl.uniform1f(uSt.seed, seedVal);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      ping = dst;
+    }
+
+    function render(overrideMode, overrideLit) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.useProgram(progDisp);
+      gl.bindVertexArray(vao);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texA[ping]); gl.uniform1i(uDp.texA, 0);
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texB[ping]); gl.uniform1i(uDp.texB, 1);
+      gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, kTex0); gl.uniform1i(uDp.k0, 2);
+      gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, kTex1); gl.uniform1i(uDp.k1, 3);
+      gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, wTex); gl.uniform1i(uDp.wt, 4);
+      gl.uniform4f(uDp.s0, E.S_VALS[0], E.S_VALS[1], E.S_VALS[2], E.S_VALS[3]);
+      gl.uniform2f(uDp.s1, E.S_VALS[4], E.S_VALS[5]);
+      gl.uniform3fv(uDp.pure, pureFlat);
+      gl.uniform3f(uDp.linen, E.LINEN_LIN[0], E.LINEN_LIN[1], E.LINEN_LIN[2]);
+      gl.uniform2f(uDp.simSz, simW, simH);
+      gl.uniform2f(uDp.viewSz, canvas.width, canvas.height);
+      gl.uniform1f(uDp.splitX, S.splitX);
+      const vm = overrideMode !== undefined ? overrideMode : (S.viewMode === 'spectral' ? 1 : (S.viewMode === 'rgb' ? 2 : 0));
+      gl.uniform1i(uDp.viewMode, vm);
+      gl.uniform1i(uDp.lit, (overrideLit !== undefined ? overrideLit : S.lit) ? 1 : 0);
+      gl.uniform1f(uDp.time, S.time);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+
+    function sampleWeights(u, v) {
+      // Map viewport UV (u, v with y=0 top) into cover-mapped sim UV
+      const simU = viewToSimUv(u, v);
+      const px = Math.max(0, Math.min(simW - 1, Math.round(simU[0] * (simW - 1))));
+      const py = Math.max(0, Math.min(simH - 1, Math.round((1 - simU[1]) * (simH - 1))));
+      gl.bindFramebuffer(gl.FRAMEBUFFER, readFboA[ping]);
+      gl.readPixels(px, py, 1, 1, gl.RGBA, gl.FLOAT, readBufA);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, readFboB[ping]);
+      gl.readPixels(px, py, 1, 1, gl.RGBA, gl.FLOAT, readBufB);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      return {
+        weights: [readBufA[0], readBufA[1], readBufA[2], readBufA[3], readBufB[0], readBufB[1]],
+        thickness: readBufB[2],
+        ridge: readBufB[3]
+      };
+    }
+
+    function readRenderedRgb(u, v) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      const px = Math.max(0, Math.min(canvas.width - 1, Math.round(u * (canvas.width - 1))));
+      const py = Math.max(0, Math.min(canvas.height - 1, Math.round((1 - v) * (canvas.height - 1))));
+      gl.readPixels(px, py, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, readPx);
+      return [readPx[0] / 255, readPx[1] / 255, readPx[2] / 255];
+    }
+
+    return { name: soft ? 'webgl2-sw' : 'webgl2', clear, stamp, render, sampleWeights, readRenderedRgb, soft };
+  }
+
+  // ---- Canvas 2D CPU Fallback Backend (exact same 36-wavelength Kubelka-Munk math) ----
+  function createCPUBackend() {
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const simW = 240;
+    const simH = 150;
+    S.simW = simW;
+    S.simH = simH;
+    const nPix = simW * simH;
+    const wBuf = new Float32Array(nPix * 6);
+    const hBuf = new Float32Array(nPix);
+    const rBuf = new Float32Array(nPix);
+    const tmpW = new Float32Array(nPix * 6);
+    const tmpH = new Float32Array(nPix);
+    const tmpR = new Float32Array(nPix);
+
+    const off = document.createElement('canvas');
+    off.width = simW;
+    off.height = simH;
+    const octx = off.getContext('2d');
+    const imgData = octx.createImageData(simW, simH);
+    const kmCache = new Float32Array(nPix * 3);
+    const rgbCache = new Float32Array(nPix * 3);
+    let dirty = true;
+
+    function clear() {
+      wBuf.fill(0);
+      hBuf.fill(0);
+      rBuf.fill(0);
+      dirty = true;
+    }
+
+    function stamp(x0, y0, x1, y1, radius, load, pigment, mode, seedVal) {
+      const asp = simW / simH;
+      const ax = x0 * asp, ay = y0;
+      const bx = x1 * asp, by = y1;
+      const dx = bx - ax, dy = by - ay;
+      const len = Math.hypot(dx, dy);
+      const dirX = len > 1e-5 ? dx / len : 1;
+      const dirY = len > 1e-5 ? dy / len : 0;
+      const nrmX = -dirY, nrmY = dirX;
+
+      const pad = radius * 1.18;
+      const minX = Math.max(0, Math.floor(((Math.min(ax, bx) - pad) / asp) * simW));
+      const maxX = Math.min(simW - 1, Math.ceil(((Math.max(ax, bx) + pad) / asp) * simW));
+      const minY = Math.max(0, Math.floor((Math.min(ay, by) - pad) * simH));
+      const maxY = Math.min(simH - 1, Math.ceil((Math.max(ay, by) + pad) * simH));
+
+      if (mode === 'smudge') {
+        tmpW.set(wBuf);
+        tmpH.set(hBuf);
+        tmpR.set(rBuf);
+      }
+
+      for (let py = minY; py <= maxY; py++) {
+        const v = (py + 0.5) / simH;
+        for (let px = minX; px <= maxX; px++) {
+          const u = (px + 0.5) / simW;
+          const pX = u * asp, pY = v;
+          const apX = pX - ax, apY = pY - ay;
+          const along = Math.max(0, Math.min(len, apX * dirX + apY * dirY));
+          const diffX = pX - (ax + dirX * along);
+          const diffY = pY - (ay + dirY * along);
+          const d = Math.hypot(diffX, diffY);
+          if (d > pad) continue;
+          const perp = (diffX * nrmX + diffY * nrmY) / Math.max(radius, 1e-4);
+          const normD = d / Math.max(radius, 1e-4);
+          const bristles = 0.55 + 0.24 * Math.sin(perp * 26 + seedVal * 11.3) + 0.14 * Math.sin(perp * 57 - seedVal * 7.1 + along * 9);
+          const tEdge = (normD + (0.5 - bristles) * 0.18 - 0.70) / 0.36;
+          const sm = tEdge <= 0 ? 0 : (tEdge >= 1 ? 1 : tEdge * tEdge * (3 - 2 * tEdge));
+          const edgeMask = 1 - sm;
+          if (edgeMask <= 0.001) continue;
+
+          const idx = py * simW + px;
+          const base = idx * 6;
+          const curH = hBuf[idx];
+          const curR = rBuf[idx];
+          let curSum = 0;
+          for (let k = 0; k < 6; k++) curSum += wBuf[base + k];
+          const rim = Math.exp(-Math.pow((Math.abs(perp) - 0.80) / 0.14, 2));
+          const groove = (bristles - 0.5) * 0.55;
+
+          if (mode !== 'smudge') {
+            const dep = Math.min(0.96, Math.max(0, load * edgeMask * (0.72 + 0.42 * bristles)));
+            const newH = Math.min(1, curH + dep * (1 - curH * 0.35));
+            if (curSum < 1e-4) {
+              for (let k = 0; k < 6; k++) wBuf[base + k] = k === pigment ? 1 : 0;
+            } else {
+              const blend = Math.min(0.92, dep / (dep + curH * 0.65 + 0.14));
+              let ns = 0;
+              for (let k = 0; k < 6; k++) {
+                const c = wBuf[base + k] / curSum;
+                const val = c * (1 - blend) + (k === pigment ? blend : 0);
+                wBuf[base + k] = val;
+                ns += val;
+              }
+              if (ns > 1e-5) for (let k = 0; k < 6; k++) wBuf[base + k] /= ns;
+            }
+            hBuf[idx] = newH;
+            const rt = Math.min(1.35, Math.max(0, 0.28 + 0.45 * newH + 0.38 * rim + 0.22 * groove));
+            rBuf[idx] = curR + (rt - curR) * Math.min(1, edgeMask * 0.85);
+          } else {
+            const pull = radius * 0.58 * (0.65 + 0.55 * bristles);
+            const su = Math.max(0.002, Math.min(0.998, u - (dirX / asp) * pull));
+            const sv = Math.max(0.002, Math.min(0.998, v - dirY * pull));
+            const sx = Math.min(simW - 1, Math.floor(su * simW));
+            const sy = Math.min(simH - 1, Math.floor(sv * simH));
+            const sIdx = sy * simW + sx;
+            const sBase = sIdx * 6;
+            const sH = tmpH[sIdx];
+            let sSum = 0;
+            for (let k = 0; k < 6; k++) sSum += tmpW[sBase + k];
+            const kMix = Math.min(0.82, load * edgeMask * 0.62);
+            if (sSum > 1e-4 && sH > 0.01) {
+              if (curSum < 1e-4) {
+                for (let k = 0; k < 6; k++) wBuf[base + k] = tmpW[sBase + k] / sSum;
+                hBuf[idx] = curH + (sH * 0.88 - curH) * kMix;
+              } else {
+                const wSrc = kMix * sH;
+                const wCur = (1 - kMix * 0.55) * Math.max(curH, 0.15);
+                const denom = Math.max(wSrc + wCur, 1e-5);
+                let ns = 0;
+                for (let k = 0; k < 6; k++) {
+                  const val = ((tmpW[base + k] / curSum) * wCur + (tmpW[sBase + k] / sSum) * wSrc) / denom;
+                  wBuf[base + k] = val;
+                  ns += val;
+                }
+                if (ns > 1e-5) for (let k = 0; k < 6; k++) wBuf[base + k] /= ns;
+                hBuf[idx] = Math.min(1, curH + (Math.max(curH, sH * 0.94) - curH) * kMix * 0.7);
+              }
+            }
+            const rt = Math.min(1.35, Math.max(0, curR * 0.55 + tmpR[sIdx] * 0.45 + 0.32 * rim + 0.26 * groove));
+            rBuf[idx] = curR + (rt - curR) * Math.min(1, edgeMask * 0.8);
+          }
+        }
+      }
+      dirty = true;
+    }
+
+    function recomputeColorBuffers() {
+      const w6 = [0, 0, 0, 0, 0, 0];
+      for (let i = 0; i < nPix; i++) {
+        const h = hBuf[i];
+        const c3 = i * 3;
+        if (h <= 0.002) {
+          kmCache[c3] = E.LINEN_LIN[0]; kmCache[c3 + 1] = E.LINEN_LIN[1]; kmCache[c3 + 2] = E.LINEN_LIN[2];
+          rgbCache[c3] = E.LINEN_LIN[0]; rgbCache[c3 + 1] = E.LINEN_LIN[1]; rgbCache[c3 + 2] = E.LINEN_LIN[2];
+          continue;
+        }
+        const b = i * 6;
+        for (let k = 0; k < 6; k++) w6[k] = wBuf[b + k];
+        const km = E.mixKM(w6);
+        const lr = E.mixLinearRGB(w6);
+        const t = Math.min(1, Math.max(0, h / 0.42));
+        const cov = t * t * (3 - 2 * t);
+        for (let c = 0; c < 3; c++) {
+          kmCache[c3 + c] = E.LINEN_LIN[c] * (1 - cov) + E.clamp01(km.lin[c]) * cov;
+          rgbCache[c3 + c] = E.LINEN_LIN[c] * (1 - cov) + E.clamp01(lr.lin[c]) * cov;
+        }
+      }
+      dirty = false;
+    }
+
+    function render(overrideMode, overrideLit) {
+      if (dirty) recomputeColorBuffers();
+      const vm = overrideMode !== undefined ? overrideMode : (S.viewMode === 'spectral' ? 1 : (S.viewMode === 'rgb' ? 2 : 0));
+      const lit = overrideLit !== undefined ? overrideLit : S.lit;
+      const d = imgData.data;
+
+      // Compute cover split in sim X coordinates
+      const simAsp = simW / simH;
+      const viewAsp = canvas.width / Math.max(1, canvas.height);
+      const splitSimU = viewAsp < simAsp
+        ? (S.splitX - 0.5) * (viewAsp / simAsp) + 0.5
+        : S.splitX;
+
+      for (let y = 0; y < simH; y++) {
+        for (let x = 0; x < simW; x++) {
+          const i = y * simW + x;
+          const u = (x + 0.5) / simW;
+          const useRgb = vm === 2 || (vm === 0 && u > splitSimU);
+          const src = useRgb ? rgbCache : kmCache;
+          const c3 = i * 3;
+          let r = src[c3], g = src[c3 + 1], b = src[c3 + 2];
+          if (lit) {
+            const hL = rBuf[y * simW + Math.max(0, x - 1)];
+            const hR = rBuf[y * simW + Math.min(simW - 1, x + 1)];
+            const hU = rBuf[Math.max(0, y - 1) * simW + x];
+            const hD = rBuf[Math.min(simH - 1, y + 1) * simW + x];
+            const gx = (hR - hL) * 1.8;
+            const gy = (hU - hD) * 1.8;
+            const invL = 1 / Math.sqrt(gx * gx + gy * gy + 1);
+            const ndl = Math.max(0, (-gx * -0.42 + -gy * 0.56 + 0.72) * invL);
+            const shade = 0.76 + 0.30 * ndl;
+            r *= shade; g *= shade; b *= shade;
+          }
+          const o = i * 4;
+          d[o] = Math.round(E.linToSrgbChan(r) * 255);
+          d[o + 1] = Math.round(E.linToSrgbChan(g) * 255);
+          d[o + 2] = Math.round(E.linToSrgbChan(b) * 255);
+          d[o + 3] = 255;
+        }
+      }
+      octx.putImageData(imgData, 0, 0);
+
+      // Cover draw to main canvas
+      let dw = canvas.width, dh = canvas.height, dx = 0, dy = 0;
+      if (viewAsp > simAsp) {
+        dh = canvas.width / simAsp;
+        dy = (canvas.height - dh) * 0.5;
+      } else {
+        dw = canvas.height * simAsp;
+        dx = (canvas.width - dw) * 0.5;
+      }
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(off, dx, dy, dw, dh);
+    }
+
+    function sampleWeights(u, v) {
+      const simU = viewToSimUv(u, v);
+      const px = Math.max(0, Math.min(simW - 1, Math.round(simU[0] * (simW - 1))));
+      const py = Math.max(0, Math.min(simH - 1, Math.round(simU[1] * (simH - 1))));
+      const idx = py * simW + px;
+      const b = idx * 6;
+      return {
+        weights: [wBuf[b], wBuf[b + 1], wBuf[b + 2], wBuf[b + 3], wBuf[b + 4], wBuf[b + 5]],
+        thickness: hBuf[idx],
+        ridge: rBuf[idx]
+      };
+    }
+
+    function readRenderedRgb(u, v) {
+      const px = Math.max(0, Math.min(canvas.width - 1, Math.round(u * (canvas.width - 1))));
+      const py = Math.max(0, Math.min(canvas.height - 1, Math.round(v * (canvas.height - 1))));
+      const p = ctx.getImageData(px, py, 1, 1).data;
+      return [p[0] / 255, p[1] / 255, p[2] / 255];
+    }
+
+    return { name: 'canvas2d', clear, stamp, render, sampleWeights, readRenderedRgb, soft: true };
+  }
+
+  // Convert viewport UV [0,1]x[0,1] (y=0 top) to cover-mapped simulation UV [0,1]x[0,1] (y=0 top)
+  function viewToSimUv(u, v) {
+    const simAsp = S.simW / S.simH;
+    const viewAsp = (canvas.width || window.innerWidth) / Math.max(1, (canvas.height || window.innerHeight));
+    let su = u, sv = v;
+    if (viewAsp > simAsp) {
+      const sc = simAsp / viewAsp;
+      sv = (v - 0.5) * sc + 0.5;
+    } else {
+      const sc = viewAsp / simAsp;
+      su = (u - 0.5) * sc + 0.5;
+    }
+    return [Math.max(0, Math.min(1, su)), Math.max(0, Math.min(1, sv))];
+  }
+
+  // Initialize backend
+  let backend = null;
+  try {
+    backend = createGLBackend();
+  } catch (_) {
+    backend = null;
+  }
+  if (!backend) {
+    backend = createCPUBackend();
+    if (fallbackNote) fallbackNote.hidden = false;
+  }
+  S.backend = backend.name;
+
+  function resize() {
+    const dpr = backend.soft ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(1, Math.round(window.innerWidth * dpr));
+    const h = Math.max(1, Math.round(window.innerHeight * dpr));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+    updateOverlayPositions();
+  }
+
+  // Apply deterministic opening studio study
+  function applyOpeningStudy() {
+    backend.clear();
+    const strokes = E.makeOpeningStrokes(S.seed);
+    let idx = 0;
+    for (const st of strokes) {
+      for (let i = 1; i < st.pts.length; i++) {
+        const p0 = st.pts[i - 1];
+        const p1 = st.pts[i];
+        backend.stamp(p0[0], p0[1], p1[0], p1[1], st.radius, st.load, st.pigment, st.mode, (idx++) * 0.37 + S.seed);
+      }
+    }
+    S.strokeCount = strokes.length;
+    updateProbe();
+  }
+
+  function clearCanvas() {
+    backend.clear();
+    S.strokeCount = 0;
+    updateProbe();
+    backend.render();
+  }
+
+  // ---- Spectrometer Loupe & Curve ----
+  // Pre-build rainbow wavelength bar in specSvg
+  function initSpecSvg() {
+    if (!specSvg) return;
+    const stops = [
+      ['0%', '#3f1c7a'], ['14%', '#1f53d8'], ['28%', '#15a5cc'],
+      ['42%', '#24b457'], ['56%', '#b5cb1c'], ['70%', '#ef8d14'],
+      ['84%', '#df2b1a'], ['100%', '#7a0c12']
+    ];
+    const grad = document.getElementById('wl-grad');
+    if (grad) {
+      grad.innerHTML = stops.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join('');
+    }
+  }
+
+  const COMPACT_NAMES = ['Blue', 'Yellow', 'Vermilion', 'White', 'Sienna', 'Black'];
+  function describeMix(weights) {
+    let sum = 0;
+    for (let i = 0; i < 6; i++) sum += Math.max(0, weights[i]);
+    if (sum < 1e-4) return 'Raw Belgian Linen';
+    const pairs = weights.map((v, i) => [Math.max(0, v) / sum, E.PIGMENTS[i].name, COMPACT_NAMES[i]]).sort((a, b) => b[0] - a[0]);
+    if (pairs[0][0] > 0.90) return pairs[0][1];
+    if (pairs[1][0] > 0.08) {
+      return `${Math.round(pairs[0][0] * 100)}% ${pairs[0][2]} + ${Math.round(pairs[1][0] * 100)}% ${pairs[1][2]}`;
+    }
+    return pairs[0][1];
+  }
+
+  function updateProbe(sampleU, sampleV) {
+    const u = sampleU !== undefined ? sampleU : S.loupeU;
+    const v = sampleV !== undefined ? sampleV : S.loupeV;
+    const sample = backend.sampleWeights(u, v);
+    const hasPaint = sample.thickness > 0.02 && sample.weights.reduce((a, b) => a + Math.max(0, b), 0) > 1e-4;
+    const km = hasPaint ? E.mixKM(sample.weights) : E.mixKM([0, 0, 0, 0, 0, 0]);
+    const lin = hasPaint ? E.mixLinearRGB(sample.weights) : E.mixLinearRGB([0, 0, 0, 0, 0, 0]);
+    const dE = E.deltaE76(km.lab, lin.lab);
+
+    S.lastProbe = {
+      u: +u.toFixed(4),
+      v: +v.toFixed(4),
+      hasPaint,
+      thickness: +sample.thickness.toFixed(4),
+      weights: sample.weights.map((x) => +Math.max(0, x).toFixed(6)),
+      R: Array.from(km.R, (x) => +x.toFixed(6)),
+      kmHex: km.hex,
+      kmSrgb: km.srgb.map((x) => +x.toFixed(6)),
+      linHex: lin.hex,
+      linSrgb: lin.srgb.map((x) => +x.toFixed(6)),
+      visPeakNm: km.visPeakNm,
+      deltaE: +dE.toFixed(2)
+    };
+
+    if (swatchKm) swatchKm.setAttribute('fill', km.hex);
+    if (swatchRgb) swatchRgb.setAttribute('fill', lin.hex);
+    if (specNameEl) specNameEl.textContent = hasPaint ? describeMix(sample.weights) : 'Raw Linen';
+    const peakEl = document.getElementById('spec-peak');
+    if (peakEl) peakEl.textContent = hasPaint ? `${km.visPeakNm} nm` : 'linen';
+
+    const pathEl = document.getElementById('spec-curve');
+    const areaEl = document.getElementById('spec-area');
+    if (pathEl && areaEl) {
+      const W = 180, H = 56, padT = 5, padB = 8;
+      const pts = [];
+      for (let i = 0; i < 36; i++) {
+        const x = (i / 35) * W;
+        const y = padT + (1 - Math.max(0, Math.min(1, km.R[i]))) * (H - padT - padB);
+        pts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+      }
+      const lineD = 'M' + pts.join(' L');
+      pathEl.setAttribute('d', lineD);
+      areaEl.setAttribute('d', lineD + ` L${W},${H - padB} L0,${H - padB} Z`);
+    }
+    if (loupeEl && sampleU === undefined) {
+      loupeEl.style.left = (S.loupeU * 100) + '%';
+      loupeEl.style.top = (S.loupeV * 100) + '%';
+      const inner = loupeEl.querySelector('.loupe-fill');
+      if (inner) inner.setAttribute('fill', km.hex);
+    }
+  }
+
+  function updateOverlayPositions() {
+    if (curtainEl) {
+      curtainEl.style.display = S.viewMode === 'split' ? 'block' : 'none';
+      curtainEl.style.left = (S.splitX * 100) + '%';
+    }
+    if (loupeEl) {
+      loupeEl.style.left = (S.loupeU * 100) + '%';
+      loupeEl.style.top = (S.loupeV * 100) + '%';
+    }
+  }
+
+  // ---- Build Pigment Tube SVGs & Dock Controls ----
+  function makeTubeSvg(hex) {
+    return `<svg viewBox="0 0 32 42" width="26" height="34" aria-hidden="true">
+      <rect x="11" y="1.5" width="10" height="5" rx="1.5" fill="#2c2a27"/>
+      <path d="M9 7.5 L23 7.5 L25 35.5 L7 35.5 Z" fill="#efeae0" stroke="#2c2a27" stroke-width="1.5" stroke-linejoin="round"/>
+      <rect x="9.6" y="13.5" width="12.8" height="14" rx="1.6" fill="${hex}" stroke="#2c2a27" stroke-width="1"/>
+      <path d="M6.2 35.5 L25.8 35.5 L26.5 39.5 L5.5 39.5 Z" fill="#d9d2c5" stroke="#2c2a27" stroke-width="1.4" stroke-linejoin="round"/>
+    </svg>`;
+  }
+
+  const tubeBtns = [];
+  function buildControls() {
+    const rack = document.getElementById('tube-rack');
+    if (rack) {
+      rack.innerHTML = '';
+      E.PIGMENTS.forEach((pig, idx) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'tube-btn' + (idx === S.pigment ? ' active' : '');
+        b.dataset.pigment = String(idx);
+        b.title = `${pig.name} (${pig.code})`;
+        b.setAttribute('aria-label', `${pig.name} (${pig.code})`);
+        b.setAttribute('aria-pressed', idx === S.pigment ? 'true' : 'false');
+        b.innerHTML = makeTubeSvg(E.PURE_HEX[idx]) + `<span class="tube-lbl">${pig.short}</span>`;
+        b.addEventListener('click', () => selectPigment(idx));
+        rack.appendChild(b);
+        tubeBtns.push(b);
+      });
+    }
+
+    const toolBtn = document.getElementById('btn-tool');
+    if (toolBtn) {
+      toolBtn.addEventListener('click', () => {
+        setTool(S.tool === 'paint' ? 'smudge' : 'paint');
+      });
+    }
+    const sizeBtn = document.getElementById('btn-size');
+    if (sizeBtn) {
+      sizeBtn.addEventListener('click', () => {
+        S.brushIdx = (S.brushIdx + 1) % BRUSH_SIZES.length;
+        syncToolUI();
+      });
+    }
+    const resetBtn = document.getElementById('btn-reset');
+    if (resetBtn) {
+      resetBtn.addEventListener('click', () => {
+        S.userTouchedCurtain = true;
+        S.splitX = 0.54;
+        S.viewMode = 'split';
+        S.loupeU = 0.46;
+        S.loupeV = 0.50;
+        applyOpeningStudy();
+        updateOverlayPositions();
+        backend.render();
+      });
+    }
+    const clearBtn = document.getElementById('btn-clear');
+    if (clearBtn) {
+      clearBtn.addEventListener('click', () => {
+        clearCanvas();
+      });
+    }
+    const exportBtn = document.getElementById('btn-export');
+    if (exportBtn) {
+      exportBtn.addEventListener('click', exportPng);
+    }
+    syncToolUI();
+  }
+
+  function selectPigment(idx) {
+    S.pigment = Math.max(0, Math.min(5, idx));
+    if (S.tool === 'smudge') S.tool = 'paint';
+    tubeBtns.forEach((b, i) => {
+      b.classList.toggle('active', i === S.pigment);
+      b.setAttribute('aria-pressed', i === S.pigment ? 'true' : 'false');
+    });
+    syncToolUI();
+  }
+
+  function setTool(tool) {
+    S.tool = tool === 'smudge' ? 'smudge' : 'paint';
+    syncToolUI();
+  }
+
+  function syncToolUI() {
+    const toolBtn = document.getElementById('btn-tool');
+    if (toolBtn) {
+      toolBtn.textContent = S.tool === 'paint' ? 'Knife: Paint' : 'Knife: Blend';
+      toolBtn.classList.toggle('active', S.tool === 'smudge');
+    }
+    const sizeBtn = document.getElementById('btn-size');
+    if (sizeBtn) {
+      sizeBtn.textContent = 'Size ' + BRUSH_SIZES[S.brushIdx].key;
+    }
+  }
+
+  function exportPng() {
+    backend.render();
+    try {
+      const url = canvas.toDataURL('image/png');
+      S.lastExportOk = url.startsWith('data:image/png;base64,') && url.length > 2000;
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'pigment-mix.png';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    } catch (_) {
+      S.lastExportOk = false;
+    }
+  }
+
+  // ---- Pointer Interactions (Canvas Painting, Curtain Drag, Loupe Drag) ----
+  let dragMode = null; // 'paint' | 'curtain' | 'loupe'
+  let lastSimPt = null;
+  let strokeSeed = 100;
+
+  function clientToViewUv(clientX, clientY) {
+    const r = canvas.getBoundingClientRect();
+    return [
+      Math.max(0, Math.min(1, (clientX - r.left) / Math.max(1, r.width))),
+      Math.max(0, Math.min(1, (clientY - r.top) / Math.max(1, r.height)))
+    ];
+  }
+
+  function startPaint(clientX, clientY) {
+    dragMode = 'paint';
+    S.userPainted = true;
+    S.userTouchedCurtain = true;
+    const [u, v] = clientToViewUv(clientX, clientY);
+    const simPt = viewToSimUv(u, v);
+    lastSimPt = simPt;
+    strokeSeed += 1.31;
+    const rad = BRUSH_SIZES[S.brushIdx].radius;
+    const load = S.tool === 'smudge' ? 0.78 : 0.72;
+    backend.stamp(simPt[0], simPt[1], simPt[0] + 0.001, simPt[1] + 0.001, rad, load, S.pigment, S.tool, strokeSeed);
+    S.strokeCount++;
+    updateProbe(u, v);
+    backend.render();
+  }
+
+  function movePaint(clientX, clientY) {
+    const [u, v] = clientToViewUv(clientX, clientY);
+    const simPt = viewToSimUv(u, v);
+    if (!lastSimPt) { lastSimPt = simPt; return; }
+    const dist = Math.hypot(simPt[0] - lastSimPt[0], simPt[1] - lastSimPt[1]);
+    if (dist < 0.0025) return;
+    const rad = BRUSH_SIZES[S.brushIdx].radius;
+    const load = S.tool === 'smudge' ? 0.80 : 0.72;
+    const steps = Math.max(1, Math.min(8, Math.ceil(dist / (rad * 0.25))));
+    let px = lastSimPt[0], py = lastSimPt[1];
+    for (let k = 1; k <= steps; k++) {
+      const t = k / steps;
+      const nx = lastSimPt[0] + (simPt[0] - lastSimPt[0]) * t;
+      const ny = lastSimPt[1] + (simPt[1] - lastSimPt[1]) * t;
+      backend.stamp(px, py, nx, ny, rad, load, S.pigment, S.tool, strokeSeed);
+      px = nx; py = ny;
+    }
+    lastSimPt = simPt;
+    updateProbe(u, v);
+    backend.render();
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (e.button && e.button !== 0) return;
+    canvas.setPointerCapture(e.pointerId);
+    startPaint(e.clientX, e.clientY);
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (dragMode === 'paint') movePaint(e.clientX, e.clientY);
+  });
+  canvas.addEventListener('pointerup', () => { dragMode = null; lastSimPt = null; });
+  canvas.addEventListener('pointercancel', () => { dragMode = null; lastSimPt = null; });
+
+  if (curtainHandle) {
+    curtainHandle.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      dragMode = 'curtain';
+      S.userTouchedCurtain = true;
+      curtainHandle.setPointerCapture(e.pointerId);
+    });
+    curtainHandle.addEventListener('pointermove', (e) => {
+      if (dragMode !== 'curtain') return;
+      const [u] = clientToViewUv(e.clientX, e.clientY);
+      S.splitX = Math.max(0.06, Math.min(0.94, u));
+      updateOverlayPositions();
+      backend.render();
+    });
+    curtainHandle.addEventListener('pointerup', () => { dragMode = null; });
+    curtainHandle.addEventListener('pointercancel', () => { dragMode = null; });
+  }
+
+  if (loupeEl) {
+    loupeEl.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      dragMode = 'loupe';
+      loupeEl.setPointerCapture(e.pointerId);
+    });
+    loupeEl.addEventListener('pointermove', (e) => {
+      if (dragMode !== 'loupe') return;
+      const [u, v] = clientToViewUv(e.clientX, e.clientY);
+      S.loupeU = Math.max(0.03, Math.min(0.97, u));
+      S.loupeV = Math.max(0.05, Math.min(0.90, v));
+      updateProbe();
+    });
+    loupeEl.addEventListener('pointerup', () => { dragMode = null; });
+    loupeEl.addEventListener('pointercancel', () => { dragMode = null; });
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+    if (e.key >= '1' && e.key <= '6') selectPigment(Number(e.key) - 1);
+    else if (e.key === 'p' || e.key === 'P') setTool('paint');
+    else if (e.key === 's' || e.key === 'S') setTool('smudge');
+    else if (e.key === '[') { S.brushIdx = Math.max(0, S.brushIdx - 1); syncToolUI(); }
+    else if (e.key === ']') { S.brushIdx = Math.min(2, S.brushIdx + 1); syncToolUI(); }
+    else if (e.key === 'r' || e.key === 'R') { applyOpeningStudy(); backend.render(); }
+    else if (e.key === 'c' || e.key === 'C') clearCanvas();
+  });
+
+  window.addEventListener('resize', () => {
+    resize();
+    updateProbe();
+    backend.render();
+  });
+
+  // ---- Animation / Fixed Frame Loop ----
+  function advanceOne(dt) {
+    S.frame++;
+    S.time += dt;
+    // Gentle opening curtain glide in live mode so visitors see the spectral/sRGB reveal within seconds
+    if (!S.userTouchedCurtain && S.viewMode === 'split') {
+      const t = S.time;
+      if (t < 7.5) {
+        // Sweep from 0.54 -> 0.34 -> 0.72 -> 0.54 smoothly
+        S.splitX = 0.54 - 0.19 * Math.sin(t * 0.84) * Math.exp(-t * 0.14);
+      } else {
+        // Very subtle breathing motion around 0.54 until user interacts
+        S.splitX = 0.54 + 0.018 * Math.sin((t - 7.5) * 0.55);
+      }
+      updateOverlayPositions();
+    }
+  }
+
+  function snapshotState() {
+    return {
+      ready: S.ready,
+      backend: S.backend,
+      simW: S.simW,
+      simH: S.simH,
+      pigment: S.pigment,
+      pigmentId: E.PIGMENTS[S.pigment].id,
+      tool: S.tool,
+      brushSize: BRUSH_SIZES[S.brushIdx].key,
+      splitX: +S.splitX.toFixed(4),
+      viewMode: S.viewMode,
+      strokeCount: S.strokeCount,
+      frame: S.frame,
+      probe: S.lastProbe,
+      lastExportOk: S.lastExportOk
+    };
+  }
+
+  // Expose read-only state + clean test hooks
+  window.pigmentMix = {
+    state: () => snapshotState(),
+    mixKM: (w) => {
+      const r = E.mixKM(w);
+      return { hex: r.hex, srgb: r.srgb, lab: r.lab, visPeakNm: r.visPeakNm, R: Array.from(r.R) };
+    },
+    mixLinearRGB: (w) => {
+      const r = E.mixLinearRGB(w);
+      return { hex: r.hex, srgb: r.srgb, lab: r.lab };
+    },
+    sampleAt: (u, v) => {
+      const prevU = S.loupeU, prevV = S.loupeV;
+      S.loupeU = u; S.loupeV = v;
+      updateProbe();
+      const out = Object.assign({}, S.lastProbe);
+      // Also verify exact unlit rendered RGB on both sides of the equation
+      backend.render(1, false);
+      out.renderedKmSrgb = backend.readRenderedRgb(u, v).map((x) => +x.toFixed(4));
+      backend.render(2, false);
+      out.renderedLinSrgb = backend.readRenderedRgb(u, v).map((x) => +x.toFixed(4));
+      // Restore normal rendering
+      S.loupeU = prevU; S.loupeV = prevV;
+      updateProbe();
+      backend.render();
+      return out;
+    },
+    setSplit: (x) => {
+      S.userTouchedCurtain = true;
+      S.splitX = Math.max(0.05, Math.min(0.95, x));
+      updateOverlayPositions();
+      backend.render();
+    },
+    setViewMode: (m) => {
+      S.viewMode = m;
+      updateOverlayPositions();
+      backend.render();
+    },
+    setPigment: (i) => selectPigment(i),
+    setTool: (t) => setTool(t),
+    paintSegment: (u0, v0, u1, v1, pigment, tool) => {
+      if (pigment !== undefined) selectPigment(pigment);
+      if (tool !== undefined) setTool(tool);
+      S.userPainted = true;
+      S.userTouchedCurtain = true;
+      const a = viewToSimUv(u0, v0);
+      const b = viewToSimUv(u1, v1);
+      const rad = BRUSH_SIZES[S.brushIdx].radius;
+      const steps = 10;
+      let px = a[0], py = a[1];
+      strokeSeed += 1.7;
+      for (let k = 1; k <= steps; k++) {
+        const t = k / steps;
+        const nx = a[0] + (b[0] - a[0]) * t;
+        const ny = a[1] + (b[1] - a[1]) * t;
+        backend.stamp(px, py, nx, ny, rad, 0.78, S.pigment, S.tool, strokeSeed);
+        px = nx; py = ny;
+      }
+      S.strokeCount++;
+      S.loupeU = u1; S.loupeV = v1;
+      updateProbe();
+      backend.render();
+    },
+    resetStudy: () => { applyOpeningStudy(); backend.render(); },
+    clear: () => clearCanvas()
+  };
+
+  if (OG_MODE) {
+    document.documentElement.classList.add('og-mode');
+  }
+  if (FIXED) {
+    document.documentElement.classList.add('fixed-mode');
+  }
+
+  initSpecSvg();
+  buildControls();
+  resize();
+  applyOpeningStudy();
+  S.ready = true;
+  backend.render();
+  window.__frame = 0;
+  window.__state = snapshotState();
+
+  if (FIXED) {
+    window.step = function (n) {
+      const steps = Math.max(1, n | 0);
+      for (let i = 0; i < steps; i++) advanceOne(1 / 60);
+      backend.render();
+      window.__frame = S.frame;
+      window.__state = snapshotState();
+      return window.__state;
+    };
+  } else {
+    let lastTs = performance.now();
+    function tick(now) {
+      requestAnimationFrame(tick);
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
+      lastTs = now;
+      if (!REDUCED) {
+        advanceOne(dt);
+        backend.render();
+      }
+      window.__frame = S.frame;
+    }
+    requestAnimationFrame(tick);
+  }
+})();
+
+</script>
+</body>
+</html>
