@@ -1,0 +1,11 @@
+{
+ "slug": "quake-locate",
+ "title": "Quake Locate",
+ "no": "070",
+ "date": "2026-12-08",
+ "kind": "Seismic Wave Trilateration",
+ "blurb": "Man the global seismograph watch desk: trace P and S waves through the 12-layer PREM Earth model, watch shear waves vanish into the liquid outer-core shadow zone, and drag P/S cursors across live drum recorders to triangulate epicenters across real GSN stations.",
+ "color": "#307880",
+ "exhibit": "quakeLocate",
+ "lane": "science"
+}

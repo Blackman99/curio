@@ -1,0 +1,2606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Quake Locate — Curio No. 070</title>
+<meta name="description" content="Global seismograph watch desk: trace P and S waves through the PREM Earth model, witness the liquid outer-core shadow zone, and triangulate epicenters from S−P arrival lags.">
+<meta property="og:title" content="Quake Locate — Curio No. 070">
+<meta property="og:description" content="Trace P and S waves through the PREM Earth model, witness the liquid outer-core shadow zone, and triangulate epicenters from S−P arrival lags.">
+<meta property="og:image" content="https://blackman99.github.io/curio/quake-locate/og.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Quake Locate — Curio No. 070">
+<meta name="twitter:description" content="Trace P and S waves through the PREM Earth model, witness the liquid outer-core shadow zone, and triangulate epicenters from S−P arrival lags.">
+<meta name="twitter:image" content="https://blackman99.github.io/curio/quake-locate/og.png">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Azeret+Mono:wght@400;500;600&family=Barlow:wght@400;500;600&family=Chakra+Petch:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #080d12;
+    --panel: #0c141c;
+    --line: rgba(24, 216, 240, 0.22);
+    --line-dim: rgba(140, 178, 196, 0.16);
+    --ink: #e4f3f8;
+    --muted: #84a4b4;
+    --accent: #18d8f0;
+    --accent-dim: rgba(24, 216, 240, 0.14);
+    --font-display: 'Chakra Petch', sans-serif;
+    --font-ui: 'Barlow', sans-serif;
+    --font-mono: 'Azeret Mono', monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-ui);
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  html.fixed *, html.fixed *::before, html.fixed *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+  .shell {
+    display: flex;
+    flex-direction: column;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    background:
+      radial-gradient(ellipse 80% 50% at 32% 38%, rgba(24, 216, 240, 0.055), transparent 70%),
+      linear-gradient(180deg, #070b10 0%, #091017 100%);
+  }
+  header.topbar {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 16px;
+    min-height: 50px;
+    background: rgba(10, 17, 24, 0.94);
+    border-bottom: 1px solid var(--line);
+    z-index: 10;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex-shrink: 0;
+  }
+  .back-link {
+    color: var(--accent);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    padding: 4px 8px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: rgba(24, 216, 240, 0.06);
+    white-space: nowrap;
+  }
+  .back-link:hover { background: var(--accent-dim); }
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  h1 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  .cases-bar, .actions-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+  button.btn {
+    appearance: none;
+    font-family: var(--font-ui);
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--ink);
+    background: rgba(16, 28, 38, 0.85);
+    border: 1px solid var(--line-dim);
+    border-radius: 4px;
+    padding: 5px 10px;
+    cursor: pointer;
+    white-space: nowrap;
+    line-height: 1.2;
+  }
+  button.btn:hover {
+    border-color: var(--accent);
+    color: #ffffff;
+  }
+  button.btn.active {
+    color: #051318;
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  button.btn.primary {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(24, 216, 240, 0.10);
+  }
+  button.btn.primary:hover {
+    background: rgba(24, 216, 240, 0.22);
+    color: #e8fcff;
+  }
+  .watch-desk {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+  .upper-wrap {
+    flex: 0 0 58%;
+    min-height: 0;
+    position: relative;
+    border-bottom: 1px solid var(--line);
+  }
+  .lower-wrap {
+    flex: 1 1 42%;
+    min-height: 0;
+    position: relative;
+    background: #070c11;
+  }
+  canvas.stage-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .status-pill {
+    position: absolute;
+    left: 14px;
+    bottom: 10px;
+    pointer-events: none;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--ink);
+    background: rgba(8, 13, 18, 0.82);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 5px 10px;
+    max-width: 52%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .status-pill strong { color: var(--accent); font-weight: 600; }
+  .hint-pill {
+    position: absolute;
+    right: 14px;
+    bottom: 10px;
+    pointer-events: none;
+    font-family: var(--font-ui);
+    font-size: 11.5px;
+    color: var(--muted);
+    background: rgba(8, 13, 18, 0.78);
+    border: 1px solid var(--line-dim);
+    border-radius: 4px;
+    padding: 4px 9px;
+  }
+  .what-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(4, 8, 12, 0.74);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 40;
+  }
+  .what-backdrop.open { display: flex; }
+  .what-modal {
+    width: min(680px, 100%);
+    max-height: 82vh;
+    overflow-y: auto;
+    background: #0c141d;
+    border: 1px solid var(--accent);
+    border-radius: 6px;
+    padding: 20px 24px;
+    color: var(--ink);
+    font-size: 14px;
+    line-height: 1.58;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65);
+  }
+  .what-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 8px;
+  }
+  .what-head h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 18px;
+    letter-spacing: 0.04em;
+    color: var(--accent);
+    text-transform: uppercase;
+  }
+  .what-modal h4 {
+    margin: 14px 0 6px;
+    font-family: var(--font-display);
+    font-size: 13.5px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .what-modal p { margin: 0 0 8px; color: #cce0ea; }
+  .what-modal ul { margin: 0 0 10px; padding-left: 18px; color: #cce0ea; }
+  .what-modal li { margin-bottom: 6px; }
+
+  /* Compact desktop / hall viewer iframe (1297x717) */
+  @media (min-width: 761px) and (max-height: 740px) {
+    header.topbar { padding: 5px 12px; min-height: 42px; gap: 8px; }
+    h1 { font-size: 17px; }
+    .eyebrow { display: none; }
+    button.btn { padding: 4px 8px; font-size: 12px; }
+    .upper-wrap { flex: 0 0 56%; }
+    .lower-wrap { flex: 1 1 44%; }
+    .status-pill { font-size: 11px; padding: 4px 8px; }
+  }
+
+  /* OG card clean framing */
+  html.og header.topbar { padding: 7px 18px; min-height: 48px; }
+  html.og .hint-pill { display: none; }
+  html.og .upper-wrap { flex: 0 0 60%; }
+  html.og .lower-wrap { flex: 1 1 40%; }
+
+  /* Mobile layout (390x844, 0 horizontal overflow) */
+  @media (max-width: 760px) {
+    html, body { overflow-x: hidden; overflow-y: auto; height: auto; }
+    .shell { height: auto; min-height: 100dvh; width: 100%; }
+    header.topbar {
+      flex-wrap: wrap;
+      padding: 8px 10px;
+      gap: 6px;
+      min-height: 0;
+    }
+    .brand { width: 100%; justify-content: space-between; }
+    .eyebrow { font-size: 10px; }
+    h1 { font-size: 16px; }
+    .cases-bar {
+      width: 100%;
+      overflow-x: auto;
+      gap: 5px;
+      padding-bottom: 2px;
+    }
+    .actions-bar {
+      width: 100%;
+      justify-content: space-between;
+      gap: 5px;
+    }
+    button.btn { padding: 5px 7px; font-size: 11.5px; flex: 0 0 auto; }
+    .upper-wrap { flex: 0 0 auto; height: 420px; }
+    .lower-wrap { flex: 0 0 auto; height: 278px; }
+    .status-pill {
+      left: 8px; right: 8px; bottom: 5px;
+      max-width: none;
+      font-size: 10px;
+      padding: 3px 7px;
+    }
+    .hint-pill { display: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div class="brand">
+      <a class="back-link" href="../">&larr; Curio</a>
+      <span class="eyebrow">Curio &middot; No. 070</span>
+      <h1>Quake Locate</h1>
+    </div>
+    <div class="cases-bar" id="cases-bar">
+      <button class="btn active" data-case="0">01 Aleutian</button>
+      <button class="btn" data-case="1">02 Andes</button>
+      <button class="btn" data-case="2">03 Tonga</button>
+      <button class="btn" data-case="3">04 Atlantic</button>
+      <button class="btn" id="btn-rand">Random</button>
+    </div>
+    <div class="actions-bar">
+      <button class="btn primary" id="btn-locate">Pin Fix</button>
+      <button class="btn" id="btn-auto">Auto-Pick</button>
+      <button class="btn" id="btn-audio">Audio: On</button>
+      <button class="btn" id="btn-what">What is this?</button>
+    </div>
+  </header>
+  <main class="watch-desk">
+    <div class="upper-wrap" id="upper-wrap">
+      <canvas class="stage-canvas" id="globe-stage"></canvas>
+      <div class="status-pill" id="status-pill"><strong>WATCH DESK</strong> &middot; Drag P &amp; S markers on the drums below to lock the epicenter</div>
+      <div class="hint-pill" id="hint-pill">Drag globe to rotate &middot; Click any station to inspect its PREM ray</div>
+    </div>
+    <div class="lower-wrap" id="lower-wrap">
+      <canvas class="stage-canvas" id="drum-stage"></canvas>
+    </div>
+  </main>
+</div>
+
+<div class="what-backdrop" id="what-backdrop" role="dialog" aria-modal="true" aria-labelledby="what-title">
+  <div class="what-modal">
+    <div class="what-head">
+      <h2 id="what-title">What is this?</h2>
+      <button class="btn" id="btn-what-close">Close</button>
+    </div>
+    <p><strong>Quake Locate</strong> models seismic body waves travelling through the 12-layer isotropic <strong>PREM</strong> Earth model (Dziewonski &amp; Anderson, 1981, <em>Phys. Earth Planet. Inter.</em> 25:297–356, continental upper crust) and lets you triangulate global earthquakes using real <strong>IRIS/GSN</strong> station coordinates.</p>
+
+<h4>What is computed live</h4>
+<ul>
+  <li><strong>Spherical ray tracing in PREM:</strong> For slowness <em>p = r sin i / v(r)</em>, epicentral distance Δ(<em>p</em>) and travel time <em>T</em>(<em>p</em>) are integrated layer-by-layer with 16-point Gauss–Legendre quadrature (using a square-root turning-point substitution to remove the caustic singularity). At Δ = 30°, 60°, and 90°, surface-focus direct arrivals are P = 369.6 / 607.1 / 779.7 s and S = 670.9 / 1102.1 / 1434.5 s (S−P = 301.3 / 495.0 / 654.8 s).</li>
+  <li><strong>The liquid outer-core shadow zone:</strong> At the core–mantle boundary (<em>r</em> = 3,480 km, depth 2,891 km), PREM P-wave velocity drops abruptly from 13.72 km/s to 8.06 km/s, while shear-wave velocity falls from 7.26 km/s to <strong>0</strong> because liquids cannot support shear stress. Direct mantle P rays graze the core at 98.4° and refracted core rays (PKP) bend inward to form a bright caustic at 145.1°, leaving a geometric P shadow zone between 98.4° and 145.1° (e.g., CTAO at 124.3° in Case 02 and SBA at 129.9° in Case 01). Direct S rays terminate at 102.7°, leaving an S shadow zone all the way to 180° — even where PKP returns (e.g., BFO at 152.0° in Case 03 receives PKP at 1188.5 s with zero S wave).</li>
+  <li><strong>S−P inversion &amp; spherical trilateration:</strong> Dragging P and S cursors inverts the measured S−P lag against the PREM travel-time curve to exact angular radius Δ, then solves least-squares spherical trilateration on the unit sphere from analytical small-circle intersections.</li>
+</ul>
+
+<h4>Visual &amp; audio presentation</h4>
+<ul>
+  <li>Coastlines are simplified from Natural Earth 110m (public domain). Seismogram traces are deterministic synthetic waveforms anchored at exact PREM arrival times with realistic microseismic noise, P/S frequency contrast, and coda decay (rather than streamed raw archives).</li>
+  <li>Optional Web Audio rumbles and stylus ticks are synthesized live via filtered noise and short oscillators; the exhibit degrades silently when audio is muted or unavailable.</li>
+</ul>
+
+<h4>References</h4>
+<p>Dziewonski, A. M., &amp; Anderson, D. L. (1981). Preliminary reference Earth model. <em>Physics of the Earth and Planetary Interiors</em>, 25(4), 297–356. · Oldham, R. D. (1906) &amp; Gutenberg, B. (1914) on the core shadow zone; Lehmann, I. (1936) on the solid inner core (PKIKP). · Station coordinates from the IRIS/GSN FDSN station service.</p>
+
+  </div>
+</div>
+
+<script>
+const COAST_RINGS = [[-119,-160,-120,-162,-133,-161],[-318,-159,-327,-157,-322,-157],[-90,-156,-87,-160,-108,-161,-97,-156],[-242,-147,-237,-147,-245,-147],[-251,-147,-248,-148,-255,-147],[-198,-144,-192,-145,-205,-144],[-137,-142,-138,-144,-142,-145,-150,-143,-144,-142,-143,-139,-141,-138],[-117,-128,-124,-130,-124,-132,-131,-136,-124,-141,-122,-147,-141,-153,-154,-153,-147,-156,-156,-157,-156,-158,-116,-166,-100,-163,-86,-164,-57,-161,-59,-159,-71,-159,-72,-157,-35,-150,-31,-149,-33,-148,-31,-146,-14,-142,0,-143,15,-140,22,-142,27,-140,54,-141,68,-137,77,-140,109,-132,123,-136,138,-136,139,-138,136,-141,138,-141,136,-144,140,-145,148,-140,176,-132,179,-134,192,-135,199,-134,206,-131,212,-134,227,-132,240,-135,270,-132,270,-131,275,-134,291,-134,298,-137,342,-143,339,-147,332,-149,327,-152,329,-156,334,-158,324,-158,320,-162,339,-168,360,-169,360,-180,-360,-180,-360,-169,-358,-168,-340,-168,-316,-171,-286,-170,-307,-167,-306,-164,-314,-162,-301,-163,-293,-161,-311,-158,-316,-156,-317,-154,-303,-155,-292,-153,-292,-151,-270,-149,-228,-147,-215,-150,-200,-150,-205,-148,-207,-145,-193,-147,-178,-145,-150,-148,-135,-145,-137,-139,-135,-135,-126,-129,-114,-127],[-136,-108,-130,-109,-138,-111,-149,-106,-142,-108,-139,-105],[-117,-102,-116,-104,-122,-104],[141,-99,137,-100,138,-97,141,-98],[291,-82,297,-82,296,-86,292,-87,289,-82],[346,-82,348,-83,346,-88,343,-88,339,-93,333,-92],[349,-72,354,-76,357,-75,350,-83,350,-80,348,-79,349,-75,345,-69],[357,-35,357,-36,355,-36],[359,-34,357,-33,360,-32],[100,-27,101,-31,99,-31,94,-50,88,-50,87,-44,89,-40,89,-32,95,-29,98,-24],[287,-28,291,-30,293,-38,298,-41,306,-52,306,-63,300,-75,293,-78,290,-76,287,-78,281,-76,276,-71,276,-69,274,-71,276,-66,272,-70,269,-65,263,-63,236,-70,230,-68,231,-63,227,-52,228,-53,227,-49,228,-44,228,-45,233,-41,242,-39,251,-28,254,-28,259,-30,261,-25,265,-24,265,-22,273,-24,271,-30,280,-35,285,-21],[249,-20,247,-20,250,-17,255,-17],[236,-16,238,-17,233,-18],[217,-14,222,-13,231,-17,211,-14,212,-12],[269,-12,268,-14,269,-11],[304,-11,300,-13,297,-11,302,-11,303,-8,305,-9],[261,-6,262,-8,256,-7],[268,-2,271,-7,277,-3,289,-8,295,-12,294,-15,301,-21,296,-20,289,-15,285,-19,275,-17,277,-15,276,-11,267,-7,266,-8,264,-6,267,-4,261,-2,265,-1],[250,3,247,0,240,0,242,-3,247,-1,243,-4,246,-11,243,-9,242,-5,241,-11,239,-11,238,-6,240,1],[257,2,256,-2,256,4],[212,-12,205,-8,191,11,195,10,208,0,207,-1,212,-6],[236,4,238,2,236,2,232,-8,220,-6,218,-1,219,4,226,6,233,14,238,11,235,6],[253,17,251,11,247,16,244,14,251,18,251,20],[162,12,160,14,160,20,164,15],[-122,20,-124,20,-122,22],[248,21,246,18,245,19,248,22],[237,19,234,17,239,23],[244,24,246,23,244,21],[251,24,250,20,249,25],[243,26,243,24,241,27],[243,37,244,37,245,34,243,29,248,28,248,25,241,28,240,30],[-154,36,-157,36,-152,36],[-145,40,-137,37,-143,35,-149,37,-145,37,-147,39],[221,37,217,37,217,39,222,40],[-311,38,-312,41,-310,39],[-159,46,-148,41,-156,40,-154,41,-157,43,-164,45,-170,44,-165,46],[242,46,241,44,240,47,243,51],[-154,53,-154,52,-156,54],[269,68,265,66,266,68],[69,71,66,69,65,70],[31,76,30,73,25,75],[18,82,19,78,18,78,16,82],[282,74,281,70,272,67,270,69,262,68,264,66,263,63,260,63,259,67,265,71,271,71,273,75,275,74,279,76,280,81,283,83,284,78],[19,84,18,83,17,85,19,86],[288,88,291,89,291,87,280,83,284,91],[-127,93,-124,93,-129,93],[-247,97,-257,102,-252,101],[-112,101,-114,100,-107,98,-106,93,-108,96,-111,94,-119,95,-115,101,-111,103],[-265,108,-263,108,-262,104,-266,107],[287,101,289,98,286,99,285,96,287,92,285,93,284,92,284,108],[-14,105,-20,104,-18,106,-19,108,-13,110,-11,109],[25,111,24,110,22,112],[-306,114,-309,115,-304,115],[-6,117,-8,115,-4,115,-6,112,3,105,3,103,-10,100,-7,103,-11,104,-8,105,-9,107,-6,108,-10,112,-11,111,-12,114,-10,117],[-170,131,-160,127,-174,127],[-29,133,-27,130,-37,127,-46,128,-44,129,-48,130,-44,131,-49,131],[-152,134,-154,135,-150,136],[-350,133,-344,134,-340,132,-345,131,-346,129,-357,132,-360,130,-360,138],[-191,138,-200,139,-196,140],[360,142,357,142,360,143],[-357,142,-360,143,-355,143],[-181,139,-181,137,-178,139,-175,134,-171,140,-165,139,-163,138,-164,136,-163,135,-167,133,-172,133,-175,130,-186,124,-189,118,-186,118,-185,114,-165,110,-164,107,-160,102,-157,105,-160,109,-153,113,-157,118,-155,120,-156,125,-148,125,-139,122,-139,118,-135,116,-129,121,-123,114,-124,113,-115,109,-111,104,-120,100,-133,100,-142,94,-130,98,-128,97,-130,96,-129,92,-123,92,-121,94,-120,92,-131,87,-132,89,-129,91,-134,90,-141,86,-140,83,-147,82,-144,82,-148,82,-150,78,-151,79,-150,77,-152,74,-153,78,-154,76,-151,71,-163,63,-161,50,-163,52,-168,60,-178,61,-180,58,-188,59,-193,57,-196,45,-193,39,-189,36,-184,37,-182,39,-181,42,-174,43,-178,32,-167,31,-168,22,-163,18,-159,19,-154,17,-150,22,-144,25,-143,18,-143,22,-140,24,-136,21,-124,21,-125,20,-114,12,-108,12,-103,8,-100,3,-101,0,-97,0,-97,-2,-96,-1,-90,-3,-89,-5,-80,-6,-71,-10,-69,-15,-77,-26,-82,-44,-95,-50,-98,-57,-108,-69,-112,-70,-117,-68,-114,-74,-118,-77,-125,-78,-125,-82,-130,-82,-127,-85,-130,-87,-131,-90,-135,-91,-135,-93,-131,-94,-132,-96,-138,-101,-136,-105,-142,-106,-142,-108,-150,-105,-151,-97,-148,-94,-151,-93,-149,-88,-146,-89,-145,-85,-149,-86,-147,-74,-143,-65,-140,-40,-143,-35,-152,-29,-160,-14,-162,-12,-163,-9,-160,-5,-162,-4,-162,-2,-154,8,-156,17,-159,18,-162,14,-171,20,-175,27,-207,37,-211,40,-212,46,-224,58,-226,62,-230,64,-229,60,-219,46,-224,49,-225,52,-230,55,-228,57,-235,66,-241,69,-249,81,-248,91,-249,96,-245,94,-246,98,-255,102,-256,105,-268,116,-294,122,-303,118,-301,123,-317,112,-330,109,-315,115,-314,118,-324,117,-324,119,-332,123,-329,126,-322,128,-323,129,-322,130,-330,129,-336,131,-329,133,-323,132,-334,137,-313,143,-273,138,-256,141,-218,135,-216,136,-218,137,-216,137,-212,138,-203,135,-195,137,-192,136,-192,135,-188,138,-193,140,-190,144,-183,140,-185,139],[-228,146,-229,145,-220,146,-216,143,-217,146,-213,146,-202,139,-205,139,-205,138,-227,137,-235,140,-225,141,-236,141,-232,143,-239,143,-236,145],[-209,147,-211,146,-214,147],[-173,146,-172,145,-165,148,-161,144,-156,145,-144,143,-134,138,-138,137,-124,134,-128,130,-136,133,-129,127,-130,125,-138,127,-132,124,-150,129,-155,128,-157,129,-156,131,-148,131,-146,135,-158,140,-170,140,-180,142,-179,146,-172,148],[-201,148,-195,148,-196,146,-193,145,-193,143,-199,143,-205,145,-201,145,-203,147],[-186,146,-191,144,-192,147,-181,148],[-241,143,-246,142,-252,144,-248,147,-250,149,-231,147],[-187,150,-194,150,-190,151],[290,151,278,149,274,151,278,152],[-197,153,-195,153,-196,150,-205,151,-205,153],[-216,152,-211,151,-224,149,-228,149,-224,150,-235,150,-231,153,-218,151,-221,153],[115,141,107,142,103,144,111,150,138,153,117,149,111,145],[-189,154,-178,151,-162,151,-160,150,-180,149,-194,154],[-232,155,-234,153,-246,152],[214,154,228,152,219,148,246,146,247,147,254,147,263,142,265,144,280,143,278,145,281,146,299,144,306,142,318,142,322,139,336,139,339,137,342,138,341,140,351,140,360,138,360,130,355,129,358,125,347,123,341,120,338,121,327,120,324,116,326,115,324,110,314,102,311,111,312,114,327,122,329,125,320,121,319,124,313,123,308,120,310,118,284,118,270,109,280,108,283,104,276,93,270,87,265,87,255,80,259,74,258,70,253,69,252,73,254,74,249,76,251,79,242,78,244,81,243,82,236,78,235,77,238,75,245,75,238,70,244,63,243,56,232,46,222,43,221,41,217,43,212,40,219,27,218,23,210,17,210,20,200,27,198,18,206,11,208,3,203,6,200,13,197,16,198,23,194,34,188,32,189,36,183,46,174,43,173,40,161,32,160,21,155,16,147,32,145,43,141,42,133,51,115,51,113,54,109,53,103,56,100,60,96,60,102,50,103,52,104,48,108,48,113,53,114,48,120,45,115,38,111,34,87,25,85,34,69,56,70,59,68,55,65,60,74,44,75,37,87,25,85,23,89,21,102,24,102,21,95,8,81,-5,78,-9,78,-13,82,-29,79,-33,70,-40,71,-47,65,-51,64,-58,52,-68,39,-70,37,-68,36,-63,30,-54,29,-44,24,-36,27,-21,24,-10,18,-2,19,7,17,10,12,9,9,13,-4,9,-18,10,-33,24,-35,29,-32,36,-34,44,-29,53,-19,60,-19,65,-12,72,-4,70,3,73,19,75,22,74,21,68,38,61,43,66,58,62,68,62,72,73,55,73,52,79,67,84,77,82,83,84,73,90,78,95,70,93,73,90,68,89,65,91,67,92,61,93,55,85,58,82,45,81,48,75,46,76,45,73,39,81,39,83,26,91,25,91,25,88,37,80,34,81,32,76,31,80,18,89,13,86,6,86,6,84,2,82,0,77,-4,73,-11,72,-13,74,-18,74,-19,86,-3,88,-2,92,-9,97,-3,97,-4,100,3,100,9,106,16,107,17,114,21,115,22,113,19,111,22,108,39,109,43,110,43,115,48,114,49,117,47,118,58,120,46,120,43,121,43,126,51,130,44,131,36,125,34,123,38,120,34,117,32,112,26,111,21,119,17,117,11,117,10,124,21,129,30,136,49,142,56,142,63,141,60,140,62,139,82,135,77,132,66,133,70,132,70,129,74,128,74,130,79,129,81,130,80,131,84,133,88,132,89,134,87,137,93,137,94,135,91,134,93,133,107,138,109,138,107,136,120,137,122,138,121,140,137,136,138,137,134,139,133,142,138,146,145,146,144,143,147,137,143,133,145,132,150,136,150,138,147,139,149,141,146,143,150,144,149,146,153,142,152,144,155,145,163,144,161,147,174,148,172,149,174,150,202,153,209,155],[49,156,41,155,46,157],[-200,157,-210,157,-208,157,-211,159],[210,157,199,156,204,159],[37,159,43,158,32,154,21,159],[51,161,55,160,46,159,35,161],[200,158,190,158,182,161,192,163,200,160],[-174,159,-172,159,-182,156,-193,160,-185,163],[-137,166,-124,165,-142,160,-154,159,-151,157,-161,152,-179,153,-176,154,-177,156,-170,155,-176,157,-170,159,-174,161,-164,161,-175,161,-183,164],[-54,167,-42,165,-64,164,-24,163,-40,160,-35,160,-39,158,-37,154,-43,153,-40,152,-39,150,-41,150,-39,149,-47,147,-45,144,-50,145,-44,141,-51,143,-50,142,-53,140,-45,140,-80,131,-86,125,-87,120,-97,122,-103,127,-108,134,-102,140,-109,139,-109,142,-103,141,-112,143,-109,145,-117,151,-137,152,-143,154,-134,155,-147,156,-131,159,-136,160,-125,164,-101,165,-89,163,-94,165]];
+const PAGE_STATS = {"max_p_deg":"98.4","max_s_deg":"102.7","pkp_caustic_deg":"145.1","cmb_vp_mantle":"13.72","cmb_vp_core":"8.06","cmb_vs_mantle":"7.26","t30_p":"369.6","t30_s":"670.9","t30_sp":"301.3","t60_p":"607.1","t60_s":"1102.1","t60_sp":"495.0","t90_p":"779.7","t90_s":"1434.5","t90_sp":"654.8","andes_ctao_deg":"124.3","tonga_bfo_deg":"152.0","tonga_bfo_pkp":"1188.5","aleutian_sba_deg":"129.9"};
+// engine.js — PREM (Dziewonski & Anderson, 1981) seismic ray-tracing, travel-time inversion,
+// spherical trilateration, and deterministic seismogram synthesis. Zero DOM dependencies.
+(function (root) {
+  'use strict';
+
+  const R_EARTH = 6371.0;
+  const DEG = Math.PI / 180;
+  const RAD = 180 / Math.PI;
+  const KM_PER_DEG = R_EARTH * DEG; // 111.19492664455873 km/deg
+
+  // 16-point Gauss-Legendre quadrature nodes and weights on [-1, 1]
+  const GL16_X = [
+    -0.9894009349916499, -0.9445750230732326, -0.8656312023878318, -0.7554044083550030,
+    -0.6178762444026438, -0.4580167776572274, -0.2816035507792589, -0.0950125098376374,
+     0.0950125098376374,  0.2816035507792589,  0.4580167776572274,  0.6178762444026438,
+     0.7554044083550030,  0.8656312023878318,  0.9445750230732326,  0.9894009349916499
+  ];
+  const GL16_W = [
+     0.0271524594117541,  0.0622535239386479,  0.0951585116824928,  0.1246289712555339,
+     0.1495959888165767,  0.1691565193950025,  0.1826034150449236,  0.1894506104550685,
+     0.1894506104550685,  0.1826034150449236,  0.1691565193950025,  0.1495959888165767,
+     0.1246289712555339,  0.0951585116824928,  0.0622535239386479,  0.0271524594117541
+  ];
+
+  // Dziewonski & Anderson (1981), Table I — Isotropic PREM (1 s), continental upper crust
+  // [r_bot, r_top, name, vp[c0,c1,c2,c3], vs[c0,c1,c2,c3]] in x = r / R_EARTH
+  const LAYERS = [
+    [   0.0, 1221.5, 'Inner Core',       [11.2622,   0.0,     -6.3640,   0.0    ], [ 3.6678,   0.0,     -4.4475,   0.0    ]],
+    [1221.5, 3480.0, 'Outer Core',       [11.0487,  -4.0362,   4.8023, -13.5732 ], [ 0.0,      0.0,      0.0,      0.0    ]],
+    [3480.0, 3630.0, "D'' Layer",        [15.3891,  -5.3181,   5.5242,  -2.5514 ], [ 6.9254,   1.4672,  -2.0834,   0.9783 ]],
+    [3630.0, 5600.0, 'Lower Mantle',     [24.9520, -40.4673,  51.4832, -26.6419 ], [11.1671, -13.7818,  17.4575,  -9.2777 ]],
+    [5600.0, 5701.0, 'Lower Mantle Top', [29.2766, -23.6027,   5.5242,  -2.5514 ], [22.3459, -17.2473,  -2.0834,   0.9783 ]],
+    [5701.0, 5771.0, 'Transition 670',   [19.0957,  -9.8672,   0.0,      0.0    ], [ 9.9839,  -4.9324,   0.0,      0.0    ]],
+    [5771.0, 5971.0, 'Transition 600',   [39.7027, -32.6166,   0.0,      0.0    ], [22.3512, -18.5856,   0.0,      0.0    ]],
+    [5971.0, 6151.0, 'Transition 400',   [20.3926, -12.2569,   0.0,      0.0    ], [ 8.9496,  -4.4597,   0.0,      0.0    ]],
+    [6151.0, 6291.0, 'LVZ',              [ 4.1875,   3.9382,   0.0,      0.0    ], [ 2.1519,   2.3481,   0.0,      0.0    ]],
+    [6291.0, 6346.6, 'LID',              [ 4.1875,   3.9382,   0.0,      0.0    ], [ 2.1519,   2.3481,   0.0,      0.0    ]],
+    [6346.6, 6356.0, 'Lower Crust',      [ 6.8000,   0.0,      0.0,      0.0    ], [ 3.9000,   0.0,      0.0,      0.0    ]],
+    [6356.0, 6371.0, 'Upper Crust',      [ 5.8000,   0.0,      0.0,      0.0    ], [ 3.2000,   0.0,      0.0,      0.0    ]]
+  ];
+
+  // Real IRIS/GSN seismic stations (fetched from service.iris.edu/fdsnws/station/1/)
+  const STATIONS = {
+    COLA: { code: 'COLA', net: 'IU', lat:  64.8736, lon: -147.8618, place: 'College, Alaska' },
+    KIP:  { code: 'KIP',  net: 'IU', lat:  21.4200, lon: -158.0112, place: 'Kipapa, Hawaii' },
+    MAJO: { code: 'MAJO', net: 'IU', lat:  36.5457, lon:  138.2041, place: 'Matsushiro, Japan' },
+    ANMO: { code: 'ANMO', net: 'IU', lat:  34.9459, lon: -106.4572, place: 'Albuquerque, USA' },
+    NNA:  { code: 'NNA',  net: 'II', lat: -11.9875, lon:  -76.8422, place: 'Nana, Peru' },
+    PMSA: { code: 'PMSA', net: 'IU', lat: -64.7744, lon:  -64.0489, place: 'Palmer, Antarctica' },
+    BFO:  { code: 'BFO',  net: 'II', lat:  48.3301, lon:    8.3296, place: 'Black Forest, Germany' },
+    KONO: { code: 'KONO', net: 'IU', lat:  59.6521, lon:    9.5946, place: 'Kongsberg, Norway' },
+    SUR:  { code: 'SUR',  net: 'II', lat: -32.3797, lon:   20.8117, place: 'Sutherland, S. Africa' },
+    CTAO: { code: 'CTAO', net: 'IU', lat: -20.0877, lon:  146.2500, place: 'Charters Towers, AU' },
+    CHTO: { code: 'CHTO', net: 'IU', lat:  18.8140, lon:   98.9445, place: 'Chiang Mai, Thailand' },
+    GUMO: { code: 'GUMO', net: 'IU', lat:  13.5893, lon:  144.8684, place: 'Guam, Mariana Is.' },
+    TATO: { code: 'TATO', net: 'IU', lat:  24.9735, lon:  121.4971, place: 'Taipei, Taiwan' },
+    ULN:  { code: 'ULN',  net: 'IU', lat:  47.8651, lon:  107.0532, place: 'Ulaanbaatar, Mongolia' },
+    BILL: { code: 'BILL', net: 'IU', lat:  68.0653, lon:  166.4531, place: 'Bilibino, Russia' },
+    SBA:  { code: 'SBA',  net: 'IU', lat: -77.8492, lon:  166.7572, place: 'Scott Base, Antarctica' }
+  };
+
+  // Tectonic seed zones for Random Quake mode
+  const TECTONIC_SEEDS = [
+    [ 52.0, -172.0, 'Aleutian Trench'], [ 38.2,  142.4, 'Japan Trench'],
+    [ -8.5,  112.5, 'Java Trench'],     [ 14.5,  -93.0, 'Middle America Trench'],
+    [-33.0,  -72.0, 'Chile Trench'],    [ 37.5,   28.5, 'Aegean Arc'],
+    [ 28.0,   85.0, 'Himalayan Front'], [-42.5,  172.5, 'Alpine Fault'],
+    [ 63.0,  -20.0, 'Reykjanes Ridge'], [  3.5,   95.8, 'Sumatra Arc'],
+    [-16.0, -173.5, 'Tonga Trench'],    [ 19.2, -155.3, 'Hawaii Rift'],
+    [ 35.5,  -24.0, 'Azores Triple Jct'], [ 45.0,  150.5, 'Kuril Arc'],
+    [ -5.5,  151.0, 'New Britain'],     [ 56.5,  163.0, 'Kamchatka Arc']
+  ];
+
+  // Four curated Watch-Desk missions
+  const CASES = [
+    {
+      id: 'aleutian',
+      name: '01 · Aleutian Arc',
+      region: 'Aleutian Subduction Zone',
+      mag: 7.4,
+      lat: 51.5,
+      lon: -174.0,
+      stations: ['COLA', 'KIP', 'MAJO'],
+      watch: 'SBA',
+      seed: 7,
+      hint: 'Three Pacific stations catch both P and S; Antarctica (SBA) sits inside the liquid-core shadow.'
+    },
+    {
+      id: 'andes',
+      name: '02 · Andes Shadow',
+      region: 'Atacama Trench, Chile',
+      mag: 7.8,
+      lat: -22.5,
+      lon: -70.5,
+      stations: ['NNA', 'PMSA', 'ANMO'],
+      watch: 'CTAO',
+      seed: 19,
+      hint: 'Triangulate across the Americas while Australia (CTAO, 124°) goes silent in the outer-core shadow.'
+    },
+    {
+      id: 'tonga',
+      name: '03 · Tonga Caustic',
+      region: 'Tonga–Kermadec Trench',
+      mag: 7.6,
+      lat: -20.5,
+      lon: -175.0,
+      stations: ['CTAO', 'KIP', 'SBA'],
+      watch: 'BFO',
+      seed: 31,
+      hint: 'Germany (BFO, 152°) emerges past the 145° caustic: core-refracted PKP returns, but S never arrives.'
+    },
+    {
+      id: 'atlantic',
+      name: '04 · Mid-Atlantic',
+      region: 'Mid-Atlantic Ridge',
+      mag: 7.1,
+      lat: 15.0,
+      lon: -45.5,
+      stations: ['ANMO', 'BFO', 'SUR'],
+      watch: 'MAJO',
+      seed: 43,
+      hint: 'Long-range teleseismic fix (55°–79°) across three continents; Japan (MAJO, 128°) lies in shadow.'
+    }
+  ];
+
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function evalPoly(c, x) {
+    return c[0] + x * (c[1] + x * (c[2] + x * c[3]));
+  }
+
+  function premVelocity(r) {
+    const rr = Math.max(0, Math.min(R_EARTH, r));
+    const x = rr / R_EARTH;
+    for (let i = 0; i < LAYERS.length; i++) {
+      const L = LAYERS[i];
+      if (rr <= L[1] || i === LAYERS.length - 1) {
+        return { vp: evalPoly(L[3], x), vs: evalPoly(L[4], x), layer: L[2] };
+      }
+    }
+    return { vp: 5.8, vs: 3.2, layer: 'Upper Crust' };
+  }
+
+  function integrateSegment(rLo, rHi, poly, p, turningAtLo) {
+    let dSum = 0.0;
+    let tSum = 0.0;
+    if (turningAtLo) {
+      const uMax = Math.sqrt(Math.max(0.0, rHi - rLo));
+      if (uMax === 0) return [0.0, 0.0];
+      for (let i = 0; i < 16; i++) {
+        const u = 0.5 * uMax * (GL16_X[i] + 1.0);
+        const r = rLo + u * u;
+        const v = evalPoly(poly, r / R_EARTH);
+        const eta = r / v;
+        const diff = eta * eta - p * p;
+        const rad = Math.sqrt(diff > 1e-18 ? diff : 1e-18);
+        const fac = (2.0 * u / (r * rad)) * (0.5 * uMax * GL16_W[i]);
+        dSum += fac * p;
+        tSum += fac * (eta * eta);
+      }
+    } else {
+      const mid = 0.5 * (rLo + rHi);
+      const half = 0.5 * (rHi - rLo);
+      if (half <= 0) return [0.0, 0.0];
+      for (let i = 0; i < 16; i++) {
+        const r = mid + half * GL16_X[i];
+        const v = evalPoly(poly, r / R_EARTH);
+        const eta = r / v;
+        const diff = eta * eta - p * p;
+        const rad = Math.sqrt(diff > 1e-18 ? diff : 1e-18);
+        const fac = (half * GL16_W[i]) / (r * rad);
+        dSum += fac * p;
+        tSum += fac * (eta * eta);
+      }
+    }
+    return [dSum, tSum];
+  }
+
+  // Trace a surface-to-surface seismic ray in PREM.
+  // phase: 'P' (mantle), 'S' (mantle), 'PKP' (core-entering P)
+  // If withPath=true, returns sampled [r, thetaRad, tSec] along full symmetric ray.
+  function traceRay(p, phase, withPath) {
+    const vIdx = (phase === 'S') ? 4 : 3;
+    const rMinAllowed = (phase === 'PKP') ? 0.0 : 3480.0;
+    let dHalf = 0.0;
+    let tHalf = 0.0;
+    const downPts = withPath ? [[R_EARTH, 0.0, 0.0]] : null;
+
+    for (let li = LAYERS.length - 1; li >= 0; li--) {
+      const L = LAYERS[li];
+      const r0 = L[0], r1 = L[1], poly = L[vIdx];
+      if (r1 <= rMinAllowed) return null;
+      const v1 = evalPoly(poly, r1 / R_EARTH);
+      const v0 = evalPoly(poly, r0 / R_EARTH);
+      if (v1 <= 0 || v0 <= 0) return null;
+      const eta1 = r1 / v1;
+      const eta0 = r0 / v0;
+
+      if (p >= eta1) {
+        return finishRay(dHalf, tHalf, r1, downPts);
+      }
+      if (p > eta0) {
+        let lo = r0, hi = r1;
+        for (let k = 0; k < 60; k++) {
+          const m = 0.5 * (lo + hi);
+          if (m / evalPoly(poly, m / R_EARTH) > p) hi = m;
+          else lo = m;
+        }
+        const rTurn = 0.5 * (lo + hi);
+        if (withPath) {
+          // Sample 6 sub-intervals down to turning point
+          const nSub = Math.max(4, Math.ceil((r1 - rTurn) / 260.0));
+          for (let s = 0; s < nSub; s++) {
+            const ra = r1 - (s / nSub) * (r1 - rTurn);
+            const rb = r1 - ((s + 1) / nSub) * (r1 - rTurn);
+            const seg = integrateSegment(rb, ra, poly, p, s === nSub - 1);
+            dHalf += seg[0];
+            tHalf += seg[1];
+            downPts.push([rb, dHalf, tHalf]);
+          }
+        } else {
+          const seg = integrateSegment(rTurn, r1, poly, p, true);
+          dHalf += seg[0];
+          tHalf += seg[1];
+        }
+        return finishRay(dHalf, tHalf, rTurn, downPts);
+      } else {
+        const nSub = Math.max(1, Math.ceil((r1 - r0) / (withPath ? 280.0 : 400.0)));
+        const step = (r1 - r0) / nSub;
+        for (let s = 0; s < nSub; s++) {
+          const ra = r1 - s * step;
+          const rb = r1 - (s + 1) * step;
+          const seg = integrateSegment(rb, ra, poly, p, false);
+          dHalf += seg[0];
+          tHalf += seg[1];
+          if (withPath) downPts.push([rb, dHalf, tHalf]);
+        }
+      }
+    }
+    return null;
+  }
+
+  function finishRay(dHalf, tHalf, rTurn, downPts) {
+    const deltaDeg = 2.0 * dHalf * RAD;
+    const timeS = 2.0 * tHalf;
+    if (!downPts) return { deltaDeg, timeS, rTurn };
+    const totalD = 2.0 * dHalf;
+    const totalT = 2.0 * tHalf;
+    const path = downPts.slice();
+    for (let i = downPts.length - 2; i >= 0; i--) {
+      const pt = downPts[i];
+      path.push([pt[0], totalD - pt[1], totalT - pt[2]]);
+    }
+    return { deltaDeg, timeS, rTurn, path };
+  }
+
+  // Trace an S wave that hits the liquid outer core CMB (r = 3480 km) and is absorbed/blocked
+  function traceBlockedSRay(p) {
+    let dAcc = 0.0, tAcc = 0.0;
+    const pts = [[R_EARTH, 0.0, 0.0]];
+    for (let li = LAYERS.length - 1; li >= 2; li--) {
+      const L = LAYERS[li];
+      const r0 = L[0], r1 = L[1], poly = L[4];
+      const nSub = Math.max(1, Math.ceil((r1 - r0) / 300.0));
+      const step = (r1 - r0) / nSub;
+      for (let s = 0; s < nSub; s++) {
+        const ra = r1 - s * step;
+        const rb = r1 - (s + 1) * step;
+        const seg = integrateSegment(rb, ra, poly, p, false);
+        dAcc += seg[0];
+        tAcc += seg[1];
+        pts.push([rb, dAcc, tAcc]);
+      }
+    }
+    return { deltaAtCMB: dAcc * RAD, timeAtCMB: tAcc, path: pts };
+  }
+
+  // Build exact PREM first-arrival travel-time tables at initialization
+  const ETA_CMB_P = 3480.0 / evalPoly(LAYERS[2][3], 3480.0 / R_EARTH);
+  const ETA_CMB_S = 3480.0 / evalPoly(LAYERS[2][4], 3480.0 / R_EARTH);
+  const ETA_MOHO_P = 6346.6 / evalPoly(LAYERS[9][3], 6346.6 / R_EARTH);
+  const ETA_MOHO_S = 6346.6 / evalPoly(LAYERS[9][4], 6346.6 / R_EARTH);
+  const ETA_ICB_OC = 1221.5 / evalPoly(LAYERS[1][3], 1221.5 / R_EARTH);
+
+  function buildSweep(pMin, pMax, phase, count) {
+    const arr = [];
+    for (let i = 0; i < count; i++) {
+      const u = i / (count - 1);
+      const p = pMin + (pMax - pMin) * Math.pow(u, 1.35);
+      const r = traceRay(p, phase, false);
+      if (r) arr.push({ d: r.deltaDeg, t: r.timeS, p, rTurn: r.rTurn });
+    }
+    return arr;
+  }
+
+  const RAW_P = buildSweep(ETA_CMB_P + 0.01, ETA_MOHO_P - 0.02, 'P', 520);
+  const RAW_S = buildSweep(ETA_CMB_S + 0.01, ETA_MOHO_S - 0.02, 'S', 520);
+  const RAW_PKP_OC = [];
+  const RAW_PKIKP = [];
+  for (let i = 0; i < 420; i++) {
+    const u = (i + 0.5) / 420;
+    const p = (ETA_CMB_P - 0.05) * u;
+    const r = traceRay(p, 'PKP', false);
+    if (r) {
+      if (r.rTurn >= 1221.501) RAW_PKP_OC.push({ d: r.deltaDeg, t: r.timeS, p, rTurn: r.rTurn });
+      else RAW_PKIKP.push({ d: r.deltaDeg, t: r.timeS, p, rTurn: r.rTurn });
+    }
+  }
+
+  const MAX_P_DEG = RAW_P.reduce((m, x) => (x.d > m ? x.d : m), 0);
+  const MAX_S_DEG = RAW_S.reduce((m, x) => (x.d > m ? x.d : m), 0);
+  const PKP_CAUSTIC_DEG = RAW_PKP_OC.reduce((m, x) => (x.d < m ? x.d : m), 180);
+
+  function firstArrivalFromSweep(sweep, deg) {
+    let best = null;
+    for (let i = 0; i < sweep.length - 1; i++) {
+      const a = sweep[i], b = sweep[i + 1];
+      if ((a.d - deg) * (b.d - deg) <= 0 && Math.abs(b.d - a.d) > 1e-9) {
+        const f = (deg - a.d) / (b.d - a.d);
+        const t = a.t + f * (b.t - a.t);
+        if (!best || t < best.t) {
+          best = { t, p: a.p + f * (b.p - a.p), rTurn: a.rTurn + f * (b.rTurn - a.rTurn) };
+        }
+      }
+    }
+    return best;
+  }
+
+  // Dense 0.25-deg lookup tables for instant interpolation & inversion
+  const TAB_STEP = 0.25;
+  const TAB_N = Math.floor(MAX_P_DEG / TAB_STEP) + 1;
+  const TAB_DEG = [];
+  const TAB_TP = [];
+  const TAB_TS = [];
+  const TAB_SP = [];
+  const TAB_PP = [];
+  const TAB_PS = [];
+  const TAB_RTURN_P = [];
+
+  for (let i = 0; i < TAB_N; i++) {
+    const d = i * TAB_STEP;
+    TAB_DEG.push(d);
+    if (d === 0) {
+      TAB_TP.push(0); TAB_TS.push(0); TAB_SP.push(0);
+      TAB_PP.push(ETA_MOHO_P); TAB_PS.push(ETA_MOHO_S); TAB_RTURN_P.push(R_EARTH);
+    } else {
+      const rp = firstArrivalFromSweep(RAW_P, d);
+      const rs = firstArrivalFromSweep(RAW_S, d);
+      // For very small d < ~1.5 deg where Moho refraction hasn't started, direct crustal wave
+      const tp = rp ? rp.t : (d * KM_PER_DEG / 5.8);
+      const ts = rs ? rs.t : (d * KM_PER_DEG / 3.2);
+      TAB_TP.push(tp);
+      TAB_TS.push(ts);
+      TAB_SP.push(ts - tp);
+      TAB_PP.push(rp ? rp.p : ETA_MOHO_P);
+      TAB_PS.push(rs ? rs.p : ETA_MOHO_S);
+      TAB_RTURN_P.push(rp ? rp.rTurn : R_EARTH - 10);
+    }
+  }
+  const MAX_SP_SEC = TAB_SP[TAB_SP.length - 1];
+
+  function interpTable(tab, deg) {
+    if (deg <= 0) return tab[0];
+    const idx = deg / TAB_STEP;
+    const i0 = Math.floor(idx);
+    if (i0 >= tab.length - 1) return tab[tab.length - 1];
+    const f = idx - i0;
+    return tab[i0] + f * (tab[i0 + 1] - tab[i0]);
+  }
+
+  function travelTimeP(deg) {
+    if (deg < 0 || deg > MAX_P_DEG) return null;
+    if (deg <= TAB_DEG[TAB_DEG.length - 1]) return interpTable(TAB_TP, deg);
+    const r = firstArrivalFromSweep(RAW_P, deg);
+    return r ? r.t : null;
+  }
+
+  function travelTimeS(deg) {
+    if (deg < 0 || deg > MAX_S_DEG) return null;
+    if (deg <= TAB_DEG[TAB_DEG.length - 1]) return interpTable(TAB_TS, deg);
+    const r = firstArrivalFromSweep(RAW_S, deg);
+    return r ? r.t : null;
+  }
+
+  function travelTimePKP(deg) {
+    if (deg < PKP_CAUSTIC_DEG || deg > 180) return null;
+    const oc = firstArrivalFromSweep(RAW_PKP_OC, deg);
+    const ic = firstArrivalFromSweep(RAW_PKIKP, deg);
+    if (oc && ic) return oc.t <= ic.t ? { t: oc.t, p: oc.p, branch: 'PKP-BC' } : { t: ic.t, p: ic.p, branch: 'PKIKP' };
+    if (oc) return { t: oc.t, p: oc.p, branch: 'PKP-AB' };
+    if (ic) return { t: ic.t, p: ic.p, branch: 'PKIKP' };
+    return null;
+  }
+
+  function travelTimePKIKP(deg) {
+    const ic = firstArrivalFromSweep(RAW_PKIKP, deg);
+    return ic ? { t: ic.t, p: ic.p, branch: 'PKIKP' } : null;
+  }
+
+  function rayInfoForDelta(deg, phase) {
+    if (phase === 'P') {
+      if (deg <= 0.1 || deg > MAX_P_DEG) return null;
+      const r = firstArrivalFromSweep(RAW_P, deg);
+      return r ? traceRay(r.p, 'P', true) : null;
+    }
+    if (phase === 'S') {
+      if (deg <= 0.1 || deg > MAX_S_DEG) return null;
+      const r = firstArrivalFromSweep(RAW_S, deg);
+      return r ? traceRay(r.p, 'S', true) : null;
+    }
+    if (phase === 'PKP') {
+      const k = travelTimePKP(deg);
+      return k ? traceRay(k.p, 'PKP', true) : null;
+    }
+    return null;
+  }
+
+  // Invert S-P travel-time difference (seconds) -> epicentral distance (degrees & km)
+  function invertSP(spSec) {
+    if (spSec <= 0) return { deg: 0.0, km: 0.0, tP: 0.0, tS: 0.0, clamped: true };
+    if (spSec >= MAX_SP_SEC) {
+      const d = TAB_DEG[TAB_DEG.length - 1];
+      return { deg: d, km: d * KM_PER_DEG, tP: TAB_TP[TAB_TP.length - 1], tS: TAB_TS[TAB_TS.length - 1], clamped: true };
+    }
+    let lo = 0, hi = TAB_SP.length - 1;
+    while (hi - lo > 1) {
+      const m = (lo + hi) >> 1;
+      if (TAB_SP[m] <= spSec) lo = m;
+      else hi = m;
+    }
+    const f = (spSec - TAB_SP[lo]) / Math.max(1e-12, TAB_SP[hi] - TAB_SP[lo]);
+    const deg = TAB_DEG[lo] + f * (TAB_DEG[hi] - TAB_DEG[lo]);
+    const tP = TAB_TP[lo] + f * (TAB_TP[hi] - TAB_TP[lo]);
+    const tS = TAB_TS[lo] + f * (TAB_TS[hi] - TAB_TS[lo]);
+    return { deg, km: deg * KM_PER_DEG, tP, tS, clamped: false };
+  }
+
+  // ---- Spherical geometry (exact 3D unit vectors) ----
+  function llToVec(latDeg, lonDeg) {
+    const la = latDeg * DEG, lo = lonDeg * DEG;
+    const cla = Math.cos(la);
+    return [cla * Math.cos(lo), cla * Math.sin(lo), Math.sin(la)];
+  }
+
+  function vecToLL(v) {
+    const norm = Math.hypot(v[0], v[1], v[2]) || 1;
+    const x = v[0] / norm, y = v[1] / norm, z = v[2] / norm;
+    return { lat: Math.asin(Math.max(-1, Math.min(1, z))) * RAD, lon: Math.atan2(y, x) * RAD };
+  }
+
+  function greatCircleDeg(lat1, lon1, lat2, lon2) {
+    const a = llToVec(lat1, lon1);
+    const b = llToVec(lat2, lon2);
+    const dot = Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]));
+    const cx = a[1] * b[2] - a[2] * b[1];
+    const cy = a[2] * b[0] - a[0] * b[2];
+    const cz = a[0] * b[1] - a[1] * b[0];
+    return Math.atan2(Math.hypot(cx, cy, cz), dot) * RAD;
+  }
+
+  function destPoint(latDeg, lonDeg, distDeg, brgRad) {
+    const la1 = latDeg * DEG, lo1 = lonDeg * DEG, d = distDeg * DEG;
+    const sinLa1 = Math.sin(la1), cosLa1 = Math.cos(la1);
+    const sinD = Math.sin(d), cosD = Math.cos(d);
+    const sinLa2 = sinLa1 * cosD + cosLa1 * sinD * Math.cos(brgRad);
+    const la2 = Math.asin(Math.max(-1, Math.min(1, sinLa2)));
+    const lo2 = lo1 + Math.atan2(Math.sin(brgRad) * sinD * cosLa1, cosD - sinLa1 * sinLa2);
+    let lonOut = lo2 * RAD;
+    while (lonOut > 180) lonOut -= 360;
+    while (lonOut < -180) lonOut += 360;
+    return { lat: la2 * RAD, lon: lonOut };
+  }
+
+  // Exact analytical intersection of two small circles on unit sphere
+  function intersectTwoCircles(u1, d1Rad, u2, d2Rad) {
+    const c1 = Math.cos(d1Rad), c2 = Math.cos(d2Rad);
+    const dot = u1[0] * u2[0] + u1[1] * u2[1] + u1[2] * u2[2];
+    const denom = 1 - dot * dot;
+    if (denom < 1e-10) return [];
+    const a = (c1 - c2 * dot) / denom;
+    const b = (c2 - c1 * dot) / denom;
+    const x0 = [a * u1[0] + b * u2[0], a * u1[1] + b * u2[1], a * u1[2] + b * u2[2]];
+    const x0sq = x0[0] * x0[0] + x0[1] * x0[1] + x0[2] * x0[2];
+    const n = [
+      u1[1] * u2[2] - u1[2] * u2[1],
+      u1[2] * u2[0] - u1[0] * u2[2],
+      u1[0] * u2[1] - u1[1] * u2[0]
+    ];
+    const nNorm = Math.hypot(n[0], n[1], n[2]);
+    if (nNorm < 1e-10) return [];
+    const nu = [n[0] / nNorm, n[1] / nNorm, n[2] / nNorm];
+    if (x0sq >= 1.0) {
+      // Nearly tangent / non-intersecting: project closest point to unit sphere
+      const s = 1 / Math.sqrt(x0sq);
+      return [[x0[0] * s, x0[1] * s, x0[2] * s]];
+    }
+    const t = Math.sqrt(1 - x0sq);
+    return [
+      [x0[0] + t * nu[0], x0[1] + t * nu[1], x0[2] + t * nu[2]],
+      [x0[0] - t * nu[0], x0[1] - t * nu[1], x0[2] - t * nu[2]]
+    ];
+  }
+
+  // Spherical least-squares trilateration from circles: [{lat, lon, deg}, ...]
+  function trilaterate(circles) {
+    const vecs = circles.map(c => ({ u: llToVec(c.lat, c.lon), d: c.deg * DEG }));
+    const cands = [];
+    for (let i = 0; i < vecs.length; i++) {
+      for (let j = i + 1; j < vecs.length; j++) {
+        const pts = intersectTwoCircles(vecs[i].u, vecs[i].d, vecs[j].u, vecs[j].d);
+        for (let k = 0; k < pts.length; k++) cands.push(pts[k]);
+      }
+    }
+    // Add station centroid and antipode as fallback seeds
+    let sx = 0, sy = 0, sz = 0;
+    for (let i = 0; i < vecs.length; i++) { sx += vecs[i].u[0]; sy += vecs[i].u[1]; sz += vecs[i].u[2]; }
+    const sn = Math.hypot(sx, sy, sz) || 1;
+    cands.push([sx / sn, sy / sn, sz / sn]);
+    cands.push([-sx / sn, -sy / sn, -sz / sn]);
+
+    function costAndGrad(x) {
+      let cost = 0;
+      let gx = 0, gy = 0, gz = 0;
+      for (let i = 0; i < vecs.length; i++) {
+        const u = vecs[i].u;
+        const dot = Math.max(-1, Math.min(1, x[0] * u[0] + x[1] * u[1] + x[2] * u[2]));
+        const cx = x[1] * u[2] - x[2] * u[1];
+        const cy = x[2] * u[0] - x[0] * u[2];
+        const cz = x[0] * u[1] - x[1] * u[0];
+        const sinA = Math.hypot(cx, cy, cz);
+        const ang = Math.atan2(sinA, dot);
+        const res = ang - vecs[i].d;
+        cost += res * res;
+        if (sinA > 1e-10) {
+          // Tangent unit vector pointing from x toward u: (u - dot*x)/sinA
+          // d(ang)/dx = -(u - dot*x)/sinA
+          const w = -2 * res / sinA;
+          gx += w * (u[0] - dot * x[0]);
+          gy += w * (u[1] - dot * x[1]);
+          gz += w * (u[2] - dot * x[2]);
+        }
+      }
+      return { cost, g: [gx, gy, gz] };
+    }
+
+    let bestX = cands[0];
+    let bestCost = Infinity;
+    for (let ci = 0; ci < cands.length; ci++) {
+      let x = cands[ci].slice();
+      let step = 0.25;
+      for (let it = 0; it < 60; it++) {
+        const { cost, g } = costAndGrad(x);
+        const gn = Math.hypot(g[0], g[1], g[2]);
+        if (gn < 1e-12) break;
+        let accepted = false;
+        for (let ls = 0; ls < 12; ls++) {
+          const alpha = step / Math.max(1, gn);
+          let nx = x[0] - alpha * g[0];
+          let ny = x[1] - alpha * g[1];
+          let nz = x[2] - alpha * g[2];
+          const nn = Math.hypot(nx, ny, nz) || 1;
+          nx /= nn; ny /= nn; nz /= nn;
+          const nc = costAndGrad([nx, ny, nz]).cost;
+          if (nc < cost) {
+            x = [nx, ny, nz];
+            step = Math.min(0.4, step * 1.15);
+            accepted = true;
+            break;
+          }
+          step *= 0.5;
+        }
+        if (!accepted && step < 1e-9) break;
+      }
+      const fc = costAndGrad(x).cost;
+      if (fc < bestCost) {
+        bestCost = fc;
+        bestX = x;
+      }
+    }
+    const ll = vecToLL(bestX);
+    const rmsDeg = Math.sqrt(bestCost / Math.max(1, vecs.length)) * RAD;
+    return { lat: ll.lat, lon: ll.lon, rmsDeg, rmsKm: rmsDeg * KM_PER_DEG };
+  }
+
+  // Compute true arrival info for a station given an epicenter
+  function stationArrivals(epiLat, epiLon, staCode) {
+    const s = STATIONS[staCode];
+    const deg = greatCircleDeg(epiLat, epiLon, s.lat, s.lon);
+    const tP = travelTimeP(deg);
+    const tS = travelTimeS(deg);
+    const pkp = (tP === null) ? travelTimePKP(deg) : null;
+    const pkikp = (tP === null && !pkp) ? travelTimePKIKP(deg) : null;
+    let zone = 'direct';
+    if (tP === null && tS === null) {
+      zone = pkp ? 'pkp' : 'shadow';
+    } else if (tP === null && tS !== null) {
+      zone = 'p-shadow';
+    }
+    return {
+      code: staCode,
+      lat: s.lat,
+      lon: s.lon,
+      place: s.place,
+      deg,
+      km: deg * KM_PER_DEG,
+      tP,
+      tS,
+      sp: (tP !== null && tS !== null) ? (tS - tP) : null,
+      tPKP: pkp ? pkp.t : null,
+      pkpBranch: pkp ? pkp.branch : (pkikp ? pkikp.branch : null),
+      tPKIKP: pkikp ? pkikp.t : null,
+      zone
+    };
+  }
+
+  // Deterministic synthetic seismogram trace over [0, maxSec] with nSamples points
+  function synthTrace(arr, maxSec, nSamples, seed) {
+    const rng = mulberry32((seed * 2654435761 + arr.code.charCodeAt(0) * 131 + arr.code.charCodeAt(1) * 17) >>> 0);
+    // Pre-generate band-limited noise phases
+    const nFreqs = 14;
+    const nf = [], np = [], na = [];
+    for (let k = 0; k < nFreqs; k++) {
+      nf.push(0.08 + rng() * 0.55);
+      np.push(rng() * Math.PI * 2);
+      na.push((0.025 + rng() * 0.025) / Math.sqrt(nFreqs));
+    }
+    const out = new Float32Array(nSamples);
+    const dt = maxSec / (nSamples - 1);
+    const distScale = Math.max(0.55, Math.min(1.0, 1.15 - arr.deg / 140));
+
+    for (let i = 0; i < nSamples; i++) {
+      const t = i * dt;
+      // Microseismic background
+      let y = 0;
+      for (let k = 0; k < nFreqs; k++) y += na[k] * Math.sin(nf[k] * t + np[k]);
+      y += (rng() - 0.5) * 0.032;
+
+      // Direct P arrival: crisp high-frequency onset + coda
+      if (arr.tP !== null && t >= arr.tP) {
+        const u = t - arr.tP;
+        const env = Math.min(1, u / 3.5) * Math.exp(-u / 34.0) * 0.42 * distScale;
+        const wave = Math.sin(u * 1.45) * 0.65 + Math.sin(u * 2.63 + 0.7) * 0.35 + Math.sin(u * 0.88 + 1.4) * 0.25;
+        y += env * wave;
+      }
+
+      // Direct S arrival: larger amplitude, longer period + surface-wave coda
+      if (arr.tS !== null && t >= arr.tS) {
+        const u = t - arr.tS;
+        const env = Math.min(1, u / 6.0) * Math.exp(-u / 78.0) * 0.92 * distScale;
+        const wave = Math.sin(u * 0.78 + 0.3) * 0.62 + Math.sin(u * 1.32 + 1.9) * 0.38 + Math.sin(u * 0.43 + 0.8) * 0.30;
+        y += env * wave;
+      }
+
+      // PKP caustic arrival (for stations >= 145.1 deg)
+      if (arr.tPKP !== null && t >= arr.tPKP) {
+        const u = t - arr.tPKP;
+        const env = Math.min(1, u / 3.2) * Math.exp(-u / 28.0) * 0.56;
+        const wave = Math.sin(u * 1.58 + 0.5) * 0.70 + Math.sin(u * 2.45 + 1.2) * 0.35;
+        y += env * wave;
+      }
+
+      // Faint inner-core PKIKP ripple (only if inside shadow > 122.4 deg)
+      if (arr.tPKP === null && arr.tPKIKP !== null && t >= arr.tPKIKP) {
+        const u = t - arr.tPKIKP;
+        const env = Math.min(1, u / 4.0) * Math.exp(-u / 18.0) * 0.11;
+        y += env * Math.sin(u * 1.7 + 0.2);
+      }
+
+      out[i] = Math.max(-1, Math.min(1, y));
+    }
+    return out;
+  }
+
+  // Generate a well-conditioned random tectonic watch-desk case
+  function generateRandomCase(seed) {
+    const rng = mulberry32(seed >>> 0);
+    const base = TECTONIC_SEEDS[Math.floor(rng() * TECTONIC_SEEDS.length)];
+    const lat = Math.max(-68, Math.min(68, base[0] + (rng() - 0.5) * 8));
+    const lon = ((base[1] + (rng() - 0.5) * 10 + 540) % 360) - 180;
+    const codes = Object.keys(STATIONS);
+    const direct = [], shadow = [], pkp = [];
+    for (let i = 0; i < codes.length; i++) {
+      const a = stationArrivals(lat, lon, codes[i]);
+      if (a.zone === 'direct' && a.deg >= 11 && a.deg <= 86) direct.push(a);
+      else if (a.zone === 'shadow' && a.deg >= 106 && a.deg <= 142) shadow.push(a);
+      else if (a.zone === 'pkp' && a.deg >= 146 && a.deg <= 165) pkp.push(a);
+    }
+    // Choose 3 direct stations maximizing minimum pairwise angular separation (good trilateration geometry)
+    let bestTri = null, bestScore = -1;
+    const n = direct.length;
+    for (let i = 0; i < n; i++) {
+      for (let j = i + 1; j < n; j++) {
+        for (let k = j + 1; k < n; k++) {
+          const a = direct[i], b = direct[j], c = direct[k];
+          const dab = greatCircleDeg(a.lat, a.lon, b.lat, b.lon);
+          const dbc = greatCircleDeg(b.lat, b.lon, c.lat, c.lon);
+          const dca = greatCircleDeg(c.lat, c.lon, a.lat, a.lon);
+          const minSep = Math.min(dab, dbc, dca);
+          const span = Math.max(a.deg, b.deg, c.deg) - Math.min(a.deg, b.deg, c.deg);
+          const score = minSep + 0.25 * span;
+          if (score > bestScore) {
+            bestScore = score;
+            bestTri = [a.code, b.code, c.code];
+          }
+        }
+      }
+    }
+    const watch = shadow.length ? shadow[0].code : (pkp.length ? pkp[0].code : null);
+    return {
+      id: 'random-' + seed,
+      name: 'Random · #' + seed,
+      region: base[2],
+      mag: +(6.8 + rng() * 1.2).toFixed(1),
+      lat: +lat.toFixed(2),
+      lon: +lon.toFixed(2),
+      stations: bestTri || ['COLA', 'KIP', 'MAJO'],
+      watch,
+      seed,
+      hint: watch
+        ? (shadow.length
+          ? `${watch} sits inside the 98°–145° liquid-core shadow zone.`
+          : `${watch} receives core-refracted PKP past 145°, with zero S waves.`)
+        : 'Triangulate the epicenter from the three S−P arrival intervals.'
+    };
+  }
+
+  function gradeFix(errKm) {
+    if (errKm <= 90) return { grade: 'S', label: 'Pinpoint Fix' };
+    if (errKm <= 260) return { grade: 'A', label: 'Accurate Fix' };
+    if (errKm <= 600) return { grade: 'B', label: 'Close Fix' };
+    return { grade: 'C', label: 'Off-Target' };
+  }
+
+  // Precompute fan of PREM rays for the Earth cross-section visual (every ~12 deg mantle + core)
+  function buildCrossSectionFan() {
+    const pMantle = [];
+    for (let d = 14; d <= 96; d += 13) {
+      const r = rayInfoForDelta(d, 'P');
+      if (r) pMantle.push(r);
+    }
+    const pGrazing = traceRay(ETA_CMB_P + 0.03, 'P', true);
+    if (pGrazing) pMantle.push(pGrazing);
+
+    const sMantle = [];
+    for (let d = 16; d <= 100; d += 14) {
+      const r = rayInfoForDelta(d, 'S');
+      if (r) sMantle.push(r);
+    }
+    const sGrazing = traceRay(ETA_CMB_S + 0.03, 'S', true);
+    if (sGrazing) sMantle.push(sGrazing);
+
+    const sBlocked = [];
+    for (const p of [450, 390, 310, 220, 120]) {
+      sBlocked.push(traceBlockedSRay(p));
+    }
+
+    const pkpFan = [];
+    for (const p of [250, 232, 200, 165, 130, 118.5, 80, 35]) {
+      const r = traceRay(p, 'PKP', true);
+      if (r) pkpFan.push(r);
+    }
+    return { pMantle, sMantle, sBlocked, pkpFan };
+  }
+
+  const API = {
+    R_EARTH,
+    KM_PER_DEG,
+    LAYERS,
+    STATIONS,
+    CASES,
+    MAX_P_DEG,
+    MAX_S_DEG,
+    PKP_CAUSTIC_DEG,
+    MAX_SP_SEC,
+    ETA_CMB_P,
+    ETA_CMB_S,
+    ETA_ICB_OC,
+    mulberry32,
+    premVelocity,
+    traceRay,
+    traceBlockedSRay,
+    travelTimeP,
+    travelTimeS,
+    travelTimePKP,
+    travelTimePKIKP,
+    rayInfoForDelta,
+    invertSP,
+    llToVec,
+    vecToLL,
+    greatCircleDeg,
+    destPoint,
+    trilaterate,
+    stationArrivals,
+    synthTrace,
+    generateRandomCase,
+    gradeFix,
+    buildCrossSectionFan
+  };
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = API;
+  else root.QuakeEngine = API;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+// app.js — Interactive Seismograph Watch Desk UI, Orthographic Globe, PREM Cross-Section,
+// 4-Channel Drum Recorder, and Web Audio synthesizer.
+(function () {
+  'use strict';
+
+  const Q = window.QuakeEngine;
+  const params = new URLSearchParams(location.search);
+  const FIXED = params.has('fixed');
+  const OG = params.has('og');
+  const NO_AUDIO = params.has('noaudio');
+  const INIT_SEED = parseInt(params.get('seed') || '7', 10) || 7;
+  const REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  if (FIXED) document.documentElement.classList.add('fixed');
+  if (OG) document.documentElement.classList.add('og');
+
+  // Pre-register read-only API before full init
+  let ready = false;
+  window.quakeLocate = {
+    state: () => ({ ready: false })
+  };
+
+  // Decode Natural Earth 110m coastline rings into unit sphere 3D points
+  const COAST_POLYS = COAST_RINGS.map(enc => {
+    const pts = [];
+    for (let i = 0; i < enc.length; i += 2) {
+      const lon = enc[i] * 0.5;
+      const lat = enc[i + 1] * 0.5;
+      pts.push(Q.llToVec(lat, lon));
+    }
+    return pts;
+  });
+
+  // Precomputed PREM cross-section ray fans
+  const FAN = Q.buildCrossSectionFan();
+
+  // ---- Audio engine (optional Web Audio, silent fallback on ?noaudio or unsupported) ----
+  let audioEnabled = !NO_AUDIO && !FIXED;
+  let audioCtx = null;
+  let lastArrivalPlayed = {};
+
+  function ensureAudio() {
+    if (!audioEnabled || NO_AUDIO) return null;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!audioCtx) {
+      try { audioCtx = new AC(); } catch (e) { return null; }
+    }
+    if (audioCtx.state === 'suspended') {
+      try { audioCtx.resume(); } catch (e) {}
+    }
+    return audioCtx;
+  }
+
+  function playRumble(kind) {
+    const ctx = ensureAudio();
+    if (!ctx || ctx.state !== 'running') return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    if (kind === 'P') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(118, now);
+      osc.frequency.exponentialRampToValueAtTime(58, now + 0.22);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.08, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.25);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(now); osc.stop(now + 0.26);
+    } else if (kind === 'S') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(62, now);
+      osc.frequency.exponentialRampToValueAtTime(34, now + 0.42);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.12, now + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.45);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(now); osc.stop(now + 0.46);
+    } else if (kind === 'tick') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(840, now);
+      gain.gain.setValueAtTime(0.025, now);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.028);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(now); osc.stop(now + 0.03);
+    } else if (kind === 'fix') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.setValueAtTime(780, now + 0.08);
+      gain.gain.setValueAtTime(0.06, now);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.28);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(now); osc.stop(now + 0.30);
+    }
+  }
+
+  // ---- Application State ----
+  const globeCanvas = document.getElementById('globe-stage');
+  const drumCanvas = document.getElementById('drum-stage');
+  const gCtx = globeCanvas.getContext('2d');
+  const dCtx = drumCanvas.getContext('2d');
+  const statusEl = document.getElementById('status-pill');
+  const btnAudio = document.getElementById('btn-audio');
+  const btnLocate = document.getElementById('btn-locate');
+  const btnAuto = document.getElementById('btn-auto');
+  const btnRand = document.getElementById('btn-rand');
+  const btnWhat = document.getElementById('btn-what');
+  const btnWhatClose = document.getElementById('btn-what-close');
+  const whatBackdrop = document.getElementById('what-backdrop');
+  const caseBtns = Array.from(document.querySelectorAll('#cases-bar button[data-case]'));
+
+  let currentCaseIdx = 0;
+  let currentCase = null;
+  let randCounter = INIT_SEED + 100;
+  let stations = [];   // 3 locators
+  let watchSta = null; // 4th shadow/PKP watch station
+  let traces = [];     // Float32Array per locator
+  let watchTrace = null;
+  let picks = [];      // [{tP, tS, sp, deg, km}]
+  let maxSec = 1400;
+  let estFix = null;   // {lat, lon, rmsDeg, rmsKm}
+  let revealed = false;
+  let errKm = null;
+  let gradeObj = null;
+  let selectedStaIdx = 0; // 0..2 locator, 3 watch
+  let logEntries = [];
+
+  // Camera & animation
+  let camLat = 35, camLon = -165;
+  let targetCamLat = 35, targetCamLon = -165;
+  let simTime = 0;     // seismic wave propagation clock (0..1550 s)
+  let simSpeed = 165;  // sim seconds per real second during initial sweep
+  let waveCycle = 0;   // continuous subtle propagation pulse
+  let frameCount = 0;
+  let lastTs = 0;
+
+  // Layout geometry caches for pointer hit-testing
+  let layoutG = { w: 1, h: 1, dpr: 1, globeCx: 0, globeCy: 0, globeR: 100, secCx: 0, secCy: 0, secR: 100, stacked: false };
+  let layoutD = { w: 1, h: 1, dpr: 1, left: 104, right: 165, top: 22, bottom: 14, rowH: 48, rows: [] };
+
+  // Pointer interaction state
+  let dragGlobe = null;
+  let dragCursor = null; // {staIdx, which: 'P'|'S', lastTickT}
+  let hoverCursor = null;
+
+  // Compute current estimate from picks
+  function recomputeEstimate(recordLog) {
+    const circles = [];
+    for (let i = 0; i < stations.length; i++) {
+      const pk = picks[i];
+      pk.sp = Math.max(8, pk.tS - pk.tP);
+      const inv = Q.invertSP(pk.sp);
+      pk.deg = inv.deg;
+      pk.km = inv.km;
+      circles.push({ lat: stations[i].lat, lon: stations[i].lon, deg: pk.deg });
+    }
+    estFix = Q.trilaterate(circles);
+    errKm = Q.greatCircleDeg(estFix.lat, estFix.lon, currentCase.lat, currentCase.lon) * Q.KM_PER_DEG;
+    gradeObj = Q.gradeFix(errKm);
+    if (recordLog) {
+      logEntries.push({
+        caseId: currentCase.id,
+        revealed,
+        picks: stations.map((s, i) => ({ code: s.code, tP: +picks[i].tP.toFixed(2), tS: +picks[i].tS.toFixed(2), sp: +picks[i].sp.toFixed(2), deg: +picks[i].deg.toFixed(4) })),
+        fix: { lat: +estFix.lat.toFixed(4), lon: +estFix.lon.toFixed(4), rmsKm: +estFix.rmsKm.toFixed(2) },
+        truth: { lat: currentCase.lat, lon: currentCase.lon },
+        errKm: +errKm.toFixed(2)
+      });
+    }
+    updateStatusText();
+  }
+
+  function updateStatusText() {
+    if (!currentCase || !estFix) return;
+    if (revealed) {
+      statusEl.innerHTML =
+        `<strong>${gradeObj.grade} &middot; ${gradeObj.label}</strong> &middot; Error ${Math.round(errKm)} km &middot; ${currentCase.region} (M${currentCase.mag.toFixed(1)})`;
+    } else {
+      const fitStr = estFix.rmsKm < 45 ? 'tight' : estFix.rmsKm < 160 ? 'converging' : 'wide';
+      statusEl.innerHTML =
+        `<strong>${currentCase.name}</strong> &middot; 3-circle fit &plusmn;${Math.round(estFix.rmsKm)} km (${fitStr}) &middot; Drag P/S cursors then Pin Fix`;
+    }
+  }
+
+  function loadCase(caseObj, opts) {
+    opts = opts || {};
+    currentCase = caseObj;
+    revealed = !!opts.reveal;
+    stations = caseObj.stations.map(code => Q.stationArrivals(caseObj.lat, caseObj.lon, code));
+    watchSta = caseObj.watch ? Q.stationArrivals(caseObj.lat, caseObj.lon, caseObj.watch) : null;
+    // Choose clean time axis covering all S and PKP arrivals
+    let tNeed = 950;
+    for (const s of stations) if (s.tS) tNeed = Math.max(tNeed, s.tS + 170);
+    if (watchSta && watchSta.tPKP) tNeed = Math.max(tNeed, watchSta.tPKP + 160);
+    if (watchSta && watchSta.tPKIKP) tNeed = Math.max(tNeed, watchSta.tPKIKP + 160);
+    maxSec = Math.ceil(tNeed / 100) * 100;
+
+    traces = stations.map(s => Q.synthTrace(s, maxSec, 900, caseObj.seed));
+    watchTrace = watchSta ? Q.synthTrace(watchSta, maxSec, 900, caseObj.seed + 77) : null;
+
+    // Initial player cursors: either snapped (OG / auto) or deliberately offset so puzzle is playable immediately
+    const rng = Q.mulberry32((caseObj.seed * 7919 + 13) >>> 0);
+    picks = stations.map((s, idx) => {
+      if (opts.snap) {
+        return { tP: s.tP, tS: s.tS, sp: s.sp, deg: s.deg, km: s.km };
+      }
+      // Offset P & S by a crisp readable amount (~25–55 s) so the 3 circles clearly need tightening
+      const dir = (idx % 2 === 0) ? 1 : -1;
+      const dP = dir * (22 + Math.round(rng() * 18));
+      const dS = -dir * (28 + Math.round(rng() * 26));
+      const tP = Math.max(20, Math.min(maxSec - 120, s.tP + dP));
+      const tS = Math.max(tP + 45, Math.min(maxSec - 20, s.tS + dS));
+      return { tP, tS, sp: tS - tP, deg: 0, km: 0 };
+    });
+
+    // Aim globe smoothly at centroid of the 3 stations & epicenter
+    let vx = 0, vy = 0, vz = 0;
+    for (const s of stations) {
+      const v = Q.llToVec(s.lat, s.lon);
+      vx += v[0]; vy += v[1]; vz += v[2];
+    }
+    const ev = Q.llToVec(caseObj.lat, caseObj.lon);
+    vx += ev[0] * 1.4; vy += ev[1] * 1.4; vz += ev[2] * 1.4;
+    const ctr = Q.vecToLL([vx, vy, vz]);
+    targetCamLat = Math.max(-68, Math.min(68, ctr.lat));
+    targetCamLon = ctr.lon;
+    if (opts.instantCam || FIXED || REDUCED) {
+      camLat = targetCamLat;
+      camLon = targetCamLon;
+    }
+
+    selectedStaIdx = watchSta ? 3 : 0;
+    lastArrivalPlayed = {};
+
+    if (FIXED || REDUCED) {
+      simTime = opts.simTime != null ? opts.simTime : maxSec;
+      waveCycle = OG ? 940 : 880;
+    } else {
+      // Start at 120 s so first wave pulses are already emerging at t=0 and sweep smoothly across 1.5s–4s
+      simTime = 120;
+      waveCycle = 120;
+    }
+
+    recomputeEstimate(true);
+    updateCaseButtons();
+    renderAll();
+  }
+
+  function updateCaseButtons() {
+    caseBtns.forEach((b, idx) => {
+      b.classList.toggle('active', currentCaseIdx === idx);
+    });
+    btnRand.classList.toggle('active', currentCaseIdx === -1);
+    btnLocate.textContent = revealed ? 'Locked' : 'Pin Fix';
+  }
+
+  function snapAndReveal(doReveal) {
+    for (let i = 0; i < stations.length; i++) {
+      picks[i].tP = stations[i].tP;
+      picks[i].tS = stations[i].tS;
+    }
+    if (doReveal) revealed = true;
+    simTime = Math.max(simTime, maxSec);
+    recomputeEstimate(true);
+    updateCaseButtons();
+    playRumble('fix');
+    renderAll();
+  }
+
+  function pinFix() {
+    revealed = true;
+    simTime = Math.max(simTime, maxSec);
+    recomputeEstimate(true);
+    updateCaseButtons();
+    playRumble('fix');
+    renderAll();
+  }
+
+  // ---- Canvas Sizing ----
+  function resizeCanvases() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const gr = globeCanvas.parentElement.getBoundingClientRect();
+    const gw = Math.max(280, Math.round(gr.width));
+    const gh = Math.max(200, Math.round(gr.height));
+    globeCanvas.width = Math.round(gw * dpr);
+    globeCanvas.height = Math.round(gh * dpr);
+    const stacked = gw < 720;
+    if (stacked) {
+      const halfH = gh * 0.49;
+      const r1 = Math.min(gw * 0.36, halfH * 0.40);
+      const r2 = Math.min(gw * 0.31, halfH * 0.35);
+      layoutG = { w: gw, h: gh, dpr, stacked: true, globeCx: gw * 0.5, globeCy: halfH * 0.52, globeR: r1, secCx: gw * 0.5, secCy: halfH + halfH * 0.51, secR: r2 };
+    } else {
+      const splitX = gw * 0.54;
+      const r1 = Math.min(splitX * 0.42, gh * 0.42);
+      const r2 = Math.min((gw - splitX) * 0.37, gh * 0.40);
+      layoutG = { w: gw, h: gh, dpr, stacked: false, splitX, globeCx: splitX * 0.50, globeCy: gh * 0.49, globeR: r1, secCx: splitX + (gw - splitX) * 0.50, secCy: gh * 0.49, secR: r2 };
+    }
+
+    const dr = drumCanvas.parentElement.getBoundingClientRect();
+    const dw = Math.max(280, Math.round(dr.width));
+    const dh = Math.max(160, Math.round(dr.height));
+    drumCanvas.width = Math.round(dw * dpr);
+    drumCanvas.height = Math.round(dh * dpr);
+    const leftPad = dw < 620 ? 58 : 112;
+    const rightPad = dw < 620 ? 78 : 168;
+    const topPad = 24;
+    const botPad = 10;
+    const nRows = watchSta ? 4 : 3;
+    const availH = Math.max(100, dh - topPad - botPad);
+    // Give locator rows slightly more height than watch row
+    const rows = [];
+    let yCur = topPad;
+    const weights = watchSta ? [1.08, 1.08, 1.08, 0.82] : [1, 1, 1];
+    const wSum = weights.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < nRows; i++) {
+      const rh = availH * (weights[i] / wSum);
+      rows.push({ y: yCur, h: rh, midY: yCur + rh * 0.5 });
+      yCur += rh;
+    }
+    layoutD = { w: dw, h: dh, dpr, left: leftPad, right: rightPad, top: topPad, bottom: botPad, plotW: Math.max(80, dw - leftPad - rightPad), rows };
+  }
+
+  // ---- Orthographic Projection Helpers ----
+  function projectVec(v, cLat, cLon, cx, cy, R) {
+    const la0 = cLat * Math.PI / 180;
+    const lo0 = cLon * Math.PI / 180;
+    const sLo = Math.sin(lo0), cLo = Math.cos(lo0);
+    const sLa = Math.sin(la0), cLa = Math.cos(la0);
+    // Rotate around Z by -lo0
+    const x1 = v[0] * cLo + v[1] * sLo;
+    const y1 = -v[0] * sLo + v[1] * cLo;
+    const z1 = v[2];
+    // Rotate around Y by +la0 so camera looks along +X
+    const zVis = x1 * cLa + z1 * sLa; // depth toward viewer (>0 is front hemisphere)
+    const yScr = -x1 * sLa + z1 * cLa;
+    const xScr = y1;
+    return { x: cx + xScr * R, y: cy - yScr * R, z: zVis };
+  }
+
+  function screenToLL(px, py) {
+    const { globeCx, globeCy, globeR } = layoutG;
+    const xScr = (px - globeCx) / globeR;
+    const yScr = -(py - globeCy) / globeR;
+    const r2 = xScr * xScr + yScr * yScr;
+    if (r2 > 1) return null;
+    const zVis = Math.sqrt(1 - r2);
+    const la0 = camLat * Math.PI / 180;
+    const lo0 = camLon * Math.PI / 180;
+    const sLo = Math.sin(lo0), cLo = Math.cos(lo0);
+    const sLa = Math.sin(la0), cLa = Math.cos(la0);
+    const x1 = zVis * cLa - yScr * sLa;
+    const z1 = zVis * sLa + yScr * cLa;
+    const y1 = xScr;
+    const vx = x1 * cLo - y1 * sLo;
+    const vy = x1 * sLo + y1 * cLo;
+    return Q.vecToLL([vx, vy, z1]);
+  }
+
+  function drawSphericalCircle(ctx, lat, lon, deg, color, lineWidth, dash, alpha) {
+    if (deg <= 0.1 || deg >= 179.9) return;
+    const { globeCx, globeCy, globeR } = layoutG;
+    const nSeg = 96;
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lineWidth;
+    ctx.globalAlpha = alpha;
+    if (dash) ctx.setLineDash(dash);
+    ctx.beginPath();
+    let penDown = false;
+    for (let i = 0; i <= nSeg; i++) {
+      const brg = (i / nSeg) * Math.PI * 2;
+      const pt = Q.destPoint(lat, lon, deg, brg);
+      const pr = projectVec(Q.llToVec(pt.lat, pt.lon), camLat, camLon, globeCx, globeCy, globeR);
+      if (pr.z >= -0.02) {
+        if (!penDown) { ctx.moveTo(pr.x, pr.y); penDown = true; }
+        else ctx.lineTo(pr.x, pr.y);
+      } else {
+        penDown = false;
+      }
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawGreatCircleArc(ctx, lat1, lon1, lat2, lon2, color, lw, dash) {
+    const { globeCx, globeCy, globeR } = layoutG;
+    const a = Q.llToVec(lat1, lon1);
+    const b = Q.llToVec(lat2, lon2);
+    const dot = Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]));
+    const omega = Math.acos(dot);
+    if (omega < 1e-5) return;
+    const sinO = Math.sin(omega);
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lw;
+    if (dash) ctx.setLineDash(dash);
+    ctx.beginPath();
+    let down = false;
+    const steps = 40;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const w1 = Math.sin((1 - t) * omega) / sinO;
+      const w2 = Math.sin(t * omega) / sinO;
+      const v = [a[0] * w1 + b[0] * w2, a[1] * w1 + b[1] * w2, a[2] * w1 + b[2] * w2];
+      const pr = projectVec(v, camLat, camLon, globeCx, globeCy, globeR);
+      if (pr.z >= 0) {
+        if (!down) { ctx.moveTo(pr.x, pr.y); down = true; }
+        else ctx.lineTo(pr.x, pr.y);
+      } else down = false;
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // ---- Render Upper Stage: Globe (left) + PREM Earth Cross-Section (right) ----
+  function renderGlobeStage() {
+    const ctx = gCtx;
+    const { w, h, dpr, globeCx, globeCy, globeR, secCx, secCy, secR, stacked, splitX } = layoutG;
+    ctx.save();
+    ctx.scale(dpr, dpr);
+    ctx.clearRect(0, 0, w, h);
+
+    // Subtle oscilloscope background grid
+    ctx.strokeStyle = 'rgba(24, 216, 240, 0.038)';
+    ctx.lineWidth = 1;
+    const step = 36;
+    ctx.beginPath();
+    for (let x = 0; x < w; x += step) { ctx.moveTo(x, 0); ctx.lineTo(x, h); }
+    for (let y = 0; y < h; y += step) { ctx.moveTo(0, y); ctx.lineTo(w, y); }
+    ctx.stroke();
+
+    // Subtle divider between globe and cross-section
+    ctx.strokeStyle = 'rgba(24, 216, 240, 0.16)';
+    ctx.beginPath();
+    if (stacked) { ctx.moveTo(16, h * 0.5); ctx.lineTo(w - 16, h * 0.5); }
+    else { ctx.moveTo(splitX, 14); ctx.lineTo(splitX, h - 14); }
+    ctx.stroke();
+
+    // ==================== LEFT: 3D ORTHOGRAPHIC GLOBE ====================
+    // Atmosphere rim glow
+    const glow = ctx.createRadialGradient(globeCx, globeCy, globeR * 0.85, globeCx, globeCy, globeR * 1.15);
+    glow.addColorStop(0, 'rgba(24, 216, 240, 0.12)');
+    glow.addColorStop(1, 'rgba(24, 216, 240, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.arc(globeCx, globeCy, globeR * 1.15, 0, Math.PI * 2); ctx.fill();
+
+    // Ocean sphere fill
+    const seaGrad = ctx.createRadialGradient(globeCx - globeR * 0.28, globeCy - globeR * 0.25, globeR * 0.1, globeCx, globeCy, globeR);
+    seaGrad.addColorStop(0, '#10212e');
+    seaGrad.addColorStop(0.7, '#0a151e');
+    seaGrad.addColorStop(1, '#060c12');
+    ctx.fillStyle = seaGrad;
+    ctx.beginPath(); ctx.arc(globeCx, globeCy, globeR, 0, Math.PI * 2); ctx.fill();
+
+    ctx.save();
+    ctx.beginPath(); ctx.arc(globeCx, globeCy, globeR, 0, Math.PI * 2); ctx.clip();
+
+    // Graticule (lat/lon every 30 deg)
+    ctx.strokeStyle = 'rgba(92, 148, 174, 0.16)';
+    ctx.lineWidth = 0.8;
+    for (let lat = -60; lat <= 60; lat += 30) {
+      ctx.beginPath();
+      let down = false;
+      for (let lon = -180; lon <= 180; lon += 6) {
+        const pr = projectVec(Q.llToVec(lat, lon), camLat, camLon, globeCx, globeCy, globeR);
+        if (pr.z >= 0) { if (!down) { ctx.moveTo(pr.x, pr.y); down = true; } else ctx.lineTo(pr.x, pr.y); }
+        else down = false;
+      }
+      ctx.stroke();
+    }
+    for (let lon = -180; lon < 180; lon += 30) {
+      ctx.beginPath();
+      let down = false;
+      for (let lat = -84; lat <= 84; lat += 6) {
+        const pr = projectVec(Q.llToVec(lat, lon), camLat, camLon, globeCx, globeCy, globeR);
+        if (pr.z >= 0) { if (!down) { ctx.moveTo(pr.x, pr.y); down = true; } else ctx.lineTo(pr.x, pr.y); }
+        else down = false;
+      }
+      ctx.stroke();
+    }
+
+    // Natural Earth 110m continents
+    ctx.fillStyle = '#182b37';
+    ctx.strokeStyle = '#3f6a7e';
+    ctx.lineWidth = 0.9;
+    for (let pi = 0; pi < COAST_POLYS.length; pi++) {
+      const poly = COAST_POLYS[pi];
+      let anyVis = false;
+      ctx.beginPath();
+      let down = false;
+      for (let i = 0; i <= poly.length; i++) {
+        const v = poly[i % poly.length];
+        const pr = projectVec(v, camLat, camLon, globeCx, globeCy, globeR);
+        if (pr.z >= -0.04) {
+          anyVis = true;
+          if (!down) { ctx.moveTo(pr.x, pr.y); down = true; }
+          else ctx.lineTo(pr.x, pr.y);
+        } else {
+          down = false;
+        }
+      }
+      if (anyVis) { ctx.fill(); ctx.stroke(); }
+    }
+
+    // Live expanding seismic wavefront rings around true epicenter (only when revealed!)
+    if (revealed && currentCase) {
+      const pRingDeg = invertPTime(waveCycle % 1050);
+      const sRingDeg = invertSTime(waveCycle % 1550);
+      if (pRingDeg > 0.5 && pRingDeg < Q.MAX_P_DEG) {
+        drawSphericalCircle(ctx, currentCase.lat, currentCase.lon, pRingDeg, '#18d8f0', 2.2, null, 0.85);
+      }
+      if (sRingDeg > 0.5 && sRingDeg < Q.MAX_S_DEG) {
+        drawSphericalCircle(ctx, currentCase.lat, currentCase.lon, sRingDeg, '#ff5c38', 2.2, [6, 4], 0.85);
+      }
+      // Show P-shadow boundary ring at 98.4 deg
+      drawSphericalCircle(ctx, currentCase.lat, currentCase.lon, Q.MAX_P_DEG, 'rgba(255, 92, 56, 0.35)', 1.2, [3, 5], 0.65);
+    }
+
+    // Player's 3 trilateration distance circles from S-P picks
+    const ringColors = ['#18d8f0', '#5ae6ff', '#28c4d8'];
+    for (let i = 0; i < stations.length; i++) {
+      const s = stations[i];
+      const pk = picks[i];
+      const isSel = selectedStaIdx === i;
+      drawSphericalCircle(ctx, s.lat, s.lon, pk.deg, ringColors[i], isSel ? 2.4 : 1.7, null, isSel ? 0.95 : 0.72);
+    }
+
+    // Error vector line between player's fix and truth once revealed
+    if (revealed && estFix) {
+      drawGreatCircleArc(ctx, estFix.lat, estFix.lon, currentCase.lat, currentCase.lon, '#ffffff', 1.6, [4, 3]);
+    }
+
+    // Station markers (3 locators + 1 watch)
+    const allStas = watchSta ? stations.concat([watchSta]) : stations;
+    for (let i = 0; i < allStas.length; i++) {
+      const s = allStas[i];
+      const pr = projectVec(Q.llToVec(s.lat, s.lon), camLat, camLon, globeCx, globeCy, globeR);
+      if (pr.z < 0) continue;
+      const isWatch = i === 3;
+      const isSel = selectedStaIdx === i;
+      ctx.save();
+      ctx.translate(pr.x, pr.y);
+      if (isWatch) {
+        // Diamond for shadow/PKP watch station
+        ctx.fillStyle = s.zone === 'pkp' ? '#a8f0ff' : '#ff5c38';
+        ctx.strokeStyle = '#080d12';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(0, -6.5); ctx.lineTo(6.5, 0); ctx.lineTo(0, 6.5); ctx.lineTo(-6.5, 0); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+      } else {
+        // Triangle for seismic station (standard cartographic symbol)
+        const sz = isSel ? 7.5 : 6;
+        // Arrival flash pulse
+        if (!FIXED && !REDUCED && s.tP && Math.abs(simTime - s.tP) < 35) {
+          ctx.strokeStyle = '#18d8f0';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.stroke();
+        }
+        if (!FIXED && !REDUCED && s.tS && Math.abs(simTime - s.tS) < 45) {
+          ctx.strokeStyle = '#ff5c38';
+          ctx.lineWidth = 2.0;
+          ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.fillStyle = isSel ? '#ffffff' : '#18d8f0';
+        ctx.strokeStyle = '#061016';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(0, -sz); ctx.lineTo(sz * 0.9, sz * 0.75); ctx.lineTo(-sz * 0.9, sz * 0.75); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+      }
+      ctx.font = '600 11px "Azeret Mono", monospace';
+      ctx.fillStyle = isSel ? '#ffffff' : '#c6e8f2';
+      ctx.fillText(s.code, 9, 4);
+      ctx.restore();
+    }
+
+    // Player's estimated epicenter crosshair
+    if (estFix) {
+      const pr = projectVec(Q.llToVec(estFix.lat, estFix.lon), camLat, camLon, globeCx, globeCy, globeR);
+      if (pr.z >= 0) {
+        ctx.save();
+        ctx.translate(pr.x, pr.y);
+        ctx.strokeStyle = '#18d8f0';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(0, 0, 9, 0, Math.PI * 2);
+        ctx.moveTo(-14, 0); ctx.lineTo(-5, 0);
+        ctx.moveTo(5, 0); ctx.lineTo(14, 0);
+        ctx.moveTo(0, -14); ctx.lineTo(0, -5);
+        ctx.moveTo(0, 5); ctx.lineTo(0, 14);
+        ctx.stroke();
+        ctx.font = '600 10.5px "Azeret Mono", monospace';
+        ctx.fillStyle = '#18d8f0';
+        ctx.textAlign = 'right';
+        ctx.fillText('FIX', -14, 13);
+        ctx.textAlign = 'left';
+        ctx.restore();
+      }
+    }
+
+    // True epicenter star (when revealed)
+    if (revealed && currentCase) {
+      const pr = projectVec(Q.llToVec(currentCase.lat, currentCase.lon), camLat, camLon, globeCx, globeCy, globeR);
+      if (pr.z >= 0) {
+        ctx.save();
+        ctx.translate(pr.x, pr.y);
+        const pulse = (FIXED || REDUCED) ? 1 : (0.85 + 0.25 * Math.sin(waveCycle * 0.04));
+        ctx.strokeStyle = 'rgba(255, 92, 56, 0.55)';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(0, 0, 14 * pulse, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = '#ff5c38';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.4;
+        drawStar(ctx, 0, 0, 5, 9, 4);
+        ctx.fill(); ctx.stroke();
+        ctx.font = '700 11px "Chakra Petch", sans-serif';
+        ctx.fillStyle = '#ffb49f';
+        ctx.fillText('EPICENTER', 13, 14);
+        ctx.restore();
+      }
+    }
+
+    ctx.restore(); // end globe clip
+
+    // Globe rim stroke
+    ctx.strokeStyle = 'rgba(24, 216, 240, 0.42)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(globeCx, globeCy, globeR, 0, Math.PI * 2); ctx.stroke();
+
+    // Globe corner header label
+    ctx.font = '600 11px "Chakra Petch", sans-serif';
+    ctx.fillStyle = '#84a4b4';
+    ctx.fillText('GLOBAL NETWORK · SPHERICAL TRILATERATION', 14, 20);
+
+    // ==================== RIGHT: PREM EARTH CROSS-SECTION ====================
+    renderCrossSection(ctx, secCx, secCy, secR, stacked ? h * 0.5 + 18 : 20, stacked ? 14 : splitX + 16);
+
+    ctx.restore();
+  }
+
+  function renderCrossSection(ctx, cx, cy, R, labelY, labelX) {
+    const rOC = R * (3480.0 / Q.R_EARTH);
+    const rIC = R * (1221.5 / Q.R_EARTH);
+    const r670 = R * (5701.0 / Q.R_EARTH);
+
+    // Section title
+    ctx.font = '600 11px "Chakra Petch", sans-serif';
+    ctx.fillStyle = '#84a4b4';
+    ctx.fillText(layoutG.stacked ? 'PREM INTERIOR · LIQUID-CORE SHADOW' : 'PREM EARTH INTERIOR · LIQUID OUTER-CORE SHADOW ZONE', labelX, labelY);
+
+    // Shadow zone wedges outside Earth perimeter (symmetrical right/left, highlight right side 0..180 deg)
+    // Angle convention: 0 deg at TOP (12 o'clock), increasing clockwise on right (0..180) and counter-clockwise on left
+    const aPmax = Q.MAX_P_DEG * Math.PI / 180;
+    const aSmax = Q.MAX_S_DEG * Math.PI / 180;
+    const aPKP = Q.PKP_CAUSTIC_DEG * Math.PI / 180;
+
+    // P-wave shadow arc outside rim (right side: 98.4 deg to 145.1 deg from top)
+    ctx.save();
+    ctx.strokeStyle = 'rgba(24, 216, 240, 0.52)';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.arc(cx, cy, R + 9, -Math.PI / 2 + aPmax, -Math.PI / 2 + aPKP, false);
+    ctx.stroke();
+    // S-wave shadow arc outside rim (left side: 102.7 deg to 180 deg from top)
+    ctx.strokeStyle = 'rgba(255, 92, 56, 0.52)';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.arc(cx, cy, R + 9, Math.PI / 2, Math.PI / 2 + (Math.PI - aSmax), false);
+    ctx.stroke();
+    ctx.restore();
+
+    // Mantle fill
+    const mGrad = ctx.createRadialGradient(cx, cy, rOC, cx, cy, R);
+    mGrad.addColorStop(0, '#17232c');
+    mGrad.addColorStop(0.65, '#101a22');
+    mGrad.addColorStop(1, '#1b2b36');
+    ctx.fillStyle = mGrad;
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
+
+    // 670 km transition discontinuity dashed ring
+    ctx.save();
+    ctx.strokeStyle = 'rgba(132, 164, 180, 0.22)';
+    ctx.setLineDash([3, 4]);
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(cx, cy, r670, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+
+    // Liquid Outer Core (glowing molten iron-orange, vS = 0)
+    const ocGrad = ctx.createRadialGradient(cx, cy, rIC, cx, cy, rOC);
+    ocGrad.addColorStop(0, '#a03b19');
+    ocGrad.addColorStop(0.65, '#682311');
+    ocGrad.addColorStop(1, '#3b150c');
+    ctx.fillStyle = ocGrad;
+    ctx.beginPath(); ctx.arc(cx, cy, rOC, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 118, 68, 0.72)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.arc(cx, cy, rOC, 0, Math.PI * 2); ctx.stroke();
+
+    // Solid Inner Core
+    const icGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, rIC);
+    icGrad.addColorStop(0, '#ffd89c');
+    icGrad.addColorStop(0.7, '#d48748');
+    icGrad.addColorStop(1, '#9c4c24');
+    ctx.fillStyle = icGrad;
+    ctx.beginPath(); ctx.arc(cx, cy, rIC, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 224, 170, 0.65)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(cx, cy, rIC, 0, Math.PI * 2); ctx.stroke();
+
+    // Helper: polar (rKm, thetaRad, side=+1 right / -1 left) -> canvas (x, y)
+    function ptXY(rKm, thetaRad, side) {
+      const rr = (rKm / Q.R_EARTH) * R;
+      const a = -Math.PI / 2 + side * thetaRad;
+      return [cx + rr * Math.cos(a), cy + rr * Math.sin(a)];
+    }
+
+    // Draw background ray fans: Right hemisphere = P & PKP (cyan/ice), Left hemisphere = S & Blocked S (orange-red)
+    function strokeRayPath(path, side, color, lw, maxT, dash) {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = lw;
+      if (dash) ctx.setLineDash(dash);
+      ctx.beginPath();
+      let tip = null;
+      for (let i = 0; i < path.length; i++) {
+        const pt = path[i];
+        const [x, y] = ptXY(pt[0], pt[1], side);
+        if (maxT != null && pt[2] > maxT) {
+          if (i > 0) {
+            const prev = path[i - 1];
+            const f = Math.max(0, Math.min(1, (maxT - prev[2]) / Math.max(1e-6, pt[2] - prev[2])));
+            const rI = prev[0] + f * (pt[0] - prev[0]);
+            const thI = prev[1] + f * (pt[1] - prev[1]);
+            const [xi, yi] = ptXY(rI, thI, side);
+            ctx.lineTo(xi, yi);
+            tip = [xi, yi];
+          }
+          break;
+        }
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+        tip = [x, y];
+      }
+      ctx.stroke();
+      ctx.restore();
+      return tip;
+    }
+
+    const tWaveP = (FIXED || REDUCED) ? 940 : ((waveCycle * 0.95) % 1380);
+    const tWaveS = (FIXED || REDUCED) ? 1020 : ((waveCycle * 0.95) % 1620);
+
+    // Right side: Mantle P rays + Core PKP rays
+    for (const r of FAN.pMantle) {
+      strokeRayPath(r.path, +1, 'rgba(24, 216, 240, 0.25)', 1.0, null);
+      const tip = strokeRayPath(r.path, +1, 'rgba(24, 216, 240, 0.78)', 1.35, tWaveP);
+      if (tip && tWaveP < r.timeS) {
+        ctx.fillStyle = '#a8f8ff';
+        ctx.beginPath(); ctx.arc(tip[0], tip[1], 2.2, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    for (const r of FAN.pkpFan) {
+      strokeRayPath(r.path, +1, 'rgba(168, 240, 255, 0.20)', 0.95, null);
+      const tip = strokeRayPath(r.path, +1, 'rgba(168, 240, 255, 0.72)', 1.25, tWaveP);
+      if (tip && tWaveP < r.timeS) {
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(tip[0], tip[1], 2.1, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    // Left side: Mantle S rays + Core-blocked S rays (stopped dead at CMB!)
+    for (const r of FAN.sMantle) {
+      strokeRayPath(r.path, -1, 'rgba(255, 92, 56, 0.26)', 1.0, null);
+      const tip = strokeRayPath(r.path, -1, 'rgba(255, 92, 56, 0.80)', 1.35, tWaveS);
+      if (tip && tWaveS < r.timeS) {
+        ctx.fillStyle = '#ffc0aa';
+        ctx.beginPath(); ctx.arc(tip[0], tip[1], 2.2, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    for (const b of FAN.sBlocked) {
+      strokeRayPath(b.path, -1, 'rgba(255, 92, 56, 0.36)', 1.05, Math.min(tWaveS, b.timeAtCMB), [3, 3]);
+      // Mark CMB stoppage x
+      const last = b.path[b.path.length - 1];
+      const [bx, by] = ptXY(last[0], last[1], -1);
+      ctx.strokeStyle = 'rgba(255, 130, 96, 0.78)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(bx - 3, by - 3); ctx.lineTo(bx + 3, by + 3);
+      ctx.moveTo(bx + 3, by - 3); ctx.lineTo(bx - 3, by + 3);
+      ctx.stroke();
+    }
+
+    // Highlight selected station's exact PREM ray (if revealed or watch station)
+    const allStas = watchSta ? stations.concat([watchSta]) : stations;
+    const selSta = allStas[selectedStaIdx] || stations[0];
+    if (selSta) {
+      const degShow = (selectedStaIdx < 3 && !revealed) ? picks[selectedStaIdx].deg : selSta.deg;
+      const rP = Q.rayInfoForDelta(degShow, 'P');
+      const rS = Q.rayInfoForDelta(degShow, 'S');
+      const rK = (!rP && degShow >= Q.PKP_CAUSTIC_DEG) ? Q.rayInfoForDelta(degShow, 'PKP') : null;
+      if (rP) strokeRayPath(rP.path, +1, '#18d8f0', 2.4, null);
+      if (rS) strokeRayPath(rS.path, -1, '#ff5c38', 2.4, null);
+      if (rK) strokeRayPath(rK.path, +1, '#d8f9ff', 2.4, null);
+    }
+
+    // Earth perimeter stroke
+    ctx.strokeStyle = 'rgba(228, 243, 248, 0.55)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+
+    // Source star at 0 deg (top)
+    ctx.fillStyle = '#ff5c38';
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.2;
+    drawStar(ctx, cx, cy - R, 5, 7, 3.2);
+    ctx.fill(); ctx.stroke();
+
+    // Plot stations along perimeter (P/PKP side on right)
+    for (let i = 0; i < allStas.length; i++) {
+      const s = allStas[i];
+      const isWatch = i === 3;
+      const degPlot = (!isWatch && !revealed) ? picks[i].deg : s.deg;
+      const [sx, sy] = ptXY(Q.R_EARTH, degPlot * Math.PI / 180, +1);
+      const isSel = selectedStaIdx === i;
+      ctx.fillStyle = isWatch ? (s.zone === 'pkp' ? '#a8f0ff' : '#ff5c38') : (isSel ? '#ffffff' : '#18d8f0');
+      ctx.beginPath(); ctx.arc(sx, sy, isSel ? 4.8 : 3.6, 0, Math.PI * 2); ctx.fill();
+      if (isSel || isWatch) {
+        const a = -Math.PI / 2 + degPlot * Math.PI / 180;
+        const lx = cx + (R + 18) * Math.cos(a);
+        const ly = cy + (R + 18) * Math.sin(a);
+        ctx.font = '600 10px "Azeret Mono", monospace';
+        ctx.textAlign = Math.cos(a) >= 0 ? 'left' : 'right';
+        ctx.fillStyle = isWatch ? (s.zone === 'pkp' ? '#a8f0ff' : '#ff9880') : '#ffffff';
+        ctx.fillText(`${s.code} ${degPlot.toFixed(0)}°`, lx, ly + 3);
+        ctx.textAlign = 'left';
+      }
+    }
+
+    // Core & shadow callout labels
+    ctx.textAlign = 'center';
+    ctx.font = '600 9.5px "Azeret Mono", monospace';
+    ctx.fillStyle = '#ffd8a8';
+    ctx.fillText('SOLID', cx, cy - 2);
+    ctx.fillText('INNER', cx, cy + 9);
+    ctx.fillStyle = 'rgba(255, 198, 165, 0.90)';
+    ctx.fillText('LIQUID OUTER CORE (vS = 0)', cx, cy - rIC - (rOC - rIC) * 0.45);
+
+    // Side labels for P shadow and S shadow (placed cleanly outside perimeter, away from station markers)
+    const lblPad = layoutG.stacked ? R * 0.96 : R * 1.07;
+    ctx.font = '600 10px "Chakra Petch", sans-serif';
+    ctx.fillStyle = '#18d8f0';
+    ctx.textAlign = 'left';
+    ctx.fillText('P + PKP RAYS', cx + R * 0.62, cy - R * 0.86);
+    ctx.fillStyle = '#8eeeff';
+    ctx.fillText('P SHADOW', cx + lblPad, cy + R * 0.28);
+    ctx.font = '500 9.5px "Azeret Mono", monospace';
+    ctx.fillText('98°–145°', cx + lblPad, cy + R * 0.39);
+
+    ctx.textAlign = 'right';
+    ctx.font = '600 10px "Chakra Petch", sans-serif';
+    ctx.fillStyle = '#ff6b4a';
+    ctx.fillText('S RAYS (BLOCKED)', cx - R * 0.60, cy - R * 0.86);
+    ctx.fillStyle = '#ff9880';
+    ctx.fillText('S SHADOW', cx - lblPad, cy + R * 0.44);
+    ctx.font = '500 9.5px "Azeret Mono", monospace';
+    ctx.fillText('103°–180°', cx - lblPad, cy + R * 0.55);
+    ctx.textAlign = 'left';
+  }
+
+  // Helpers to convert elapsed seconds to wave front angular radius for globe animation
+  function invertPTime(tSec) {
+    if (tSec <= 0) return 0;
+    let lo = 0, hi = Q.MAX_P_DEG - 0.1;
+    if (tSec >= Q.travelTimeP(hi)) return Q.MAX_P_DEG;
+    for (let i = 0; i < 20; i++) {
+      const m = 0.5 * (lo + hi);
+      if (Q.travelTimeP(m) < tSec) lo = m; else hi = m;
+    }
+    return 0.5 * (lo + hi);
+  }
+  function invertSTime(tSec) {
+    if (tSec <= 0) return 0;
+    let lo = 0, hi = Q.MAX_S_DEG - 0.1;
+    if (tSec >= Q.travelTimeS(hi)) return Q.MAX_S_DEG;
+    for (let i = 0; i < 20; i++) {
+      const m = 0.5 * (lo + hi);
+      if (Q.travelTimeS(m) < tSec) lo = m; else hi = m;
+    }
+    return 0.5 * (lo + hi);
+  }
+
+  function drawStar(ctx, cx, cy, spikes, outerR, innerR) {
+    let rot = -Math.PI / 2;
+    const step = Math.PI / spikes;
+    ctx.beginPath();
+    for (let i = 0; i < spikes * 2; i++) {
+      const r = (i % 2 === 0) ? outerR : innerR;
+      const x = cx + Math.cos(rot) * r;
+      const y = cy + Math.sin(rot) * r;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      rot += step;
+    }
+    ctx.closePath();
+  }
+
+  // ---- Render Lower Stage: 4-Channel Seismograph Drum Recorder ----
+  function renderDrumStage() {
+    const ctx = dCtx;
+    const { w, h, dpr, left, right, top, plotW, rows } = layoutD;
+    ctx.save();
+    ctx.scale(dpr, dpr);
+    ctx.clearRect(0, 0, w, h);
+
+    // Drum backdrop
+    ctx.fillStyle = '#070c11';
+    ctx.fillRect(0, 0, w, h);
+
+    // Time axis header
+    ctx.fillStyle = '#0a1219';
+    ctx.fillRect(0, 0, w, top);
+    ctx.strokeStyle = 'rgba(24, 216, 240, 0.20)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(0, top); ctx.lineTo(w, top); ctx.stroke();
+
+    const tickStep = w < 620 ? 400 : (maxSec <= 1000 ? 100 : 200);
+    ctx.font = '500 10px "Azeret Mono", monospace';
+    ctx.fillStyle = '#7ba0b2';
+    ctx.fillText(w < 620 ? 'STA' : 'STATION', 12, 16);
+    ctx.fillText(w < 620 ? 'DIST' : 'S−P LAG / RADIUS', w - right + 14, 16);
+
+    for (let t = 0; t <= maxSec; t += tickStep) {
+      const x = left + (t / maxSec) * plotW;
+      ctx.strokeStyle = 'rgba(24, 216, 240, 0.10)';
+      ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, h); ctx.stroke();
+      ctx.fillStyle = '#7ba0b2';
+      if (t === 0) {
+        ctx.textAlign = 'left';
+        ctx.fillText('0s', x + 2, 16);
+      } else if (t >= maxSec) {
+        ctx.textAlign = 'right';
+        ctx.fillText(t + 's', x - 4, 16);
+      } else {
+        ctx.textAlign = 'center';
+        ctx.fillText(t + 's', x, 16);
+      }
+    }
+    ctx.textAlign = 'left';
+
+    const allStas = watchSta ? stations.concat([watchSta]) : stations;
+    const allTraces = watchSta ? traces.concat([watchTrace]) : traces;
+
+    // Draw each drum channel
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i];
+      const s = allStas[i];
+      const tr = allTraces[i];
+      const isWatch = i === 3;
+      const isSel = selectedStaIdx === i;
+
+      // Row background
+      ctx.fillStyle = isSel ? 'rgba(24, 216, 240, 0.065)' : (i % 2 === 0 ? 'rgba(13, 22, 30, 0.72)' : 'rgba(9, 16, 22, 0.72)');
+      ctx.fillRect(0, row.y, w, row.h);
+      ctx.strokeStyle = 'rgba(132, 164, 180, 0.14)';
+      ctx.beginPath(); ctx.moveTo(0, row.y + row.h); ctx.lineTo(w, row.y + row.h); ctx.stroke();
+
+      // Baseline
+      ctx.strokeStyle = 'rgba(132, 164, 180, 0.18)';
+      ctx.beginPath(); ctx.moveTo(left, row.midY); ctx.lineTo(left + plotW, row.midY); ctx.stroke();
+
+      // Left station label
+      ctx.fillStyle = isWatch ? (s.zone === 'pkp' ? '#a8f0ff' : '#ff8a70') : (isSel ? '#ffffff' : '#18d8f0');
+      ctx.font = '700 13px "Chakra Petch", sans-serif';
+      ctx.fillText(s.code, 12, row.midY - 2);
+      ctx.fillStyle = '#7c9cad';
+      ctx.font = '400 10.5px "Barlow", sans-serif';
+      if (w >= 620) {
+        ctx.fillText(s.place.split(',')[0], 12, row.midY + 13);
+      } else {
+        ctx.fillText(isWatch ? (s.zone === 'pkp' ? 'PKP' : 'SHDW') : 'LOC', 12, row.midY + 12);
+      }
+
+      // Draw waveform up to simTime (or full once simTime >= maxSec)
+      const visRatio = Math.min(1, simTime / maxSec);
+      const nDraw = Math.max(2, Math.floor(tr.length * visRatio));
+      const amp = row.h * 0.41;
+
+      // Subtle shaded S-P interval span for locator rows
+      if (!isWatch) {
+        const pk = picks[i];
+        const xP = left + (pk.tP / maxSec) * plotW;
+        const xS = left + (pk.tS / maxSec) * plotW;
+        ctx.fillStyle = 'rgba(24, 216, 240, 0.085)';
+        ctx.fillRect(Math.min(xP, xS), row.y + 3, Math.abs(xS - xP), row.h - 6);
+      }
+
+      // Trace glow + crisp phosphor stroke
+      ctx.save();
+      ctx.strokeStyle = isWatch ? (s.zone === 'pkp' ? '#9beeff' : '#809ba8') : '#bfeef7';
+      ctx.lineWidth = isWatch ? 1.15 : 1.3;
+      ctx.beginPath();
+      for (let k = 0; k < nDraw; k++) {
+        const x = left + (k / (tr.length - 1)) * plotW;
+        const y = row.midY - tr[k] * amp;
+        if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // Glowing stylus pen tip while sweeping
+      if (visRatio < 0.999) {
+        const tipX = left + ((nDraw - 1) / (tr.length - 1)) * plotW;
+        const tipY = row.midY - tr[nDraw - 1] * amp;
+        ctx.fillStyle = '#18d8f0';
+        ctx.beginPath(); ctx.arc(tipX, tipY, 3.2, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+
+      // If revealed, show faint truth arrival ticks for educational comparison
+      if (revealed) {
+        if (s.tP !== null) {
+          const tx = left + (s.tP / maxSec) * plotW;
+          ctx.strokeStyle = 'rgba(24, 216, 240, 0.55)';
+          ctx.setLineDash([2, 2]);
+          ctx.beginPath(); ctx.moveTo(tx, row.y + 2); ctx.lineTo(tx, row.y + row.h - 2); ctx.stroke();
+          ctx.setLineDash([]);
+        }
+        if (s.tS !== null) {
+          const tx = left + (s.tS / maxSec) * plotW;
+          ctx.strokeStyle = 'rgba(255, 92, 56, 0.55)';
+          ctx.setLineDash([2, 2]);
+          ctx.beginPath(); ctx.moveTo(tx, row.y + 2); ctx.lineTo(tx, row.y + row.h - 2); ctx.stroke();
+          ctx.setLineDash([]);
+        }
+      }
+
+      if (!isWatch) {
+        // Draggable P (cyan) and S (orange-red) cursor flags
+        const pk = picks[i];
+        drawCursorFlag(ctx, left + (pk.tP / maxSec) * plotW, row, 'P', '#18d8f0', dragCursor && dragCursor.staIdx === i && dragCursor.which === 'P');
+        drawCursorFlag(ctx, left + (pk.tS / maxSec) * plotW, row, 'S', '#ff5c38', dragCursor && dragCursor.staIdx === i && dragCursor.which === 'S');
+
+        // Right-side readout
+        const rx = w - right + 10;
+        ctx.font = '600 11.5px "Azeret Mono", monospace';
+        ctx.fillStyle = '#e4f3f8';
+        ctx.fillText(w < 620 ? `${pk.deg.toFixed(1)}°` : `Δt ${Math.round(pk.sp)}s`, rx, row.midY - 2);
+        ctx.font = '500 10.5px "Azeret Mono", monospace';
+        ctx.fillStyle = '#18d8f0';
+        ctx.fillText(w < 620 ? `${Math.round(pk.sp)}s` : `${pk.deg.toFixed(1)}° · ${Math.round(pk.km).toLocaleString()} km`, rx, row.midY + 13);
+      } else {
+        // Watch station badge (Liquid-core shadow or PKP caustic)
+        if (s.tPKP !== null) {
+          const kx = left + (s.tPKP / maxSec) * plotW;
+          ctx.strokeStyle = '#a8f0ff';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.moveTo(kx, row.y + 4); ctx.lineTo(kx, row.y + row.h - 4); ctx.stroke();
+          ctx.fillStyle = '#a8f0ff';
+          ctx.font = '600 9.5px "Azeret Mono", monospace';
+          ctx.fillText('PKP', kx + 4, row.y + 13);
+        }
+        const rx = w - right + 10;
+        ctx.font = '600 10.5px "Chakra Petch", sans-serif';
+        ctx.fillStyle = s.zone === 'pkp' ? '#a8f0ff' : '#ff8a70';
+        ctx.fillText(s.zone === 'pkp' ? 'PKP · NO S' : (w < 620 ? 'SHADOW' : 'CORE SHADOW'), rx, row.midY - 1);
+        ctx.font = '500 10px "Azeret Mono", monospace';
+        ctx.fillStyle = '#84a4b4';
+        ctx.fillText(`${s.deg.toFixed(1)}°`, rx, row.midY + 12);
+      }
+    }
+
+    // Subtle moving sweep indicator line along drum once sweep completed (keeps drum alive)
+    if (!FIXED && !REDUCED && simTime >= maxSec) {
+      const scanX = left + (((waveCycle * 0.45) % maxSec) / maxSec) * plotW;
+      ctx.strokeStyle = 'rgba(24, 216, 240, 0.22)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(scanX, top); ctx.lineTo(scanX, h); ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  function drawCursorFlag(ctx, x, row, tag, color, active) {
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = active ? 2.6 : 1.9;
+    ctx.beginPath();
+    ctx.moveTo(x, row.y + 2);
+    ctx.lineTo(x, row.y + row.h - 2);
+    ctx.stroke();
+
+    // Handle tab at top of row
+    const bw = 18, bh = 14;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(x - bw / 2, row.y + 2, bw, bh, 3) : ctx.rect(x - bw / 2, row.y + 2, bw, bh);
+    ctx.fill();
+    ctx.fillStyle = '#061016';
+    ctx.font = '700 10px "Azeret Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(tag, x, row.y + 12.5);
+    ctx.restore();
+  }
+
+  function renderAll() {
+    renderGlobeStage();
+    renderDrumStage();
+  }
+
+  // ---- Pointer Events: Globe Rotation + Station Click ----
+  globeCanvas.addEventListener('pointerdown', e => {
+    ensureAudio();
+    const r = globeCanvas.getBoundingClientRect();
+    const px = e.clientX - r.left, py = e.clientY - r.top;
+    const distG = Math.hypot(px - layoutG.globeCx, py - layoutG.globeCy);
+    if (distG <= layoutG.globeR * 1.08) {
+      // Check if clicking a station marker
+      const allStas = watchSta ? stations.concat([watchSta]) : stations;
+      for (let i = 0; i < allStas.length; i++) {
+        const pr = projectVec(Q.llToVec(allStas[i].lat, allStas[i].lon), camLat, camLon, layoutG.globeCx, layoutG.globeCy, layoutG.globeR);
+        if (pr.z >= 0 && Math.hypot(px - pr.x, py - pr.y) < 16) {
+          selectedStaIdx = i;
+          playRumble('tick');
+          renderAll();
+          return;
+        }
+      }
+      dragGlobe = { x0: px, y0: py, lat0: camLat, lon0: camLon };
+      globeCanvas.setPointerCapture(e.pointerId);
+    }
+  });
+
+  globeCanvas.addEventListener('pointermove', e => {
+    if (!dragGlobe) return;
+    const r = globeCanvas.getBoundingClientRect();
+    const px = e.clientX - r.left, py = e.clientY - r.top;
+    const dx = px - dragGlobe.x0, dy = py - dragGlobe.y0;
+    const scale = 110 / Math.max(80, layoutG.globeR);
+    camLon = ((dragGlobe.lon0 - dx * scale + 540) % 360) - 180;
+    camLat = Math.max(-80, Math.min(80, dragGlobe.lat0 + dy * scale));
+    targetCamLat = camLat;
+    targetCamLon = camLon;
+    renderAll();
+  });
+
+  globeCanvas.addEventListener('pointerup', e => {
+    if (dragGlobe) {
+      dragGlobe = null;
+      try { globeCanvas.releasePointerCapture(e.pointerId); } catch (_) {}
+    }
+  });
+
+  // ---- Pointer Events: Drum P & S Cursor Dragging ----
+  function hitTestDrum(px, py) {
+    const { left, plotW, rows } = layoutD;
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i];
+      if (py >= row.y && py <= row.y + row.h) {
+        if (i >= 3) return { staIdx: 3, which: null };
+        const xP = left + (picks[i].tP / maxSec) * plotW;
+        const xS = left + (picks[i].tS / maxSec) * plotW;
+        const dP = Math.abs(px - xP);
+        const dS = Math.abs(px - xS);
+        if (dP <= 24 || dS <= 24) {
+          return { staIdx: i, which: dP <= dS ? 'P' : 'S' };
+        }
+        // Clicking anywhere on trace selects nearest cursor and moves it smoothly
+        if (px >= left && px <= left + plotW) {
+          return { staIdx: i, which: dP <= dS ? 'P' : 'S', snapClick: true };
+        }
+        return { staIdx: i, which: null };
+      }
+    }
+    return null;
+  }
+
+  function applyCursorX(staIdx, which, px) {
+    const { left, plotW } = layoutD;
+    const tRaw = ((px - left) / plotW) * maxSec;
+    const pk = picks[staIdx];
+    if (which === 'P') {
+      pk.tP = Math.max(5, Math.min(pk.tS - 12, tRaw));
+    } else {
+      pk.tS = Math.max(pk.tP + 12, Math.min(maxSec - 5, tRaw));
+    }
+    recomputeEstimate(false);
+    renderAll();
+  }
+
+  drumCanvas.addEventListener('pointerdown', e => {
+    ensureAudio();
+    const r = drumCanvas.getBoundingClientRect();
+    const px = e.clientX - r.left, py = e.clientY - r.top;
+    const hit = hitTestDrum(px, py);
+    if (!hit) return;
+    selectedStaIdx = hit.staIdx;
+    if (hit.which) {
+      dragCursor = { staIdx: hit.staIdx, which: hit.which, lastTickT: -999 };
+      drumCanvas.setPointerCapture(e.pointerId);
+      applyCursorX(hit.staIdx, hit.which, px);
+      playRumble('tick');
+    } else {
+      renderAll();
+    }
+  });
+
+  drumCanvas.addEventListener('pointermove', e => {
+    const r = drumCanvas.getBoundingClientRect();
+    const px = e.clientX - r.left, py = e.clientY - r.top;
+    if (dragCursor) {
+      applyCursorX(dragCursor.staIdx, dragCursor.which, px);
+      const tNow = picks[dragCursor.staIdx][dragCursor.which === 'P' ? 'tP' : 'tS'];
+      if (Math.abs(tNow - dragCursor.lastTickT) > 25) {
+        dragCursor.lastTickT = tNow;
+        playRumble('tick');
+      }
+      return;
+    }
+    const hit = hitTestDrum(px, py);
+    hoverCursor = hit && hit.which ? hit : null;
+    drumCanvas.style.cursor = hoverCursor ? 'ew-resize' : 'pointer';
+  });
+
+  drumCanvas.addEventListener('pointerup', e => {
+    if (dragCursor) {
+      recomputeEstimate(true);
+      dragCursor = null;
+      try { drumCanvas.releasePointerCapture(e.pointerId); } catch (_) {}
+      renderAll();
+    }
+  });
+
+  // ---- Controls ----
+  caseBtns.forEach((b, idx) => {
+    b.addEventListener('click', () => {
+      ensureAudio();
+      currentCaseIdx = idx;
+      loadCase(Q.CASES[idx]);
+    });
+  });
+
+  btnRand.addEventListener('click', () => {
+    ensureAudio();
+    currentCaseIdx = -1;
+    randCounter += 1;
+    loadCase(Q.generateRandomCase(randCounter));
+  });
+
+  btnLocate.addEventListener('click', () => {
+    ensureAudio();
+    pinFix();
+  });
+
+  btnAuto.addEventListener('click', () => {
+    ensureAudio();
+    snapAndReveal(true);
+  });
+
+  btnAudio.addEventListener('click', () => {
+    audioEnabled = !audioEnabled;
+    btnAudio.textContent = audioEnabled ? 'Audio: On' : 'Audio: Off';
+    if (audioEnabled) { ensureAudio(); playRumble('tick'); }
+  });
+  if (NO_AUDIO) {
+    audioEnabled = false;
+    btnAudio.textContent = 'Audio: Off';
+  }
+
+  btnWhat.addEventListener('click', () => { whatBackdrop.classList.add('open'); });
+  btnWhatClose.addEventListener('click', () => { whatBackdrop.classList.remove('open'); });
+  whatBackdrop.addEventListener('click', e => {
+    if (e.target === whatBackdrop) whatBackdrop.classList.remove('open');
+  });
+
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Escape') whatBackdrop.classList.remove('open');
+    else if (e.key === 'Enter' && !whatBackdrop.classList.contains('open')) pinFix();
+    else if (e.key >= '1' && e.key <= '4') {
+      currentCaseIdx = parseInt(e.key, 10) - 1;
+      loadCase(Q.CASES[currentCaseIdx]);
+    }
+  });
+
+  // ---- Simulation Tick ----
+  function stepSim(dt) {
+    frameCount++;
+    const prevT = simTime;
+    if (simTime < maxSec) {
+      simTime = Math.min(maxSec, simTime + dt * simSpeed);
+      // Audio arrival triggers during live sweep
+      if (audioEnabled && audioCtx && audioCtx.state === 'running') {
+        for (let i = 0; i < stations.length; i++) {
+          const s = stations[i];
+          if (s.tP && prevT < s.tP && simTime >= s.tP && !lastArrivalPlayed[s.code + 'P']) {
+            lastArrivalPlayed[s.code + 'P'] = true;
+            playRumble('P');
+          }
+          if (s.tS && prevT < s.tS && simTime >= s.tS && !lastArrivalPlayed[s.code + 'S']) {
+            lastArrivalPlayed[s.code + 'S'] = true;
+            playRumble('S');
+          }
+        }
+      }
+    }
+    waveCycle += dt * 115;
+
+    // Smooth camera lerp toward target
+    if (!dragGlobe) {
+      const k = Math.min(1, dt * 4.5);
+      camLat += (targetCamLat - camLat) * k;
+      let dLon = targetCamLon - camLon;
+      if (dLon > 180) dLon -= 360;
+      if (dLon < -180) dLon += 360;
+      camLon = ((camLon + dLon * k + 540) % 360) - 180;
+    }
+    window.__frame = frameCount;
+  }
+
+  function loop(ts) {
+    requestAnimationFrame(loop);
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+    lastTs = ts;
+    stepSim(dt);
+    renderAll();
+  }
+
+  // ---- Expose deterministic testing hooks ----
+  function getState() {
+    return {
+      ready,
+      caseId: currentCase ? currentCase.id : null,
+      caseName: currentCase ? currentCase.name : null,
+      revealed,
+      simTime: +simTime.toFixed(2),
+      frame: frameCount,
+      cam: { lat: +camLat.toFixed(2), lon: +camLon.toFixed(2) },
+      selectedStaIdx,
+      audioEnabled,
+      picks: stations.map((s, i) => ({
+        code: s.code,
+        tP: +picks[i].tP.toFixed(2),
+        tS: +picks[i].tS.toFixed(2),
+        sp: +picks[i].sp.toFixed(2),
+        deg: +picks[i].deg.toFixed(4),
+        km: +picks[i].km.toFixed(1),
+        trueDeg: +s.deg.toFixed(4)
+      })),
+      watch: watchSta ? { code: watchSta.code, deg: +watchSta.deg.toFixed(2), zone: watchSta.zone, tPKP: watchSta.tPKP ? +watchSta.tPKP.toFixed(1) : null } : null,
+      fix: estFix ? { lat: +estFix.lat.toFixed(4), lon: +estFix.lon.toFixed(4), rmsKm: +estFix.rmsKm.toFixed(2) } : null,
+      truth: currentCase ? { lat: currentCase.lat, lon: currentCase.lon } : null,
+      errKm: errKm != null ? +errKm.toFixed(2) : null,
+      grade: gradeObj ? gradeObj.grade : null,
+      log: logEntries
+    };
+  }
+
+  window.step = function (n) {
+    const steps = Math.max(1, n | 0);
+    for (let i = 0; i < steps; i++) stepSim(1 / 60);
+    renderAll();
+    window.__state = getState();
+    return window.__state;
+  };
+
+  window.quakeLocate = {
+    state: getState,
+    setPick: function (staIdx, tP, tS) {
+      if (staIdx < 0 || staIdx >= picks.length) return;
+      picks[staIdx].tP = tP;
+      picks[staIdx].tS = tS;
+      recomputeEstimate(true);
+      renderAll();
+    },
+    selectCase: function (idx) {
+      currentCaseIdx = idx;
+      loadCase(Q.CASES[idx], { instantCam: true });
+    },
+    randomCase: function (seed) {
+      currentCaseIdx = -1;
+      loadCase(Q.generateRandomCase(seed), { instantCam: true });
+    },
+    snapAndReveal: function () { snapAndReveal(true); },
+    pinFix: pinFix
+  };
+
+  // ---- Init ----
+  const ro = new ResizeObserver(() => { resizeCanvases(); renderAll(); });
+  ro.observe(globeCanvas.parentElement);
+  ro.observe(drumCanvas.parentElement);
+  resizeCanvases();
+
+  const initCaseParam = parseInt(params.get('case') || '0', 10);
+  currentCaseIdx = (initCaseParam >= 0 && initCaseParam < Q.CASES.length) ? initCaseParam : 0;
+  loadCase(Q.CASES[currentCaseIdx], {
+    snap: OG,
+    reveal: OG,
+    instantCam: true,
+    simTime: (FIXED || REDUCED || OG) ? null : 120
+  });
+
+  ready = true;
+  window.__frame = frameCount;
+  window.__state = getState();
+
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => { resizeCanvases(); renderAll(); });
+  }
+
+  if (!FIXED && !REDUCED) {
+    requestAnimationFrame(loop);
+  }
+})();
+
+</script>
+</body>
+</html>
