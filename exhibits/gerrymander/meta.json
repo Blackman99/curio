@@ -1,0 +1,11 @@
+{
+ "slug": "gerrymander",
+ "title": "Gerrymander",
+ "no": "071",
+ "date": "2026-12-09",
+ "kind": "Redistricting & voting paradoxes",
+ "blurb": "Same voters, zero ballots changed: redraw five connected hex districts to turn 40% of votes into 60% of seats, measure your plan against all 11,451 legal maps, then flip to identical ranked ballots where Plurality, IRV, and Condorcet pick three different winners.",
+ "color": "#a058b8",
+ "exhibit": "gerrymander",
+ "lane": "science"
+}

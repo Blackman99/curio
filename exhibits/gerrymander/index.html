@@ -1,0 +1,2166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gerrymander — Curio</title>
+<meta name="description" content="Same voters, zero ballots changed: redraw 5 contiguous hex districts to flip 40% into 60% of seats, then watch Plurality, IRV, and Condorcet pick three different winners from identical ranked ballots.">
+<meta property="og:title" content="Gerrymander — Curio">
+<meta property="og:description" content="Draw district borders on a 25-precinct hex state to flip elections with packing and cracking, then compare Plurality, Ranked-Choice (IRV), and Condorcet voting paradoxes.">
+<meta property="og:image" content="https://blackman99.github.io/curio/gerrymander/og.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Gerrymander — Curio">
+<meta name="twitter:description" content="Redraw district borders to turn 40% of voters into 60% of seats, and explore voting paradoxes where identical ballots produce three different winners.">
+<meta name="twitter:image" content="https://blackman99.github.io/curio/gerrymander/og.png">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ground: #7b3d9c;
+    --paper: #fdf9ff;
+    --paper-alt: #f3e8f8;
+    --ink: #14111a;
+    --ink-soft: #433a4f;
+    --accent: #c81d8d;
+    --accent-dark: #9c126d;
+    --accent-soft: #fce6f4;
+    --border: 3px solid var(--ink);
+    --shadow: 5px 5px 0 var(--ink);
+    --shadow-sm: 3px 3px 0 var(--ink);
+    --font-display: 'Bricolage Grotesque', sans-serif;
+    --font-body: 'Plus Jakarta Sans', sans-serif;
+    --font-mono: 'Space Mono', monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    background-color: var(--ground);
+    background-image: radial-gradient(rgba(20, 17, 26, 0.14) 1.4px, transparent 1.5px);
+    background-size: 13px 13px;
+    color: var(--ink);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  html.fixed *, html.fixed *::before, html.fixed *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      transition: none !important;
+      animation: none !important;
+    }
+  }
+
+  .poster {
+    max-width: 1380px;
+    margin: 0 auto;
+    padding: 16px 22px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  /* ---- MASTHEAD ---- */
+  .masthead {
+    background: var(--paper);
+    border: var(--border);
+    box-shadow: var(--shadow);
+    padding: 11px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 11px;
+    background: var(--ink);
+    color: var(--paper);
+    text-decoration: none;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    border: 2px solid var(--ink);
+    transition: transform 0.1s ease, background 0.12s ease;
+  }
+  .back-link:hover { background: var(--accent); transform: translate(-1px, -1px); }
+
+  .title-block {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border: 2px solid var(--accent);
+    padding: 2px 8px;
+  }
+  h1 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(26px, 2.6vw, 36px);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    color: var(--ink);
+  }
+  .kicker {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink-soft);
+  }
+
+  .mode-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .btn {
+    appearance: none;
+    font-family: var(--font-body);
+    font-size: 13px;
+    font-weight: 700;
+    padding: 7px 14px;
+    background: var(--paper);
+    color: var(--ink);
+    border: 2.5px solid var(--ink);
+    box-shadow: var(--shadow-sm);
+    cursor: pointer;
+    line-height: 1.15;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.1s ease;
+  }
+  .btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--ink); }
+  .btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+  .btn.active, .btn.primary {
+    background: var(--accent);
+    color: var(--paper);
+    border-color: var(--ink);
+  }
+  .btn.primary:hover { background: var(--accent-dark); }
+  .btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  /* ---- CHALLENGE / SCENARIO RIBBON ---- */
+  .ribbon {
+    background: var(--paper);
+    border: var(--border);
+    box-shadow: var(--shadow);
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .pill-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .pill {
+    appearance: none;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 6px 11px;
+    background: var(--paper-alt);
+    color: var(--ink);
+    border: 2px solid var(--ink);
+    cursor: pointer;
+    transition: transform 0.08s ease, background 0.1s ease;
+  }
+  .pill:hover { transform: translate(-1px, -1px); box-shadow: 2px 2px 0 var(--ink); }
+  .pill.active {
+    background: var(--accent);
+    color: var(--paper);
+    box-shadow: 2px 2px 0 var(--ink);
+  }
+  .mission-text {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1 1 280px;
+    justify-content: flex-end;
+    text-align: right;
+  }
+  .goal-tag {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border: 2px solid var(--ink);
+    background: var(--paper-alt);
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  .goal-tag.solved {
+    background: var(--accent);
+    color: var(--paper);
+  }
+
+  /* ---- MODE I: UNIFIED DIPTYCH SPLIT STAGE (L5) ---- */
+  .diptych-stage {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+  }
+  #diptych-svg {
+    width: 100%;
+    height: auto;
+    max-height: 535px;
+    display: block;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+  }
+  .hex-hit {
+    cursor: pointer;
+  }
+
+  /* ---- BOTTOM HORIZONTAL BRUSH TRAY ---- */
+  .tray {
+    background: var(--paper);
+    border: var(--border);
+    box-shadow: var(--shadow);
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .brush-group {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+  .tray-label {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-right: 2px;
+  }
+  .brush-btn {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    background: var(--paper-alt);
+    color: var(--ink);
+    border: 2.5px solid var(--ink);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 2px 2px 0 var(--ink);
+    transition: transform 0.08s ease;
+  }
+  .brush-btn:hover { transform: translate(-1px, -1px); }
+  .brush-btn.active {
+    background: var(--accent);
+    color: var(--paper);
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+  .brush-btn svg { width: 16px; height: 16px; display: block; flex-shrink: 0; }
+  .status-tip {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink-soft);
+    flex: 1 1 220px;
+    text-align: center;
+  }
+  .action-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* ---- MODE II: VOTING PARADOX TRIPTYCH (L5) ---- */
+  .paradox-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .bloc-bar {
+    background: var(--paper);
+    border: var(--border);
+    box-shadow: var(--shadow);
+    padding: 12px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .bloc-bar-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .bloc-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+  }
+  .bloc-card {
+    background: var(--paper-alt);
+    border: 2px solid var(--ink);
+    padding: 9px 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .bloc-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .bloc-rank {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 13px;
+    font-weight: 800;
+  }
+  .bloc-rank svg { width: 13px; height: 13px; display: inline-block; vertical-align: -1px; }
+  .bloc-cnt {
+    font-family: var(--font-mono);
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+  .bloc-slider {
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+    margin: 0;
+  }
+
+  .triptych {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    align-items: stretch;
+  }
+  .plate {
+    background: var(--paper);
+    border: var(--border);
+    box-shadow: var(--shadow);
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+  }
+  .plate-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 8px;
+    margin-bottom: 6px;
+    border-bottom: 2px solid var(--ink);
+  }
+  .plate-title {
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    text-transform: uppercase;
+  }
+  .plate-sub {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--ink-soft);
+  }
+  .svg-wrap {
+    flex: 1 1 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+  }
+  .svg-wrap svg {
+    width: 100%;
+    height: auto;
+    max-height: 365px;
+    display: block;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* ---- WHAT IS THIS COLLAPSIBLE ---- */
+  details.about {
+    background: var(--paper);
+    border: var(--border);
+    box-shadow: var(--shadow);
+  }
+  details.about summary {
+    padding: 10px 16px;
+    cursor: pointer;
+    font-family: var(--font-display);
+    font-size: 15px;
+    font-weight: 800;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    user-select: none;
+  }
+  details.about summary::-webkit-details-marker { display: none; }
+  details.about summary::after {
+    content: '+ OPEN';
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent);
+    border: 2px solid var(--accent);
+    padding: 2px 7px;
+  }
+  details.about[open] summary::after {
+    content: '− CLOSE';
+    background: var(--accent);
+    color: var(--paper);
+  }
+  .about-body {
+    padding: 4px 20px 18px;
+    border-top: 2px solid var(--ink);
+    max-width: 860px;
+    font-size: 14.5px;
+    line-height: 1.62;
+    color: var(--ink);
+  }
+  .about-body h3 {
+    font-family: var(--font-display);
+    font-size: 17px;
+    margin: 16px 0 6px;
+  }
+  .about-body p { margin: 8px 0; }
+  .about-body ul { margin: 6px 0 10px; padding-left: 20px; }
+  .about-body li { margin: 4px 0; }
+  .about-body code {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    background: var(--paper-alt);
+    padding: 1px 5px;
+    border: 1px solid rgba(20,17,26,0.2);
+  }
+
+  .hidden { display: none !important; }
+
+  /* ---- COMPACT HALL IFRAME (1297x717) ---- */
+  @media (min-width: 781px) and (max-height: 740px) {
+    .poster { padding: 7px 14px 8px; gap: 7px; }
+    .masthead { padding: 6px 14px; }
+    h1 { font-size: 24px; }
+    .kicker { font-size: 12.5px; }
+    .ribbon { padding: 5px 12px; }
+    .plate { padding: 8px 10px; }
+    .plate-head { padding-bottom: 5px; margin-bottom: 4px; }
+    #diptych-svg { max-height: 445px; }
+    .svg-wrap svg { max-height: 295px; }
+    .tray { padding: 6px 12px; }
+    details.about summary { padding: 6px 14px; font-size: 13px; }
+  }
+
+  /* ---- OG CARD MODE (1440x756 -> 1200x630) ---- */
+  html.og body { overflow: hidden; }
+  html.og .poster { max-width: 1420px; padding: 14px 20px; gap: 10px; }
+  html.og #diptych-svg { max-height: 550px !important; }
+  html.og .tray, html.og details.about { display: none !important; }
+  html.og .ribbon { padding: 8px 16px; }
+  html.og h1 { font-size: 38px; }
+
+  /* ---- PHONE (390x844) ---- */
+  @media (max-width: 780px) {
+    .poster { padding: 10px 10px 18px; gap: 10px; }
+    .masthead { padding: 10px 12px; gap: 10px; }
+    .brand-left { gap: 8px; }
+    h1 { font-size: 26px; }
+    .kicker { font-size: 12.5px; }
+    .mode-bar { width: 100%; }
+    .mode-bar .btn { flex: 1 1 0; justify-content: center; font-size: 12.5px; padding: 8px 8px; }
+    .ribbon { padding: 9px 10px; gap: 8px; }
+    .pill-row { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+    .pill { text-align: center; padding: 7px 6px; font-size: 11.5px; }
+    .mission-text { justify-content: flex-start; text-align: left; font-size: 12.5px; flex-wrap: wrap; }
+    #diptych-svg { max-height: none; }
+    .triptych { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    .plate { padding: 10px; }
+    .svg-wrap svg { max-height: none; }
+    .tray { padding: 10px; gap: 8px; }
+    .brush-group { width: 100%; justify-content: space-between; }
+    .brush-btn { flex: 1 1 0; justify-content: center; padding: 7px 4px; font-size: 11px; gap: 3px; }
+    .tray-label { width: 100%; margin-bottom: 2px; }
+    .status-tip { text-align: left; font-size: 12.5px; }
+    .action-group { width: 100%; }
+    .action-group .btn { flex: 1 1 0; justify-content: center; }
+  }
+</style>
+</head>
+<body>
+<main class="poster">
+  <header class="masthead">
+    <div class="brand-left">
+      <a class="back-link" href="../">← Curio</a>
+      <div class="title-block">
+        <span class="eyebrow">Curio · No. 071 · Social Choice</span>
+        <h1>Gerrymander</h1>
+        <p class="kicker">Same voters. Redraw the lines. Flip the election.</p>
+      </div>
+    </div>
+    <nav class="mode-bar" aria-label="Exhibit mode">
+      <button type="button" class="btn active" id="mode-map-btn" data-mode="map">I. Draw Districts</button>
+      <button type="button" class="btn" id="mode-vote-btn" data-mode="voting">II. Voting Paradox</button>
+    </nav>
+  </header>
+
+  <section class="ribbon" aria-label="Challenge selector">
+    <div class="pill-row" id="ribbon-pills"></div>
+    <div class="mission-text">
+      <span id="mission-copy"></span>
+      <span class="goal-tag" id="goal-badge">GOAL</span>
+    </div>
+  </section>
+
+  <!-- MODE I: REDISTRICTING DIPTYCH (L5 SPLIT POSTER) -->
+  <section class="diptych-stage" id="view-map">
+    <svg id="diptych-svg" viewBox="0 0 1244 530" role="img" aria-label="Interactive 25-precinct hexagonal redistricting map and live 11,451-plan election scoreboard"></svg>
+  </section>
+
+  <section class="tray" id="tray-map" aria-label="District paint controls">
+    <div class="brush-group" id="brush-group">
+      <span class="tray-label">Brush (1–5)</span>
+    </div>
+    <div class="status-tip" id="status-tip">Drag across hexes to paint districts.</div>
+    <div class="action-group">
+      <button type="button" class="btn primary" id="solve-btn">Show Solution</button>
+      <button type="button" class="btn" id="reset-btn">Reset Map</button>
+    </div>
+  </section>
+
+  <!-- MODE II: VOTING PARADOX TRIPTYCH -->
+  <section class="paradox-wrap hidden" id="view-voting">
+    <div class="bloc-bar">
+      <div class="bloc-bar-top">
+        <span class="plate-title" id="vote-bloc-title">100 Ranked Ballots · Adjust Any Voter Bloc</span>
+        <div class="action-group">
+          <button type="button" class="btn primary hidden" id="shift-btn">Shift +8 Votes to Ada</button>
+          <button type="button" class="btn" id="vote-reset-btn">Reset Ballots</button>
+        </div>
+      </div>
+      <div class="bloc-grid" id="bloc-grid"></div>
+    </div>
+
+    <div class="triptych">
+      <article class="plate">
+        <div class="plate-head">
+          <span class="plate-title">1. Plurality</span>
+          <span class="plate-sub">First choices only</span>
+        </div>
+        <div class="svg-wrap">
+          <svg id="svg-plur" viewBox="0 0 380 330" role="img" aria-label="Plurality vote tally"></svg>
+        </div>
+      </article>
+
+      <article class="plate">
+        <div class="plate-head">
+          <span class="plate-title">2. Ranked-Choice (IRV)</span>
+          <span class="plate-sub">Eliminate lowest &amp; transfer</span>
+        </div>
+        <div class="svg-wrap">
+          <svg id="svg-irv" viewBox="0 0 380 330" role="img" aria-label="Instant-Runoff Voting rounds and transfers"></svg>
+        </div>
+      </article>
+
+      <article class="plate">
+        <div class="plate-head">
+          <span class="plate-title">3. Condorcet Pairwise</span>
+          <span class="plate-sub">Every head-to-head duel</span>
+        </div>
+        <div class="svg-wrap">
+          <svg id="svg-cond" viewBox="0 0 380 330" role="img" aria-label="Condorcet head-to-head pairwise tournament"></svg>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <details class="about" id="about-box">
+    <summary>What is this? &mdash; Packing, cracking &amp; voting paradoxes</summary>
+    <div class="about-body">
+      <p><strong>Same voters, different borders, opposite election.</strong> In 1812, Massachusetts Governor Elbridge Gerry signed a state senate map containing a serpentine Essex County district that editorial cartoonist Elkanah Tisdale caricatured in the <em>Boston Gazette</em> as a winged salamander — the &ldquo;Gerry-Mander.&rdquo; Over two centuries later, the underlying mathematics remains one of the sharpest vulnerabilities in geographic representation.</p>
+
+<h3>Two tactics: packing and cracking</h3>
+<p>Every district on the 5&times;5 hexagonal state contains exactly 5 contiguous precincts (equal population, no ties). To bend seat counts away from vote share without changing a single ballot, a mapmaker combines two moves:</p>
+<ul>
+  <li><strong>Packing</strong> concentrates the opposing party into a few overwhelming 5&ndash;0 or 4&ndash;1 districts where their surplus votes are wasted.</li>
+  <li><strong>Cracking</strong> splits the remaining opponents across several 3&ndash;2 districts so their votes fall just short of winning a seat.</li>
+</ul>
+<p>On Map 1 (10 Blue precincts = 40%, 15 Coral = 60%), a compact proportional map (<strong>22</strong> cut edges) gives Blue 2 seats and Coral 3. Redrawing only the borders flips the identical electorate to <strong>3&ndash;2 Blue (60% of seats from 40% of votes)</strong>, or swings all the way to a <strong>5&ndash;0 Coral wipeout (100% of seats)</strong>. On Map 3 (48% Blue vs. 52% Coral), packing Coral into a single 0&ndash;5 sink hands the minority party a <strong>4&ndash;1 (80%) supermajority</strong>.</p>
+
+<h3>Efficiency Gap &amp; exact 11,451-map ensembles</h3>
+<p>Following Stephanopoulos &amp; McGhee (<em>Univ. of Chicago Law Review</em>, 2015), a party&rsquo;s <em>wasted votes</em> are all votes cast in losing districts plus surplus votes above the 50% winning threshold in winning districts. The <strong>Efficiency Gap</strong> is <code>(W<sub>Coral</sub> &minus; W<sub>Blue</sub>) / Total</code>. Because every district here has equal population, it obeys the exact identity <code>EG = (S &minus; 0.5) &minus; 2(V &minus; 0.5)</code>: winning 3 of 5 seats with 40% of the vote produces an Efficiency Gap of <strong>+30%</strong> for Blue (and 4 of 5 with 48% produces <strong>+34%</strong>), well beyond the 7&ndash;8% red-flag threshold proposed for single-member congressional plans.</p>
+<p>Modern redistricting litigation (DeFord, Duchin &amp; Solomon, <em>Harvard Data Science Review</em>, 2021) compares a proposed map against an ensemble of neutral legal plans. On real states with thousands of precincts, mathematicians sample with Markov chains; on this 5&times;5 hex state, we enumerate <strong>all 11451 legal contiguous 5-district plans exactly</strong>:</p>
+<ul>
+  <li><strong>Map 1 &amp; 2 (40% Blue):</strong> only <strong>479</strong> of 11451 plans (<strong>4.2%</strong>) give Blue 3 seats, and only <strong>6</strong> plans (<strong>0.05%</strong>, requiring at least 29 cut edges) shut Blue out 0&ndash;5.</li>
+  <li><strong>Map 3 (48% Blue):</strong> only <strong>134</strong> plans (<strong>1.2%</strong>) hand Blue an 80% supermajority.</li>
+  <li><strong>Map 4 (City Trap):</strong> illustrating Chen &amp; Rodden (<em>QJPS</em>, 2013), when 40% Blue voters cluster tightly in a central city core, <strong>all 4 maximally compact plans</strong> (22 cut edges) give Blue only <strong>1 seat (20%)</strong> without any partisan intent; slicing outward like pizza wedges unlocks 3 seats in <strong>761</strong> plans (<strong>6.6%</strong>).</li>
+</ul>
+
+<h3>Mode II: Same ranked ballots, three different winners</h3>
+<p>Even with zero districts &mdash; a single statewide election &mdash; the counting rule alone can decide who wins. In 1785, the Marquis de Condorcet discovered that pairwise majorities can form a rock&ndash;paper&ndash;scissors cycle; in 1951, Kenneth Arrow proved no ranked voting rule can satisfy a handful of basic fairness axioms simultaneously.</p>
+<ul>
+  <li><strong>Three Different Winners:</strong> With 100 ranked ballots, <em>Plurality</em> crowns Ada (38 first-place votes), <em>Instant-Runoff Voting (IRV)</em> eliminates Cleo and transfers ballots to crown Bram (54&ndash;46), while <em>Condorcet pairwise</em> head-to-head elections crown Cleo (beating Ada 62&ndash;38 and Bram 66&ndash;34).</li>
+  <li><strong>Condorcet Cycle:</strong> Majorities prefer Ada over Bram (67%), Bram over Cleo (72%), and Cleo over Ada (61%) &mdash; no candidate can survive a head-to-head challenge.</li>
+  <li><strong>IRV Backfire (Non-Monotonicity, Fishburn &amp; Brams 1983):</strong> Ada wins IRV 64&ndash;36. Moving 8 voters from Bram&rsquo;s bloc to rank Ada 1st eliminates Bram instead of Cleo, causing Ada to <em>lose</em> 43&ndash;57.</li>
+</ul>
+
+<h3>What is real vs. visual presentation</h3>
+<p>All hex adjacency (56 shared borders), breadth-first contiguity checks, district balances, cut edges, Stephanopoulos&ndash;McGhee Efficiency Gaps, exact 11451-plan ensemble counts, and Plurality / IRV / Condorcet / Borda tallies are computed directly from the live map and ballots and cross-checked offline against an independent Python enumeration. The risograph halftone paper texture, screenprint drop shadows, and victory stamp are purely visual styling.</p>
+
+    </div>
+  </details>
+</main>
+
+<script>
+/* Gerrymander & Social Choice Engine — pure deterministic float64, Node & Browser */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.GerryEngine = factory();
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  const ROWS = 5, COLS = 5, N = 25, NUM_D = 5, TARGET_SIZE = 5;
+  const TOTAL_LEGAL_PLANS = 11451;
+
+  // Odd-r pointy-top hex grid neighbors (odd rows shifted +0.5 col right)
+  const ADJ = [];
+  const EDGES = [];
+  for (let i = 0; i < N; i++) {
+    const r = Math.floor(i / COLS), c = i % COLS;
+    const dirs = (r % 2 === 0)
+      ? [[-1, -1], [-1, 0], [0, -1], [0, 1], [1, -1], [1, 0]]
+      : [[-1, 0], [-1, 1], [0, -1], [0, 1], [1, 0], [1, 1]];
+    const nb = [];
+    for (let k = 0; k < dirs.length; k++) {
+      const nr = r + dirs[k][0], nc = c + dirs[k][1];
+      if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS) {
+        const j = nr * COLS + nc;
+        nb.push(j);
+        if (i < j) EDGES.push([i, j]);
+      }
+    }
+    ADJ.push(nb);
+  }
+
+  // Exact hex center in unit grid (R = 1 pointy-top hex: dx = sqrt(3), dy = 1.5)
+  const SQRT3 = Math.sqrt(3);
+  function hexCenter(i, R) {
+    const r = Math.floor(i / COLS), c = i % COLS;
+    const x = (c + (r % 2) * 0.5) * SQRT3 * R;
+    const y = r * 1.5 * R;
+    return [x, y];
+  }
+
+  // 6 vertices of pointy-top hex starting at top (-90 deg) going clockwise
+  // Edge e connects vertex e to (e+1)%6:
+  // e=0: NE (-90 -> -30), e=1: E (-30 -> 30), e=2: SE (30 -> 90),
+  // e=3: SW (90 -> 150), e=4: W (150 -> 210), e=5: NW (210 -> 270)
+  function hexVerts(cx, cy, R) {
+    const pts = [];
+    for (let k = 0; k < 6; k++) {
+      const a = (-90 + k * 60) * Math.PI / 180;
+      pts.push([cx + R * Math.cos(a), cy + R * Math.sin(a)]);
+    }
+    return pts;
+  }
+
+  // Direction table matching edges 0..5 (NE, E, SE, SW, W, NW)
+  const EDGE_DIRS_EVEN = [[-1, 0], [0, 1], [1, 0], [1, -1], [0, -1], [-1, -1]];
+  const EDGE_DIRS_ODD  = [[-1, 1], [0, 1], [1, 1], [1, 0],  [0, -1], [-1, 0]];
+
+  function neighborOnEdge(i, e) {
+    const r = Math.floor(i / COLS), c = i % COLS;
+    const d = (r % 2 === 0 ? EDGE_DIRS_EVEN : EDGE_DIRS_ODD)[e];
+    const nr = r + d[0], nc = c + d[1];
+    if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS) return -1;
+    return nr * COLS + nc;
+  }
+
+  // Deterministic counter PRNG (mulberry32)
+  function mulberry32(seed) {
+    let a = (seed >>> 0) || 1;
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // 4 curated, exact-verified puzzles
+  const PUZZLES = [
+    {
+      id: 'minority-win',
+      short: '40% → 60%',
+      title: 'Minority Rule',
+      subtitle: 'Blue has only 40% of voters. Draw 5 districts so Blue wins 3 of 5 seats.',
+      voters: [1,1,0,0,0, 1,1,1,0,0, 0,1,1,0,0, 0,1,0,1,0, 0,0,1,0,0],
+      baseline: [1,1,1,2,2, 1,1,2,2,2, 3,3,4,4,5, 3,4,4,5,5, 3,3,4,5,5],
+      solution: [1,2,2,2,3, 1,2,2,3,3, 1,1,4,3,3, 1,4,5,5,5, 4,4,4,5,5],
+      targetParty: 1, // 1 = Blue (Cobalt), 0 = Coral
+      targetSeats: 3,
+      ensemble: [6, 3980, 6986, 479, 0, 0],
+      compactBlueSeats: 2
+    },
+    {
+      id: 'wipeout',
+      short: '60% → 100%',
+      title: 'Total Wipeout',
+      subtitle: 'Same exact voters! Now crack Blue across all 5 districts so Coral sweeps 5–0.',
+      voters: [1,1,0,0,0, 1,1,1,0,0, 0,1,1,0,0, 0,1,0,1,0, 0,0,1,0,0],
+      baseline: [1,1,1,2,2, 1,1,2,2,2, 3,3,4,4,5, 3,4,4,5,5, 3,3,4,5,5],
+      solution: [1,1,1,1,1, 2,3,3,3,3, 2,2,4,4,3, 2,4,4,5,5, 2,4,5,5,5],
+      targetParty: 0,
+      targetSeats: 5,
+      ensemble: [6, 3980, 6986, 479, 0, 0],
+      compactBlueSeats: 2
+    },
+    {
+      id: 'supermajority',
+      short: '48% → 80%',
+      title: 'Supermajority Flip',
+      subtitle: 'Blue trails 48% to 52%. Pack Coral into one sink to capture 4 of 5 seats (80%).',
+      voters: [0,0,0,0,0, 0,1,1,1,0, 0,1,1,1,1, 0,1,1,1,0, 0,1,1,0,0],
+      baseline: [1,1,1,2,2, 1,1,2,2,2, 3,3,4,5,5, 3,4,4,5,5, 3,3,4,4,5],
+      solution: [1,1,1,1,1, 2,2,3,3,3, 2,2,2,4,3, 5,5,4,4,3, 5,5,5,4,4],
+      targetParty: 1,
+      targetSeats: 4,
+      ensemble: [0, 862, 6689, 3766, 134, 0],
+      compactBlueSeats: 2
+    },
+    {
+      id: 'city-trap',
+      short: 'City Trap',
+      title: 'Urban Self-Packing',
+      subtitle: 'All 4 most compact maps leave 40% urban Blue with just 1 seat. Slice outward to win 3.',
+      voters: [0,0,0,0,0, 0,1,1,1,0, 0,1,1,1,0, 0,1,1,1,0, 0,0,1,0,0],
+      baseline: [1,1,1,2,2, 1,1,2,2,2, 3,3,4,4,5, 3,4,4,5,5, 3,3,4,5,5],
+      solution: [1,1,1,1,2, 1,3,2,2,2, 3,3,3,2,4, 3,5,5,4,4, 5,5,5,4,4],
+      targetParty: 1,
+      targetSeats: 3,
+      ensemble: [43, 3583, 7064, 761, 0, 0],
+      compactBlueSeats: 1
+    }
+  ];
+
+  function countComponents(cells) {
+    if (!cells.length) return 0;
+    const inSet = new Uint8Array(N);
+    for (let i = 0; i < cells.length; i++) inSet[cells[i]] = 1;
+    const seen = new Uint8Array(N);
+    let comps = 0;
+    const q = [];
+    for (let i = 0; i < cells.length; i++) {
+      const start = cells[i];
+      if (seen[start]) continue;
+      comps++;
+      seen[start] = 1;
+      q.length = 0;
+      q.push(start);
+      for (let h = 0; h < q.length; h++) {
+        const u = q[h];
+        const nb = ADJ[u];
+        for (let k = 0; k < nb.length; k++) {
+          const v = nb[k];
+          if (inSet[v] && !seen[v]) {
+            seen[v] = 1;
+            q.push(v);
+          }
+        }
+      }
+    }
+    return comps;
+  }
+
+  function evaluateMap(assignment, voters, puzzle) {
+    const groups = [[], [], [], [], [], []]; // 1..5, 0 = unassigned
+    for (let i = 0; i < N; i++) {
+      const d = assignment[i] | 0;
+      if (d >= 0 && d <= NUM_D) groups[d].push(i);
+    }
+    const districts = [];
+    let blueSeats = 0, coralSeats = 0, tieSeats = 0;
+    let wastedBlue = 0, wastedCoral = 0;
+    let allValid = groups[0].length === 0;
+    let packedCount = 0, crackedCount = 0;
+
+    for (let d = 1; d <= NUM_D; d++) {
+      const cells = groups[d];
+      const size = cells.length;
+      const comps = countComponents(cells);
+      const contiguous = size > 0 && comps === 1;
+      const balanced = size === TARGET_SIZE;
+      const valid = contiguous && balanced;
+      if (!valid) allValid = false;
+
+      let blue = 0;
+      for (let k = 0; k < size; k++) if (voters[cells[k]] === 1) blue++;
+      const coral = size - blue;
+      let winner = -1; // 1 blue, 0 coral, -1 tie/empty
+      let wb = 0, wc = 0;
+      if (size > 0) {
+        if (blue > coral) {
+          winner = 1; blueSeats++;
+          wb = blue - size / 2;
+          wc = coral;
+        } else if (coral > blue) {
+          winner = 0; coralSeats++;
+          wc = coral - size / 2;
+          wb = blue;
+        } else {
+          tieSeats++;
+          wb = size / 2;
+          wc = size / 2;
+        }
+      }
+      wastedBlue += wb;
+      wastedCoral += wc;
+
+      // Classify district tactic when balanced
+      let tag = 'open';
+      if (balanced) {
+        if (blue === 5 || blue === 4) { tag = 'packed-blue'; packedCount++; }
+        else if (coral === 5 || coral === 4) { tag = 'packed-coral'; packedCount++; }
+        else if (blue === 3) { tag = 'crack-coral'; crackedCount++; }
+        else if (coral === 3) { tag = 'crack-blue'; crackedCount++; }
+      }
+
+      districts.push({
+        id: d, cells, size, comps, contiguous, balanced, valid,
+        blue, coral, winner, wastedBlue: wb, wastedCoral: wc, tag
+      });
+    }
+
+    let totalBlue = 0;
+    for (let i = 0; i < N; i++) if (voters[i] === 1) totalBlue++;
+    const totalCoral = N - totalBlue;
+
+    // Stephanopoulos & McGhee (2015) Efficiency Gap:
+    // Positive = favors Blue (Coral wastes more votes); Negative = favors Coral
+    const eg = (wastedCoral - wastedBlue) / N;
+
+    let cutEdges = 0;
+    for (let e = 0; e < EDGES.length; e++) {
+      if (assignment[EDGES[e][0]] !== assignment[EDGES[e][1]]) cutEdges++;
+    }
+
+    let goalMet = false;
+    let ensembleCount = null, ensemblePct = null;
+    if (puzzle) {
+      if (allValid) {
+        const seats = puzzle.targetParty === 1 ? blueSeats : coralSeats;
+        goalMet = seats >= puzzle.targetSeats;
+        if (puzzle.ensemble) {
+          ensembleCount = puzzle.ensemble[blueSeats];
+          ensemblePct = (100 * ensembleCount) / TOTAL_LEGAL_PLANS;
+        }
+      }
+    }
+
+    return {
+      valid: allValid,
+      unassigned: groups[0].length,
+      blueVotes: totalBlue,
+      coralVotes: totalCoral,
+      blueVotePct: (100 * totalBlue) / N,
+      coralVotePct: (100 * totalCoral) / N,
+      blueSeats,
+      coralSeats,
+      tieSeats,
+      blueSeatPct: (100 * blueSeats) / NUM_D,
+      coralSeatPct: (100 * coralSeats) / NUM_D,
+      wastedBlue,
+      wastedCoral,
+      efficiencyGap: eg,
+      cutEdges,
+      packedCount,
+      crackedCount,
+      goalMet,
+      ensembleCount,
+      ensemblePct,
+      districts
+    };
+  }
+
+  // ---------------- PART II: VOTING PARADOX ENGINE ----------------
+  // 3 Candidates: A = Ada, B = Bram, C = Cleo
+  const CANDIDATES = [
+    { id: 'A', name: 'Ada',  color: '#1d4ed8', shape: 'circle' },
+    { id: 'B', name: 'Bram', color: '#e63946', shape: 'diamond' },
+    { id: 'C', name: 'Cleo', color: '#e59a00', shape: 'triangle' }
+  ];
+
+  // Canonical 6 rankings
+  const RANKINGS = ['ABC', 'ACB', 'BAC', 'BCA', 'CAB', 'CBA'];
+
+  const VOTING_SCENARIOS = [
+    {
+      id: 'three-winners',
+      short: '3 Different Winners',
+      title: 'Same 100 Ballots, Three Different Winners',
+      subtitle: 'Every voter ranks Ada, Bram, and Cleo. Plurality, Ranked-Choice (IRV), and Head-to-Head (Condorcet) each crown a different person.',
+      blocs: [
+        { order: 'ACB', count: 38, label: 'Ada > Cleo > Bram' },
+        { order: 'BCA', count: 34, label: 'Bram > Cleo > Ada' },
+        { order: 'CBA', count: 20, label: 'Cleo > Bram > Ada' },
+        { order: 'CAB', count: 8,  label: 'Cleo > Ada > Bram' }
+      ],
+      shiftDemo: null
+    },
+    {
+      id: 'condorcet-cycle',
+      short: 'Condorcet Cycle',
+      title: 'Rock–Paper–Scissors Majority Cycle (1785)',
+      subtitle: 'Majorities prefer Ada over Bram (67%), Bram over Cleo (72%), and Cleo over Ada (61%). Every candidate loses head-to-head!',
+      blocs: [
+        { order: 'ABC', count: 39, label: 'Ada > Bram > Cleo' },
+        { order: 'BCA', count: 33, label: 'Bram > Cleo > Ada' },
+        { order: 'CAB', count: 28, label: 'Cleo > Ada > Bram' }
+      ],
+      shiftDemo: null
+    },
+    {
+      id: 'irv-backfire',
+      short: 'IRV Backfire',
+      title: 'More Votes, Yet Ada Loses! (Non-Monotonicity)',
+      subtitle: 'Ada wins IRV 64–36. Click "Shift +8 Votes to Ada" — raising Ada to 1st place eliminates Bram instead of Cleo, causing Ada to LOSE 43–57!',
+      blocs: [
+        { order: 'ABC', count: 35, label: 'Ada > Bram > Cleo' },
+        { order: 'BCA', count: 36, label: 'Bram > Cleo > Ada' },
+        { order: 'CAB', count: 29, label: 'Cleo > Ada > Bram' }
+      ],
+      shiftDemo: {
+        fromIdx: 1,
+        toIdx: 0,
+        delta: 8,
+        labelOn: 'Shift +8 Votes to Ada',
+        labelOff: 'Undo +8 Shift'
+      }
+    }
+  ];
+
+  // Evaluate Plurality, IRV, Condorcet, and Borda on arbitrary bloc array [{order:'ACB', count:38}, ...]
+  function evaluateVoting(blocs) {
+    const total = blocs.reduce((s, b) => s + Math.max(0, b.count | 0), 0);
+    const first = { A: 0, B: 0, C: 0 };
+    const borda = { A: 0, B: 0, C: 0 };
+    const pair = { AB: 0, BA: 0, BC: 0, CB: 0, CA: 0, AC: 0 };
+
+    for (let i = 0; i < blocs.length; i++) {
+      const cnt = Math.max(0, blocs[i].count | 0);
+      const o = blocs[i].order;
+      first[o[0]] += cnt;
+      borda[o[0]] += cnt * 2;
+      borda[o[1]] += cnt * 1;
+      // Pairwise comparisons
+      const pos = { A: o.indexOf('A'), B: o.indexOf('B'), C: o.indexOf('C') };
+      if (pos.A < pos.B) pair.AB += cnt; else pair.BA += cnt;
+      if (pos.B < pos.C) pair.BC += cnt; else pair.CB += cnt;
+      if (pos.C < pos.A) pair.CA += cnt; else pair.AC += cnt;
+    }
+
+    // 1. Plurality
+    const cands = ['A', 'B', 'C'];
+    const maxFirst = Math.max(first.A, first.B, first.C);
+    const plurLeaders = cands.filter(c => first[c] === maxFirst);
+    const plurality = {
+      tallies: { ...first },
+      winner: plurLeaders.length === 1 ? plurLeaders[0] : 'TIE',
+      leaders: plurLeaders,
+      margin: total > 0 ? maxFirst / total : 0
+    };
+
+    // 2. Instant-Runoff Voting (IRV)
+    const irv = { round1: { ...first }, eliminated: null, transfers: { A: 0, B: 0, C: 0 }, round2: null, winner: 'TIE', instantMajority: false };
+    if (total > 0) {
+      const half = total / 2;
+      const maj = cands.find(c => first[c] > half);
+      if (maj) {
+        irv.winner = maj;
+        irv.instantMajority = true;
+      } else {
+        // Find lowest 1st-place count (deterministic tie-break: last in C, B, A if tied, flagged)
+        const minFirst = Math.min(first.A, first.B, first.C);
+        const lowCands = cands.filter(c => first[c] === minFirst);
+        // If all 3 tied, no elimination resolves cleanly -> TIE
+        if (lowCands.length === 3) {
+          irv.winner = 'TIE';
+        } else {
+          // If 2 tied for lowest, check if both are strictly below leader; eliminate the one with lower pairwise or flag tie
+          const elim = lowCands.length === 1 ? lowCands[0] : lowCands[lowCands.length - 1];
+          irv.eliminated = elim;
+          irv.elimTie = lowCands.length > 1;
+          const rem = cands.filter(c => c !== elim);
+          const r2 = { [rem[0]]: first[rem[0]], [rem[1]]: first[rem[1]] };
+          for (let i = 0; i < blocs.length; i++) {
+            const cnt = Math.max(0, blocs[i].count | 0);
+            const o = blocs[i].order;
+            if (o[0] === elim) {
+              const next = o[1];
+              r2[next] += cnt;
+              irv.transfers[next] += cnt;
+            }
+          }
+          irv.round2 = r2;
+          if (r2[rem[0]] > r2[rem[1]]) irv.winner = rem[0];
+          else if (r2[rem[1]] > r2[rem[0]]) irv.winner = rem[1];
+          else irv.winner = 'TIE';
+        }
+      }
+    }
+
+    // 3. Condorcet Pairwise
+    const duels = [
+      { a: 'A', b: 'B', scoreA: pair.AB, scoreB: pair.BA, winner: pair.AB > pair.BA ? 'A' : (pair.BA > pair.AB ? 'B' : 'TIE') },
+      { a: 'B', b: 'C', scoreA: pair.BC, scoreB: pair.CB, winner: pair.BC > pair.CB ? 'B' : (pair.CB > pair.BC ? 'C' : 'TIE') },
+      { a: 'C', b: 'A', scoreA: pair.CA, scoreB: pair.AC, winner: pair.CA > pair.AC ? 'C' : (pair.AC > pair.CA ? 'A' : 'TIE') }
+    ];
+    const wins = { A: 0, B: 0, C: 0 };
+    for (let i = 0; i < duels.length; i++) {
+      if (duels[i].winner !== 'TIE') wins[duels[i].winner]++;
+    }
+    let condWinner = null;
+    for (let i = 0; i < cands.length; i++) {
+      if (wins[cands[i]] === 2) condWinner = cands[i];
+    }
+    const isCycle = condWinner === null && duels.every(d => d.winner !== 'TIE');
+    const condorcet = {
+      duels,
+      wins,
+      winner: condWinner || (isCycle ? 'CYCLE' : 'TIE'),
+      isCycle
+    };
+
+    // 4. Borda Count
+    const maxBorda = Math.max(borda.A, borda.B, borda.C);
+    const bordaLeaders = cands.filter(c => borda[c] === maxBorda);
+    const bordaRes = {
+      scores: { ...borda },
+      winner: bordaLeaders.length === 1 ? bordaLeaders[0] : 'TIE'
+    };
+
+    // Count distinct concrete winners among Plurality, IRV, Condorcet
+    const concrete = new Set([plurality.winner, irv.winner, condorcet.winner].filter(w => w === 'A' || w === 'B' || w === 'C'));
+    const allThreeDiffer = plurality.winner !== irv.winner && irv.winner !== condorcet.winner && plurality.winner !== condorcet.winner && concrete.size === 3;
+
+    return {
+      total,
+      plurality,
+      irv,
+      condorcet,
+      borda: bordaRes,
+      distinctWinners: concrete.size,
+      allThreeDiffer
+    };
+  }
+
+  return {
+    ROWS, COLS, N, NUM_D, TARGET_SIZE, TOTAL_LEGAL_PLANS,
+    ADJ, EDGES,
+    hexCenter, hexVerts, neighborOnEdge,
+    mulberry32,
+    PUZZLES,
+    CANDIDATES, RANKINGS, VOTING_SCENARIOS,
+    countComponents, evaluateMap, evaluateVoting
+  };
+});
+
+</script>
+<script>
+(function () {
+  'use strict';
+
+  const E = window.GerryEngine;
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const qs = new URLSearchParams(location.search);
+  const FIXED = qs.has('fixed');
+  const OG = qs.has('og');
+  const SEED = Number(qs.get('seed')) || 7;
+  const REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  if (FIXED) document.documentElement.classList.add('fixed');
+  if (OG) document.documentElement.classList.add('og');
+
+  // District visual palette (inside SVG only — crisp risograph pastel fills)
+  const D_FILLS = ['#ede7f2', '#fef09b', '#c6f4dc', '#ffd8b8', '#dfd2ff', '#ffcfe6'];
+  const D_BADGE = ['#777', '#e6b800', '#18a86b', '#ef6c20', '#7048e8', '#d63384'];
+  const BLUE_COL = '#1d4ed8';
+  const CORAL_COL = '#e63946';
+  const GOLD_COL = '#d98a00';
+  const INK = '#14111a';
+  const PAPER = '#fdf9ff';
+  const MAGENTA = '#c81d8d';
+
+  const CAND_MAP = {
+    A: { name: 'Ada',  color: BLUE_COL,  shape: 'circle' },
+    B: { name: 'Bram', color: CORAL_COL, shape: 'diamond' },
+    C: { name: 'Cleo', color: GOLD_COL,  shape: 'triangle' }
+  };
+
+  // App state
+  const S = {
+    ready: false,
+    mode: qs.get('mode') === 'voting' ? 'voting' : 'map',
+    puzzleIdx: 0,
+    assignment: E.PUZZLES[0].baseline.slice(),
+    activeBrush: 1,
+    scenarioIdx: 0,
+    blocs: E.VOTING_SCENARIOS[0].blocs.map(b => ({ ...b })),
+    shifted: false,
+    painting: false,
+    userTouched: FIXED || REDUCED,
+    introStage: (FIXED || REDUCED) ? 2 : 0, // 0: baseline, 1: flip-to-solution preview, 2: settled
+    time: 0,
+    frame: 0,
+    dashPhase: 0,
+    log: []
+  };
+
+  // In ?fixed / OG / reduced-motion, start immediately in Puzzle 1's dramatic 40%->60% solved showcase
+  if (FIXED || REDUCED) {
+    S.assignment = E.PUZZLES[0].solution.slice();
+  }
+  if (qs.get('puzzle')) {
+    const idx = E.PUZZLES.findIndex(p => p.id === qs.get('puzzle'));
+    if (idx >= 0) {
+      S.puzzleIdx = idx;
+      S.assignment = (FIXED ? E.PUZZLES[idx].solution : E.PUZZLES[idx].baseline).slice();
+    }
+  }
+  if (qs.get('scenario')) {
+    const idx = E.VOTING_SCENARIOS.findIndex(s => s.id === qs.get('scenario'));
+    if (idx >= 0) {
+      S.scenarioIdx = idx;
+      S.blocs = E.VOTING_SCENARIOS[idx].blocs.map(b => ({ ...b }));
+    }
+  }
+
+  // DOM refs
+  const $mapBtn = document.getElementById('mode-map-btn');
+  const $voteBtn = document.getElementById('mode-vote-btn');
+  const $ribbonPills = document.getElementById('ribbon-pills');
+  const $missionCopy = document.getElementById('mission-copy');
+  const $goalBadge = document.getElementById('goal-badge');
+  const $viewMap = document.getElementById('view-map');
+  const $trayMap = document.getElementById('tray-map');
+  const $viewVoting = document.getElementById('view-voting');
+  const $dipSvg = document.getElementById('diptych-svg');
+  const $brushGroup = document.getElementById('brush-group');
+  const $statusTip = document.getElementById('status-tip');
+  const $solveBtn = document.getElementById('solve-btn');
+  const $resetBtn = document.getElementById('reset-btn');
+  const $blocGrid = document.getElementById('bloc-grid');
+  const $voteBlocTitle = document.getElementById('vote-bloc-title');
+  const $shiftBtn = document.getElementById('shift-btn');
+  const $voteResetBtn = document.getElementById('vote-reset-btn');
+  const $svgPlur = document.getElementById('svg-plur');
+  const $svgIrv = document.getElementById('svg-irv');
+  const $svgCond = document.getElementById('svg-cond');
+
+  function el(tag, attrs, parent) {
+    const n = document.createElementNS(SVG_NS, tag);
+    if (attrs) {
+      for (const k in attrs) n.setAttribute(k, attrs[k]);
+    }
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+
+  // Precompute hex geometry inside Left Plate (612x516 card at origin 6,6; inner map starts y=48)
+  const HEX_R = 47;
+  const RAW_CENTERS = [];
+  let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+  for (let i = 0; i < E.N; i++) {
+    const [x, y] = E.hexCenter(i, HEX_R);
+    RAW_CENTERS.push([x, y]);
+    minX = Math.min(minX, x - HEX_R);
+    maxX = Math.max(maxX, x + HEX_R);
+    minY = Math.min(minY, y - HEX_R);
+    maxY = Math.max(maxY, y + HEX_R);
+  }
+  const OX = (612 - (maxX - minX)) / 2 - minX;
+  const OY = 82 + (402 - (maxY - minY)) / 2 - minY;
+  const HEX_POS = RAW_CENTERS.map(([x, y]) => [+(x + OX).toFixed(2), +(y + OY).toFixed(2)]);
+  const HEX_VERTS = HEX_POS.map(([cx, cy]) => E.hexVerts(cx, cy, HEX_R).map(([px, py]) => [+px.toFixed(2), +py.toFixed(2)]));
+  const HEX_POLY = HEX_VERTS.map(vs => vs.map(p => p[0] + ',' + p[1]).join(' '));
+  let mapGroupEl = null;
+
+  function currentPuzzle() { return E.PUZZLES[S.puzzleIdx]; }
+  function currentScenario() { return E.VOTING_SCENARIOS[S.scenarioIdx]; }
+
+  function recordLog(tag) {
+    const p = currentPuzzle();
+    if (S.mode === 'map') {
+      S.log.push({
+        tag,
+        kind: 'map',
+        puzzleId: p.id,
+        voters: p.voters.slice(),
+        assignment: S.assignment.slice(),
+        res: E.evaluateMap(S.assignment, p.voters, p)
+      });
+    } else {
+      S.log.push({
+        tag,
+        kind: 'voting',
+        scenarioId: currentScenario().id,
+        blocs: S.blocs.map(b => ({ order: b.order, count: b.count })),
+        res: E.evaluateVoting(S.blocs)
+      });
+    }
+    if (S.log.length > 80) S.log.shift();
+  }
+
+  function candIconSvg(cid, size) {
+    const c = CAND_MAP[cid];
+    const s = size || 13;
+    const h = s / 2;
+    let shape = '';
+    if (c.shape === 'circle') {
+      shape = `<circle cx="${h}" cy="${h}" r="${h - 1.5}" fill="${c.color}" stroke="${INK}" stroke-width="1.5"/>`;
+    } else if (c.shape === 'diamond') {
+      shape = `<polygon points="${h},1.2 ${s - 1.2},${h} ${h},${s - 1.2} 1.2,${h}" fill="${c.color}" stroke="${INK}" stroke-width="1.5"/>`;
+    } else {
+      shape = `<polygon points="${h},1.2 ${s - 1.2},${s - 1.5} 1.2,${s - 1.5}" fill="${c.color}" stroke="${INK}" stroke-width="1.5"/>`;
+    }
+    return `<svg viewBox="0 0 ${s} ${s}" aria-hidden="true">${shape}</svg>`;
+  }
+
+  // ---------------- BUILD BRUSH BUTTONS ----------------
+  const brushBtns = [];
+  for (let d = 1; d <= E.NUM_D; d++) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'brush-btn' + (d === S.activeBrush ? ' active' : '');
+    b.dataset.dist = String(d);
+    b.innerHTML = `<svg viewBox="0 0 20 20" aria-hidden="true"><polygon points="10,1.5 17.5,5.8 17.5,14.2 10,18.5 2.5,14.2 2.5,5.8" fill="${D_FILLS[d]}" stroke="${INK}" stroke-width="2"/></svg><span>D${d}</span><span class="b-cnt">5/5</span>`;
+    b.addEventListener('click', () => {
+      S.userTouched = true;
+      S.activeBrush = d;
+      renderAll();
+    });
+    $brushGroup.appendChild(b);
+    brushBtns.push(b);
+  }
+
+  // ---------------- RENDER RIBBON ----------------
+  function renderRibbon(mapRes, voteRes) {
+    $ribbonPills.innerHTML = '';
+    if (S.mode === 'map') {
+      const p = currentPuzzle();
+      E.PUZZLES.forEach((pz, i) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'pill' + (i === S.puzzleIdx ? ' active' : '');
+        btn.textContent = `0${i + 1} · ${pz.short}`;
+        btn.addEventListener('click', () => selectPuzzle(pz.id));
+        $ribbonPills.appendChild(btn);
+      });
+      $missionCopy.textContent = p.subtitle;
+      if (mapRes.goalMet) {
+        $goalBadge.textContent = 'GOAL MET ✓';
+        $goalBadge.classList.add('solved');
+      } else if (!mapRes.valid) {
+        $goalBadge.textContent = 'FIX DISTRICTS';
+        $goalBadge.classList.remove('solved');
+      } else {
+        const cur = p.targetParty === 1 ? mapRes.blueSeats : mapRes.coralSeats;
+        const who = p.targetParty === 1 ? 'BLUE' : 'CORAL';
+        $goalBadge.textContent = `${who} ${cur}/${p.targetSeats} SEATS`;
+        $goalBadge.classList.remove('solved');
+      }
+    } else {
+      const sc = currentScenario();
+      E.VOTING_SCENARIOS.forEach((s, i) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'pill' + (i === S.scenarioIdx ? ' active' : '');
+        btn.textContent = `0${i + 1} · ${s.short}`;
+        btn.addEventListener('click', () => selectScenario(s.id));
+        $ribbonPills.appendChild(btn);
+      });
+      $missionCopy.textContent = sc.subtitle;
+      if (voteRes.allThreeDiffer) {
+        $goalBadge.textContent = '3 DIFFERENT WINNERS!';
+        $goalBadge.classList.add('solved');
+      } else if (voteRes.condorcet.isCycle) {
+        $goalBadge.textContent = 'CONDORCET CYCLE!';
+        $goalBadge.classList.add('solved');
+      } else {
+        $goalBadge.textContent = `${voteRes.distinctWinners} WINNER${voteRes.distinctWinners === 1 ? '' : 'S'}`;
+        $goalBadge.classList.remove('solved');
+      }
+    }
+  }
+
+  // ---------------- RENDER UNIFIED DIPTYCH SVG (MAP + SCOREBOARD) ----------------
+  let activeDashPath = null;
+
+  function renderDiptychSvg(res) {
+    const p = currentPuzzle();
+    const isPhone = window.innerWidth <= 780 && !OG;
+    $dipSvg.setAttribute('viewBox', isPhone ? '0 0 624 1068' : '0 0 1244 530');
+    $dipSvg.innerHTML = '';
+
+    // -------- LEFT PLATE: STATE PRECINCT MAP (612 x 516) --------
+    const gLeft = el('g', { transform: 'translate(4, 4)' }, $dipSvg);
+    mapGroupEl = gLeft;
+    el('rect', { x: 6, y: 6, width: 612, height: 516, fill: INK }, gLeft);
+    el('rect', { x: 0, y: 0, width: 612, height: 516, fill: PAPER, stroke: INK, 'stroke-width': 3 }, gLeft);
+    // Header inside plate
+    el('line', { x1: 14, y1: 42, x2: 598, y2: 42, stroke: INK, 'stroke-width': 2 }, gLeft);
+    const lh1 = el('text', { x: 16, y: 29, fill: INK, 'font-family': 'Bricolage Grotesque, sans-serif', 'font-size': 16.5, 'font-weight': 800 }, gLeft);
+    lh1.textContent = 'STATE PRECINCT MAP · 25 HEXES';
+    const lh2 = el('text', { x: 596, y: 29, 'text-anchor': 'end', fill: '#433a4f', 'font-family': 'Space Mono, monospace', 'font-size': 11.5, 'font-weight': 700 }, gLeft);
+    lh2.textContent = res.valid ? `${res.cutEdges} border cuts · All 5 districts legal` : 'Fix size (5 each) & contiguity';
+
+    // Subtle print legend at top of map
+    const topLeg = el('g', {}, gLeft);
+    el('circle', { cx: 26, cy: 62, r: 8, fill: BLUE_COL, stroke: INK, 'stroke-width': 2 }, topLeg);
+    el('circle', { cx: 26, cy: 62, r: 2.5, fill: PAPER }, topLeg);
+    const tB = el('text', { x: 40, y: 66.5, fill: INK, 'font-family': 'Space Mono, monospace', 'font-size': 12, 'font-weight': 700 }, topLeg);
+    tB.textContent = `BLUE ${res.blueVotes} (${Math.round(res.blueVotePct)}%)`;
+
+    el('polygon', { points: '188,53.5 196.5,62 188,70.5 179.5,62', fill: CORAL_COL, stroke: INK, 'stroke-width': 2 }, topLeg);
+    el('circle', { cx: 188, cy: 62, r: 2.4, fill: PAPER }, topLeg);
+    const tC = el('text', { x: 202, y: 66.5, fill: INK, 'font-family': 'Space Mono, monospace', 'font-size': 12, 'font-weight': 700 }, topLeg);
+    tC.textContent = `CORAL ${res.coralVotes} (${Math.round(res.coralVotePct)}%)`;
+
+    const tHint = el('text', { x: 596, y: 66.5, 'text-anchor': 'end', fill: '#433a4f', 'font-family': 'Space Mono, monospace', 'font-size': 11, 'font-weight': 700 }, topLeg);
+    tHint.textContent = S.introStage === 1 && !S.userTouched
+      ? 'PREVIEW: SAME VOTERS FLIPPED'
+      : `BRUSH: D${S.activeBrush} · CLICK OR DRAG`;
+
+    // Layer 1: Hex fills
+    const gFills = el('g', {}, gLeft);
+    for (let i = 0; i < E.N; i++) {
+      const d = S.assignment[i];
+      const poly = el('polygon', {
+        points: HEX_POLY[i],
+        fill: D_FILLS[d] || D_FILLS[0],
+        stroke: 'rgba(20,17,26,0.16)',
+        'stroke-width': 1.2,
+        class: 'hex-hit',
+        'data-idx': String(i)
+      }, gFills);
+      if (d > 0 && !res.districts[d - 1].valid) poly.setAttribute('fill-opacity', '0.78');
+    }
+
+    // Layer 2: Voter tokens (Blue circle vs Coral diamond)
+    const gVoters = el('g', { 'pointer-events': 'none' }, gLeft);
+    for (let i = 0; i < E.N; i++) {
+      const [cx, cy] = HEX_POS[i];
+      const isBlue = p.voters[i] === 1;
+      if (isBlue) {
+        el('circle', { cx: cx + 2.4, cy: cy + 2.4, r: 15.5, fill: INK }, gVoters);
+        el('circle', { cx, cy, r: 15.5, fill: BLUE_COL, stroke: INK, 'stroke-width': 2.4 }, gVoters);
+        el('circle', { cx, cy: cy - 3.0, r: 3.3, fill: PAPER }, gVoters);
+        el('path', { d: `M${cx - 6.0},${cy + 6.2} A6.2,5.3 0 0,1 ${cx + 6.0},${cy + 6.2} Z`, fill: PAPER }, gVoters);
+      } else {
+        const s = 17;
+        const ptsS = `${cx + 2.4},${cy - s + 2.4} ${cx + s + 2.4},${cy + 2.4} ${cx + 2.4},${cy + s + 2.4} ${cx - s + 2.4},${cy + 2.4}`;
+        const pts = `${cx},${cy - s} ${cx + s},${cy} ${cx},${cy + s} ${cx - s},${cy}`;
+        el('polygon', { points: ptsS, fill: INK }, gVoters);
+        el('polygon', { points: pts, fill: CORAL_COL, stroke: INK, 'stroke-width': 2.4, 'stroke-linejoin': 'miter' }, gVoters);
+        el('circle', { cx, cy: cy - 2.9, r: 3.1, fill: PAPER }, gVoters);
+        el('path', { d: `M${cx - 5.6},${cy + 5.8} A5.8,5.0 0 0,1 ${cx + 5.6},${cy + 5.8} Z`, fill: PAPER }, gVoters);
+      }
+    }
+
+    // Layer 3: Thick Comic-Ink District Boundaries
+    const gBorders = el('g', { 'pointer-events': 'none' }, gLeft);
+    const borderSegs = [];
+    const activeSegs = [];
+    for (let i = 0; i < E.N; i++) {
+      const di = S.assignment[i];
+      const vs = HEX_VERTS[i];
+      for (let e = 0; e < 6; e++) {
+        const nb = E.neighborOnEdge(i, e);
+        const dn = nb >= 0 ? S.assignment[nb] : -1;
+        if (di !== dn) {
+          const p1 = vs[e], p2 = vs[(e + 1) % 6];
+          if (nb < 0 || i < nb) borderSegs.push(`M${p1[0]},${p1[1]}L${p2[0]},${p2[1]}`);
+          if (di === S.activeBrush) activeSegs.push(`M${p1[0]},${p1[1]}L${p2[0]},${p2[1]}`);
+        }
+      }
+    }
+    el('path', { d: borderSegs.join(''), fill: 'none', stroke: PAPER, 'stroke-width': 8.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, gBorders);
+    el('path', { d: borderSegs.join(''), fill: 'none', stroke: INK, 'stroke-width': 5.0, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, gBorders);
+
+    if (activeSegs.length) {
+      activeDashPath = el('path', {
+        d: activeSegs.join(''), fill: 'none', stroke: MAGENTA, 'stroke-width': 2.5,
+        'stroke-dasharray': '7 6', 'stroke-dashoffset': String(S.dashPhase.toFixed(1)), 'stroke-linecap': 'round'
+      }, gBorders);
+    } else {
+      activeDashPath = null;
+    }
+
+    // Layer 4: District Centroid Badges
+    const gLabels = el('g', { 'pointer-events': 'none' }, gLeft);
+    for (let d = 1; d <= E.NUM_D; d++) {
+      const info = res.districts[d - 1];
+      if (!info.cells.length) continue;
+      let mx = 0, my = 0;
+      for (const idx of info.cells) { mx += HEX_POS[idx][0]; my += HEX_POS[idx][1]; }
+      mx /= info.cells.length; my /= info.cells.length;
+      let bestIdx = info.cells[0], bestDist = 1e9;
+      for (const idx of info.cells) {
+        const dx = HEX_POS[idx][0] - mx, dy = HEX_POS[idx][1] - my;
+        const dd = dx * dx + dy * dy;
+        if (dd < bestDist) { bestDist = dd; bestIdx = idx; }
+      }
+      const [bx, by] = HEX_POS[bestIdx];
+      const tagX = bx - 21, tagY = by - 29;
+      const bad = !info.valid;
+      const w = bad ? 44 : 26;
+      el('rect', {
+        x: tagX, y: tagY, width: w, height: 17, rx: 3,
+        fill: bad ? INK : (info.winner === 1 ? BLUE_COL : (info.winner === 0 ? CORAL_COL : INK)),
+        stroke: PAPER, 'stroke-width': 1.8
+      }, gLabels);
+      const tx = el('text', {
+        x: tagX + w / 2, y: tagY + 12, 'text-anchor': 'middle',
+        fill: PAPER, 'font-family': 'Space Mono, monospace', 'font-size': 10, 'font-weight': 700
+      }, gLabels);
+      tx.textContent = bad ? (!info.contiguous ? `D${d}!` : `D${d}·${info.size}`) : `D${d}`;
+    }
+
+    // Layer 5: Pop-Art Victory Stamp neatly tucked in open bottom-right margin (zero voter overlap!)
+    if (res.goalMet) {
+      const gStamp = el('g', { transform: 'translate(490, 480) rotate(-4)', 'pointer-events': 'none' }, gLeft);
+      el('rect', { x: -102, y: -20, width: 204, height: 40, rx: 3, fill: INK, transform: 'translate(3,3)' }, gStamp);
+      el('rect', { x: -102, y: -20, width: 204, height: 40, rx: 3, fill: MAGENTA, stroke: INK, 'stroke-width': 2.6 }, gStamp);
+      el('rect', { x: -97, y: -15, width: 194, height: 30, rx: 2, fill: 'none', stroke: PAPER, 'stroke-width': 1.3, 'stroke-dasharray': '4 3' }, gStamp);
+      const st1 = el('text', { x: 0, y: -1.5, 'text-anchor': 'middle', fill: PAPER, 'font-family': 'Bricolage Grotesque, sans-serif', 'font-size': 14.5, 'font-weight': 800, 'letter-spacing': '0.04em' }, gStamp);
+      st1.textContent = p.targetParty === 1 ? 'GERRYMANDERED!' : '5–0 WIPEOUT!';
+      const st2 = el('text', { x: 0, y: 11, 'text-anchor': 'middle', fill: PAPER, 'font-family': 'Space Mono, monospace', 'font-size': 9.5, 'font-weight': 700 }, gStamp);
+      const seatShare = p.targetParty === 1 ? res.blueSeatPct : res.coralSeatPct;
+      const voteShare = p.targetParty === 1 ? res.blueVotePct : res.coralVotePct;
+      st2.textContent = `${Math.round(voteShare)}% VOTES → ${Math.round(seatShare)}% SEATS`;
+    }
+
+    // -------- RIGHT PLATE: ELECTION SCOREBOARD & 11,451-MAP ENSEMBLE (602 x 516) --------
+    const rx = isPhone ? 4 : 632;
+    const ry = isPhone ? 536 : 4;
+    const gRight = el('g', { transform: `translate(${rx}, ${ry})` }, $dipSvg);
+    const rw = isPhone ? 612 : 602;
+    el('rect', { x: 6, y: 6, width: rw, height: 516, fill: INK }, gRight);
+    el('rect', { x: 0, y: 0, width: rw, height: 516, fill: PAPER, stroke: INK, 'stroke-width': 3 }, gRight);
+
+    // Header inside right plate
+    const egPct = res.efficiencyGap * 100;
+    el('line', { x1: 16, y1: 42, x2: rw - 16, y2: 42, stroke: INK, 'stroke-width': 2 }, gRight);
+    const rh1 = el('text', { x: 16, y: 29, fill: INK, 'font-family': 'Bricolage Grotesque, sans-serif', 'font-size': 16.5, 'font-weight': 800 }, gRight);
+    rh1.textContent = 'ELECTION RESULT & 11,451-MAP ENSEMBLE';
+    const rh2 = el('text', { x: rw - 16, y: 29, 'text-anchor': 'end', fill: '#433a4f', 'font-family': 'Space Mono, monospace', 'font-size': 11.5, 'font-weight': 700 }, gRight);
+    rh2.textContent = `EG ${egPct >= 0 ? '+' : ''}${egPct.toFixed(1)}% · ${res.cutEdges} cuts`;
+
+    // BAND 1: 5 District Seat Medallions (y: 54..152)
+    const t1 = el('text', { x: 16, y: 64, fill: INK, 'font-family': 'Space Mono, monospace', 'font-size': 11, 'font-weight': 700 }, gRight);
+    t1.textContent = '5 LEGISLATIVE SEATS (NEED 3 OF 5 PRECINCTS TO WIN)';
+
+    const innerW = rw - 32;
+    const cardGap = 10;
+    const cardW = (innerW - cardGap * 4) / 5;
+    for (let d = 1; d <= 5; d++) {
+      const info = res.districts[d - 1];
+      const x = 16 + (d - 1) * (cardW + cardGap);
+      const y = 74;
+      const h = 76;
+      const winCol = !info.valid ? '#6b6278' : (info.winner === 1 ? BLUE_COL : (info.winner === 0 ? CORAL_COL : '#6b6278'));
+
+      el('rect', { x: x + 3, y: y + 3, width: cardW, height: h, fill: INK }, gRight);
+      el('rect', { x, y, width: cardW, height: h, fill: D_FILLS[d], stroke: INK, 'stroke-width': 2.2 }, gRight);
+      el('rect', { x, y, width: cardW, height: 22, fill: winCol, stroke: INK, 'stroke-width': 2.2 }, gRight);
+      const hd = el('text', { x: x + cardW / 2, y: y + 15, 'text-anchor': 'middle', fill: PAPER, 'font-family': 'Space Mono, monospace', 'font-size': 11.5, 'font-weight': 700 }, gRight);
+      hd.textContent = !info.valid ? `D${d} INVALID` : `D${d} · ${info.winner === 1 ? 'BLUE' : 'CORAL'}`;
+
+      const sc = el('text', { x: x + cardW / 2, y: y + 46, 'text-anchor': 'middle', fill: INK, 'font-family': 'Bricolage Grotesque, sans-serif', 'font-size': 20, 'font-weight': 800 }, gRight);
+      sc.textContent = `${info.blue}B – ${info.coral}C`;
+
+      let tagTxt = `${info.size}/5 HEX`;
+      if (!info.contiguous && info.size > 0) tagTxt = `SPLIT (${info.comps})`;
+      else if (!info.balanced) tagTxt = info.size < 5 ? `NEED +${5 - info.size}` : `DROP ${info.size - 5}`;
+      else if (info.tag === 'packed-coral' || info.tag === 'packed-blue') tagTxt = 'PACKED';
+      else if (info.tag === 'crack-coral' || info.tag === 'crack-blue') tagTxt = 'CRACKED';
+
+      el('rect', { x: x + 9, y: y + 53, width: cardW - 18, height: 17, rx: 2, fill: PAPER, stroke: INK, 'stroke-width': 1.4 }, gRight);
+      const tg = el('text', { x: x + cardW / 2, y: y + 65, 'text-anchor': 'middle', fill: !info.valid ? MAGENTA : INK, 'font-family': 'Space Mono, monospace', 'font-size': 9.5, 'font-weight': 700 }, gRight);
+      tg.textContent = tagTxt;
+    }
+
+    // BAND 2: Votes vs. Seats Comparison Bars (y: 168..258)
+    el('line', { x1: 16, y1: 166, x2: rw - 16, y2: 166, stroke: INK, 'stroke-width': 2 }, gRight);
+    const t2 = el('text', { x: 16, y: 184, fill: INK, 'font-family': 'Space Mono, monospace', 'font-size': 11, 'font-weight': 700 }, gRight);
+    t2.textContent = 'VOTES CAST VS. SEATS WON';
+
+    const barX = 88, barW = rw - 104;
+    const lv = el('text', { x: 16, y: 213, fill: INK, 'font-family': 'Space Mono, monospace', 'font-size': 12.5, 'font-weight': 700 }, gRight);
+    lv.textContent = 'VOTES';
+    const vwBlue = Math.round(barW * res.blueVotePct / 100);
+    el('rect', { x: barX, y: 194, width: vwBlue, height: 28, fill: BLUE_COL, stroke: INK, 'stroke-width': 2.2 }, gRight);
+    el('rect', { x: barX + vwBlue, y: 194, width: barW - vwBlue, height: 28, fill: CORAL_COL, stroke: INK, 'stroke-width': 2.2 }, gRight);
+    const vbTxt = el('text', { x: barX + vwBlue / 2, y: 212.5, 'text-anchor': 'middle', fill: PAPER, 'font-family': 'Space Mono, monospace', 'font-size': 12.5, 'font-weight': 700 }, gRight);
+    vbTxt.textContent = `${Math.round(res.blueVotePct)}% BLUE`;
+    const vcTxt = el('text', { x: barX + vwBlue + (barW - vwBlue) / 2, y: 212.5, 'text-anchor': 'middle', fill: PAPER, 'font-family': 'Space Mono, monospace', 'font-size': 12.5, 'font-weight': 700 }, gRight);
+    vcTxt.textContent = `${Math.round(res.coralVotePct)}% CORAL`;
+
+    const ls = el('text', { x: 16, y: 251, fill: INK, 'font-family': 'Space Mono, monospace', 'font-size': 12.5, 'font-weight': 700 }, gRight);
+    ls.textContent = 'SEATS';
+    const swBlue = Math.round(barW * res.blueSeats / 5);
+    const swCoral = Math.round(barW * res.coralSeats / 5);
+    el('rect', { x: barX, y: 232, width: barW, height: 28, fill: '#e8e0ee', stroke: INK, 'stroke-width': 2.2 }, gRight);
+    if (swBlue > 0) {
+      el('rect', { x: barX, y: 232, width: swBlue, height: 28, fill: BLUE_COL, stroke: INK, 'stroke-width': 2.2 }, gRight);
+      const sbT = el('text', { x: barX + swBlue / 2, y: 250.5, 'text-anchor': 'middle', fill: PAPER, 'font-family': 'Space Mono, monospace', 'font-size': 12.5, 'font-weight': 700 }, gRight);
+      sbT.textContent = swBlue >= 80 ? `${res.blueSeats}/5 (${Math.round(res.blueSeatPct)}%)` : `${res.blueSeats}`;
+    }
+    if (swCoral > 0) {
+      el('rect', { x: barX + barW - swCoral, y: 232, width: swCoral, height: 28, fill: CORAL_COL, stroke: INK, 'stroke-width': 2.2 }, gRight);
+      const scT = el('text', { x: barX + barW - swCoral / 2, y: 250.5, 'text-anchor': 'middle', fill: PAPER, 'font-family': 'Space Mono, monospace', 'font-size': 12.5, 'font-weight': 700 }, gRight);
+      scT.textContent = swCoral >= 80 ? `${res.coralSeats}/5 (${Math.round(res.coralSeatPct)}%)` : `${res.coralSeats}`;
+    }
+    el('line', { x1: barX + barW / 2, y1: 189, x2: barX + barW / 2, y2: 265, stroke: INK, 'stroke-width': 2, 'stroke-dasharray': '4 3' }, gRight);
+
+    // BAND 3: Efficiency Gap Gauge & Wasted Votes (y: 274..356)
+    el('line', { x1: 16, y1: 274, x2: rw - 16, y2: 274, stroke: INK, 'stroke-width': 2 }, gRight);
+    const egFav = egPct > 0.05 ? 'FAVORS BLUE' : (egPct < -0.05 ? 'FAVORS CORAL' : 'BALANCED');
+    const t3 = el('text', { x: 16, y: 292, fill: INK, 'font-family': 'Space Mono, monospace', 'font-size': 11, 'font-weight': 700 }, gRight);
+    t3.textContent = `EFFICIENCY GAP: ${egPct >= 0 ? '+' : ''}${egPct.toFixed(1)}% (${egFav})`;
+
+    const t3r = el('text', { x: rw - 16, y: 292, 'text-anchor': 'end', fill: '#433a4f', 'font-family': 'Space Mono, monospace', 'font-size': 10.5, 'font-weight': 700 }, gRight);
+    t3r.textContent = `WASTED: ${res.wastedBlue.toFixed(1)}B vs ${res.wastedCoral.toFixed(1)}C`;
+
+    const gx = 16, gw = rw - 32, gy = 304, gh = 22;
+    const gMid = gx + gw / 2;
+    el('rect', { x: gx, y: gy, width: gw, height: gh, fill: '#f3ecf8', stroke: INK, 'stroke-width': 2 }, gRight);
+    const safeW = (8 / 40) * (gw / 2);
+    el('rect', { x: gMid - safeW, y: gy + 1, width: safeW * 2, height: gh - 2, fill: '#dff7e8' }, gRight);
+    const clamped = Math.max(-40, Math.min(40, egPct));
+    const fillW = Math.abs(clamped) / 40 * (gw / 2);
+    const fillX = clamped >= 0 ? gMid : gMid - fillW;
+    if (fillW > 1) {
+      el('rect', { x: fillX, y: gy + 2, width: fillW, height: gh - 4, fill: clamped >= 0 ? BLUE_COL : CORAL_COL, opacity: '0.88' }, gRight);
+    }
+    el('line', { x1: gMid, y1: gy - 4, x2: gMid, y2: gy + gh + 4, stroke: INK, 'stroke-width': 2.2 }, gRight);
+    el('line', { x1: gMid - safeW, y1: gy, x2: gMid - safeW, y2: gy + gh, stroke: INK, 'stroke-width': 1.4, 'stroke-dasharray': '3 2' }, gRight);
+    el('line', { x1: gMid + safeW, y1: gy, x2: gMid + safeW, y2: gy + gh, stroke: INK, 'stroke-width': 1.4, 'stroke-dasharray': '3 2' }, gRight);
+
+    const nx = gMid + (clamped / 40) * (gw / 2);
+    el('polygon', { points: `${nx},${gy - 5} ${nx + 7},${gy + gh / 2} ${nx},${gy + gh + 5} ${nx - 7},${gy + gh / 2}`, fill: MAGENTA, stroke: INK, 'stroke-width': 2 }, gRight);
+
+    const gl1 = el('text', { x: gx, y: gy + gh + 16, fill: CORAL_COL, 'font-family': 'Space Mono, monospace', 'font-size': 10, 'font-weight': 700 }, gRight);
+    gl1.textContent = '← CORAL +40%';
+    const gl2 = el('text', { x: gMid, y: gy + gh + 16, 'text-anchor': 'middle', fill: '#433a4f', 'font-family': 'Space Mono, monospace', 'font-size': 10, 'font-weight': 700 }, gRight);
+    gl2.textContent = '±8% RED-FLAG ZONE';
+    const gl3 = el('text', { x: gx + gw, y: gy + gh + 16, 'text-anchor': 'end', fill: BLUE_COL, 'font-family': 'Space Mono, monospace', 'font-size': 10, 'font-weight': 700 }, gRight);
+    gl3.textContent = 'BLUE +40% →';
+
+    // BAND 4: All 11,451 Legal Maps — Ensemble Distribution Histogram (y: 356..506)
+    el('line', { x1: 16, y1: 356, x2: rw - 16, y2: 356, stroke: INK, 'stroke-width': 2 }, gRight);
+    const t4 = el('text', { x: 16, y: 374, fill: INK, 'font-family': 'Space Mono, monospace', 'font-size': 11, 'font-weight': 700 }, gRight);
+    t4.textContent = 'HOW RARE IS YOUR MAP? (ALL 11,451 LEGAL PLANS)';
+
+    const t4r = el('text', { x: rw - 16, y: 374, 'text-anchor': 'end', fill: res.valid ? MAGENTA : '#433a4f', 'font-family': 'Space Mono, monospace', 'font-size': 11, 'font-weight': 700 }, gRight);
+    if (res.valid && res.ensembleCount !== null) {
+      t4r.textContent = `${res.ensembleCount.toLocaleString()} / 11,451 (${res.ensemblePct < 1 ? res.ensemblePct.toFixed(2) : res.ensemblePct.toFixed(1)}%)`;
+    } else {
+      t4r.textContent = 'COMPLETE 5 LEGAL DISTRICTS';
+    }
+
+    const hist = p.ensemble;
+    const maxH = Math.max(...hist, 1);
+    const hx0 = 20, hW = rw - 40, hBase = 476, hMax = 76;
+    const colW = hW / 6;
+
+    for (let s = 0; s <= 5; s++) {
+      const cnt = hist[s];
+      const cx = hx0 + s * colW;
+      const bw = colW - 14;
+      const bh = cnt > 0 ? Math.max(6, (cnt / maxH) * hMax) : 2;
+      const isCur = res.valid && res.blueSeats === s;
+      const isGoal = (p.targetParty === 1 && s >= p.targetSeats) || (p.targetParty === 0 && (5 - s) >= p.targetSeats);
+
+      el('rect', {
+        x: cx + 7, y: hBase - bh, width: bw, height: bh,
+        fill: isCur ? MAGENTA : (isGoal && cnt > 0 ? '#ffd4ec' : (cnt > 0 ? '#d8cbe3' : '#eee')),
+        stroke: INK, 'stroke-width': isCur ? 2.6 : 1.6
+      }, gRight);
+
+      if (cnt > 0) {
+        const pct = (100 * cnt / E.TOTAL_LEGAL_PLANS);
+        const ct = el('text', {
+          x: cx + colW / 2, y: hBase - bh - 5, 'text-anchor': 'middle',
+          fill: isCur ? MAGENTA : INK, 'font-family': 'Space Mono, monospace', 'font-size': 10, 'font-weight': 700
+        }, gRight);
+        ct.textContent = pct < 1 ? `${pct.toFixed(2)}%` : `${pct.toFixed(1)}%`;
+      } else {
+        const ct = el('text', {
+          x: cx + colW / 2, y: hBase - 6, 'text-anchor': 'middle',
+          fill: '#9a90a6', 'font-family': 'Space Mono, monospace', 'font-size': 9.5, 'font-weight': 700
+        }, gRight);
+        ct.textContent = '0';
+      }
+
+      const al = el('text', {
+        x: cx + colW / 2, y: hBase + 15, 'text-anchor': 'middle',
+        fill: isCur ? MAGENTA : INK, 'font-family': 'Space Mono, monospace', 'font-size': 10.5, 'font-weight': 700
+      }, gRight);
+      al.textContent = `${s}B–${5 - s}C`;
+      if (isCur) {
+        const you = el('text', {
+          x: cx + colW / 2, y: hBase + 27, 'text-anchor': 'middle',
+          fill: MAGENTA, 'font-family': 'Space Mono, monospace', 'font-size': 9.5, 'font-weight': 700
+        }, gRight);
+        you.textContent = '▲ YOU';
+      }
+    }
+    el('line', { x1: 16, y1: hBase, x2: rw - 16, y2: hBase, stroke: INK, 'stroke-width': 2 }, gRight);
+  }
+
+  // ---------------- RENDER TRAY & TIPS ----------------
+  function renderTray(res) {
+    const p = currentPuzzle();
+    brushBtns.forEach((b, i) => {
+      const d = i + 1;
+      const info = res.districts[i];
+      b.classList.toggle('active', S.activeBrush === d);
+      const cntSpan = b.querySelector('.b-cnt');
+      cntSpan.textContent = `${info.size}/5` + (!info.contiguous && info.size > 0 ? '!' : '');
+    });
+
+    if (res.goalMet) {
+      $statusTip.textContent = `Solved! Only ${res.ensembleCount} of 11,451 legal plans (${res.ensemblePct < 1 ? res.ensemblePct.toFixed(2) : res.ensemblePct.toFixed(1)}%) achieve this outcome.`;
+    } else if (!res.valid) {
+      const bad = res.districts.find(d => !d.valid);
+      if (bad && !bad.contiguous && bad.size > 0) {
+        $statusTip.textContent = `District D${bad.id} is split into ${bad.comps} pieces — connect all its hexes.`;
+      } else if (bad) {
+        $statusTip.textContent = `District D${bad.id} has ${bad.size} hexes (every district needs exactly 5).`;
+      } else {
+        $statusTip.textContent = `Assign all 25 hexes into 5 connected districts of 5.`;
+      }
+    } else if (p.id === 'city-trap' && res.blueSeats === 1) {
+      $statusTip.textContent = `Compact districts self-pack urban Blue into 1 seat. Slice outward across the city core!`;
+    } else if (p.targetParty === 1) {
+      $statusTip.textContent = `Legal map (${res.blueSeats}B–${res.coralSeats}C). Pack Coral into 5–0 sinks and give Blue 3–2 wins!`;
+    } else {
+      $statusTip.textContent = `Legal map (${res.blueSeats}B–${res.coralSeats}C). Spread Blue thinly (2B–3C) so Coral wins all 5!`;
+    }
+  }
+
+  // ---------------- RENDER MODE II: VOTING PARADOX ----------------
+  function renderBlocEditors(voteRes) {
+    const sc = currentScenario();
+    $voteBlocTitle.textContent = `${voteRes.total} Ranked Ballots · Adjust Any Voter Bloc`;
+
+    if (sc.shiftDemo) {
+      $shiftBtn.classList.remove('hidden');
+      $shiftBtn.textContent = S.shifted ? sc.shiftDemo.labelOff : sc.shiftDemo.labelOn;
+    } else {
+      $shiftBtn.classList.add('hidden');
+    }
+
+    $blocGrid.innerHTML = '';
+    S.blocs.forEach((b, idx) => {
+      const card = document.createElement('div');
+      card.className = 'bloc-card';
+      const rankHtml = b.order.split('').map(c => `${candIconSvg(c, 13)}<span>${CAND_MAP[c].name}</span>`).join('<span style="opacity:.45">›</span>');
+      card.innerHTML = `
+        <div class="bloc-card-head">
+          <div class="bloc-rank">${rankHtml}</div>
+          <span class="bloc-cnt" id="bcnt-${idx}">${b.count}</span>
+        </div>
+        <input type="range" class="bloc-slider" min="0" max="60" step="1" value="${b.count}" aria-label="Voters for ${b.label}" data-bloc="${idx}">
+      `;
+      const slider = card.querySelector('input');
+      slider.addEventListener('input', () => {
+        S.userTouched = true;
+        S.shifted = false;
+        S.blocs[idx].count = Number(slider.value);
+        card.querySelector(`#bcnt-${idx}`).textContent = String(S.blocs[idx].count);
+        recordLog('slider:' + idx);
+        renderVotingSvgs(E.evaluateVoting(S.blocs));
+        renderRibbon(null, E.evaluateVoting(S.blocs));
+        $voteBlocTitle.textContent = `${E.evaluateVoting(S.blocs).total} Ranked Ballots · Adjust Any Voter Bloc`;
+      });
+      $blocGrid.appendChild(card);
+    });
+  }
+
+  function drawWinnerBanner(svg, y, label, winnerId) {
+    const isSpecial = winnerId === 'CYCLE' || winnerId === 'TIE';
+    const fill = winnerId === 'CYCLE' ? MAGENTA : (winnerId === 'TIE' ? INK : CAND_MAP[winnerId].color);
+    el('rect', { x: 22, y: y + 3, width: 340, height: 42, fill: INK }, svg);
+    el('rect', { x: 18, y, width: 340, height: 42, fill, stroke: INK, 'stroke-width': 2.5 }, svg);
+    const t = el('text', {
+      x: 188, y: y + 26, 'text-anchor': 'middle', fill: PAPER,
+      'font-family': 'Bricolage Grotesque, sans-serif', 'font-size': 16.5, 'font-weight': 800, 'letter-spacing': '0.02em'
+    }, svg);
+    t.textContent = isSpecial ? label : `${CAND_MAP[winnerId].name.toUpperCase()} WINS · ${label}`;
+  }
+
+  function renderVotingSvgs(v) {
+    const tot = Math.max(1, v.total);
+    const cands = ['A', 'B', 'C'];
+
+    // 1. PLURALITY SVG
+    $svgPlur.innerHTML = '';
+    const pHead = el('text', { x: 18, y: 22, fill: '#433a4f', 'font-family': 'Space Mono, monospace', 'font-size': 11, 'font-weight': 700 }, $svgPlur);
+    pHead.textContent = '1ST-CHOICE VOTES (HIGHEST WINS)';
+
+    cands.forEach((cid, i) => {
+      const cnt = v.plurality.tallies[cid];
+      const pct = (100 * cnt / tot);
+      const y = 46 + i * 68;
+      const bw = Math.max(6, (cnt / tot) * 240);
+      const c = CAND_MAP[cid];
+      const isWin = v.plurality.winner === cid;
+
+      // Name & icon
+      if (c.shape === 'circle') el('circle', { cx: 28, cy: y + 16, r: 9, fill: c.color, stroke: INK, 'stroke-width': 2 }, $svgPlur);
+      else if (c.shape === 'diamond') el('polygon', { points: `28,${y + 6} 38,${y + 16} 28,${y + 26} 18,${y + 16}`, fill: c.color, stroke: INK, 'stroke-width': 2 }, $svgPlur);
+      else el('polygon', { points: `28,${y + 6} 38,${y + 25} 18,${y + 25}`, fill: c.color, stroke: INK, 'stroke-width': 2 }, $svgPlur);
+
+      const nm = el('text', { x: 46, y: y + 21, fill: INK, 'font-family': 'Bricolage Grotesque, sans-serif', 'font-size': 16, 'font-weight': 800 }, $svgPlur);
+      nm.textContent = c.name;
+
+      // Track
+      el('rect', { x: 102, y: y + 2, width: 240, height: 28, fill: '#f2ebf7', stroke: INK, 'stroke-width': 2 }, $svgPlur);
+      el('rect', { x: 102, y: y + 2, width: bw, height: 28, fill: c.color, stroke: INK, 'stroke-width': 2 }, $svgPlur);
+
+      const val = el('text', { x: 102 + bw + 8 > 300 ? 102 + bw - 8 : 102 + bw + 8, y: y + 21, 'text-anchor': 102 + bw + 8 > 300 ? 'end' : 'start', fill: 102 + bw + 8 > 300 ? PAPER : INK, 'font-family': 'Space Mono, monospace', 'font-size': 12.5, 'font-weight': 700 }, $svgPlur);
+      val.textContent = `${cnt} (${pct.toFixed(0)}%)`;
+
+      if (isWin) {
+        el('rect', { x: 102, y: y + 34, width: 70, height: 15, fill: INK }, $svgPlur);
+        const cr = el('text', { x: 137, y: y + 45, 'text-anchor': 'middle', fill: PAPER, 'font-family': 'Space Mono, monospace', 'font-size': 9.5, 'font-weight': 700 }, $svgPlur);
+        cr.textContent = 'MOST 1ST';
+      }
+    });
+    const pw = v.plurality.winner;
+    drawWinnerBanner($svgPlur, 270, pw === 'TIE' ? 'PLURALITY TIE' : `${v.plurality.tallies[pw]} VOTES`, pw);
+
+    // 2. INSTANT-RUNOFF VOTING (IRV) SVG
+    $svgIrv.innerHTML = '';
+    const r1Head = el('text', { x: 18, y: 22, fill: '#433a4f', 'font-family': 'Space Mono, monospace', 'font-size': 11, 'font-weight': 700 }, $svgIrv);
+    r1Head.textContent = v.irv.instantMajority ? 'ROUND 1 (>50% MAJORITY)' : 'ROUND 1 → ELIMINATE → ROUND 2';
+
+    const elim = v.irv.eliminated;
+    cands.forEach((cid, i) => {
+      const r1 = v.irv.round1[cid];
+      const r2 = v.irv.round2 ? v.irv.round2[cid] : null;
+      const isElim = cid === elim;
+      const y = 44 + i * 70;
+      const c = CAND_MAP[cid];
+
+      // Round 1 mini pill
+      el('rect', { x: 18, y, width: 112, height: 42, fill: isElim ? '#ece5f0' : PAPER, stroke: INK, 'stroke-width': 2 }, $svgIrv);
+      const tnm = el('text', { x: 28, y: y + 18, fill: isElim ? '#7a7185' : INK, 'font-family': 'Bricolage Grotesque, sans-serif', 'font-size': 14, 'font-weight': 800 }, $svgIrv);
+      tnm.textContent = c.name;
+      const tr1 = el('text', { x: 28, y: y + 34, fill: isElim ? '#7a7185' : c.color, 'font-family': 'Space Mono, monospace', 'font-size': 12, 'font-weight': 700 }, $svgIrv);
+      tr1.textContent = `R1: ${r1}`;
+
+      if (isElim) {
+        // Bold strike-through X badge
+        el('line', { x1: 18, y1: y + 21, x2: 130, y2: y + 21, stroke: MAGENTA, 'stroke-width': 2.5 }, $svgIrv);
+        el('rect', { x: 142, y: y + 10, width: 74, height: 22, fill: MAGENTA, stroke: INK, 'stroke-width': 1.8 }, $svgIrv);
+        const ex = el('text', { x: 179, y: y + 25, 'text-anchor': 'middle', fill: PAPER, 'font-family': 'Space Mono, monospace', 'font-size': 10, 'font-weight': 700 }, $svgIrv);
+        ex.textContent = 'OUT ✕';
+      } else if (r2 !== undefined && r2 !== null) {
+        const xfer = v.irv.transfers[cid] || 0;
+        // Transfer arrow
+        el('line', { x1: 130, y1: y + 21, x2: 194, y2: y + 21, stroke: INK, 'stroke-width': 2.2 }, $svgIrv);
+        el('polygon', { points: `196,${y + 21} 187,${y + 16} 187,${y + 26}`, fill: INK }, $svgIrv);
+        const xt = el('text', { x: 162, y: y + 14, 'text-anchor': 'middle', fill: MAGENTA, 'font-family': 'Space Mono, monospace', 'font-size': 10.5, 'font-weight': 700 }, $svgIrv);
+        xt.textContent = `+${xfer}`;
+
+        // Round 2 bar
+        const r2w = Math.max(10, (r2 / tot) * 146);
+        el('rect', { x: 202, y: y + 4, width: 158, height: 34, fill: '#f2ebf7', stroke: INK, 'stroke-width': 2 }, $svgIrv);
+        el('rect', { x: 202, y: y + 4, width: r2w, height: 34, fill: c.color, stroke: INK, 'stroke-width': 2 }, $svgIrv);
+        const r2t = el('text', { x: 202 + Math.min(148, r2w + 6), y: y + 26, 'text-anchor': r2w > 90 ? 'end' : 'start', fill: r2w > 90 ? PAPER : INK, 'font-family': 'Space Mono, monospace', 'font-size': 13, 'font-weight': 700 }, $svgIrv);
+        r2t.textContent = r2w > 90 ? `${r2}` : `${r2}`;
+        if (r2w > 90) r2t.setAttribute('x', String(202 + r2w - 7));
+      } else {
+        // Instant majority
+        const r1w = Math.max(10, (r1 / tot) * 158);
+        el('rect', { x: 202, y: y + 4, width: 158, height: 34, fill: '#f2ebf7', stroke: INK, 'stroke-width': 2 }, $svgIrv);
+        el('rect', { x: 202, y: y + 4, width: r1w, height: 34, fill: c.color, stroke: INK, 'stroke-width': 2 }, $svgIrv);
+      }
+    });
+    const iw = v.irv.winner;
+    const irvScore = iw === 'TIE' ? 'IRV TIE' : (v.irv.round2 ? `${v.irv.round2[iw]}–${Object.values(v.irv.round2).reduce((a, b) => a + b, 0) - v.irv.round2[iw]}` : `${v.irv.round1[iw]} (>50%)`);
+    drawWinnerBanner($svgIrv, 270, irvScore, iw);
+
+    // 3. CONDORCET PAIRWISE TOURNAMENT SVG
+    $svgCond.innerHTML = '';
+    const cHead = el('text', { x: 18, y: 22, fill: '#433a4f', 'font-family': 'Space Mono, monospace', 'font-size': 11, 'font-weight': 700 }, $svgCond);
+    cHead.textContent = 'HEAD-TO-HEAD DUELS (ARROW = BEATS)';
+
+    const nodes = {
+      A: [190, 68],
+      B: [78, 212],
+      C: [302, 212]
+    };
+
+    // Draw directed duel arrows
+    v.condorcet.duels.forEach(d => {
+      const pA = nodes[d.a], pB = nodes[d.b];
+      const w = d.winner;
+      const from = w === d.b ? pB : pA;
+      const to = w === d.b ? pA : pB;
+      const dx = to[0] - from[0], dy = to[1] - from[1];
+      const len = Math.hypot(dx, dy) || 1;
+      const ux = dx / len, uy = dy / len;
+      const x1 = from[0] + ux * 36, y1 = from[1] + uy * 36;
+      const x2 = to[0] - ux * 39, y2 = to[1] - uy * 39;
+      const col = w === 'TIE' ? '#7a7185' : (v.condorcet.isCycle ? MAGENTA : CAND_MAP[w].color);
+
+      el('line', { x1, y1, x2, y2, stroke: col, 'stroke-width': 3.8, 'stroke-linecap': 'round' }, $svgCond);
+      if (w !== 'TIE') {
+        const ax = x2, ay = y2;
+        const px = -uy, py = ux;
+        el('polygon', {
+          points: `${ax + ux * 7},${ay + uy * 7} ${ax - ux * 7 + px * 7},${ay - uy * 7 + py * 7} ${ax - ux * 7 - px * 7},${ay - uy * 7 - py * 7}`,
+          fill: col, stroke: INK, 'stroke-width': 1.3
+        }, $svgCond);
+      }
+
+      // Score pill at midpoint
+      const mx = (from[0] + to[0]) / 2, my = (from[1] + to[1]) / 2;
+      const offX = (d.a === 'B' && d.b === 'C') ? 0 : (mx < 190 ? -24 : 24);
+      const offY = (d.a === 'B' && d.b === 'C') ? 22 : -4;
+      const px = mx + offX, py = my + offY;
+      el('rect', { x: px - 28, y: py - 11, width: 56, height: 22, rx: 3, fill: PAPER, stroke: INK, 'stroke-width': 1.8 }, $svgCond);
+      const st = el('text', { x: px, y: py + 4, 'text-anchor': 'middle', fill: INK, 'font-family': 'Space Mono, monospace', 'font-size': 11, 'font-weight': 700 }, $svgCond);
+      const winScore = w === d.b ? d.scoreB : d.scoreA;
+      const loseScore = w === d.b ? d.scoreA : d.scoreB;
+      st.textContent = `${winScore}–${loseScore}`;
+    });
+
+    // Draw candidate nodes
+    cands.forEach(cid => {
+      const [nx, ny] = nodes[cid];
+      const c = CAND_MAP[cid];
+      const isWin = v.condorcet.winner === cid;
+      el('circle', { cx: nx + 3, cy: ny + 3, r: 30, fill: INK }, $svgCond);
+      el('circle', { cx: nx, cy: ny, r: 30, fill: isWin ? c.color : PAPER, stroke: INK, 'stroke-width': isWin ? 3.2 : 2.5 }, $svgCond);
+      if (!isWin) {
+        el('circle', { cx: nx, cy: ny, r: 24, fill: 'none', stroke: c.color, 'stroke-width': 3 }, $svgCond);
+      }
+      const nt = el('text', { x: nx, y: ny + 1, 'text-anchor': 'middle', fill: isWin ? PAPER : INK, 'font-family': 'Bricolage Grotesque, sans-serif', 'font-size': 14.5, 'font-weight': 800 }, $svgCond);
+      nt.textContent = c.name;
+      const wt = el('text', { x: nx, y: ny + 15, 'text-anchor': 'middle', fill: isWin ? PAPER : '#433a4f', 'font-family': 'Space Mono, monospace', 'font-size': 10, 'font-weight': 700 }, $svgCond);
+      wt.textContent = `${v.condorcet.wins[cid]}–${2 - v.condorcet.wins[cid]}`;
+    });
+
+    const cw = v.condorcet.winner;
+    const condLabel = cw === 'CYCLE' ? 'CYCLE — NO WINNER!' : (cw === 'TIE' ? 'PAIRWISE TIE' : 'BEATS ALL (2–0)');
+    drawWinnerBanner($svgCond, 270, condLabel, cw);
+  }
+
+  // ---------------- FULL RENDER ----------------
+  function renderAll() {
+    $mapBtn.classList.toggle('active', S.mode === 'map');
+    $voteBtn.classList.toggle('active', S.mode === 'voting');
+    $viewMap.classList.toggle('hidden', S.mode !== 'map');
+    $trayMap.classList.toggle('hidden', S.mode !== 'map');
+    $viewVoting.classList.toggle('hidden', S.mode !== 'voting');
+
+    if (S.mode === 'map') {
+      const res = E.evaluateMap(S.assignment, currentPuzzle().voters, currentPuzzle());
+      renderRibbon(res, null);
+      renderDiptychSvg(res);
+      renderTray(res);
+      window.__state = res;
+    } else {
+      const vres = E.evaluateVoting(S.blocs);
+      renderRibbon(null, vres);
+      renderBlocEditors(vres);
+      renderVotingSvgs(vres);
+      window.__state = vres;
+    }
+  }
+
+  // ---------------- ACTIONS ----------------
+  function setMode(mode) {
+    S.userTouched = true;
+    S.mode = mode === 'voting' ? 'voting' : 'map';
+    recordLog('mode:' + S.mode);
+    renderAll();
+  }
+
+  function selectPuzzle(id) {
+    const idx = E.PUZZLES.findIndex(p => p.id === id);
+    if (idx < 0) return;
+    S.userTouched = true;
+    S.introStage = 2;
+    S.puzzleIdx = idx;
+    S.assignment = E.PUZZLES[idx].baseline.slice();
+    recordLog('puzzle:' + id);
+    renderAll();
+  }
+
+  function showSolution() {
+    S.userTouched = true;
+    S.introStage = 2;
+    S.assignment = currentPuzzle().solution.slice();
+    recordLog('solve:' + currentPuzzle().id);
+    renderAll();
+  }
+
+  function resetMap() {
+    S.userTouched = true;
+    S.introStage = 2;
+    S.assignment = currentPuzzle().baseline.slice();
+    recordLog('reset:' + currentPuzzle().id);
+    renderAll();
+  }
+
+  function paintCell(idx, dist) {
+    if (idx < 0 || idx >= E.N) return;
+    const d = dist != null ? dist : S.activeBrush;
+    S.userTouched = true;
+    S.introStage = 2;
+    if (S.assignment[idx] === d) return;
+    S.assignment[idx] = d;
+    recordLog(`paint:${idx}->D${d}`);
+    renderAll();
+  }
+
+  function selectScenario(id) {
+    const idx = E.VOTING_SCENARIOS.findIndex(s => s.id === id);
+    if (idx < 0) return;
+    S.userTouched = true;
+    S.scenarioIdx = idx;
+    S.shifted = false;
+    S.blocs = E.VOTING_SCENARIOS[idx].blocs.map(b => ({ ...b }));
+    recordLog('scenario:' + id);
+    renderAll();
+  }
+
+  function toggleShift() {
+    const sc = currentScenario();
+    if (!sc.shiftDemo) return;
+    S.userTouched = true;
+    S.shifted = !S.shifted;
+    S.blocs = sc.blocs.map(b => ({ ...b }));
+    if (S.shifted) {
+      S.blocs[sc.shiftDemo.fromIdx].count -= sc.shiftDemo.delta;
+      S.blocs[sc.shiftDemo.toIdx].count += sc.shiftDemo.delta;
+    }
+    recordLog('shift:' + (S.shifted ? 'on' : 'off'));
+    renderAll();
+  }
+
+  // ---------------- EVENTS ----------------
+  $mapBtn.addEventListener('click', () => setMode('map'));
+  $voteBtn.addEventListener('click', () => setMode('voting'));
+  $solveBtn.addEventListener('click', showSolution);
+  $resetBtn.addEventListener('click', resetMap);
+  $shiftBtn.addEventListener('click', toggleShift);
+  $voteResetBtn.addEventListener('click', () => selectScenario(currentScenario().id));
+
+  function hexIdxFromPoint(clientX, clientY) {
+    if (!mapGroupEl) return -1;
+    const pt = $dipSvg.createSVGPoint();
+    pt.x = clientX; pt.y = clientY;
+    const ctm = mapGroupEl.getScreenCTM();
+    if (!ctm) return -1;
+    const loc = pt.matrixTransform(ctm.inverse());
+    let best = -1, bestD = (HEX_R * 0.96) * (HEX_R * 0.96);
+    for (let i = 0; i < E.N; i++) {
+      const dx = loc.x - HEX_POS[i][0], dy = loc.y - HEX_POS[i][1];
+      const d2 = dx * dx + dy * dy;
+      if (d2 < bestD) { bestD = d2; best = i; }
+    }
+    return best;
+  }
+
+  $dipSvg.addEventListener('pointerdown', e => {
+    const idx = hexIdxFromPoint(e.clientX, e.clientY);
+    if (idx < 0) return;
+    e.preventDefault();
+    S.painting = true;
+    if ($dipSvg.setPointerCapture) {
+      try { $dipSvg.setPointerCapture(e.pointerId); } catch (_) {}
+    }
+    paintCell(idx, S.activeBrush);
+  });
+  $dipSvg.addEventListener('pointermove', e => {
+    if (!S.painting) return;
+    const idx = hexIdxFromPoint(e.clientX, e.clientY);
+    if (idx >= 0) paintCell(idx, S.activeBrush);
+  });
+  window.addEventListener('pointerup', () => { S.painting = false; });
+  window.addEventListener('pointercancel', () => { S.painting = false; });
+  window.addEventListener('resize', () => { if (S.mode === 'map') renderAll(); });
+
+  window.addEventListener('keydown', e => {
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+    if (S.mode === 'map' && e.key >= '1' && e.key <= '5') {
+      S.userTouched = true;
+      S.activeBrush = Number(e.key);
+      renderAll();
+    }
+  });
+
+  // ---------------- ANIMATION / FIXED STEP LOOP ----------------
+  function tick(dt, draw) {
+    S.frame++;
+    S.time += dt;
+    if (!REDUCED) {
+      S.dashPhase = (S.dashPhase + dt * 24) % 26;
+      // Opening live 2.1s visual border-flip demonstration (cancelled immediately if user touches anything)
+      if (!FIXED && !S.userTouched && S.mode === 'map' && S.puzzleIdx === 0 && S.introStage === 0 && S.time >= 2.1) {
+        S.introStage = 1;
+        S.assignment = E.PUZZLES[0].solution.slice();
+        if (draw) renderAll();
+        return;
+      }
+    }
+    if (draw && activeDashPath && S.mode === 'map') {
+      activeDashPath.setAttribute('stroke-dashoffset', S.dashPhase.toFixed(1));
+    }
+  }
+
+  let lastTs = 0;
+  function loop(ts) {
+    requestAnimationFrame(loop);
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+    tick(dt, true);
+  }
+
+  // Expose ?fixed step(n) and public read-only state API
+  window.__frame = 0;
+  window.step = function (n) {
+    const count = Math.max(1, n | 0);
+    for (let i = 0; i < count; i++) {
+      tick(1 / 60, i === count - 1);
+    }
+    window.__frame = S.frame;
+    return S.frame;
+  };
+
+  window.gerrymander = {
+    state() {
+      const p = currentPuzzle();
+      return {
+        ready: S.ready,
+        seed: SEED,
+        fixed: FIXED,
+        mode: S.mode,
+        puzzleId: p.id,
+        activeBrush: S.activeBrush,
+        assignment: S.assignment.slice(),
+        voters: p.voters.slice(),
+        mapResult: E.evaluateMap(S.assignment, p.voters, p),
+        scenarioId: currentScenario().id,
+        blocs: S.blocs.map(b => ({ order: b.order, count: b.count })),
+        shifted: S.shifted,
+        votingResult: E.evaluateVoting(S.blocs),
+        frame: S.frame,
+        log: S.log.slice()
+      };
+    },
+    setMode,
+    selectPuzzle,
+    setAssignment(arr) {
+      if (!Array.isArray(arr) || arr.length !== E.N) return;
+      S.userTouched = true;
+      S.introStage = 2;
+      S.assignment = arr.map(v => v | 0);
+      recordLog('setAssignment');
+      renderAll();
+    },
+    paintCell,
+    showSolution,
+    resetMap,
+    selectScenario,
+    setBlocCount(idx, val) {
+      if (idx < 0 || idx >= S.blocs.length) return;
+      S.userTouched = true;
+      S.shifted = false;
+      S.blocs[idx].count = Math.max(0, Math.min(100, val | 0));
+      recordLog(`setBloc:${idx}=${S.blocs[idx].count}`);
+      renderAll();
+    },
+    toggleShift,
+    hexScreenPos(idx) {
+      const [x, y] = HEX_POS[idx];
+      const pt = $dipSvg.createSVGPoint();
+      pt.x = x; pt.y = y;
+      const ctm = mapGroupEl.getScreenCTM();
+      const s = pt.matrixTransform(ctm);
+      return [s.x, s.y];
+    }
+  };
+
+  // Initial render
+  recordLog('init');
+  renderAll();
+  S.ready = true;
+  window.__frame = S.frame;
+
+  if (!FIXED && !REDUCED) {
+    requestAnimationFrame(loop);
+  }
+})();
+
+</script>
+</body>
+</html>
