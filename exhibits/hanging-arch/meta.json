@@ -1,0 +1,11 @@
+{
+ "slug": "hanging-arch",
+ "title": "Hanging Arch",
+ "no": "072",
+ "date": "2026-12-10",
+ "kind": "Catenary · Masonry Thrust Line",
+ "blurb": "Invert a weighted hanging chain into a dry-stacked limestone arch. Drag loads along its back, compare catenary, Roman, Gothic, and flat vaults, raise flying buttresses, and watch exact static limit analysis trace the thrust line until four hinges open and the stones fall.",
+ "color": "#907a68",
+ "exhibit": "hangingArch",
+ "lane": "3d"
+}

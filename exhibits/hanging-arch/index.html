@@ -1,0 +1,2800 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hanging Arch — Curio</title>
+<meta name="description" content="Invert a weighted hanging chain into a dry-stacked limestone arch, shift loads along its back, add Gothic flying buttresses, and watch live static limit analysis trace the line of thrust.">
+<meta property="og:title" content="Hanging Arch — Curio">
+<meta property="og:description" content="Hooke's inverted hanging chain, Gaudí's funicular arches, and exact masonry thrust-line equilibrium in 3D.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://blackman99.github.io/curio/hanging-arch/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Hanging Arch — Curio">
+<meta name="twitter:description" content="Invert a hanging chain into a dry-stacked stone arch and watch live thrust lines, flying buttresses, and four-hinge collapse.">
+<meta name="twitter:image" content="https://blackman99.github.io/curio/hanging-arch/og.png">
+<link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cousine:wght@400;700&family=Jost:wght@400;500;600&family=Marcellus&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --stone-bg: #efeae1;
+    --stone-paper: rgba(247, 244, 238, 0.86);
+    --stone-card: rgba(246, 242, 235, 0.94);
+    --stone-edge: rgba(54, 48, 41, 0.16);
+    --stone-edge-strong: rgba(54, 48, 41, 0.34);
+    --ink: #1f1c18;
+    --ink-soft: #5c544b;
+    --ink-mute: #7c7368;
+    --ink-fill: #24201b;
+    --ink-on-fill: #f6f3ec;
+    --f-title: 'Marcellus', Georgia, serif;
+    --f-ui: 'Jost', system-ui, sans-serif;
+    --f-mono: 'Cousine', ui-monospace, monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--stone-bg);
+    color: var(--ink);
+    font-family: var(--f-ui);
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+
+  html.fixed *, html.fixed *::before, html.fixed *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  #stage {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    display: block;
+    touch-action: none;
+    cursor: grab;
+  }
+  #stage.dragging { cursor: grabbing; }
+  #stage.hover-load { cursor: ew-resize; }
+
+  /* Top-left floating editorial header (not a sidebar) */
+  .mast {
+    position: fixed;
+    top: 22px;
+    left: 28px;
+    z-index: 10;
+    pointer-events: none;
+    max-width: 390px;
+  }
+  .crumb {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    margin-bottom: 6px;
+  }
+  .crumb a {
+    pointer-events: auto;
+    color: var(--ink);
+    text-decoration: none;
+    padding-bottom: 1px;
+    border-bottom: 1px solid var(--stone-edge-strong);
+    transition: opacity 0.16s ease;
+  }
+  .crumb a:hover { opacity: 0.65; }
+  .crumb .sep { opacity: 0.35; }
+
+  h1 {
+    margin: 0;
+    font-family: var(--f-title);
+    font-weight: 400;
+    font-size: clamp(32px, 3.4vw, 46px);
+    line-height: 1.02;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+  }
+  .sub {
+    margin: 6px 0 0;
+    font-size: 14px;
+    line-height: 1.38;
+    color: var(--ink-soft);
+    max-width: 320px;
+  }
+
+  /* Top-right minimal architectural status plaque + What is this? */
+  .plaque {
+    position: fixed;
+    top: 22px;
+    right: 28px;
+    z-index: 14;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    pointer-events: none;
+  }
+  .readout {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 9px 15px;
+    background: var(--stone-paper);
+    border: 1px solid var(--stone-edge);
+    border-radius: 999px;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  .state-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-family: var(--f-ui);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink);
+  }
+  .state-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ink);
+    flex: 0 0 auto;
+  }
+  .state-dot.warn { background: #6b6156; box-shadow: 0 0 0 2px rgba(34,31,26,0.22); }
+  .state-dot.fail { background: transparent; border: 2px solid var(--ink); }
+
+  .metrics {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    font-family: var(--f-mono);
+    font-size: 12.5px;
+    color: var(--ink-soft);
+  }
+  .metrics b {
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .hint-line {
+    font-size: 12px;
+    color: var(--ink-mute);
+    letter-spacing: 0.01em;
+    text-align: right;
+  }
+
+  /* What is this? disclosure */
+  details.what {
+    pointer-events: auto;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+  }
+  details.what summary {
+    list-style: none;
+    cursor: pointer;
+    font-family: var(--f-ui);
+    font-size: 12.5px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    color: var(--ink-soft);
+    background: var(--stone-paper);
+    border: 1px solid var(--stone-edge);
+    border-radius: 999px;
+    padding: 5px 13px;
+    transition: background 0.16s ease, color 0.16s ease;
+  }
+  details.what summary::-webkit-details-marker { display: none; }
+  details.what summary:hover { color: var(--ink); border-color: var(--stone-edge-strong); }
+  details.what[open] summary {
+    background: var(--ink-fill);
+    color: var(--ink-on-fill);
+    border-color: var(--ink-fill);
+  }
+  .what-body {
+    margin-top: 8px;
+    width: min(460px, calc(100vw - 40px));
+    max-height: min(64vh, 520px);
+    overflow-y: auto;
+    padding: 18px 20px;
+    background: var(--stone-card);
+    border: 1px solid var(--stone-edge-strong);
+    border-radius: 12px;
+    box-shadow: 0 18px 44px rgba(31, 28, 24, 0.12);
+    font-size: 13.5px;
+    line-height: 1.56;
+    color: var(--ink);
+    user-select: text;
+  }
+  .what-body p { margin: 0 0 11px; }
+  .what-body dl.facts { margin: 12px 0; }
+  .what-body dt {
+    font-weight: 600;
+    font-size: 12.5px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--ink);
+    margin-top: 10px;
+  }
+  .what-body dd {
+    margin: 3px 0 0;
+    color: var(--ink-soft);
+  }
+  .what-body code {
+    font-family: var(--f-mono);
+    font-size: 12px;
+    background: rgba(34, 31, 26, 0.06);
+    padding: 1px 5px;
+    border-radius: 4px;
+    color: var(--ink);
+  }
+  .what-body .refs {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--stone-edge);
+    font-size: 12px;
+    color: var(--ink-mute);
+  }
+
+  /* Bottom-right minimal Maxwell-Cremona Force Polygon SVG */
+  .fpoly-wrap {
+    position: fixed;
+    right: 26px;
+    bottom: 92px;
+    z-index: 9;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+  }
+  .fpoly-cap {
+    font-size: 10.5px;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--ink-mute);
+    font-weight: 500;
+  }
+  #fpoly {
+    width: 154px;
+    height: 154px;
+    display: block;
+    overflow: visible;
+  }
+
+  /* Bottom horizontal stone capsule dock (10 controls total, zero sidebar) */
+  .dock {
+    position: fixed;
+    left: 50%;
+    bottom: 22px;
+    transform: translateX(-50%);
+    z-index: 12;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 14px;
+    background: var(--stone-paper);
+    border: 1px solid var(--stone-edge-strong);
+    border-radius: 999px;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 12px 34px rgba(31, 28, 24, 0.08);
+    max-width: calc(100vw - 24px);
+    white-space: nowrap;
+  }
+  .dock-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .dock-sep {
+    width: 1px;
+    height: 22px;
+    background: var(--stone-edge-strong);
+    flex: 0 0 auto;
+  }
+
+  .btn {
+    appearance: none;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--ink-soft);
+    font-family: var(--f-ui);
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    padding: 6px 11px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+  }
+  .btn:hover {
+    color: var(--ink);
+    background: rgba(34, 31, 26, 0.06);
+  }
+  .btn.active {
+    background: var(--ink-fill);
+    color: var(--ink-on-fill);
+    border-color: var(--ink-fill);
+  }
+  .btn.outline {
+    border-color: var(--stone-edge-strong);
+    color: var(--ink);
+  }
+  .btn.outline:hover {
+    background: rgba(34, 31, 26, 0.09);
+  }
+  .btn.outline.active {
+    background: var(--ink-fill);
+    color: var(--ink-on-fill);
+    border-color: var(--ink-fill);
+  }
+
+  .slider-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 0 4px;
+  }
+  .slider-lbl {
+    font-size: 11.5px;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+  .slider-val {
+    font-family: var(--f-mono);
+    font-size: 11.5px;
+    color: var(--ink);
+    min-width: 44px;
+    text-align: right;
+  }
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 82px;
+    height: 3px;
+    border-radius: 2px;
+    background: rgba(34, 31, 26, 0.22);
+    outline: none;
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: var(--ink-fill);
+    border: 2px solid #f6f3ec;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: var(--ink-fill);
+    border: 2px solid #f6f3ec;
+  }
+
+  .fallback-note {
+    position: fixed;
+    left: 28px;
+    bottom: 84px;
+    z-index: 10;
+    font-size: 12px;
+    color: var(--ink-soft);
+    background: var(--stone-paper);
+    border: 1px solid var(--stone-edge);
+    padding: 5px 10px;
+    border-radius: 6px;
+    display: none;
+  }
+  .fallback-note.show { display: block; }
+
+  /* Compact hall viewer iframe (1297x717) */
+  @media (min-width: 761px) and (max-height: 740px) {
+    .mast { top: 14px; left: 20px; }
+    h1 { font-size: 32px; }
+    .sub { font-size: 13px; margin-top: 4px; }
+    .plaque { top: 14px; right: 20px; gap: 6px; }
+    .dock { bottom: 14px; padding: 6px 12px; gap: 9px; }
+    .btn { padding: 5px 9px; font-size: 12.5px; }
+    input[type="range"] { width: 72px; }
+    .fpoly-wrap { bottom: 72px; right: 20px; }
+    #fpoly { width: 132px; height: 132px; }
+  }
+
+  /* Narrow desktop */
+  @media (max-width: 1120px) and (min-width: 761px) {
+    .dock {
+      flex-wrap: wrap;
+      justify-content: center;
+      border-radius: 20px;
+      gap: 7px 10px;
+      padding: 8px 14px;
+    }
+    .dock-sep { display: none; }
+  }
+
+  /* Phone 390x844 */
+  @media (max-width: 760px) {
+    .mast {
+      top: 12px;
+      left: 14px;
+      right: 14px;
+      max-width: none;
+    }
+    .crumb { font-size: 10.5px; margin-bottom: 3px; }
+    h1 { font-size: 27px; }
+    .sub { font-size: 12.5px; margin-top: 3px; max-width: none; }
+    .plaque {
+      top: 96px;
+      left: 14px;
+      right: 14px;
+      flex-direction: row;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .readout {
+      flex-direction: row;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 10px;
+      border-radius: 999px;
+    }
+    .state-pill { font-size: 10px; letter-spacing: 0.05em; }
+    .metrics { font-size: 10.5px; gap: 6px; }
+    .hint-line { display: none; }
+    details.what summary { font-size: 11px; padding: 5px 10px; white-space: nowrap; }
+    .what-body {
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      top: 136px;
+      width: auto;
+      max-height: 58vh;
+    }
+    .fpoly-wrap { display: none; }
+    .dock {
+      bottom: 10px;
+      left: 10px;
+      right: 10px;
+      transform: none;
+      max-width: none;
+      width: auto;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px 6px;
+      padding: 8px 8px;
+      border-radius: 18px;
+      white-space: normal;
+    }
+    .dock-sep { display: none; }
+    .dock-group { flex-wrap: wrap; justify-content: center; gap: 3px; }
+    .btn { padding: 5px 8px; font-size: 12px; }
+    .slider-wrap { gap: 5px; padding: 0 2px; }
+    .slider-lbl { font-size: 10.5px; }
+    .slider-val { font-size: 11px; min-width: 38px; }
+    input[type="range"] { width: 66px; }
+  }
+
+  /* OG poster mode (?fixed&og=1): gallery monograph composition */
+  html.og .dock,
+  html.og .plaque,
+  html.og .hint-line,
+  html.og .fallback-note { display: none !important; }
+  html.og .mast {
+    top: 32px;
+    left: 40px;
+    max-width: 440px;
+  }
+  html.og h1 { font-size: 56px; }
+  html.og .sub { font-size: 17px; max-width: 380px; margin-top: 8px; }
+  html.og .fpoly-wrap {
+    bottom: 28px;
+    right: 36px;
+  }
+  html.og #fpoly {
+    width: 172px;
+    height: 172px;
+  }
+</style>
+</head>
+<body>
+<canvas id="stage" aria-label="Interactive 3D masonry arch and hanging chain studio"></canvas>
+
+<header class="mast">
+  <div class="crumb">
+    <a href="../">&larr; Curio</a>
+    <span class="sep">&middot;</span>
+    <span>Curio &middot; No. 072 &middot; Architecture</span>
+  </div>
+  <h1>Hanging Arch</h1>
+  <p class="sub">As hangs the flexible chain, so stands the inverted stone arch.</p>
+</header>
+
+<aside class="plaque">
+  <div class="readout" aria-live="polite">
+    <span class="state-pill">
+      <span class="state-dot" id="state-dot"></span>
+      <span id="state-label">Safe</span>
+    </span>
+    <span class="metrics">
+      <span>SF <b id="val-sf">1.45</b></span>
+      <span>Thrust <b id="val-h">49 kN</b></span>
+    </span>
+  </div>
+  <div class="hint-line" id="hint-line">Drag the stone weight along the arch &middot; Orbit to inspect</div>
+  <details class="what" id="what-box">
+    <summary>What is this?</summary>
+    <div class="what-body">
+      <p>In 1675, Robert Hooke hid the secret of masonry arches inside a Latin anagram at the end of his treatise on helioscopes: <em>Ut pendet continuum flexile, sic stabit contiguum rigidum inversum</em> — &ldquo;as hangs the flexible chain, so stands the inverted rigid arch.&rdquo; A hanging chain carries pure tension; flip it upside down and every stone carries pure compression with zero bending.</p>
+
+<p>Two centuries later, Antoni Gaud&iacute; hung weighted wire-and-shot-bag models upside down to design the asymmetric vaults of Col&ograve;nia G&uuml;ell and the Sagrada Fam&iacute;lia. Here, <strong>19</strong> dry-stacked limestone voussoirs (no mortar, zero tensile strength, span <strong>8 m</strong>) are solved live by exact static limit analysis (Couplet 1729; Heyman 1966, 1969).</p>
+
+<dl class="facts">
+  <dt>Couplet&ndash;Heyman semicircular limit</dt>
+  <dd>An unloaded Roman arch requires a minimum thickness ratio of <code>t/R = 0.1061</code> (<strong>0.4245 m</strong> for R = 4 m; continuous limit 0.1075). Thinner than that (e.g. 0.36 m, SF 0.85), it fails via five alternating hinges at the crown, haunches, and springings.</dd>
+
+  <dt>Gothic buttresses &amp; pointed vaults</dt>
+  <dd>Adding 38 kN flying buttresses at the haunches saves the 0.36 m Roman arch (SF 0.85 &rarr; <strong>1.42</strong>) and drops its minimum thickness to <strong>0.3161 m</strong>. A pointed Gothic arch stands 22% thinner on its own (<strong>0.3297 m</strong>, <code>t/R = 0.0824</code>) and pushes outward with less than half the horizontal thrust of a flat segmental arch (34.7 kN vs 71.3 kN at t = 0.44 m; ratio <strong>2.05&times;</strong>).</dd>
+
+  <dt>Gaud&iacute;&rsquo;s hanging-chain trick</dt>
+  <dd>An unloaded catenary arch (parameter <code>a = 2.475 m</code>) keeps the thrust line dead-center (SF 323 at t = 0.44 m). Drop an 85 kN block on its quarter-span and even a catenary fails by a four-hinge mechanism (SF 0.77). Click <em>Match Chain</em> to invert the loaded funicular polygon and the same 0.44 m arch carries the 85 kN block centered again (SF <strong>560.8</strong>).</dd>
+
+  <dt>What is computed vs. visual</dt>
+  <dd><strong>Computed:</strong> exact quadrilateral voussoir areas and centroids, 3-variable two-phase simplex linear programming for the minimum eccentricity ratio &lambda;* (geometrical safety factor <code>SF = 1/&lambda;*</code>), active collapse hinges, minimum/maximum thrust bounds, Maxwell&ndash;Cremona force polygon, and exact nodal equilibrium of the hanging chain. <strong>Visual:</strong> limestone surface grain, studio lighting, buttress finials, and the post-hinge free-fall tumble after detachment.</dd>
+</dl>
+
+<p class="refs">Sources: R. Hooke (1675/1676), <em>A Description of Helioscopes</em>; P. Couplet (1729/1730), <em>De la pouss&eacute;e des vo&ucirc;tes</em>, M&eacute;m. Acad. R. Sci.; J. Heyman (1966), <em>Int. J. Solids Struct.</em> 2(2):249&ndash;279 &amp; (1969), <em>Int. J. Mech. Sci.</em> 11(4):363&ndash;385.</p>
+
+    </div>
+  </details>
+</aside>
+
+<div class="fpoly-wrap" aria-hidden="true">
+  <span class="fpoly-cap">Force Polygon</span>
+  <svg id="fpoly" viewBox="-12 -12 164 164"></svg>
+</div>
+
+<div class="fallback-note" id="fallback-note">2D studio view (WebGL unavailable)</div>
+
+<nav class="dock" aria-label="Arch controls">
+  <div class="dock-group" role="group" aria-label="Arch profile">
+    <button type="button" class="btn active" data-kind="catenary">Catenary</button>
+    <button type="button" class="btn" data-kind="roman">Roman</button>
+    <button type="button" class="btn" data-kind="gothic">Gothic</button>
+    <button type="button" class="btn" data-kind="segmental">Flat</button>
+  </div>
+  <span class="dock-sep"></span>
+  <div class="dock-group">
+    <label class="slider-wrap">
+      <span class="slider-lbl">Thick</span>
+      <input type="range" id="sl-thick" min="0.24" max="0.88" step="0.01" value="0.44" aria-label="Arch thickness in meters">
+      <span class="slider-val" id="out-thick">0.44 m</span>
+    </label>
+    <label class="slider-wrap">
+      <span class="slider-lbl">Load</span>
+      <input type="range" id="sl-load" min="0" max="140" step="5" value="40" aria-label="Point load in kilonewtons">
+      <span class="slider-val" id="out-load">40 kN</span>
+    </label>
+  </div>
+  <span class="dock-sep"></span>
+  <div class="dock-group">
+    <button type="button" class="btn outline" id="btn-invert">Invert</button>
+    <button type="button" class="btn outline" id="btn-buttress">Buttress</button>
+    <button type="button" class="btn outline" id="btn-match">Match Chain</button>
+    <button type="button" class="btn outline" id="btn-xray">X-Ray</button>
+  </div>
+</nav>
+
+<script type="module">
+import * as THREE from '../assets/vendor/three.module.min.js';
+
+const STATS = {"n_blocks": 19, "span_m": 8, "catenary_a": 2.475, "roman_tmin_m": 0.4245, "roman_tmin_over_R": 0.1061, "roman_buttress_tmin_m": 0.3161, "gothic_tmin_m": 0.3297, "gothic_tmin_over_R": 0.0824, "segmental_tmin_m": 0.0709, "catenary_044_sf": 323, "catenary_044_H": 40.8, "roman_044_sf": 1.04, "roman_044_H": 41, "gothic_044_sf": 1.33, "gothic_044_H": 34.7, "segmental_044_sf": 6.21, "segmental_044_H": 71.3, "seg_to_got_thrust_ratio": 2.05, "roman_036_sf": 0.85, "roman_036_but_sf": 1.42, "cat_85kN_sf": 0.77, "cat_85kN_matched_sf": 560.8};
+// Pure statics & geometry engine for Hanging Arch (Curio No. 072)
+// Works identically in browser and Node.js (CommonJS / global).
+(function (root) {
+  'use strict';
+
+  const RHO = 2400.0; // kg/m^3 limestone
+  const G = 9.81;     // m/s^2
+  const DEPTH = 1.6;  // m arch depth (into scene)
+  const SPAN = 8.0;   // m clear centerline span
+  const N_BLOCKS = 19;
+  const BUTTRESS_J_LEFT = 4;
+  const BUTTRESS_J_RIGHT = N_BLOCKS - 4;
+  const BUTTRESS_FORCE = 38.0; // kN inward horizontal stabilizing thrust per side
+
+  function mulberry32(seed) {
+    let a = (seed >>> 0) || 1;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function solveCatenaryA(span, rise) {
+    const half = span * 0.5;
+    let lo = 0.2, hi = 100.0;
+    for (let k = 0; k < 100; k++) {
+      const mid = 0.5 * (lo + hi);
+      if (mid * (Math.cosh(half / mid) - 1.0) > rise) lo = mid;
+      else hi = mid;
+    }
+    return 0.5 * (lo + hi);
+  }
+
+  function buildCenterline(kind, N, customPts) {
+    const half = SPAN * 0.5;
+    const P = [];
+    const tau = [];
+    const n = [];
+
+    if (kind === 'matched' && customPts && customPts.length === N + 1) {
+      for (let j = 0; j <= N; j++) P.push([customPts[j][0], customPts[j][1]]);
+      for (let j = 0; j <= N; j++) {
+        let tx, ty;
+        if (j === 0) {
+          tx = P[1][0] - P[0][0]; ty = P[1][1] - P[0][1];
+        } else if (j === N) {
+          tx = P[N][0] - P[N - 1][0]; ty = P[N][1] - P[N - 1][1];
+        } else {
+          // Average unit tangents of adjacent chords for smooth bisector joint
+          const dx1 = P[j][0] - P[j - 1][0], dy1 = P[j][1] - P[j - 1][1];
+          const l1 = Math.hypot(dx1, dy1) || 1;
+          const dx2 = P[j + 1][0] - P[j][0], dy2 = P[j + 1][1] - P[j][1];
+          const l2 = Math.hypot(dx2, dy2) || 1;
+          tx = dx1 / l1 + dx2 / l2;
+          ty = dy1 / l1 + dy2 / l2;
+        }
+        const ln = Math.hypot(tx, ty) || 1;
+        tx /= ln; ty /= ln;
+        tau.push([tx, ty]);
+        n.push([-ty, tx]);
+      }
+      return { P, tau, n };
+    }
+
+    if (kind === 'catenary') {
+      const rise = 4.0;
+      const a = solveCatenaryA(SPAN, rise);
+      const sMax = a * Math.sinh(half / a);
+      for (let j = 0; j <= N; j++) {
+        const u = -1.0 + (2.0 * j) / N;
+        const s = u * sMax;
+        const x = a * Math.asinh(s / a);
+        const y = rise - a * (Math.cosh(x / a) - 1.0);
+        const dydx = -Math.sinh(x / a);
+        const ln = Math.hypot(1.0, dydx);
+        const tx = 1.0 / ln, ty = dydx / ln;
+        P.push([x, y]);
+        tau.push([tx, ty]);
+        n.push([-ty, tx]);
+      }
+    } else if (kind === 'roman') {
+      const R = half;
+      for (let j = 0; j <= N; j++) {
+        const u = -1.0 + (2.0 * j) / N;
+        const th = u * (Math.PI * 0.5);
+        const x = R * Math.sin(th);
+        const y = R * Math.cos(th);
+        const tx = Math.cos(th), ty = -Math.sin(th);
+        P.push([x, y]);
+        tau.push([tx, ty]);
+        n.push([Math.sin(th), Math.cos(th)]);
+      }
+    } else if (kind === 'gothic') {
+      const rise = 5.2;
+      const xc = (rise * rise - half * half) / (2.0 * half);
+      const R = xc + half;
+      const thTop = Math.atan2(rise, xc);
+      for (let j = 0; j <= N; j++) {
+        const u = -1.0 + (2.0 * j) / N;
+        let x, y, tx, ty, nx, ny;
+        if (u < -1e-12) {
+          const ang = Math.PI - (1.0 + u) * thTop;
+          x = xc + R * Math.cos(ang);
+          y = R * Math.sin(ang);
+          tx = Math.sin(ang); ty = -Math.cos(ang);
+          nx = Math.cos(ang); ny = Math.sin(ang);
+        } else if (u > 1e-12) {
+          const ang = thTop * (1.0 - u);
+          x = -xc + R * Math.cos(ang);
+          y = R * Math.sin(ang);
+          tx = Math.sin(ang); ty = -Math.cos(ang);
+          nx = Math.cos(ang); ny = Math.sin(ang);
+        } else {
+          x = 0.0; y = rise; tx = 1.0; ty = 0.0; nx = 0.0; ny = 1.0;
+        }
+        P.push([x, y]);
+        tau.push([tx, ty]);
+        n.push([nx, ny]);
+      }
+    } else if (kind === 'segmental') {
+      const rise = 2.0;
+      const R = (half * half + rise * rise) / (2.0 * rise);
+      const yc = rise - R;
+      const thMax = Math.asin(half / R);
+      for (let j = 0; j <= N; j++) {
+        const u = -1.0 + (2.0 * j) / N;
+        const th = u * thMax;
+        const x = R * Math.sin(th);
+        const y = yc + R * Math.cos(th);
+        const tx = Math.cos(th), ty = -Math.sin(th);
+        P.push([x, y]);
+        tau.push([tx, ty]);
+        n.push([Math.sin(th), Math.cos(th)]);
+      }
+    } else {
+      throw new Error('Unknown arch kind: ' + kind);
+    }
+    return { P, tau, n };
+  }
+
+  function buildVoussoirs(P, n, t) {
+    const N = P.length - 1;
+    const quads = [];
+    const W = [];
+    const C = [];
+    let totalW = 0.0;
+    for (let i = 0; i < N; i++) {
+      const [x0, y0] = P[i], [x1, y1] = P[i + 1];
+      const [nx0, ny0] = n[i], [nx1, ny1] = n[i + 1];
+      const q = [
+        [x0 - 0.5 * t * nx0, y0 - 0.5 * t * ny0],
+        [x1 - 0.5 * t * nx1, y1 - 0.5 * t * ny1],
+        [x1 + 0.5 * t * nx1, y1 + 0.5 * t * ny1],
+        [x0 + 0.5 * t * nx0, y0 + 0.5 * t * ny0]
+      ];
+      let A2 = 0.0, cx6 = 0.0, cy6 = 0.0;
+      for (let k = 0; k < 4; k++) {
+        const [xa, ya] = q[k];
+        const [xb, yb] = q[(k + 1) % 4];
+        const cr = xa * yb - xb * ya;
+        A2 += cr;
+        cx6 += (xa + xb) * cr;
+        cy6 += (ya + yb) * cr;
+      }
+      const area = Math.abs(0.5 * A2);
+      const w = (area * DEPTH * RHO * G) / 1000.0;
+      quads.push(q);
+      W.push(w);
+      C.push([cx6 / (3.0 * A2), cy6 / (3.0 * A2)]);
+      totalW += w;
+    }
+    return { quads, W, C, totalW };
+  }
+
+  // Exact two-phase simplex for 3 free variables (H0, V0, M0):
+  // Find x in R^3 minimizing cObj . x subject to A x <= b
+  function solveLP3D(A, b, cObj) {
+    const m = b.length;
+    const nFree = 3;
+    const n = 2 * nFree; // 6 non-negative vars: x_j = u_{2j} - u_{2j+1}
+    const cols = n + 1 + m; // [u0..u5, z, s0..s_{m-1}]
+    const stride = cols + 1;
+    const T = new Float64Array((m + 1) * stride);
+    const basis = new Int32Array(m);
+
+    for (let i = 0; i < m; i++) {
+      const row = i * stride;
+      const ai = A[i];
+      for (let j = 0; j < nFree; j++) {
+        T[row + 2 * j] = ai[j];
+        T[row + 2 * j + 1] = -ai[j];
+      }
+      T[row + n] = -1.0;
+      T[row + n + 1 + i] = 1.0;
+      T[row + cols] = b[i];
+      basis[i] = n + 1 + i;
+    }
+    const objRow = m * stride;
+    T[objRow + n] = 1.0;
+
+    function pivot(leave, enter) {
+      const lRow = leave * stride;
+      const piv = T[lRow + enter];
+      const invP = 1.0 / piv;
+      for (let c = 0; c <= cols; c++) T[lRow + c] *= invP;
+      for (let r = 0; r <= m; r++) {
+        if (r === leave) continue;
+        const rRow = r * stride;
+        const factor = T[rRow + enter];
+        if (factor !== 0.0) {
+          for (let c = 0; c <= cols; c++) {
+            T[rRow + c] -= factor * T[lRow + c];
+          }
+          T[rRow + enter] = 0.0;
+        }
+      }
+      basis[leave] = enter;
+    }
+
+    // Initial pivot for negative RHS
+    let minI = -1, minVal = -1e-12;
+    for (let i = 0; i < m; i++) {
+      const v = T[i * stride + cols];
+      if (v < minVal) { minVal = v; minI = i; }
+    }
+    if (minI >= 0) pivot(minI, n);
+
+    for (let it = 0; it < 450; it++) {
+      let enter = -1;
+      if (it < 140) {
+        let best = -1e-11;
+        for (let c = 0; c < cols; c++) {
+          const rc = T[objRow + c];
+          if (rc < best) { best = rc; enter = c; }
+        }
+      } else {
+        for (let c = 0; c < cols; c++) {
+          if (T[objRow + c] < -1e-11) { enter = c; break; }
+        }
+      }
+      if (enter < 0) break;
+
+      let leave = -1, minRatio = Infinity, leaveBasis = 1e9;
+      for (let r = 0; r < m; r++) {
+        const a = T[r * stride + enter];
+        if (a > 1e-11) {
+          const ratio = T[r * stride + cols] / a;
+          if (ratio < minRatio - 1e-12 || (ratio <= minRatio + 1e-12 && basis[r] < leaveBasis)) {
+            minRatio = ratio;
+            leave = r;
+            leaveBasis = basis[r];
+          }
+        }
+      }
+      if (leave < 0) return { ok: false, x: null };
+      pivot(leave, enter);
+    }
+
+    const vals = new Float64Array(cols);
+    for (let r = 0; r < m; r++) vals[basis[r]] = T[r * stride + cols];
+    const zOpt = vals[n];
+    let x = [vals[0] - vals[1], vals[2] - vals[3], vals[4] - vals[5]];
+    if (zOpt > 1e-9) return { ok: false, x };
+    if (!cObj) return { ok: true, x };
+
+    // Drive z out of basis if still basic
+    let rZ = -1;
+    for (let r = 0; r < m; r++) if (basis[r] === n) { rZ = r; break; }
+    if (rZ >= 0) {
+      for (let c = 0; c < cols; c++) {
+        if (c !== n && Math.abs(T[rZ * stride + c]) > 1e-10) {
+          pivot(rZ, c);
+          break;
+        }
+      }
+    }
+
+    for (let c = 0; c <= cols; c++) T[objRow + c] = 0.0;
+    for (let j = 0; j < nFree; j++) {
+      T[objRow + 2 * j] = cObj[j];
+      T[objRow + 2 * j + 1] = -cObj[j];
+    }
+    for (let r = 0; r < m; r++) {
+      const bcol = basis[r];
+      const f = T[objRow + bcol];
+      if (f !== 0.0) {
+        const rRow = r * stride;
+        for (let c = 0; c <= cols; c++) T[objRow + c] -= f * T[rRow + c];
+      }
+    }
+
+    for (let it = 0; it < 450; it++) {
+      let enter = -1;
+      if (it < 140) {
+        let best = -1e-11;
+        for (let c = 0; c < cols; c++) {
+          if (c === n) continue;
+          const rc = T[objRow + c];
+          if (rc < best) { best = rc; enter = c; }
+        }
+      } else {
+        for (let c = 0; c < cols; c++) {
+          if (c !== n && T[objRow + c] < -1e-11) { enter = c; break; }
+        }
+      }
+      if (enter < 0) break;
+
+      let leave = -1, minRatio = Infinity, leaveBasis = 1e9;
+      for (let r = 0; r < m; r++) {
+        const a = T[r * stride + enter];
+        if (a > 1e-11) {
+          const ratio = T[r * stride + cols] / a;
+          if (ratio < minRatio - 1e-12 || (ratio <= minRatio + 1e-12 && basis[r] < leaveBasis)) {
+            minRatio = ratio;
+            leave = r;
+            leaveBasis = basis[r];
+          }
+        }
+      }
+      if (leave < 0) break;
+      pivot(leave, enter);
+    }
+
+    vals.fill(0);
+    for (let r = 0; r < m; r++) vals[basis[r]] = T[r * stride + cols];
+    x = [vals[0] - vals[1], vals[2] - vals[3], vals[4] - vals[5]];
+    return { ok: true, x };
+  }
+
+  function computeStatics(params) {
+    const kind = params.kind || 'catenary';
+    const t = Math.max(0.01, Math.min(1.4, params.t != null ? params.t : 0.44));
+    const loadK = Math.max(0.0, params.loadK != null ? params.loadK : 0.0);
+    const loadI = Math.max(1, Math.min(N_BLOCKS - 2, params.loadI != null ? params.loadI : 13));
+    const buttress = !!params.buttress;
+    const buttressForce = buttress ? (params.buttressForce != null ? params.buttressForce : BUTTRESS_FORCE) : 0.0;
+
+    const { P, tau, n } = buildCenterline(kind, N_BLOCKS, params.customPts);
+    const { quads, W, C, totalW } = buildVoussoirs(P, n, t);
+    const N = N_BLOCKS;
+    const [x0, y0] = P[0];
+
+    // Load acts on top center of voussoir loadI
+    const xl = 0.5 * (P[loadI][0] + P[loadI + 1][0]);
+    const yl = 0.5 * (P[loadI][1] + P[loadI + 1][1]);
+    const nlx = 0.5 * (n[loadI][0] + n[loadI + 1][0]);
+    const nly = 0.5 * (n[loadI][1] + n[loadI + 1][1]);
+    const nll = Math.hypot(nlx, nly) || 1;
+    const loadPos = [xl + 0.5 * t * (nlx / nll), yl + 0.5 * t * (nly / nll)];
+
+    const rows = [];
+    for (let j = 0; j <= N; j++) {
+      const [xj, yj] = P[j];
+      const [tx, ty] = tau[j];
+      let sumW = 0.0, sumWx = 0.0;
+      for (let i = 0; i < j; i++) {
+        sumW += W[i];
+        sumWx += W[i] * (xj - C[i][0]);
+      }
+      if (loadK > 0 && loadI < j) {
+        sumW += loadK;
+        sumWx += loadK * (xj - xl);
+      }
+      let sumB = 0.0, sumBy = 0.0;
+      if (buttressForce > 0) {
+        if (j > BUTTRESS_J_LEFT) {
+          sumB += buttressForce;
+          sumBy += buttressForce * (yj - P[BUTTRESS_J_LEFT][1]);
+        }
+        if (j > BUTTRESS_J_RIGHT) {
+          sumB -= buttressForce;
+          sumBy -= buttressForce * (yj - P[BUTTRESS_J_RIGHT][1]);
+        }
+      }
+      rows.push({
+        aH: yj - y0,
+        aV: -(xj - x0),
+        aM: 1.0,
+        cM: sumWx + sumBy,
+        nH: tx,
+        nV: ty,
+        cN: sumB * tx - sumW * ty,
+        sumB,
+        sumW
+      });
+    }
+
+    function buildAb(lam) {
+      const ht = 0.5 * t * lam;
+      const A = [];
+      const b = [];
+      for (let j = 0; j <= N; j++) {
+        const r = rows[j];
+        A.push([r.aH - ht * r.nH, r.aV - ht * r.nV, r.aM]);
+        b.push(-(r.cM - ht * r.cN));
+        A.push([-r.aH - ht * r.nH, -r.aV - ht * r.nV, -r.aM]);
+        b.push(-(-r.cM - ht * r.cN));
+        A.push([-r.nH, -r.nV, 0.0]);
+        b.push(r.cN - 1e-3);
+      }
+      A.push([-1.0, 0.0, 0.0]);
+      b.push(-1e-3);
+      return { A, b };
+    }
+
+    let lo = 0.0, hi = 24.0;
+    let initRes = solveLP3D(...Object.values(buildAb(hi)), null);
+    let xBest = initRes.x;
+    if (!initRes.ok) {
+      hi = 80.0;
+      initRes = solveLP3D(...Object.values(buildAb(hi)), null);
+      xBest = initRes.x;
+    }
+    for (let k = 0; k < 52; k++) {
+      const mid = 0.5 * (lo + hi);
+      const ab = buildAb(mid);
+      const res = solveLP3D(ab.A, ab.b, null);
+      if (res.ok) { hi = mid; xBest = res.x; }
+      else { lo = mid; }
+    }
+
+    const lam = hi;
+    const [H0, V0, M0] = xBest;
+    const safetyFactor = lam > 1e-6 ? 1.0 / lam : 999.9;
+    const stable = lam <= 1.0 + 1e-6;
+    const middleThird = lam <= (1.0 / 3.0) + 1e-6;
+
+    // Thrust line points, eccentricities, normal forces, shear forces
+    const thrustPts = [];
+    const eccRatio = [];
+    const eccMeters = [];
+    const Nforce = [];
+    const Hjoint = [];
+    const Vjoint = [];
+    for (let j = 0; j <= N; j++) {
+      const r = rows[j];
+      const Mj = r.aH * H0 + r.aV * V0 + r.aM * M0 + r.cM;
+      const Nj = r.nH * H0 + r.nV * V0 + r.cN;
+      const sj = -Mj / Nj;
+      const er = sj / (0.5 * t);
+      eccMeters.push(sj);
+      eccRatio.push(er);
+      Nforce.push(Nj);
+      Hjoint.push(H0 + r.sumB);
+      Vjoint.push(V0 - r.sumW);
+      thrustPts.push([P[j][0] + sj * n[j][0], P[j][1] + sj * n[j][1]]);
+    }
+
+    // Min/max thrust band if stable
+    let Hmin = H0, Hmax = H0;
+    let minThrustPts = null, maxThrustPts = null;
+    if (stable) {
+      const ab1 = buildAb(1.0);
+      const rMin = solveLP3D(ab1.A, ab1.b, [1.0, 0.0, 0.0]);
+      const rMax = solveLP3D(ab1.A, ab1.b, [-1.0, 0.0, 0.0]);
+      if (rMin.ok) {
+        Hmin = rMin.x[0];
+        minThrustPts = [];
+        for (let j = 0; j <= N; j++) {
+          const r = rows[j];
+          const Mj = r.aH * rMin.x[0] + r.aV * rMin.x[1] + r.aM * rMin.x[2] + r.cM;
+          const Nj = r.nH * rMin.x[0] + r.nV * rMin.x[1] + r.cN;
+          const sj = -Mj / Nj;
+          minThrustPts.push([P[j][0] + sj * n[j][0], P[j][1] + sj * n[j][1]]);
+        }
+      }
+      if (rMax.ok) {
+        Hmax = rMax.x[0];
+        maxThrustPts = [];
+        for (let j = 0; j <= N; j++) {
+          const r = rows[j];
+          const Mj = r.aH * rMax.x[0] + r.aV * rMax.x[1] + r.aM * rMax.x[2] + r.cM;
+          const Nj = r.nH * rMax.x[0] + r.nV * rMax.x[1] + r.cN;
+          const sj = -Mj / Nj;
+          maxThrustPts.push([P[j][0] + sj * n[j][0], P[j][1] + sj * n[j][1]]);
+        }
+      }
+    }
+
+    // Identify active hinge candidates (joints hitting |eccRatio| >= 0.975 * lam)
+    const rawHinges = [];
+    const thresh = Math.max(0.02, lam * 0.975);
+    for (let j = 0; j <= N; j++) {
+      if (Math.abs(eccRatio[j]) >= thresh) {
+        rawHinges.push({ j, side: eccRatio[j] > 0 ? 1 : -1, val: eccRatio[j] });
+      }
+    }
+    // Group adjacent same-sign active joints into distinct alternating hinge clusters
+    const hinges = [];
+    for (const h of rawHinges) {
+      if (hinges.length > 0 && hinges[hinges.length - 1].side === h.side && h.j - hinges[hinges.length - 1].j <= 2) {
+        if (Math.abs(h.val) > Math.abs(hinges[hinges.length - 1].val)) {
+          hinges[hinges.length - 1] = h;
+        }
+      } else {
+        hinges.push(h);
+      }
+    }
+
+    // Exact Hanging Chain (Funicular Polygon) for the same vertical loads (W + loadK)
+    // and buttress horizontal forces, scaled to match the arch crown rise (or optimal H0).
+    const chain = computeHangingChain(P, W, C, loadI, loadK, xl, buttressForce, H0);
+
+    // Build Maxwell-Cremona force polygon coordinates
+    const forcePoly = buildForcePolygon(W, loadI, loadK, H0, V0, buttressForce);
+
+    return {
+      kind, t, loadK, loadI, loadPos, buttress, buttressForce,
+      P, tau, n, quads, W, C, totalW,
+      lam, safetyFactor, stable, middleThird,
+      H0, V0, M0, Hmin, Hmax,
+      thrustPts, minThrustPts, maxThrustPts,
+      eccRatio, eccMeters, Nforce, Hjoint, Vjoint,
+      hinges, chain, forcePoly
+    };
+  }
+
+  function computeHangingChain(P, W, C, loadI, loadK, xl, buttressForce, Href) {
+    // Nodes at x_0, x_1, ..., x_N (aligned with arch joint x-coordinates)
+    // Between joint j and j+1 lies voussoir i=j with weight W[i] (+ loadK if i===loadI).
+    // In a discrete funicular polygon suspended from P[0] to P[N]:
+    // Wait: let's place chain vertices at the N+1 joint x-positions using exact lumped nodal weights
+    // (half of each adjacent voussoir weight at interior joints, plus loadK at the loaded node/voussoir),
+    // so every link j->j+1 is strictly straight with slope dy/dx = V_link / H_link!
+    const N = W.length;
+    const nodeW = new Float64Array(N + 1);
+    for (let i = 0; i < N; i++) {
+      nodeW[i] += 0.5 * W[i];
+      nodeW[i + 1] += 0.5 * W[i];
+    }
+    if (loadK > 0) {
+      nodeW[loadI] += 0.5 * loadK;
+      nodeW[loadI + 1] += 0.5 * loadK;
+    }
+
+    // Horizontal force in link i (from joint i to i+1)
+    const Hlink = new Float64Array(N);
+    for (let i = 0; i < N; i++) {
+      let hb = 0.0;
+      if (buttressForce > 0) {
+        if (i >= BUTTRESS_J_LEFT) hb += buttressForce;
+        if (i >= BUTTRESS_J_RIGHT) hb -= buttressForce;
+      }
+      Hlink[i] = Math.max(1.0, Href + hb);
+    }
+
+    // For a hanging chain (y <= 0), gravity pulls downward, so V_left pulls UP (+V_start).
+    // Moving left to right, slope of inverted arch (upward) is V_i / Hlink[i], where V_i = V_start - cumW_i.
+    // Find V_start so that y_arch(N) == y_arch(0) == 0:
+    // sum_{i=0}^{N-1} ((V_start - cumW_i) / Hlink[i]) * dx_i = 0
+    let sumDxOverH = 0.0;
+    let sumCumWDxOverH = 0.0;
+    let cumW = nodeW[0];
+    const cumWs = new Float64Array(N);
+    for (let i = 0; i < N; i++) {
+      cumWs[i] = cumW;
+      const dx = P[i + 1][0] - P[i][0];
+      sumDxOverH += dx / Hlink[i];
+      sumCumWDxOverH += (cumW * dx) / Hlink[i];
+      cumW += nodeW[i + 1];
+    }
+    const Vstart = sumCumWDxOverH / sumDxOverH;
+
+    // Arch-upward funicular curve yUp[j] (starts at 0, ends at 0)
+    const yUp = new Float64Array(N + 1);
+    for (let i = 0; i < N; i++) {
+      const dx = P[i + 1][0] - P[i][0];
+      const Vi = Vstart - cumWs[i];
+      yUp[i + 1] = yUp[i] + (Vi / Hlink[i]) * dx;
+    }
+
+    // Rescale H slightly only for "Match Chain" target height (keep arch rise = 4.0 m)
+    let maxY = 0.0;
+    for (let j = 0; j <= N; j++) if (yUp[j] > maxY) maxY = yUp[j];
+    const targetRise = 4.0;
+    const scaleMatched = maxY > 1e-6 ? targetRise / maxY : 1.0;
+
+    // Hanging chain points (below y = 0, exact reflection of funicular at Href)
+    const ptsDown = [];
+    const ptsUp = [];
+    const ptsMatched = [];
+    for (let j = 0; j <= N; j++) {
+      ptsDown.push([P[j][0], -yUp[j]]);
+      ptsUp.push([P[j][0], yUp[j]]);
+      ptsMatched.push([P[j][0], yUp[j] * scaleMatched]);
+    }
+    return { ptsDown, ptsUp, ptsMatched, nodeW: Array.from(nodeW), Href, Vstart, maxSag: maxY };
+  }
+
+  function buildForcePolygon(W, loadI, loadK, H0, V0, buttressForce) {
+    // Load line along x = 0, running downward from y = +V0 to y = V0 - totalLoad
+    // Pole at (-H0, 0) so rays from pole to load-line points have slope (V_j / H0)!
+    const pts = [];
+    let y = V0;
+    pts.push([0, y]);
+    for (let i = 0; i < W.length; i++) {
+      y -= W[i];
+      if (loadK > 0 && i === loadI) y -= loadK;
+      pts.push([0, y]);
+    }
+    return {
+      pole: [-H0, 0],
+      loadLine: pts,
+      H0,
+      V0,
+      buttressForce
+    };
+  }
+
+  // Deterministic 4-hinge / 5-hinge collapse kinematics for animation (age in seconds >= 0)
+  // Computes realistic rigid-body voussoir offsets [dx, dy, dTheta] starting from the exact active hinges!
+  function collapsePose(st, age) {
+    const N = st.W.length;
+    const poses = [];
+    if (st.stable || age <= 0) {
+      for (let i = 0; i < N; i++) poses.push([0, 0, 0]);
+      return poses;
+    }
+
+    // Determine hinge joints for mechanism breakup
+    const hjs = st.hinges.map(h => h.j);
+    let mode = 'sym5';
+    let h1 = 4, h2 = 9, h3 = 15;
+    if (st.loadK > 5 && Math.abs(st.loadI - 9) >= 1) {
+      mode = 'asym4';
+      // 4-hinge asymmetric mechanism: loaded block drops, opposite haunch rises!
+      const li = st.loadI;
+      if (li > 9) {
+        h1 = 0;
+        h2 = Math.max(3, Math.min(8, hjs.find(j => j >= 2 && j <= 9) || 6));
+        h3 = Math.max(10, Math.min(16, li + 1));
+      } else {
+        h1 = Math.max(2, Math.min(8, li));
+        h2 = Math.max(10, Math.min(16, hjs.find(j => j >= 10 && j <= 17) || 13));
+        h3 = N;
+      }
+    } else {
+      // Symmetric 5-hinge collapse (classic Roman arch: crown falls inward, haunches kick outward)
+      const leftH = hjs.find(j => j >= 2 && j <= 7);
+      const rightH = hjs.find(j => j >= N - 7 && j <= N - 2);
+      h1 = leftH != null ? leftH : 4;
+      h2 = Math.floor(N / 2);
+      h3 = rightH != null ? rightH : N - 4;
+    }
+
+    // Time progression: phase 1 (0..0.55s) smooth hinge rotation, phase 2 (>0.55s) accelerated gravity tumble
+    const severity = Math.min(2.2, Math.max(0.35, (st.lam - 1.0) * 1.6 + 0.45));
+    const tauT = age * Math.sqrt(severity);
+    const phi = Math.min(0.68, 0.48 * tauT * tauT); // hinge opening angle (rad)
+    const freeFall = Math.max(0, tauT - 0.58);
+    const gDrop = 3.2 * freeFall * freeFall;
+
+    // Helper: rotate point (x,y) around pivot (px,py) by angle a
+    function rotAbout(x, y, px, py, a) {
+      const ca = Math.cos(a), sa = Math.sin(a);
+      const dx = x - px, dy = y - py;
+      return [px + dx * ca - dy * sa, py + dx * sa + dy * ca];
+    }
+
+    // Anchor pivots on extrados / intrados
+    function hingePt(j, side) {
+      return [
+        st.P[j][0] + side * 0.5 * st.t * st.n[j][0],
+        st.P[j][1] + side * 0.5 * st.t * st.n[j][1]
+      ];
+    }
+
+    if (mode === 'sym5') {
+      // Left leg [0..h1-1] rotates outward (CCW, +phi) about left springing extrados (0, +1)
+      // Left upper [h1..h2-1] follows hinge h1 intrados (h1, -1) and rotates CW (-1.35*phi) so crown drops!
+      // Right upper [h2+1..h3-1] mirrors CCW (+1.35*phi)
+      // Right leg [h3..N-1] rotates outward (CW, -phi) about right springing extrados (N, +1)
+      // Keystone i=h2 drops straight down with slight tilt
+      const pL0 = hingePt(0, 1);
+      const pL1 = hingePt(h1, -1);
+      const pL1new = rotAbout(pL1[0], pL1[1], pL0[0], pL0[1], phi * 0.65);
+
+      const pR0 = hingePt(N, 1);
+      const pR1 = hingePt(h3, -1);
+      const pR1new = rotAbout(pR1[0], pR1[1], pR0[0], pR0[1], -phi * 0.65);
+
+      for (let i = 0; i < N; i++) {
+        const [cx, cy] = st.C[i];
+        let nx, ny, ang;
+        if (i < h1) {
+          ang = phi * 0.65;
+          [nx, ny] = rotAbout(cx, cy, pL0[0], pL0[1], ang);
+        } else if (i < h2) {
+          ang = -phi * 1.15;
+          const [rx, ry] = rotAbout(cx, cy, pL1[0], pL1[1], ang);
+          nx = rx + (pL1new[0] - pL1[0]);
+          ny = ry + (pL1new[1] - pL1[1]);
+        } else if (i === h2) {
+          ang = 0.0;
+          const [rx, ry] = rotAbout(cx, cy, pL1[0], pL1[1], -phi * 1.15);
+          nx = cx;
+          ny = ry + (pL1new[1] - pL1[1]);
+        } else if (i < h3) {
+          ang = phi * 1.15;
+          const [rx, ry] = rotAbout(cx, cy, pR1[0], pR1[1], ang);
+          nx = rx + (pR1new[0] - pR1[0]);
+          ny = ry + (pR1new[1] - pR1[1]);
+        } else {
+          ang = -phi * 0.65;
+          [nx, ny] = rotAbout(cx, cy, pR0[0], pR0[1], ang);
+        }
+        // Individual block tumble after detachment, clamped at studio floor y = 0.25
+        const spread = (i - 9) * 0.045 * freeFall;
+        const dropFactor = (i >= h1 && i < h3) ? 1.0 : 0.35;
+        let fy = ny - gDrop * dropFactor;
+        const floorY = 0.22 + (i % 3) * 0.04;
+        if (fy < floorY) fy = floorY;
+        const fx = nx + spread;
+        const fAng = ang + ((i % 2 === 0 ? 1 : -1) * 0.35 * freeFall * dropFactor);
+        poses.push([fx - cx, fy - cy, fAng]);
+      }
+    } else {
+      // Asymmetric 4-hinge collapse: loaded side drops, unloaded haunch kicks up-outward
+      const rightLoad = st.loadI > 9;
+      const sgn = rightLoad ? 1 : -1;
+      const pA = hingePt(rightLoad ? 0 : N, 1);
+      const pB = hingePt(rightLoad ? h2 : h2, -1);
+      const pC = hingePt(rightLoad ? h3 : h1, 1);
+      const pD = hingePt(rightLoad ? N : 0, -1);
+
+      const a1 = sgn * phi * 0.72;
+      const pBnew = rotAbout(pB[0], pB[1], pA[0], pA[1], a1);
+      const a2 = -sgn * phi * 1.15;
+      const a3 = sgn * phi * 0.85;
+
+      for (let i = 0; i < N; i++) {
+        const [cx, cy] = st.C[i];
+        let nx, ny, ang;
+        const inSeg1 = rightLoad ? (i < h2) : (i >= h2);
+        const inSeg2 = rightLoad ? (i >= h2 && i < h3) : (i >= h1 && i < h2);
+        if (inSeg1) {
+          ang = a1;
+          [nx, ny] = rotAbout(cx, cy, pA[0], pA[1], ang);
+        } else if (inSeg2) {
+          ang = a2;
+          const [rx, ry] = rotAbout(cx, cy, pB[0], pB[1], ang);
+          nx = rx + (pBnew[0] - pB[0]);
+          ny = ry + (pBnew[1] - pB[1]);
+        } else {
+          ang = a3;
+          [nx, ny] = rotAbout(cx, cy, pD[0], pD[1], ang);
+        }
+        const dropFactor = inSeg2 ? 1.1 : 0.45;
+        let fy = ny - gDrop * dropFactor;
+        const floorY = 0.22 + (i % 3) * 0.04;
+        if (fy < floorY) fy = floorY;
+        const fx = nx + sgn * (inSeg2 ? 0.14 : -0.06) * freeFall;
+        poses.push([fx - cx, fy - cy, ang + sgn * 0.25 * freeFall * dropFactor]);
+      }
+    }
+    return poses;
+  }
+
+  const api = {
+    RHO, G, DEPTH, SPAN, N_BLOCKS, BUTTRESS_J_LEFT, BUTTRESS_J_RIGHT, BUTTRESS_FORCE,
+    mulberry32, solveCatenaryA, buildCenterline, buildVoussoirs,
+    solveLP3D, computeStatics, computeHangingChain, collapsePose
+  };
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = api;
+  } else {
+    root.ArchEngine = api;
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+(function () {
+  'use strict';
+
+  const E = globalThis.ArchEngine;
+  const qs = new URLSearchParams(location.search);
+  const FIXED = qs.has('fixed');
+  const OG = qs.has('og');
+  const NO_WEBGL = qs.has('nowebgl');
+  const REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const SEED = +(qs.get('seed') || 7) || 7;
+
+  if (FIXED) document.documentElement.classList.add('fixed');
+  if (OG) document.documentElement.classList.add('og');
+
+  // Expose placeholder API immediately before async init
+  const logEntries = [];
+  let isReady = false;
+  let frameCount = 0;
+
+  // App state
+  const state = {
+    kind: qs.get('kind') || 'catenary',
+    t: qs.has('t') ? Math.max(0.24, Math.min(0.88, +qs.get('t'))) : 0.44,
+    loadK: qs.has('load') ? Math.max(0, Math.min(140, +qs.get('load'))) : 40,
+    loadI: qs.has('pos') ? Math.max(2, Math.min(16, Math.round(+qs.get('pos')))) : 13,
+    buttress: qs.has('buttress'),
+    inverted: qs.has('invert'),
+    xray: qs.has('xray'),
+    customPts: null,
+    // Animation state
+    invertAngle: qs.has('invert') ? Math.PI : 0,
+    buttressVis: qs.has('buttress') ? 1 : 0,
+    collapseAge: 0,
+    introActive: !FIXED && !REDUCED && !OG && !qs.has('kind') && !qs.has('invert') && !qs.has('buttress'),
+    introT: 0,
+    clockT: 0,
+    // Camera spherical coords
+    camYaw: OG ? 0.25 : 0.24,
+    camPitch: OG ? 0.11 : 0.13,
+    camDist: OG ? 16.4 : 18.4,
+    camTx: OG ? -0.90 : 0.0,
+    camTy: OG ? -0.18 : -0.38,
+    rendererMode: 'three'
+  };
+
+  let statics = null;
+  let archGeoDirty = true;
+
+  function recompute(tag) {
+    const loadNow = state.introActive ? Math.round(state.loadK * Math.max(0, Math.min(1, (state.introT - 2.2) / 1.6))) : state.loadK;
+    statics = E.computeStatics({
+      kind: state.kind,
+      t: state.t,
+      loadK: loadNow,
+      loadI: state.loadI,
+      buttress: state.buttress,
+      customPts: state.kind === 'matched' ? state.customPts : null
+    });
+    if (statics.stable) {
+      state.collapseAge = 0;
+    }
+    if (tag) recordLog(tag);
+    updateUI();
+    updateForcePolygon();
+  }
+
+  function recordLog(tag) {
+    if (!statics) return;
+    logEntries.push({
+      tag,
+      kind: statics.kind,
+      t: statics.t,
+      loadK: statics.loadK,
+      loadI: statics.loadI,
+      buttress: statics.buttress,
+      customPts: state.kind === 'matched' ? state.customPts : null,
+      totalW: statics.totalW,
+      lam: statics.lam,
+      H0: statics.H0,
+      V0: statics.V0,
+      M0: statics.M0,
+      Hmin: statics.Hmin,
+      Hmax: statics.Hmax,
+      eccRatio: statics.eccRatio.slice(),
+      thrustPts: statics.thrustPts.map(p => [p[0], p[1]]),
+      chain: {
+        ptsUp: statics.chain.ptsUp.map(p => [p[0], p[1]]),
+        Href: statics.chain.Href,
+        Vstart: statics.chain.Vstart
+      }
+    });
+  }
+
+  // DOM elements
+  const canvas = document.getElementById('stage');
+  const elDot = document.getElementById('state-dot');
+  const elLabel = document.getElementById('state-label');
+  const elSF = document.getElementById('val-sf');
+  const elH = document.getElementById('val-h');
+  const elHint = document.getElementById('hint-line');
+  const slThick = document.getElementById('sl-thick');
+  const outThick = document.getElementById('out-thick');
+  const slLoad = document.getElementById('sl-load');
+  const outLoad = document.getElementById('out-load');
+  const btnInvert = document.getElementById('btn-invert');
+  const btnButtress = document.getElementById('btn-buttress');
+  const btnMatch = document.getElementById('btn-match');
+  const btnXray = document.getElementById('btn-xray');
+  const kindBtns = Array.from(document.querySelectorAll('[data-kind]'));
+  const svgFpoly = document.getElementById('fpoly');
+
+  function updateUI() {
+    if (!statics) return;
+    const sf = statics.safetyFactor;
+    if (!statics.stable) {
+      elDot.className = 'state-dot fail';
+      elLabel.textContent = `Collapse (${statics.hinges.length} hinges)`;
+      elSF.textContent = sf.toFixed(2);
+      elHint.textContent = state.buttress
+        ? 'Thrust line escaped stone — thicken arch or click Match Chain'
+        : 'Thrust line escaped stone — try Buttress, Match Chain, or thicker stone';
+    } else if (!statics.middleThird) {
+      elDot.className = 'state-dot warn';
+      elLabel.textContent = 'Cracked · Safe';
+      elSF.textContent = sf >= 100 ? '>99' : sf.toFixed(2);
+      elHint.textContent = 'Outside middle third (hairline tension crack) · Drag load to test limit';
+    } else {
+      elDot.className = 'state-dot';
+      elLabel.textContent = 'Pure Compression';
+      elSF.textContent = sf >= 100 ? '>99' : sf.toFixed(2);
+      elHint.textContent = 'Inside middle third · Drag stone weight along arch or invert chain';
+    }
+    elH.textContent = `${Math.round(statics.H0)} kN`;
+
+    slThick.value = state.t.toFixed(2);
+    outThick.textContent = `${state.t.toFixed(2)} m`;
+    slLoad.value = String(Math.round(state.loadK));
+    outLoad.textContent = `${Math.round(state.loadK)} kN`;
+
+    for (const b of kindBtns) {
+      b.classList.toggle('active', b.dataset.kind === state.kind);
+    }
+    btnInvert.classList.toggle('active', state.inverted);
+    btnButtress.classList.toggle('active', state.buttress);
+    btnMatch.classList.toggle('active', state.kind === 'matched');
+    btnXray.classList.toggle('active', state.xray);
+  }
+
+  function updateForcePolygon() {
+    if (!statics || !svgFpoly) return;
+    const fp = statics.forcePoly;
+    const pts = fp.loadLine;
+    const yTop = pts[0][1];
+    const yBot = pts[pts.length - 1][1];
+    const totV = Math.max(60, yTop - yBot);
+    const H = Math.max(10, fp.H0);
+    // Keep true geometric proportionality while ensuring clear horizontal legibility
+    const scaleY = 114 / Math.max(totV, 160);
+    const scaleX = Math.min(scaleY * 1.85, 92 / Math.max(H, 25));
+    const xLine = 132;
+    const yMid = 66;
+    const yCenter = 0.5 * (yTop + yBot);
+    const px = xLine - Math.max(22, H * scaleX);
+    const py = yMid - (0 - yCenter) * scaleY;
+
+    const strokeMain = statics.stable ? '#2a2520' : '#b5241e';
+    const rayStroke = statics.stable ? 'rgba(54,48,41,0.34)' : 'rgba(181,36,30,0.42)';
+
+    let parts = [];
+    for (let j = 0; j < pts.length; j++) {
+      const y = yMid - (pts[j][1] - yCenter) * scaleY;
+      const isEnd = j === 0 || j === pts.length - 1;
+      parts.push(`<line x1="${px.toFixed(1)}" y1="${py.toFixed(1)}" x2="${xLine}" y2="${y.toFixed(1)}" stroke="${isEnd ? strokeMain : rayStroke}" stroke-width="${isEnd ? 1.5 : 0.85}"/>`);
+    }
+    parts.push(`<line x1="${px.toFixed(1)}" y1="${py.toFixed(1)}" x2="${xLine}" y2="${py.toFixed(1)}" stroke="${strokeMain}" stroke-width="1.3" stroke-dasharray="3 2.5"/>`);
+    const y0 = yMid - (yTop - yCenter) * scaleY;
+    const y1 = yMid - (yBot - yCenter) * scaleY;
+    parts.push(`<line x1="${xLine}" y1="${y0.toFixed(1)}" x2="${xLine}" y2="${y1.toFixed(1)}" stroke="#1f1c18" stroke-width="2.4" stroke-linecap="round"/>`);
+    if (statics.loadK > 0) {
+      const ya = yMid - (pts[statics.loadI][1] - yCenter) * scaleY;
+      const yb = yMid - (pts[statics.loadI + 1][1] - yCenter) * scaleY;
+      parts.push(`<line x1="${xLine}" y1="${ya.toFixed(1)}" x2="${xLine}" y2="${yb.toFixed(1)}" stroke="#b83222" stroke-width="4.2" stroke-linecap="round"/>`);
+    }
+    parts.push(`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="3.4" fill="${strokeMain}"/>`);
+    parts.push(`<text x="${(px - 7).toFixed(1)}" y="${(py + 3.5).toFixed(1)}" text-anchor="end" font-family="Cousine,monospace" font-size="10.5" fill="#4f483f">O</text>`);
+    parts.push(`<text x="${((px + xLine) * 0.5).toFixed(1)}" y="${(y1 + 17).toFixed(1)}" text-anchor="middle" font-family="Cousine,monospace" font-size="10" fill="#4f483f">H = ${Math.round(H)} kN</text>`);
+    svgFpoly.innerHTML = parts.join('');
+  }
+
+  // ---- Procedural limestone CanvasTexture ----
+  function makeStoneTextures(seed) {
+    const rng = E.mulberry32(seed);
+    const sz = 256;
+    const cCol = document.createElement('canvas');
+    cCol.width = sz; cCol.height = sz;
+    const ctx = cCol.getContext('2d');
+    ctx.fillStyle = '#e2dbd0';
+    ctx.fillRect(0, 0, sz, sz);
+
+    const cBump = document.createElement('canvas');
+    cBump.width = sz; cBump.height = sz;
+    const bctx = cBump.getContext('2d');
+    bctx.fillStyle = '#808080';
+    bctx.fillRect(0, 0, sz, sz);
+
+    // Subtle sedimentary bedding bands
+    for (let y = 0; y < sz; y += 2) {
+      const v = (rng() - 0.5) * 8;
+      ctx.fillStyle = `rgba(${130 + v},${120 + v},${106 + v},0.055)`;
+      ctx.fillRect(0, y, sz, 2);
+      const bv = Math.round(128 + v * 2.2);
+      bctx.fillStyle = `rgb(${bv},${bv},${bv})`;
+      bctx.fillRect(0, y, sz, 2);
+    }
+    // Fine limestone pores & chisel speckles
+    for (let i = 0; i < 3600; i++) {
+      const x = rng() * sz, y = rng() * sz;
+      const r = 0.6 + rng() * 1.6;
+      const dark = rng() > 0.45;
+      ctx.fillStyle = dark ? `rgba(92,83,72,${0.05 + rng() * 0.08})` : `rgba(255,252,246,${0.08 + rng() * 0.1})`;
+      ctx.fillRect(x, y, r, r);
+      const b = dark ? 92 : 164;
+      bctx.fillStyle = `rgba(${b},${b},${b},0.28)`;
+      bctx.fillRect(x, y, r, r);
+    }
+
+    const colTex = new THREE.CanvasTexture(cCol);
+    colTex.wrapS = colTex.wrapT = THREE.RepeatWrapping;
+    colTex.colorSpace = THREE.SRGBColorSpace;
+    const bumpTex = new THREE.CanvasTexture(cBump);
+    bumpTex.wrapS = bumpTex.wrapT = THREE.RepeatWrapping;
+    return { colTex, bumpTex };
+  }
+
+  // ---- Three.js Studio Scene ----
+  let renderer = null, scene = null, camera = null, isSoftwareGL = false;
+  let pivotGroup = null, archGroup = null, chainGroup = null, buttressGroup = null;
+  let loadMesh = null, loadBagMesh = null, thrustGroup = null, hingeGroup = null, envelopeMesh = null;
+  let plumbLines = null, thrustArrows = null;
+  let blockMeshes = [];
+  let blockMaterials = [];
+  let stoneTex = null;
+  let ctx2d = null;
+
+  function initThree() {
+    if (NO_WEBGL) return false;
+    try {
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+    } catch (err) {
+      return false;
+    }
+    if (!renderer || !renderer.getContext()) return false;
+
+    const gl = renderer.getContext();
+    let renStr = '';
+    try { renStr = String(gl.getParameter(gl.RENDERER) || ''); } catch (_) {}
+    isSoftwareGL = /SwiftShader|llvmpipe|Software|Basic Render/i.test(renStr);
+
+    renderer.setPixelRatio(isSoftwareGL ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight, false);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.04;
+    renderer.shadowMap.enabled = !isSoftwareGL;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xefeae1);
+    scene.fog = new THREE.Fog(0xefeae1, 30, 58);
+
+    camera = new THREE.PerspectiveCamera(36, window.innerWidth / Math.max(1, window.innerHeight), 0.2, 100);
+
+    // Warm sunlit limestone studio PMREM environment
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const envScene = new THREE.Scene();
+    envScene.background = new THREE.Color(0xe6dfd3);
+    const skyPanel = new THREE.Mesh(
+      new THREE.PlaneGeometry(24, 24),
+      new THREE.MeshBasicMaterial({ color: 0xfffcf5, side: THREE.DoubleSide })
+    );
+    skyPanel.position.set(6, 10, 8);
+    skyPanel.lookAt(0, 0, 0);
+    envScene.add(skyPanel);
+    const fillPanel = new THREE.Mesh(
+      new THREE.PlaneGeometry(20, 20),
+      new THREE.MeshBasicMaterial({ color: 0xf0e9dc, side: THREE.DoubleSide })
+    );
+    fillPanel.position.set(-10, 4, 6);
+    fillPanel.lookAt(0, 0, 0);
+    envScene.add(fillPanel);
+    scene.environment = pmrem.fromScene(envScene, 0.04).texture;
+    pmrem.dispose();
+
+    // Lighting
+    const hemi = new THREE.HemisphereLight(0xfdfaf3, 0xc9bfb0, 0.92);
+    scene.add(hemi);
+
+    const sun = new THREE.DirectionalLight(0xfff9ee, 1.55);
+    sun.position.set(8.5, 13.5, 10.0);
+    if (!isSoftwareGL) {
+      sun.castShadow = true;
+      sun.shadow.mapSize.set(2048, 2048);
+      sun.shadow.camera.near = 2;
+      sun.shadow.camera.far = 36;
+      sun.shadow.camera.left = -9.5;
+      sun.shadow.camera.right = 9.5;
+      sun.shadow.camera.top = 9.5;
+      sun.shadow.camera.bottom = -8.5;
+      sun.shadow.bias = -0.0004;
+      sun.shadow.normalBias = 0.02;
+    }
+    scene.add(sun);
+
+    const rim = new THREE.DirectionalLight(0xeae2d4, 0.55);
+    rim.position.set(-10, 6, -8);
+    scene.add(rim);
+
+    stoneTex = makeStoneTextures(SEED);
+
+    // Subtle studio backdrop floor well below the hanging chain
+    const floorMat = new THREE.MeshStandardMaterial({
+      color: 0xe6dfd3,
+      roughness: 0.94,
+      metalness: 0.0
+    });
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(70, 70), floorMat);
+    floor.rotation.x = -Math.PI * 0.5;
+    floor.position.y = -5.65;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    // Subtle architectural horizon / springing datum rails and translucent studio mirror plane at y = 0
+    buildAbutments();
+
+    // Main rotating rig around y = 0 (Hooke's inversion axis)
+    pivotGroup = new THREE.Group();
+    scene.add(pivotGroup);
+
+    archGroup = new THREE.Group();
+    pivotGroup.add(archGroup);
+
+    chainGroup = new THREE.Group();
+    pivotGroup.add(chainGroup);
+
+    thrustGroup = new THREE.Group();
+    pivotGroup.add(thrustGroup);
+
+    hingeGroup = new THREE.Group();
+    pivotGroup.add(hingeGroup);
+
+    plumbLines = new THREE.Group();
+    pivotGroup.add(plumbLines);
+
+    buttressGroup = new THREE.Group();
+    scene.add(buttressGroup);
+
+    thrustArrows = new THREE.Group();
+    scene.add(thrustArrows);
+
+    buildLoadMesh();
+    buildButtressMeshes();
+
+    return true;
+  }
+
+  function buildAbutments() {
+    const pierMat = new THREE.MeshStandardMaterial({
+      color: 0xd9d0c2,
+      map: stoneTex.colTex,
+      bumpMap: stoneTex.bumpTex,
+      bumpScale: 0.015,
+      roughness: 0.86,
+      metalness: 0.02
+    });
+    const trimMat = new THREE.MeshStandardMaterial({
+      color: 0xc9bfb0,
+      roughness: 0.82,
+      metalness: 0.03
+    });
+    const railMat = new THREE.MeshStandardMaterial({
+      color: 0x7b7266,
+      roughness: 0.55,
+      metalness: 0.25
+    });
+
+    // Left and right limestone abutment piers sitting from y = -5.65 up to y = 0.0
+    for (const sgn of [-1, 1]) {
+      const grp = new THREE.Group();
+      const xCenter = sgn * 4.92;
+      // Main pier shaft
+      const shaft = new THREE.Mesh(new THREE.BoxGeometry(1.78, 5.45, 2.05), pierMat);
+      shaft.position.set(xCenter, -2.92, 0);
+      shaft.castShadow = true;
+      shaft.receiveShadow = true;
+      grp.add(shaft);
+      // Capital impost block at springing line y = 0
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.22, 2.22), trimMat);
+      cap.position.set(xCenter, -0.11, 0);
+      cap.castShadow = true;
+      cap.receiveShadow = true;
+      grp.add(cap);
+      // Plinth foot
+      const foot = new THREE.Mesh(new THREE.BoxGeometry(2.12, 0.28, 2.38), trimMat);
+      foot.position.set(xCenter, -5.51, 0);
+      foot.receiveShadow = true;
+      grp.add(foot);
+      // Anchor pin for hanging chain at exact springing (±4.0, 0)
+      const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 1.92, 16), railMat);
+      pin.rotation.x = Math.PI * 0.5;
+      pin.position.set(sgn * 4.0, 0, 0);
+      grp.add(pin);
+      scene.add(grp);
+    }
+
+    // Subtle springing datum glass plane + slender datum rails framing the mirror well
+    const glassPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(7.9, 2.1),
+      new THREE.MeshStandardMaterial({
+        color: 0xf7f3eb,
+        transparent: true,
+        opacity: 0.22,
+        roughness: 0.18,
+        metalness: 0.05,
+        depthWrite: false,
+        side: THREE.DoubleSide
+      })
+    );
+    glassPlane.rotation.x = -Math.PI * 0.5;
+    glassPlane.position.y = -0.01;
+    scene.add(glassPlane);
+
+    // Thin horizontal datum line marking y = 0 mirror axis
+    const axisGeo = new THREE.CylinderGeometry(0.014, 0.014, 8.2, 8);
+    axisGeo.rotateZ(Math.PI * 0.5);
+    const axisBarF = new THREE.Mesh(axisGeo, railMat);
+    axisBarF.position.set(0, 0, 1.06);
+    scene.add(axisBarF);
+    const axisBarB = new THREE.Mesh(axisGeo, railMat);
+    axisBarB.position.set(0, 0, -1.06);
+    scene.add(axisBarB);
+  }
+
+  function buildLoadMesh() {
+    // Draggable dark basalt weight block sitting on arch extrados
+    loadMesh = new THREE.Group();
+    const blockMat = new THREE.MeshStandardMaterial({
+      color: 0x35312c,
+      roughness: 0.62,
+      metalness: 0.14
+    });
+    const ringMat = new THREE.MeshStandardMaterial({
+      color: 0x625a50,
+      roughness: 0.42,
+      metalness: 0.45
+    });
+    const padMat = new THREE.MeshStandardMaterial({
+      color: 0xc2b7a6,
+      roughness: 0.85
+    });
+
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.10, 0.96), padMat);
+    pad.position.y = 0.05;
+    pad.castShadow = true;
+    loadMesh.add(pad);
+
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.66, 0.88), blockMat);
+    body.position.y = 0.43;
+    body.castShadow = true;
+    body.receiveShadow = true;
+    body.name = 'load-handle';
+    loadMesh.add(body);
+
+    // Lifting eye ring on top so user immediately reads it as a draggable weight
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.032, 10, 24), ringMat);
+    ring.position.y = 0.84;
+    ring.name = 'load-handle';
+    loadMesh.add(ring);
+
+    // Subtle chevron groove on front face
+    const ridge = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.05, 0.91), ringMat);
+    ridge.position.y = 0.44;
+    loadMesh.add(ridge);
+
+    pivotGroup.add(loadMesh);
+  }
+
+  function buildButtressMeshes() {
+    // Left and right Gothic flying buttresses (outer pier + pinnacle + curved flyer arch)
+    const stoneMat = new THREE.MeshStandardMaterial({
+      color: 0xdcd3c5,
+      map: stoneTex.colTex,
+      bumpMap: stoneTex.bumpTex,
+      bumpScale: 0.014,
+      roughness: 0.84,
+      metalness: 0.02
+    });
+    const capMat = new THREE.MeshStandardMaterial({
+      color: 0xc8beb0,
+      roughness: 0.80
+    });
+
+    for (const sgn of [-1, 1]) {
+      const sideGrp = new THREE.Group();
+      const xOuter = sgn * 6.08;
+      // Outer buttress pier
+      const pier = new THREE.Mesh(new THREE.BoxGeometry(1.02, 8.95, 1.32), stoneMat);
+      pier.position.set(xOuter, -1.18, 0);
+      pier.castShadow = true;
+      pier.receiveShadow = true;
+      sideGrp.add(pier);
+
+      // Gothic stepped pinnacle on top (historically adds vertical weight to redirect thrust!)
+      const baseCap = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.22, 1.44), capMat);
+      baseCap.position.set(xOuter, 3.38, 0);
+      baseCap.castShadow = true;
+      sideGrp.add(baseCap);
+
+      const spire = new THREE.Mesh(new THREE.ConeGeometry(0.54, 1.45, 4), capMat);
+      spire.rotation.y = Math.PI * 0.25;
+      spire.position.set(xOuter, 4.21, 0);
+      spire.castShadow = true;
+      sideGrp.add(spire);
+
+      // Curved flyer strut (updated dynamically to touch current arch haunch j=4 / j=15!)
+      const flyerHolder = new THREE.Group();
+      flyerHolder.name = sgn < 0 ? 'flyer-L' : 'flyer-R';
+      sideGrp.add(flyerHolder);
+
+      buttressGroup.add(sideGrp);
+    }
+  }
+
+  function clearGroup(grp) {
+    while (grp.children.length > 0) {
+      const ch = grp.children.pop();
+      ch.traverse(obj => {
+        if (obj.geometry) obj.geometry.dispose();
+        if (obj.material) {
+          if (Array.isArray(obj.material)) obj.material.forEach(m => m.dispose());
+          else obj.material.dispose();
+        }
+      });
+    }
+  }
+
+  function rebuildArchGeometry() {
+    if (!renderer || !statics) return;
+    clearGroup(archGroup);
+    blockMeshes = [];
+    blockMaterials = [];
+
+    const rng = E.mulberry32(SEED + 31);
+    const N = statics.quads.length;
+
+    for (let i = 0; i < N; i++) {
+      const q = statics.quads[i];
+      const [cx, cy] = statics.C[i];
+      // Build shape in local coords centered at voussoir centroid (cx, cy)
+      const shape = new THREE.Shape();
+      shape.moveTo(q[0][0] - cx, q[0][1] - cy);
+      shape.lineTo(q[1][0] - cx, q[1][1] - cy);
+      shape.lineTo(q[2][0] - cx, q[2][1] - cy);
+      shape.lineTo(q[3][0] - cx, q[3][1] - cy);
+      shape.closePath();
+
+      const isKeystone = (i === 9);
+      const depth = isKeystone ? 1.62 : 1.52;
+      const geo = new THREE.ExtrudeGeometry(shape, {
+        depth,
+        bevelEnabled: true,
+        bevelThickness: 0.032,
+        bevelSize: 0.022,
+        bevelSegments: 2
+      });
+      geo.translate(0, 0, -depth * 0.5);
+
+      // Crisp limestone tonal variation & subtle dry-stone joint edges per voussoir
+      const vShift = (i % 2 === 0 ? 0.018 : -0.022) + (rng() - 0.5) * 0.016;
+      const col = new THREE.Color(isKeystone ? 0xcfc4b3 : 0xdad1c2);
+      col.offsetHSL(0, 0, vShift);
+
+      const mat = new THREE.MeshStandardMaterial({
+        color: col,
+        map: stoneTex.colTex,
+        bumpMap: stoneTex.bumpTex,
+        bumpScale: 0.018,
+        roughness: 0.85,
+        metalness: 0.02,
+        transparent: false,
+        opacity: 1.0
+      });
+
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(cx, cy, 0);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.userData.voussoirIndex = i;
+
+      // Subtle architectural ashlar seam lines so every dry-stacked voussoir reads crisply
+      const seamGeo = new THREE.EdgesGeometry(geo, 24);
+      const seamMat = new THREE.LineBasicMaterial({
+        color: 0x7b7164,
+        transparent: true,
+        opacity: 0.36
+      });
+      mesh.add(new THREE.LineSegments(seamGeo, seamMat));
+
+      archGroup.add(mesh);
+      blockMeshes.push(mesh);
+      blockMaterials.push(mat);
+    }
+
+    // Update flying buttress curved flyers to meet current haunch joints j=4 and j=15
+    updateButtressFlyers();
+    archGeoDirty = false;
+  }
+
+  function updateButtressFlyers() {
+    if (!buttressGroup || !statics) return;
+    const flyerMat = new THREE.MeshStandardMaterial({
+      color: 0xd5cbbd,
+      map: stoneTex.colTex,
+      roughness: 0.84
+    });
+    const arrowMat = new THREE.MeshStandardMaterial({
+      color: 0x3b352f,
+      roughness: 0.55,
+      metalness: 0.2
+    });
+    const specs = [
+      { name: 'flyer-L', sgn: -1, j: E.BUTTRESS_J_LEFT },
+      { name: 'flyer-R', sgn: 1, j: E.BUTTRESS_J_RIGHT }
+    ];
+    for (const sp of specs) {
+      const holder = buttressGroup.getObjectByName(sp.name);
+      if (!holder) continue;
+      clearGroup(holder);
+      const px = statics.P[sp.j][0] + 0.5 * statics.t * statics.n[sp.j][0];
+      const py = statics.P[sp.j][1] + 0.5 * statics.t * statics.n[sp.j][1];
+      const xPier = sp.sgn * 5.65;
+      const yPier = Math.max(0.55, py - 0.85);
+      // Curved flyer beam from outer pier up to haunch extrados
+      const midX = 0.5 * (px + xPier);
+      const midY = 0.5 * (py + yPier) + 0.36;
+      const curve = new THREE.QuadraticBezierCurve3(
+        new THREE.Vector3(xPier, yPier, 0),
+        new THREE.Vector3(midX, midY, 0),
+        new THREE.Vector3(px, py, 0)
+      );
+      const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 16, 0.20, 8, false), flyerMat.clone());
+      tube.scale.set(1, 1, 1.8);
+      tube.castShadow = true;
+      tube.receiveShadow = true;
+      holder.add(tube);
+
+      // Subtle inward thrust indicator cone at haunch contact
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.34, 12), arrowMat.clone());
+      cone.rotation.z = sp.sgn < 0 ? -Math.PI * 0.5 : Math.PI * 0.5;
+      cone.position.set(px + sp.sgn * 0.22, py + 0.34, 0.65);
+      holder.add(cone);
+    }
+    flyerMat.dispose();
+    arrowMat.dispose();
+  }
+
+  function rebuildDynamicOverlays() {
+    if (!renderer || !statics) return;
+
+    // 1. Thrust line tubes (front, back, and center for X-Ray) + safe envelope
+    clearGroup(thrustGroup);
+    const tCol = !statics.stable ? 0xd92020 : (statics.middleThird ? 0xb03a28 : 0xcb541d);
+    const tubeMat = new THREE.MeshStandardMaterial({
+      color: tCol,
+      roughness: 0.38,
+      metalness: 0.08,
+      emissive: new THREE.Color(tCol),
+      emissiveIntensity: statics.stable ? 0.14 : 0.32
+    });
+
+    const pts3 = statics.thrustPts.map(p => new THREE.Vector3(p[0], p[1], 0));
+    const curve = new THREE.CatmullRomCurve3(pts3, false, 'centripetal', 0.15);
+    const rad = statics.stable ? 0.042 : 0.052;
+    for (const zOff of [0.84, -0.84]) {
+      const m = new THREE.Mesh(new THREE.TubeGeometry(curve, 64, rad, 8, false), tubeMat.clone());
+      m.position.z = zOff;
+      thrustGroup.add(m);
+    }
+    // Center core thrust tube (prominent in X-Ray)
+    const centerTube = new THREE.Mesh(new THREE.TubeGeometry(curve, 64, rad * 1.15, 8, false), tubeMat.clone());
+    centerTube.visible = state.xray;
+    thrustGroup.add(centerTube);
+
+    // Middle-third thin guide lines on front face
+    const midMat = new THREE.LineBasicMaterial({ color: 0x5c544b, transparent: true, opacity: 0.42 });
+    for (const sgn of [-1, 1]) {
+      const mPts = [];
+      for (let j = 0; j < statics.P.length; j++) {
+        const off = sgn * (statics.t / 6.0);
+        mPts.push(new THREE.Vector3(
+          statics.P[j][0] + off * statics.n[j][0],
+          statics.P[j][1] + off * statics.n[j][1],
+          0.83
+        ));
+      }
+      const lGeo = new THREE.BufferGeometry().setFromPoints(mPts);
+      thrustGroup.add(new THREE.Line(lGeo, midMat.clone()));
+    }
+
+    // Safe thrust band ribbon inside arch (shown when stable & X-Ray active)
+    if (statics.stable && statics.minThrustPts && statics.maxThrustPts && state.xray) {
+      const nJ = statics.minThrustPts.length;
+      const verts = [];
+      for (let j = 0; j < nJ - 1; j++) {
+        const a0 = statics.minThrustPts[j], b0 = statics.maxThrustPts[j];
+        const a1 = statics.minThrustPts[j + 1], b1 = statics.maxThrustPts[j + 1];
+        verts.push(
+          a0[0], a0[1], 0,  b0[0], b0[1], 0,  b1[0], b1[1], 0,
+          a0[0], a0[1], 0,  b1[0], b1[1], 0,  a1[0], a1[1], 0
+        );
+      }
+      const envGeo = new THREE.BufferGeometry();
+      envGeo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+      const envMat = new THREE.MeshBasicMaterial({
+        color: 0xc24930,
+        transparent: true,
+        opacity: 0.24,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+      envelopeMesh = new THREE.Mesh(envGeo, envMat);
+      thrustGroup.add(envelopeMesh);
+    }
+    tubeMat.dispose();
+    midMat.dispose();
+
+    // 2. Active hinge pins (when collapsing or right at limit lam > 0.92)
+    clearGroup(hingeGroup);
+    if (!statics.stable || statics.lam > 0.92) {
+      const pinMat = new THREE.MeshStandardMaterial({
+        color: 0xd92020,
+        emissive: 0x8a1010,
+        emissiveIntensity: 0.45,
+        roughness: 0.35,
+        metalness: 0.3
+      });
+      for (const h of statics.hinges) {
+        const j = h.j;
+        const hx = statics.P[j][0] + h.side * 0.5 * statics.t * statics.n[j][0];
+        const hy = statics.P[j][1] + h.side * 0.5 * statics.t * statics.n[j][1];
+        const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 1.82, 14), pinMat.clone());
+        pin.rotation.x = Math.PI * 0.5;
+        pin.position.set(hx, hy, 0);
+        hingeGroup.add(pin);
+      }
+      pinMat.dispose();
+    }
+
+    // 3. Hanging chain & Gaudí shot bags (exact mirror funicular below y = 0)
+    clearGroup(chainGroup);
+    clearGroup(plumbLines);
+    const chPts = statics.chain.ptsDown;
+    const nodeW = statics.chain.nodeW;
+
+    const chainMat = new THREE.MeshStandardMaterial({
+      color: 0x3b3630,
+      roughness: 0.44,
+      metalness: 0.58
+    });
+    const bagMat = new THREE.MeshStandardMaterial({
+      color: 0x6c6358,
+      roughness: 0.78,
+      metalness: 0.08
+    });
+    const bigBagMat = new THREE.MeshStandardMaterial({
+      color: 0xb03a28,
+      roughness: 0.52,
+      metalness: 0.14
+    });
+
+    // Links between consecutive chain nodes
+    for (let i = 0; i < chPts.length - 1; i++) {
+      const a = new THREE.Vector3(chPts[i][0], chPts[i][1], 0);
+      const b = new THREE.Vector3(chPts[i + 1][0], chPts[i + 1][1], 0);
+      const dist = a.distanceTo(b);
+      if (dist < 1e-4) continue;
+      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, dist, 8), chainMat);
+      rod.position.copy(a).add(b).multiplyScalar(0.5);
+      rod.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+      rod.castShadow = true;
+      chainGroup.add(rod);
+    }
+
+    // Chain joints + suspended miniature limestone weights (Gaudí shot bags)
+    const plumbVerts = [];
+    for (let j = 1; j < chPts.length - 1; j++) {
+      const [cx, cy] = chPts[j];
+      const bead = new THREE.Mesh(new THREE.SphereGeometry(0.058, 10, 10), chainMat);
+      bead.position.set(cx, cy, 0);
+      chainGroup.add(bead);
+
+      // Small hanging bob proportional to nodal self-weight
+      const wNorm = Math.min(1.6, Math.max(0.5, nodeW[j] / 12.0));
+      const stemLen = 0.22 + 0.08 * wNorm;
+      const bagH = 0.20 + 0.09 * wNorm;
+      const bagR = 0.065 + 0.028 * Math.sqrt(wNorm);
+      const isLoadNode = statics.loadK > 0 && (j === statics.loadI || j === statics.loadI + 1);
+
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, stemLen, 6), chainMat);
+      stem.position.set(cx, cy - stemLen * 0.5, 0);
+      chainGroup.add(stem);
+
+      const bag = new THREE.Mesh(
+        new THREE.CylinderGeometry(bagR * 0.55, bagR, bagH, 10),
+        isLoadNode ? bigBagMat : bagMat
+      );
+      bag.position.set(cx, cy - stemLen - bagH * 0.45, 0);
+      bag.castShadow = true;
+      chainGroup.add(bag);
+
+      // Faint plumb alignment line connecting stone centerline to hanging chain node
+      if (j % 2 === 1) {
+        plumbVerts.push(statics.P[j][0], statics.P[j][1], 0, cx, cy, 0);
+      }
+    }
+
+    // Extra central Gaudí heavy shot bag directly under point load
+    if (statics.loadK > 0) {
+      const i = statics.loadI;
+      const lx = 0.5 * (chPts[i][0] + chPts[i + 1][0]);
+      const ly = 0.5 * (chPts[i][1] + chPts[i + 1][1]);
+      const sc = 0.72 + 0.55 * (statics.loadK / 140);
+      const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.55, 8), chainMat);
+      rope.position.set(lx, ly - 0.275, 0);
+      chainGroup.add(rope);
+      loadBagMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.12 * sc, 0.26 * sc, 0.52 * sc, 14), bigBagMat);
+      loadBagMesh.position.set(lx, ly - 0.55 - 0.24 * sc, 0);
+      loadBagMesh.castShadow = true;
+      chainGroup.add(loadBagMesh);
+      plumbVerts.push(statics.loadPos[0], statics.loadPos[1], 0, lx, ly, 0);
+    }
+
+    const plumbGeo = new THREE.BufferGeometry();
+    plumbGeo.setAttribute('position', new THREE.Float32BufferAttribute(plumbVerts, 3));
+    const plumbMat = new THREE.LineBasicMaterial({ color: 0x7e7569, transparent: true, opacity: 0.24 });
+    plumbLines.add(new THREE.LineSegments(plumbGeo, plumbMat));
+
+    // 4. Support horizontal thrust arrows on abutment faces (length proportional to H0)
+    clearGroup(thrustArrows);
+    const arrowLen = Math.min(2.2, Math.max(0.45, statics.H0 / 48.0));
+    const arrMat = new THREE.MeshStandardMaterial({ color: 0x4b443c, roughness: 0.55 });
+    for (const sgn of [-1, 1]) {
+      const ax = sgn * 4.92;
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, arrowLen, 8), arrMat);
+      shaft.rotation.z = Math.PI * 0.5;
+      shaft.position.set(ax + sgn * (0.98 + arrowLen * 0.5), -0.11, 0.85);
+      thrustArrows.add(shaft);
+      const head = new THREE.Mesh(new THREE.ConeGeometry(0.095, 0.26, 12), arrMat);
+      head.rotation.z = sgn > 0 ? -Math.PI * 0.5 : Math.PI * 0.5;
+      head.position.set(ax + sgn * (0.98 + arrowLen + 0.12), -0.11, 0.85);
+      thrustArrows.add(head);
+    }
+
+    // 5. Update draggable point-load block position & scale
+    if (loadMesh) {
+      if (statics.loadK > 0) {
+        loadMesh.visible = true;
+        const sc = 0.65 + 0.58 * (statics.loadK / 140);
+        loadMesh.scale.set(sc, sc, sc);
+        loadMesh.position.set(statics.loadPos[0], statics.loadPos[1] - 0.02, 0);
+      } else {
+        loadMesh.visible = false;
+      }
+    }
+  }
+
+  function applyBlockPosesAndMaterials() {
+    if (!renderer || !statics) return;
+    const poses = E.collapsePose(statics, state.collapseAge);
+    const invFade = Math.sin(state.invertAngle * 0.5); // 0 upright, 1 inverted
+    const stoneAlpha = state.xray ? 0.28 : (1.0 - 0.72 * invFade);
+    const isTrans = stoneAlpha < 0.99;
+
+    for (let i = 0; i < blockMeshes.length; i++) {
+      const m = blockMeshes[i];
+      const mat = blockMaterials[i];
+      const [cx, cy] = statics.C[i];
+      const [dx, dy, ang] = poses[i];
+      m.position.set(cx + dx, cy + dy, 0);
+      m.rotation.z = ang;
+      if (mat.transparent !== isTrans || Math.abs(mat.opacity - stoneAlpha) > 0.01) {
+        mat.transparent = isTrans;
+        mat.opacity = stoneAlpha;
+        mat.depthWrite = !isTrans;
+        mat.needsUpdate = true;
+      }
+    }
+
+    // Move load block together with loaded voussoir during collapse
+    if (loadMesh && statics.loadK > 0) {
+      const [dx, dy, ang] = poses[statics.loadI];
+      loadMesh.position.set(statics.loadPos[0] + dx, statics.loadPos[1] - 0.02 + dy, 0);
+      loadMesh.rotation.z = ang;
+    }
+
+    // Hide thrust tube slightly during deep tumble so shattered blocks shine
+    if (thrustGroup) {
+      thrustGroup.visible = state.collapseAge < 0.95;
+    }
+    if (pivotGroup) {
+      pivotGroup.rotation.x = state.invertAngle;
+    }
+    if (buttressGroup) {
+      buttressGroup.visible = state.buttressVis > 0.01;
+      const s = state.buttressVis;
+      buttressGroup.position.y = (1 - s) * -5.2;
+    }
+    // Gentle micro-sway of hanging chain when live (not fixed, not reduced)
+    if (chainGroup && !FIXED && !REDUCED) {
+      chainGroup.rotation.z = Math.sin(state.clockT * 1.35) * 0.008;
+    } else if (chainGroup) {
+      chainGroup.rotation.z = 0;
+    }
+  }
+
+  function updateCamera() {
+    if (!camera) return;
+    const w = window.innerWidth, h = Math.max(1, window.innerHeight);
+    const aspect = w / h;
+    camera.aspect = aspect;
+    camera.updateProjectionMatrix();
+
+    // Auto-pull back gracefully on portrait / narrow viewports so arch + chain fit completely
+    let dist = state.camDist;
+    if (aspect < 1.15) {
+      dist = state.camDist * (1.18 / Math.max(0.45, aspect)) * 0.88;
+    } else if (aspect < 1.55) {
+      dist = state.camDist * (1.55 / aspect) * 0.94;
+    }
+
+    const cp = Math.cos(state.camPitch), sp = Math.sin(state.camPitch);
+    const cy = Math.cos(state.camYaw), sy = Math.sin(state.camYaw);
+    camera.position.set(
+      state.camTx + dist * cp * sy,
+      state.camTy + dist * sp,
+      dist * cp * cy
+    );
+    camera.lookAt(state.camTx, state.camTy, 0);
+  }
+
+  // ---- 2D Canvas Fallback Renderer (if WebGL unavailable or ?nowebgl) ----
+  function render2D() {
+    if (!ctx2d || !statics) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = window.innerWidth, h = Math.max(1, window.innerHeight);
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
+    const ctx = ctx2d;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = '#efeae1';
+    ctx.fillRect(0, 0, w, h);
+
+    const scale = Math.min(w / 14.5, h / 12.2);
+    const ox = w * 0.5;
+    const oy = h * 0.51;
+    const sx = x => ox + x * scale;
+    const flip = Math.cos(state.invertAngle);
+    const sy = y => oy - y * flip * scale;
+
+    // Datum line
+    ctx.strokeStyle = 'rgba(54,48,41,0.22)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(sx(-6.5), oy); ctx.lineTo(sx(6.5), oy); ctx.stroke();
+
+    // Abutments
+    ctx.fillStyle = '#d6cdc0';
+    ctx.strokeStyle = '#5c544b';
+    ctx.lineWidth = 1;
+    for (const sgn of [-1, 1]) {
+      const rx = sx(sgn * 4.92 - 0.89);
+      ctx.fillRect(rx, oy, 1.78 * scale, 4.6 * scale);
+      ctx.strokeRect(rx, oy, 1.78 * scale, 4.6 * scale);
+    }
+
+    // Hanging chain
+    ctx.strokeStyle = '#3b3630';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    statics.chain.ptsDown.forEach((p, idx) => {
+      if (idx === 0) ctx.moveTo(sx(p[0]), sy(p[1]));
+      else ctx.lineTo(sx(p[0]), sy(p[1]));
+    });
+    ctx.stroke();
+
+    // Voussoirs
+    const poses = E.collapsePose(statics, state.collapseAge);
+    ctx.fillStyle = state.xray ? 'rgba(228,221,209,0.34)' : '#e2dbd0';
+    ctx.strokeStyle = '#6c6358';
+    ctx.lineWidth = 1.2;
+    for (let i = 0; i < statics.quads.length; i++) {
+      const q = statics.quads[i];
+      const [cx, cy] = statics.C[i];
+      const [dx, dy, ang] = poses[i];
+      const ca = Math.cos(ang), sa = Math.sin(ang);
+      ctx.beginPath();
+      for (let k = 0; k < 4; k++) {
+        const vx = q[k][0] - cx, vy = q[k][1] - cy;
+        const wx = cx + dx + vx * ca - vy * sa;
+        const wy = cy + dy + vx * sa + vy * ca;
+        if (k === 0) ctx.moveTo(sx(wx), sy(wy));
+        else ctx.lineTo(sx(wx), sy(wy));
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Thrust line
+    ctx.strokeStyle = statics.stable ? '#b03a28' : '#d92020';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    statics.thrustPts.forEach((p, idx) => {
+      if (idx === 0) ctx.moveTo(sx(p[0]), sy(p[1]));
+      else ctx.lineTo(sx(p[0]), sy(p[1]));
+    });
+    ctx.stroke();
+
+    // Load block
+    if (statics.loadK > 0) {
+      const [dx, dy] = poses[statics.loadI];
+      const lx = sx(statics.loadPos[0] + dx);
+      const ly = sy(statics.loadPos[1] + dy);
+      ctx.fillStyle = '#35312c';
+      ctx.fillRect(lx - 14, ly - 24 * flip, 28, 22);
+    }
+  }
+
+  function renderFrame() {
+    if (renderer) {
+      if (archGeoDirty) rebuildArchGeometry();
+      applyBlockPosesAndMaterials();
+      updateCamera();
+      renderer.render(scene, camera);
+    } else {
+      render2D();
+    }
+  }
+
+  // ---- Interactive Pointer Handling (Orbit + Direct 3D Load Dragging) ----
+  const raycaster = new THREE.Raycaster();
+  const pointerNDC = new THREE.Vector2();
+  const dragPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+  let dragMode = null; // 'load' | 'orbit'
+  let lastX = 0, lastY = 0;
+
+  function setNDC(clientX, clientY) {
+    const r = canvas.getBoundingClientRect();
+    pointerNDC.x = ((clientX - r.left) / Math.max(1, r.width)) * 2 - 1;
+    pointerNDC.y = -((clientY - r.top) / Math.max(1, r.height)) * 2 + 1;
+  }
+
+  function cancelIntro() {
+    if (state.introActive) {
+      state.introActive = false;
+      state.invertAngle = state.inverted ? Math.PI : 0;
+      recompute(null);
+      rebuildDynamicOverlays();
+    }
+  }
+
+  function pickLoadHit(clientX, clientY) {
+    if (!renderer || !camera || !loadMesh) return false;
+    setNDC(clientX, clientY);
+    raycaster.setFromCamera(pointerNDC, camera);
+    if (loadMesh.visible) {
+      const hits = raycaster.intersectObject(loadMesh, true);
+      if (hits.length > 0) return true;
+    }
+    return false;
+  }
+
+  function projectLoadIndex(clientX, clientY) {
+    if (!statics) return state.loadI;
+    let wx = 0;
+    if (renderer && camera) {
+      setNDC(clientX, clientY);
+      raycaster.setFromCamera(pointerNDC, camera);
+      const hitPt = new THREE.Vector3();
+      if (raycaster.ray.intersectPlane(dragPlane, hitPt)) {
+        wx = hitPt.x;
+      } else {
+        return state.loadI;
+      }
+    } else {
+      const w = window.innerWidth, h = Math.max(1, window.innerHeight);
+      const scale = Math.min(w / 14.5, h / 12.2);
+      wx = (clientX - w * 0.5) / scale;
+    }
+    // Find nearest interior voussoir (2..16)
+    let bestI = state.loadI, bestD = Infinity;
+    for (let i = 2; i <= E.N_BLOCKS - 3; i++) {
+      const mx = 0.5 * (statics.P[i][0] + statics.P[i + 1][0]);
+      const d = Math.abs(mx - wx);
+      if (d < bestD) { bestD = d; bestI = i; }
+    }
+    return bestI;
+  }
+
+  canvas.addEventListener('pointerdown', ev => {
+    cancelIntro();
+    canvas.setPointerCapture(ev.pointerId);
+    lastX = ev.clientX;
+    lastY = ev.clientY;
+    if (pickLoadHit(ev.clientX, ev.clientY)) {
+      dragMode = 'load';
+      canvas.classList.add('dragging');
+    } else {
+      dragMode = 'orbit';
+      canvas.classList.add('dragging');
+    }
+  });
+
+  canvas.addEventListener('pointermove', ev => {
+    if (!dragMode) {
+      const over = pickLoadHit(ev.clientX, ev.clientY);
+      canvas.classList.toggle('hover-load', over);
+      return;
+    }
+    if (dragMode === 'load') {
+      const ni = projectLoadIndex(ev.clientX, ev.clientY);
+      if (ni !== state.loadI) {
+        state.loadI = ni;
+        if (state.loadK < 10) state.loadK = 40;
+        recompute('drag-load');
+        rebuildDynamicOverlays();
+      }
+    } else if (dragMode === 'orbit') {
+      const dx = ev.clientX - lastX;
+      const dy = ev.clientY - lastY;
+      lastX = ev.clientX;
+      lastY = ev.clientY;
+      state.camYaw = Math.max(-1.25, Math.min(1.25, state.camYaw - dx * 0.006));
+      state.camPitch = Math.max(-0.35, Math.min(0.85, state.camPitch + dy * 0.005));
+    }
+  });
+
+  function endDrag(ev) {
+    if (!dragMode) return;
+    dragMode = null;
+    canvas.classList.remove('dragging');
+    try { canvas.releasePointerCapture(ev.pointerId); } catch (_) {}
+  }
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+
+  canvas.addEventListener('wheel', ev => {
+    ev.preventDefault();
+    cancelIntro();
+    state.camDist = Math.max(10.0, Math.min(25.0, state.camDist + ev.deltaY * 0.01));
+  }, { passive: false });
+
+  // ---- Control Handlers ----
+  function setKind(k) {
+    cancelIntro();
+    state.kind = k;
+    state.customPts = null;
+    state.collapseAge = 0;
+    archGeoDirty = true;
+    recompute('kind:' + k);
+    rebuildDynamicOverlays();
+  }
+
+  function setThickness(val) {
+    cancelIntro();
+    state.t = Math.max(0.24, Math.min(0.88, +val));
+    archGeoDirty = true;
+    recompute('thick:' + state.t.toFixed(2));
+    rebuildDynamicOverlays();
+  }
+
+  function setLoad(val, posI) {
+    cancelIntro();
+    state.loadK = Math.max(0, Math.min(140, +val));
+    if (posI != null) state.loadI = Math.max(2, Math.min(16, Math.round(posI)));
+    recompute('load:' + state.loadK + '@' + state.loadI);
+    rebuildDynamicOverlays();
+  }
+
+  function toggleButtress(val) {
+    cancelIntro();
+    state.buttress = val != null ? !!val : !state.buttress;
+    if (FIXED || REDUCED) state.buttressVis = state.buttress ? 1 : 0;
+    recompute('buttress:' + (state.buttress ? 1 : 0));
+    rebuildDynamicOverlays();
+  }
+
+  function toggleInvert(val) {
+    cancelIntro();
+    state.inverted = val != null ? !!val : !state.inverted;
+    if (FIXED || REDUCED) state.invertAngle = state.inverted ? Math.PI : 0;
+    updateUI();
+  }
+
+  function toggleXray(val) {
+    cancelIntro();
+    state.xray = val != null ? !!val : !state.xray;
+    updateUI();
+    rebuildDynamicOverlays();
+  }
+
+  function matchChain() {
+    cancelIntro();
+    // Gaudí funicular iteration: reshape arch centerline to exact inverted hanging chain (2 fixed-point passes)
+    let pts = statics.chain.ptsMatched;
+    for (let k = 0; k < 2; k++) {
+      const tmp = E.computeStatics({
+        kind: 'matched',
+        t: state.t,
+        loadK: state.loadK,
+        loadI: state.loadI,
+        buttress: state.buttress,
+        customPts: pts
+      });
+      pts = tmp.chain.ptsMatched;
+    }
+    state.kind = 'matched';
+    state.customPts = pts;
+    state.collapseAge = 0;
+    archGeoDirty = true;
+    recompute('match-chain');
+    rebuildDynamicOverlays();
+  }
+
+  for (const b of kindBtns) {
+    b.addEventListener('click', () => setKind(b.dataset.kind));
+  }
+  slThick.addEventListener('input', () => setThickness(slThick.value));
+  slLoad.addEventListener('input', () => setLoad(slLoad.value));
+  btnInvert.addEventListener('click', () => toggleInvert());
+  btnButtress.addEventListener('click', () => toggleButtress());
+  btnMatch.addEventListener('click', () => matchChain());
+  btnXray.addEventListener('click', () => toggleXray());
+
+  window.addEventListener('resize', () => {
+    if (renderer) {
+      renderer.setPixelRatio(isSoftwareGL ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight, false);
+    }
+    renderFrame();
+  });
+
+  // ---- Simulation Tick (dt seconds) ----
+  function advance(dt) {
+    state.clockT += dt;
+    frameCount++;
+
+    if (state.introActive) {
+      state.introT += dt;
+      // 0..0.3s hold inverted; 0.3..2.2s smoothly flip chain -> arch; 2.2..3.8s lower point load
+      const uFlip = Math.max(0, Math.min(1, (state.introT - 0.3) / 1.9));
+      const ease = 1 - Math.pow(1 - uFlip, 3);
+      state.invertAngle = Math.PI * 0.86 * (1 - ease);
+      if (state.introT >= 2.15 && state.introT <= 3.95) {
+        recompute(null);
+        rebuildDynamicOverlays();
+      }
+      if (state.introT >= 3.95) {
+        state.introActive = false;
+        state.invertAngle = 0;
+        recompute(null);
+        rebuildDynamicOverlays();
+      }
+    } else {
+      const targetInv = state.inverted ? Math.PI : 0;
+      const diffInv = targetInv - state.invertAngle;
+      if (Math.abs(diffInv) > 0.001) {
+        state.invertAngle += diffInv * Math.min(1, dt * 6.5);
+      } else {
+        state.invertAngle = targetInv;
+      }
+    }
+
+    const targetBut = state.buttress ? 1 : 0;
+    const diffBut = targetBut - state.buttressVis;
+    if (Math.abs(diffBut) > 0.002) {
+      state.buttressVis += diffBut * Math.min(1, dt * 7.0);
+    } else {
+      state.buttressVis = targetBut;
+    }
+
+    if (statics && !statics.stable) {
+      state.collapseAge = Math.min(3.5, state.collapseAge + dt);
+    } else {
+      state.collapseAge = 0;
+    }
+  }
+
+  // ---- Public API ----
+  function getState() {
+    if (!isReady || !statics) return { ready: false };
+    return {
+      ready: true,
+      renderer: state.rendererMode,
+      isSoftwareGL,
+      kind: statics.kind,
+      t: statics.t,
+      loadK: statics.loadK,
+      loadI: statics.loadI,
+      buttress: statics.buttress,
+      inverted: state.inverted,
+      xray: state.xray,
+      invertAngle: state.invertAngle,
+      stable: statics.stable,
+      middleThird: statics.middleThird,
+      lam: statics.lam,
+      safetyFactor: statics.safetyFactor,
+      H0: statics.H0,
+      V0: statics.V0,
+      M0: statics.M0,
+      Hmin: statics.Hmin,
+      Hmax: statics.Hmax,
+      totalW: statics.totalW,
+      hinges: statics.hinges.map(h => ({ j: h.j, side: h.side })),
+      eccRatio: statics.eccRatio.slice(),
+      collapseAge: state.collapseAge,
+      frame: frameCount,
+      stats: STATS,
+      log: logEntries
+    };
+  }
+
+  function probeBlocks() {
+    if (!renderer || !blockMeshes.length) return [];
+    scene.updateMatrixWorld(true);
+    return blockMeshes.map((m, i) => {
+      const p = new THREE.Vector3();
+      m.getWorldPosition(p);
+      return { i, x: p.x, y: p.y, z: p.z, rz: m.rotation.z };
+    });
+  }
+
+  window.hangingArch = {
+    state: getState,
+    setKind,
+    setThickness,
+    setLoad,
+    toggleButtress,
+    toggleInvert,
+    toggleXray,
+    matchChain,
+    probeBlocks,
+    projectLoadScreen() {
+      if (!renderer || !camera || !loadMesh) return null;
+      scene.updateMatrixWorld(true);
+      const p = new THREE.Vector3();
+      loadMesh.getWorldPosition(p);
+      p.y += 0.4;
+      p.project(camera);
+      const r = canvas.getBoundingClientRect();
+      return { x: r.left + (p.x * 0.5 + 0.5) * r.width, y: r.top + (-p.y * 0.5 + 0.5) * r.height };
+    }
+  };
+
+  window.step = function (n) {
+    const count = Math.max(0, Math.round(n || 1));
+    for (let k = 0; k < count; k++) advance(1 / 60);
+    renderFrame();
+    window.__frame = frameCount;
+    window.__state = getState();
+    return window.__state;
+  };
+
+  // ---- Boot ----
+  if (!initThree()) {
+    state.rendererMode = 'canvas2d';
+    ctx2d = canvas.getContext('2d');
+    document.getElementById('fallback-note').classList.add('show');
+  }
+
+  if (state.introActive) {
+    state.invertAngle = Math.PI * 0.86;
+  }
+  recompute('init');
+  if (renderer) {
+    rebuildArchGeometry();
+    rebuildDynamicOverlays();
+  }
+  if (FIXED) {
+    if (statics && !statics.stable) state.collapseAge = 0.72;
+  }
+  isReady = true;
+  renderFrame();
+  window.__frame = frameCount;
+  window.__state = getState();
+
+  if (!FIXED) {
+    let lastTs = performance.now();
+    function loop(ts) {
+      requestAnimationFrame(loop);
+      const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+      lastTs = ts;
+      advance(dt);
+      renderFrame();
+      window.__frame = frameCount;
+      window.__state = getState();
+    }
+    requestAnimationFrame(loop);
+  }
+})();
+
+</script>
+</body>
+</html>
