@@ -1,0 +1,2543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vocal Tract — Curio</title>
+<meta name="description" content="Shape a cut-paper human vocal tract to synthesize live vowels with a real-time Kelly–Lochbaum AudioWorklet waveguide, nasal coupling, and IPA formant map.">
+<meta property="og:title" content="Vocal Tract — Curio">
+<meta property="og:description" content="Drag the tongue, round the lips, and open the soft palate on a real-time 44-section Kelly–Lochbaum vocal tract synthesizer.">
+<meta property="og:image" content="https://blackman99.github.io/curio/vocal-tract/og.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Vocal Tract — Curio">
+<meta name="twitter:description" content="Drag the tongue, round the lips, and open the soft palate on a real-time 44-section Kelly–Lochbaum vocal tract synthesizer.">
+<meta name="twitter:image" content="https://blackman99.github.io/curio/vocal-tract/og.png">
+<link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Andika:ital,wght@0,400;0,700;1,400&family=Baloo+2:wght@700;800&family=Ubuntu+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --clay: #b0503a;
+  --clay-deep: #8c3b29;
+  --ink: #261814;
+  --ink-soft: #3a241e;
+  --paper: #f5ead9;
+  --paper-warm: #ebd9c0;
+  --accent: #1b62c8;
+  --accent-hi: #2b78e4;
+  --accent-deep: #124799;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100%;
+  background-color: var(--clay);
+  background-image:
+    radial-gradient(circle at 18% 14%, rgba(255, 224, 192, 0.14) 0%, rgba(255, 224, 192, 0) 44%),
+    radial-gradient(circle at 86% 84%, rgba(62, 18, 12, 0.22) 0%, rgba(62, 18, 12, 0) 52%),
+    radial-gradient(rgba(38, 24, 20, 0.08) 1px, transparent 1px),
+    radial-gradient(rgba(255, 240, 220, 0.08) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 26px 26px, 34px 34px;
+  background-position: 0 0, 0 0, 0 0, 13px 17px;
+  color: var(--paper);
+  font-family: 'Andika', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+body.fixed *, body.fixed *::before, body.fixed *::after {
+  transition: none !important;
+  animation: none !important;
+}
+
+.shell {
+  min-height: 100vh;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 14px 20px 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.topbar {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+}
+
+.back-link {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 700;
+  border: 2px solid var(--ink);
+  box-shadow: 3px 3px 0 rgba(38, 24, 20, 0.36);
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+.back-link:hover {
+  background: var(--accent);
+  transform: translate(-1px, -1px);
+}
+
+.title-block {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+}
+.title-block h1 {
+  margin: 0;
+  font-family: 'Baloo 2', sans-serif;
+  font-weight: 800;
+  font-size: clamp(26px, 3.2vw, 38px);
+  line-height: 1.02;
+  letter-spacing: -0.01em;
+  color: var(--paper);
+  text-shadow: 3px 3px 0 rgba(38, 24, 20, 0.42);
+}
+.subtitle {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.25;
+  color: var(--paper);
+  opacity: 0.94;
+}
+
+.meta-right {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.badge-no {
+  font-family: 'Ubuntu Mono', monospace;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--paper);
+  background: rgba(38, 24, 20, 0.34);
+  padding: 5px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.what-wrap {
+  position: relative;
+}
+.what-wrap summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 13px;
+  font-weight: 700;
+  border: 2px solid var(--ink);
+  box-shadow: 3px 3px 0 rgba(38, 24, 20, 0.36);
+  user-select: none;
+  white-space: nowrap;
+}
+.what-wrap summary::-webkit-details-marker { display: none; }
+.what-wrap summary:hover,
+.what-wrap[open] summary {
+  background: var(--accent);
+}
+.what-body {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 10px);
+  width: min(520px, calc(100vw - 32px));
+  max-height: 68vh;
+  overflow-y: auto;
+  z-index: 40;
+  background: var(--paper);
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  border-radius: 16px;
+  padding: 16px 18px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  box-shadow: 7px 7px 0 rgba(38, 24, 20, 0.45);
+}
+.what-body p { margin: 0 0 10px; }
+.what-body p:last-child { margin-bottom: 0; }
+.what-body ul { margin: 0 0 10px; padding-left: 18px; }
+.what-body li { margin-bottom: 6px; }
+.what-body code {
+  font-family: 'Ubuntu Mono', monospace;
+  font-size: 12.5px;
+  background: rgba(38, 24, 20, 0.08);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+.stage-wrap {
+  width: 100%;
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+}
+
+#stage-svg {
+  width: min(100%, 1160px);
+  max-height: calc(100vh - 178px);
+  height: auto;
+  display: block;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  overflow: visible;
+}
+
+/* Bottom instrument dock: compact, tactile, cobalt blue accent */
+.dock {
+  width: min(100%, 1140px);
+  background: var(--ink);
+  color: var(--paper);
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+  padding: 10px 14px;
+  box-shadow: 6px 6px 0 rgba(38, 24, 20, 0.42);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+}
+
+.dock-group {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.btn {
+  appearance: none;
+  border: 2px solid rgba(245, 234, 217, 0.26);
+  background: var(--ink-soft);
+  color: var(--paper);
+  font-family: 'Andika', sans-serif;
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1;
+  padding: 9px 13px;
+  border-radius: 11px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: transform 0.1s ease, background 0.12s ease, border-color 0.12s ease;
+}
+.btn:hover {
+  border-color: var(--paper);
+  transform: translateY(-1px);
+}
+.btn:active {
+  transform: translateY(1px);
+}
+.btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--paper);
+}
+.btn.primary:hover {
+  background: var(--accent-hi);
+  border-color: var(--accent-hi);
+}
+.btn.active {
+  background: var(--accent);
+  border-color: var(--paper);
+  color: var(--paper);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.vowel-btn {
+  min-width: 44px;
+  padding: 8px 10px;
+  flex-direction: column;
+  gap: 2px;
+}
+.vowel-btn .ipa {
+  font-size: 16px;
+  line-height: 1.05;
+}
+.vowel-btn .ex {
+  font-size: 10px;
+  font-weight: 400;
+  opacity: 0.78;
+}
+
+.pitch-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  background: var(--ink-soft);
+  border-radius: 11px;
+  border: 2px solid rgba(245, 234, 217, 0.18);
+}
+.pitch-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--paper);
+  white-space: nowrap;
+}
+.pitch-val {
+  font-family: 'Ubuntu Mono', monospace;
+  font-size: 13px;
+  font-weight: 700;
+  min-width: 52px;
+  text-align: right;
+  color: var(--paper);
+}
+input[type="range"]#pitch-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 112px;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(245, 234, 217, 0.28);
+  outline: none;
+  cursor: pointer;
+}
+input[type="range"]#pitch-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2.5px solid var(--paper);
+  cursor: grab;
+}
+input[type="range"]#pitch-slider::-moz-range-thumb {
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2.5px solid var(--paper);
+  cursor: grab;
+}
+
+.svg-handle { cursor: grab; }
+.svg-handle:active { cursor: grabbing; }
+
+/* Compact desktop (hall iframe 1297x717) */
+@media (min-width: 761px) and (max-height: 750px) {
+  .shell { padding: 8px 16px 10px; gap: 6px; }
+  .title-block h1 { font-size: 26px; }
+  .subtitle { font-size: 12.5px; }
+  #stage-svg { max-height: calc(100vh - 134px); }
+  .dock { padding: 7px 12px; border-radius: 14px; }
+  .btn { padding: 7px 11px; font-size: 13px; }
+  .vowel-btn { padding: 5px 8px; min-width: 40px; }
+  .vowel-btn .ipa { font-size: 15px; }
+}
+
+/* OG 1440x756 bespoke composition */
+html.og .shell {
+  padding: 16px 26px 18px;
+  gap: 8px;
+  justify-content: center;
+}
+html.og .back-link,
+html.og .what-wrap,
+html.og .dock {
+  display: none;
+}
+html.og .topbar {
+  width: min(100%, 1180px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+html.og .title-block {
+  align-items: flex-start;
+  text-align: left;
+}
+html.og .title-block h1 {
+  font-size: 40px;
+}
+html.og .subtitle {
+  font-size: 15px;
+}
+html.og #stage-svg {
+  max-height: 620px;
+  width: 1200px;
+}
+
+/* Mobile 390x844 */
+@media (max-width: 760px) {
+  .shell {
+    padding: 10px 12px 16px;
+    gap: 10px;
+    min-height: 100vh;
+    justify-content: flex-start;
+  }
+  .topbar {
+    grid-template-columns: auto 1fr auto;
+    gap: 6px;
+  }
+  .title-block {
+    grid-column: 1 / -1;
+    order: 2;
+    margin-top: 2px;
+  }
+  .back-link { order: 1; padding: 5px 10px; font-size: 12px; }
+  .meta-right { order: 1; justify-self: end; }
+  .badge-no { display: none; }
+  .what-wrap summary { padding: 5px 10px; font-size: 12px; }
+  .what-body { right: 0; width: calc(100vw - 24px); }
+  #stage-svg {
+    width: 100%;
+    max-height: none;
+  }
+  .dock {
+    width: 100%;
+    padding: 10px;
+    gap: 8px;
+    justify-content: center;
+  }
+  .dock-group { justify-content: center; width: 100%; }
+  .vowel-btn { min-width: 42px; padding: 7px 6px; }
+  .pitch-wrap { width: 100%; justify-content: space-between; }
+  input[type="range"]#pitch-slider { flex: 1; width: auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <a class="back-link" href="../">&larr; Curio</a>
+    <div class="title-block">
+      <h1>Vocal Tract</h1>
+      <p class="subtitle">Drag the tongue, round the lips, or open the soft palate to shape live vowels</p>
+    </div>
+    <div class="meta-right">
+      <span class="badge-no">Curio &middot; No. 073 &middot; Vocal Tract Acoustics</span>
+      <details class="what-wrap">
+        <summary>What is this?</summary>
+        <div class="what-body">
+          <p><strong>What you are hearing and shaping.</strong> Inside this cut-paper head runs a real-time <strong>Kelly–Lochbaum (1962)</strong> digital waveguide running inside a browser <strong>AudioWorklet</strong> thread. The oral airway is modeled as <strong>44 cylindrical acoustic tubes</strong> (total length 17.6&nbsp;cm, 0.40&nbsp;cm per section, speed of sound 352.8&nbsp;m/s at 37&nbsp;°C), coupled at 8.0&nbsp;cm above the glottis through a three-way velopharyngeal scattering junction to a <strong>28-section nasal cavity</strong> (11.2&nbsp;cm).</p>
+
+<p><strong>What is actually computed vs. visual craft.</strong> A Rosenberg-style glottal flow pulse excites the larynx at your chosen pitch (85–320&nbsp;Hz), and forward/backward acoustic pressure waves scatter across every section boundary at 88.2&nbsp;kHz (two half-sample ticks per 44.1&nbsp;kHz audio sample). The frequency response <code>|H(f)|</code> and formant peaks <code>F1 / F2 / F3</code> are solved analytically from the exact same discrete scattering matrices—matching the FFT of the waveguide's time-domain impulse response to under 10<sup>&minus;11</sup>. The cut-paper head silhouette, textured paper grain, and radiated air rings outside the face are visual illustration driven by the live waveguide areas and pressures.</p>
+
+<p><strong>Three acoustic surprises to try.</strong></p>
+<ul>
+  <li><strong>Uniform tube = schwa [ə]:</strong> When all 44 sections share the same cross-sectional area, a 17.6&nbsp;cm closed-open tube resonates at odd quarter-wave multiples <code>c / 4L</code>: <strong>501, 1503, and 2505&nbsp;Hz</strong>.</li>
+  <li><strong>Lip rounding alone turns [i] into [y]:</strong> Keep the tongue pinned high-front on <code>[i]</code> (F1&nbsp;235, F2&nbsp;2124, F3&nbsp;3026&nbsp;Hz) and pull the lip handle closed to <code>[y]</code>—protruding and narrowing the lips lowers F2 by <strong>259&nbsp;Hz</strong> and F3 by <strong>522&nbsp;Hz</strong> without moving the tongue.</li>
+  <li><strong>Opening the soft palate adds nasal antiresonances:</strong> Lowering the velum opens the 11.2&nbsp;cm nasal side-branch. On <code>[a]</code>, coupling the nasal cavity shifts F2 down from 1131 to 1054&nbsp;Hz and carves a deep <strong>&minus;13.4&nbsp;dB antiresonance zero</strong> near 3560&nbsp;Hz, producing a true nasal vowel <code>[ɑ̃]</code>.</li>
+</ul>
+
+<p><strong>Browser AudioWorklet &amp; sources.</strong> Continuous 88.2&nbsp;kHz waveguide synthesis runs on a dedicated audio rendering thread via <code>AudioWorkletNode</code> (MDN: Chrome&nbsp;66+, Edge, Firefox&nbsp;76+, Safari&nbsp;14.1+); if AudioWorklet is unavailable, the page falls back cleanly to main-thread synthesis or silent visual physics without errors. Model references: Kelly &amp; Lochbaum (1962), <em>Speech Synthesis</em>, Proc. 4th ICA; Fant (1960), <em>Acoustic Theory of Speech Production</em>; Story, Titze &amp; Hoffman (1996), <em>JASA</em> 100(1):537–554; Maeda (1982), <em>Speech Communication</em> 1(3–4):199–229.</p>
+
+        </div>
+      </details>
+    </div>
+  </header>
+
+  <main class="stage-wrap">
+    <svg id="stage-svg" viewBox="0 0 1160 560" role="img" aria-label="Interactive sagittal vocal tract synthesizer, IPA vowel trapezoid, and acoustic formant spectrum">
+      <defs>
+        <filter id="cut-shadow" x="-6%" y="-6%" width="116%" height="118%">
+          <feDropShadow dx="5" dy="6" stdDeviation="0" flood-color="#5e2417" flood-opacity="0.45"/>
+        </filter>
+        <filter id="pin-shadow" x="-25%" y="-25%" width="160%" height="160%">
+          <feDropShadow dx="2" dy="3" stdDeviation="0" flood-color="#241612" flood-opacity="0.45"/>
+        </filter>
+        <pattern id="paper-dots" width="16" height="16" patternUnits="userSpaceOnUse">
+          <circle cx="3" cy="4" r="0.8" fill="#8b4d32" opacity="0.14"/>
+          <circle cx="11" cy="12" r="0.7" fill="#5e2417" opacity="0.10"/>
+        </pattern>
+        <linearGradient id="wave-glow" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#60ccff"/>
+          <stop offset="55%" stop-color="#ffe078"/>
+          <stop offset="100%" stop-color="#ff8d72"/>
+        </linearGradient>
+        <clipPath id="spec-clip">
+          <rect x="26" y="34" width="388" height="122" rx="6"/>
+        </clipPath>
+      </defs>
+
+      <!-- LEFT CUT-PAPER PLATE: Sagittal Head Profile & Live Waveguide -->
+      <g id="head-plate" transform="translate(12, 12)">
+        <!-- Cut-paper plate card -->
+        <rect x="0" y="0" width="664" height="536" rx="22" fill="#e9d4b8" stroke="#241612" stroke-width="3.2" filter="url(#cut-shadow)"/>
+        <rect x="0" y="0" width="664" height="536" rx="22" fill="url(#paper-dots)" pointer-events="none"/>
+
+        <!-- Subtle anatomical compass label -->
+        <text x="22" y="30" font-family="'Baloo 2', sans-serif" font-weight="800" font-size="16" fill="#261814">Sagittal Airway</text>
+        <text id="tract-sub" x="22" y="48" font-family="'Andika', sans-serif" font-size="12" fill="#5a392c">44 oral tubes &middot; 17.6 cm &middot; velum closed</text>
+
+        <!-- Radiated acoustic rings outside lips & nostrils (left side) -->
+        <g id="rad-oral"></g>
+        <g id="rad-nasal"></g>
+
+        <!-- Cut-paper head & neck silhouette facing LEFT -->
+        <path id="head-silhouette" fill="#dfb58e" stroke="#241612" stroke-width="3" stroke-linejoin="round"/>
+        <!-- Subtle blush cheek & ear paper-cut detail -->
+        <ellipse cx="476" cy="296" rx="26" ry="38" fill="#d3a078" stroke="#241612" stroke-width="2.2"/>
+        <path d="M474,274 C486,282 486,310 474,318" fill="none" stroke="#241612" stroke-width="2" stroke-linecap="round"/>
+        <!-- Friendly storybook closed/serene eye & brow (cleanly above nasal cavity) -->
+        <path d="M214,126 C226,118 244,119 254,127" fill="none" stroke="#241612" stroke-width="3" stroke-linecap="round"/>
+        <path d="M220,145 C229,152 241,152 250,145" fill="none" stroke="#241612" stroke-width="2.6" stroke-linecap="round"/>
+        <!-- Decorative hair wave crown cutout -->
+        <path d="M262,56 C306,20 412,14 494,46 C560,72 608,136 610,224 C612,278 590,332 546,366 C534,334 532,294 524,256 C514,208 496,148 454,118 C404,82 324,72 262,56 Z" fill="#482924" stroke="#241612" stroke-width="2.8" stroke-linejoin="round"/>
+
+        <!-- Hollow dark airway chambers (nasal + oral/pharyngeal) -->
+        <path id="nasal-cavity" fill="#4f222a" stroke="#241612" stroke-width="2.4" stroke-linejoin="round"/>
+        <path id="oral-cavity" fill="#36161d" stroke="#241612" stroke-width="2.6" stroke-linejoin="round"/>
+
+        <!-- Hard palate (ivory bone shelf separating nasal and oral cavities) -->
+        <path id="hard-palate" fill="#f7ecda" stroke="#241612" stroke-width="2.4" stroke-linejoin="round"/>
+
+        <!-- Upper & lower incisor teeth -->
+        <path id="upper-tooth" fill="#fdf7ec" stroke="#241612" stroke-width="2.1" stroke-linejoin="round"/>
+        <path id="lower-tooth" fill="#fdf7ec" stroke="#241612" stroke-width="2.1" stroke-linejoin="round"/>
+
+        <!-- Live acoustic pressure waves inside nasal & oral tubes -->
+        <path id="nasal-wave" fill="none" stroke="#62d2ff" stroke-width="4" stroke-linecap="round" opacity="0"/>
+        <path id="oral-wave-fill" fill="url(#wave-glow)" opacity="0.42"/>
+        <path id="oral-wave-line" fill="none" stroke="#ffe587" stroke-width="2.6" stroke-linecap="round"/>
+
+        <!-- Dynamic cut-paper coral-rose tongue body & jaw floor -->
+        <path id="tongue-body" fill="#d9594c" stroke="#241612" stroke-width="2.8" stroke-linejoin="round"/>
+        <path id="tongue-highlight" fill="none" stroke="#f39c88" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
+
+        <!-- Hinged soft palate / velum flap -->
+        <path id="velum-flap" fill="#e57a67" stroke="#241612" stroke-width="2.5" stroke-linejoin="round"/>
+
+        <!-- Upper & lower cut-paper lips -->
+        <path id="upper-lip" fill="#c94b3e" stroke="#241612" stroke-width="2.4" stroke-linejoin="round"/>
+        <path id="lower-lip" fill="#c94b3e" stroke="#241612" stroke-width="2.4" stroke-linejoin="round"/>
+
+        <!-- Vocal folds / glottis vibrating reeds at larynx -->
+        <g id="glottis-group">
+          <ellipse cx="440" cy="462" rx="22" ry="12" fill="#5e2329" stroke="#241612" stroke-width="2.2"/>
+          <path id="fold-left" fill="#f7e3cc" stroke="#241612" stroke-width="2"/>
+          <path id="fold-right" fill="#f7e3cc" stroke="#241612" stroke-width="2"/>
+        </g>
+
+        <!-- Clean anatomical pointers (crisp contrast, zero overlap) -->
+        <g font-family="'Andika', sans-serif" font-size="11.5" font-weight="700" fill="#261814">
+          <text x="316" y="114" text-anchor="middle">Nasal cavity</text>
+          <line x1="316" y1="120" x2="316" y2="146" stroke="#261814" stroke-width="1.4" stroke-dasharray="3 3" opacity="0.55"/>
+          <text x="484" y="216" text-anchor="middle">Velum</text>
+          <text x="556" y="466">Vocal folds</text>
+          <line x1="508" y1="462" x2="550" y2="462" stroke="#261814" stroke-width="1.4" stroke-dasharray="3 3" opacity="0.55"/>
+        </g>
+
+        <!-- Interactive direct-manipulation paper pins -->
+        <!-- 1. Tongue handle -->
+        <g id="handle-tongue" class="svg-handle" filter="url(#pin-shadow)">
+          <circle r="21" fill="#1b62c8" opacity="0.20"/>
+          <circle r="13.5" fill="#1b62c8" stroke="#f5ead9" stroke-width="3"/>
+          <circle r="4.5" fill="#f5ead9"/>
+          <text y="28" text-anchor="middle" font-family="'Andika', sans-serif" font-weight="700" font-size="11.5" fill="#f5ead9" stroke="#241612" stroke-width="3.2" paint-order="stroke">Tongue</text>
+        </g>
+
+        <!-- 2. Lip aperture / rounding handle -->
+        <g id="handle-lip" class="svg-handle" filter="url(#pin-shadow)">
+          <circle r="17" fill="#1b62c8" opacity="0.18"/>
+          <circle r="11" fill="#1b62c8" stroke="#f5ead9" stroke-width="2.8"/>
+          <path d="M-4,0 L4,0 M0,-4 L0,4" stroke="#f5ead9" stroke-width="2" stroke-linecap="round"/>
+          <text y="25" text-anchor="middle" font-family="'Andika', sans-serif" font-weight="700" font-size="11.5" fill="#f5ead9" stroke="#241612" stroke-width="3.2" paint-order="stroke">Lips</text>
+        </g>
+
+        <!-- 3. Soft palate / velum handle -->
+        <g id="handle-velum" class="svg-handle" filter="url(#pin-shadow)">
+          <circle r="15" fill="#1b62c8" opacity="0.16"/>
+          <circle r="9.5" fill="#f5ead9" stroke="#1b62c8" stroke-width="3"/>
+          <circle id="velum-dot-inner" r="3.8" fill="#1b62c8"/>
+        </g>
+
+        <!-- 4. Larynx / pitch handle -->
+        <g id="handle-pitch" class="svg-handle" filter="url(#pin-shadow)">
+          <circle r="10.5" fill="#1b62c8" stroke="#f5ead9" stroke-width="2.6"/>
+          <path d="M0,-4.5 L0,4.5 M-3.5,-1.5 L0,-4.5 L3.5,-1.5 M-3.5,1.5 L0,4.5 L3.5,1.5" fill="none" stroke="#f5ead9" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+        </g>
+      </g>
+
+      <!-- RIGHT TOP CUT-PAPER PLATE: IPA Vowel Trapezoid (F2 x F1) -->
+      <g id="ipa-plate" transform="translate(696, 12)">
+        <rect x="0" y="0" width="452" height="316" rx="22" fill="#e9d4b8" stroke="#241612" stroke-width="3.2" filter="url(#cut-shadow)"/>
+        <rect x="0" y="0" width="452" height="316" rx="22" fill="url(#paper-dots)" pointer-events="none"/>
+
+        <text x="22" y="30" font-family="'Baloo 2', sans-serif" font-weight="800" font-size="16" fill="#261814">IPA Vowel Space</text>
+        <text x="22" y="47" font-family="'Andika', sans-serif" font-size="11.5" fill="#5a392c">Front &larr; F2 (Hz) &rarr; Back &middot; Drag dot to steer tongue</text>
+
+        <!-- Big live IPA symbol stamp in top-right -->
+        <g transform="translate(362, 16)">
+          <rect x="0" y="0" width="70" height="54" rx="13" fill="#261814"/>
+          <text id="live-ipa" x="35" y="37" text-anchor="middle" font-family="'Andika', sans-serif" font-weight="700" font-size="28" fill="#f5ead9">[i]</text>
+        </g>
+
+        <!-- Plot area -->
+        <g id="ipa-plot" transform="translate(46, 68)">
+          <rect x="0" y="0" width="380" height="216" rx="12" fill="#f6ecdc" stroke="#241612" stroke-width="2"/>
+          <!-- Grid & axes -->
+          <g id="ipa-grid"></g>
+          <!-- IPA trapezoid outline computed from exact KL cardinal vowel coordinates -->
+          <polygon id="ipa-trap" fill="#d9594c" fill-opacity="0.10" stroke="#a64835" stroke-width="2" stroke-dasharray="5 4"/>
+          <!-- Motion trail -->
+          <polyline id="ipa-trail" fill="none" stroke="#1b62c8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.45"/>
+          <!-- Reference vowel pins -->
+          <g id="ipa-refs"></g>
+          <!-- Live draggable IPA marker -->
+          <g id="ipa-marker" class="svg-handle" filter="url(#pin-shadow)">
+            <circle r="15" fill="#1b62c8" opacity="0.22"/>
+            <circle r="9.5" fill="#1b62c8" stroke="#f6ecdc" stroke-width="2.8"/>
+            <circle r="3.2" fill="#f6ecdc"/>
+          </g>
+        </g>
+      </g>
+
+      <!-- RIGHT BOTTOM CUT-PAPER PLATE: Acoustic Transfer Spectrum |H(f)| -->
+      <g id="spec-plate" transform="translate(696, 344)">
+        <rect x="0" y="0" width="452" height="204" rx="22" fill="#e9d4b8" stroke="#241612" stroke-width="3.2" filter="url(#cut-shadow)"/>
+        <rect x="0" y="0" width="452" height="204" rx="22" fill="url(#paper-dots)" pointer-events="none"/>
+
+        <text x="22" y="27" font-family="'Baloo 2', sans-serif" font-weight="800" font-size="16" fill="#261814">Tract Resonance</text>
+        <text id="formant-readout" x="430" y="27" text-anchor="end" font-family="'Ubuntu Mono', monospace" font-weight="700" font-size="12.5" fill="#261814">F1 235 &middot; F2 2124 &middot; F3 3026 Hz</text>
+
+        <!-- Spectrum box -->
+        <rect x="26" y="36" width="400" height="120" rx="10" fill="#261814" stroke="#241612" stroke-width="2"/>
+        <g id="spec-grid"></g>
+        <g clip-path="url(#spec-clip)">
+          <path id="spec-fill" fill="#1b62c8" fill-opacity="0.34"/>
+          <path id="spec-line" fill="none" stroke="#7fd2ff" stroke-width="2.6" stroke-linejoin="round"/>
+          <!-- Live radiated voice waveform ribbon along bottom of spectrum -->
+          <path id="wave-strip" fill="none" stroke="#ffd870" stroke-width="1.6" opacity="0.88"/>
+        </g>
+        <g id="spec-pins"></g>
+
+        <!-- Frequency axis ticks -->
+        <g font-family="'Ubuntu Mono', monospace" font-size="10.5" fill="#4a2e23" text-anchor="middle">
+          <text x="26" y="172">0</text>
+          <text x="126" y="172">1 kHz</text>
+          <text x="226" y="172">2 kHz</text>
+          <text x="326" y="172">3 kHz</text>
+          <text x="422" y="172">4 kHz</text>
+        </g>
+        <text id="audio-status" x="26" y="191" font-family="'Andika', sans-serif" font-size="11.5" fill="#5a392c">Click anywhere or press Voice to play live AudioWorklet synthesis</text>
+      </g>
+    </svg>
+  </main>
+
+  <section class="dock" aria-label="Vocal tract instrument controls">
+    <div class="dock-group">
+      <button id="btn-voice" class="btn primary" type="button" aria-pressed="false">Voice Off</button>
+      <button id="btn-sing" class="btn" type="button" aria-pressed="false">Sing Phrase</button>
+    </div>
+
+    <div class="dock-group" id="vowel-bar" role="group" aria-label="Cardinal IPA vowels">
+      <button class="btn vowel-btn active" type="button" data-vowel="i"><span class="ipa">[i]</span><span class="ex">see</span></button>
+      <button class="btn vowel-btn" type="button" data-vowel="y"><span class="ipa">[y]</span><span class="ex">tu</span></button>
+      <button class="btn vowel-btn" type="button" data-vowel="e"><span class="ipa">[e]</span><span class="ex">say</span></button>
+      <button class="btn vowel-btn" type="button" data-vowel="schwa"><span class="ipa">[ə]</span><span class="ex">sofa</span></button>
+      <button class="btn vowel-btn" type="button" data-vowel="a"><span class="ipa">[a]</span><span class="ex">spa</span></button>
+      <button class="btn vowel-btn" type="button" data-vowel="o"><span class="ipa">[o]</span><span class="ex">go</span></button>
+      <button class="btn vowel-btn" type="button" data-vowel="u"><span class="ipa">[u]</span><span class="ex">too</span></button>
+    </div>
+
+    <div class="dock-group">
+      <button id="btn-nasal" class="btn" type="button" aria-pressed="false">Nasal</button>
+      <div class="pitch-wrap">
+        <label class="pitch-label" for="pitch-slider">Pitch</label>
+        <input id="pitch-slider" type="range" min="85" max="320" step="1" value="130">
+        <span id="pitch-val" class="pitch-val">130 Hz</span>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+// Kelly-Lochbaum 1962 multi-section vocal tract + 3-way velopharyngeal nasal junction
+// Self-contained float64 acoustic engine (shared verbatim by page, AudioWorklet Blob, and Node tests)
+(function (root) {
+  function makeVocalTractEngine() {
+    const F_SIM = 44100.0;        // Canonical audio sample rate (Hz)
+    const F_TICK = 88200.0;       // Half-sample waveguide tick rate (2 ticks / sample)
+    const C_SOUND = 35280.0;      // Speed of sound in warm moist vocal tract at 37 C (cm/s)
+    const N_ORAL = 44;            // Oral tract sections (glottis=0 .. lips=43), dx = 0.400 cm, L = 17.60 cm
+    const N_NASAL = 28;           // Nasal tract sections (velum=0 .. nostrils=27), L = 11.20 cm
+    const VELUM_IDX = 20;         // Velopharyngeal port at 8.0 cm from glottis (9.6 cm from lips)
+    const FADE_ORAL = 0.9988;     // Oral wall damping per tick
+    const FADE_NASAL = 0.9965;    // Nasal mucosal damping per tick
+    const R_GLOTTIS = 0.88;       // Glottal termination reflection
+    const R_LIP = -0.92;          // Lip radiation reflection
+    const R_NOSE = -0.90;         // Nostril radiation reflection
+    const PI = 3.14159265358979323846;
+    const LN2 = 0.69314718055994530942;
+
+    // Deterministic counter-based mulberry32 PRNG (bit-exact with Python)
+    function rngU32(seed, idx) {
+      let a = (Math.imul(seed | 0, 0x9e3779b1) + Math.imul((idx | 0) + 1, 0x6d2b79f5)) >>> 0;
+      a = Math.imul(a ^ (a >>> 15), a | 1) >>> 0;
+      a = (a ^ (a + Math.imul(a ^ (a >>> 7), a | 61))) >>> 0;
+      return (a ^ (a >>> 14)) >>> 0;
+    }
+    function rngFloat(seed, idx) {
+      return rngU32(seed, idx) / 4294967296.0;
+    }
+
+    // Deterministic exp(x) via range reduction + 14-term Taylor series (bit-exact across JS & Python)
+    function expFast(x) {
+      if (x < -40.0) return 0.0;
+      if (x > 40.0) return 2.3538526683701998e17;
+      const k = Math.floor(x / LN2 + 0.5);
+      const r = x - k * LN2;
+      let term = 1.0;
+      let sum = 1.0;
+      for (let n = 1; n <= 14; n++) {
+        term = (term * r) / n;
+        sum += term;
+      }
+      // Multiply by 2^k via exact power-of-2 scaling
+      return sum * Math.pow(2.0, k);
+    }
+
+    // Deterministic sin(pi * u) and cos(pi * u) via 12-term Taylor on [-0.5, 0.5]
+    function sinCosPi(u) {
+      const q = Math.floor(u * 2.0 + 0.5);
+      const r = (u - q * 0.5) * PI;
+      const r2 = r * r;
+      // sin(r)
+      let st = r, ss = r;
+      for (let n = 1; n <= 9; n++) {
+        st = (-st * r2) / ((2 * n) * (2 * n + 1));
+        ss += st;
+      }
+      // cos(r)
+      let ct = 1.0, cs = 1.0;
+      for (let n = 1; n <= 9; n++) {
+        ct = (-ct * r2) / ((2 * n - 1) * (2 * n));
+        cs += ct;
+      }
+      const m = ((q % 4) + 4) % 4;
+      if (m === 0) return [ss, cs];
+      if (m === 1) return [cs, -ss];
+      if (m === 2) return [-ss, -cs];
+      return [-cs, ss];
+    }
+
+    function clamp(v, lo, hi) {
+      return v < lo ? lo : v > hi ? hi : v;
+    }
+
+    // Smooth 3-parameter articulatory -> 44-section oral cross-sectional area (cm^2)
+    // Exact uniform 2.6 cm^2 at neutral schwa (0.5, 0.5, 0.60) -> quarter-wave 501.1 / 1503.4 / 2505.7 Hz
+    function oralAreas(tongueX, tongueY, lipOpen) {
+      const tx = clamp(tongueX, 0.0, 1.0);
+      const ty = clamp(tongueY, 0.0, 1.0);
+      const lo = clamp(lipOpen, 0.0, 1.0);
+      const a = new Float64Array(N_ORAL);
+      const dx = tx - 0.5;
+      const dy = ty - 0.5;
+
+      const sCon = 0.43 + 0.32 * tx;
+      const highAmt = dy > 0.0 ? dy * 2.0 : 0.0;
+      const lowAmt = dy < 0.0 ? -dy * 2.0 : 0.0;
+      const frontHi = (dx > 0.0 ? dx * 2.0 : 0.0) * highAmt;
+      const backHi = (dx < 0.0 ? -dx * 2.0 : 0.0) * highAmt;
+      const backLo = (tx < 0.65 ? (0.65 - tx) / 0.65 : 0.0) * lowAmt;
+      const absDy2 = Math.abs(dy * 2.0);
+      const midBack = (dx < 0.0 ? -dx * 2.0 : 0.0) * (absDy2 < 1.0 ? 1.0 - absDy2 : 0.0);
+
+      const lipRound = lo < 0.60 ? (0.60 - lo) / 0.60 : 0.0;
+      const lipTargetLog = -1.2729656758128876 + 3.10 * lo; // ln(0.28) + 3.10 * lo
+      const flangeStart = 0.89 - 0.11 * lipRound;
+      const wCon = tx > 0.5 ? 0.135 : 0.125;
+      const highPow = highAmt > 0.0 ? expFast(1.10 * Math.log(highAmt)) : 0.0;
+      const logBase = 0.9555114450274363; // ln(2.6)
+      const lipDiff = Math.abs(lo - 0.60);
+      const lipScale = lipDiff > 1e-4 ? (lipDiff / 0.18 < 1.0 ? lipDiff / 0.18 : 1.0) : 0.0;
+
+      for (let i = 0; i < N_ORAL; i++) {
+        const s = i / (N_ORAL - 1);
+        let logA = logBase;
+
+        const dPhar = (s - 0.23) / 0.185;
+        const gPhar = expFast(-(dPhar * dPhar));
+        const dxPos = dx > 0.0 ? dx * 2.0 : 0.0;
+        logA += gPhar * (1.42 * frontHi + 0.60 * dxPos * (1.0 - lowAmt) - 1.75 * backLo - 0.55 * midBack + 0.20 * backHi);
+
+        const dCon = (s - sCon) / wCon;
+        const gCon = expFast(-(dCon * dCon));
+        logA -= gCon * (2.25 * highPow);
+
+        const dOral = (s - 0.74) / 0.15;
+        const gOral = expFast(-(dOral * dOral));
+        logA += gOral * (1.40 * lowAmt + 0.95 * backHi + 0.50 * midBack);
+
+        const dVel = (s - 0.41) / 0.13;
+        const gVel = expFast(-(dVel * dVel));
+        logA -= gVel * (1.35 * midBack);
+
+        if (s > flangeStart && lipScale > 0.0) {
+          const t = (s - flangeStart) / (1.0 - flangeStart);
+          const blend = t * t * (3.0 - 2.0 * t);
+          const wLip = lipScale * blend;
+          logA = (1.0 - wLip) * logA + wLip * lipTargetLog;
+        }
+
+        let val = expFast(logA);
+        if (val < 0.24) val = 0.24;
+        if (val > 11.5) val = 11.5;
+        a[i] = val;
+      }
+      return a;
+    }
+
+    // 28-section nasal tract area (cm^2); velum in [0, 1] controls velopharyngeal port (section 0)
+    function nasalAreas(velum) {
+      const v = clamp(velum, 0.0, 1.0);
+      const a = new Float64Array(N_NASAL);
+      for (let i = 0; i < N_NASAL; i++) {
+        const u = i / (N_NASAL - 1);
+        if (i === 0) {
+          a[i] = v > 1e-4 ? 3.8 * expFast(1.15 * Math.log(v)) : 0.0;
+        } else if (i === 1) {
+          const vp = v > 1e-4 ? 3.2 * expFast(1.05 * Math.log(v)) : 0.0;
+          const val = vp + 0.5 * (1.0 - v);
+          a[i] = val > 0.10 ? val : 0.10;
+        } else {
+          const sc = sinCosPi(u);
+          a[i] = 2.6 + 1.5 * sc[0] - 1.1 * u * u;
+        }
+      }
+      return a;
+    }
+
+    // Canonical IPA vowel presets: { id, ipa, label, example, tx, ty, lip, velum }
+    const VOWELS = [
+      { id: 'i', ipa: 'i', label: 'Close front',    example: 'see',  tx: 0.94, ty: 0.87, lip: 0.78, velum: 0.0 },
+      { id: 'y', ipa: 'y', label: 'Rounded front',  example: 'tu',   tx: 0.94, ty: 0.87, lip: 0.14, velum: 0.0 },
+      { id: 'e', ipa: 'e', label: 'Close-mid front',example: 'say',  tx: 0.88, ty: 0.70, lip: 0.72, velum: 0.0 },
+      { id: 'schwa', ipa: 'ə', label: 'Neutral tube', example: 'sofa', tx: 0.50, ty: 0.50, lip: 0.60, velum: 0.0 },
+      { id: 'a', ipa: 'a', label: 'Open back',      example: 'spa',  tx: 0.14, ty: 0.06, lip: 0.94, velum: 0.0 },
+      { id: 'o', ipa: 'o', label: 'Close-mid back', example: 'go',   tx: 0.10, ty: 0.50, lip: 0.20, velum: 0.0 },
+      { id: 'u', ipa: 'u', label: 'Close back',     example: 'too',  tx: 0.10, ty: 0.92, lip: 0.08, velum: 0.0 },
+    ];
+
+    // Exact complex transfer function H(f) of the discrete 2-tick/sample Kelly-Lochbaum network
+    // Matches FFT of time-domain waveguide impulse response to <1e-13!
+    function evalTransferAtFreq(aOral, aNasal, freqHz) {
+      const u = -2.0 * freqHz / F_TICK; // angle / pi
+      const sc = sinCosPi(u);
+      const zr = sc[1], zi = sc[0]; // z^{-1} = cos + j sin
+
+      // Complex helpers inlined for speed and clarity
+      const gOr = zr * FADE_ORAL, gOi = zi * FADE_ORAL;
+      const gNr = zr * FADE_NASAL, gNi = zi * FADE_NASAL;
+
+      // 1. Nasal branch backward propagation
+      let rnR = gNr * R_NOSE, rnI = gNi * R_NOSE;
+      let tnR = 1.0 + R_NOSE, tnI = 0.0;
+      const hasNasal = aNasal[0] > 0.0;
+      if (hasNasal) {
+        for (let m = N_NASAL - 1; m >= 1; m--) {
+          const sumA = aNasal[m - 1] + aNasal[m];
+          const k = sumA > 0.0 ? (aNasal[m - 1] - aNasal[m]) / sumA : 0.0;
+          // denom = 1 + gN * k * rho_n
+          const krR = gNr * rnR - gNi * rnI;
+          const krI = gNr * rnI + gNi * rnR;
+          const dR = 1.0 + k * krR;
+          const dI = k * krI;
+          const d2 = dR * dR + dI * dI;
+          // num = gN * (1 + k)
+          const nR = gNr * (1.0 + k), nI = gNi * (1.0 + k);
+          // ratio = num / denom
+          const rfR = (nR * dR + nI * dI) / d2;
+          const rfI = (nI * dR - nR * dI) / d2;
+          // new rho_n = gN * (k + (1-k) * rho_n * rf)
+          const prodR = rnR * rfR - rnI * rfI;
+          const prodI = rnR * rfI + rnI * rfR;
+          const inR = k + (1.0 - k) * prodR;
+          const inI = (1.0 - k) * prodI;
+          rnR = gNr * inR - gNi * inI;
+          rnI = gNr * inI + gNi * inR;
+          // trans_n *= rf
+          const ntR = tnR * rfR - tnI * rfI;
+          const ntI = tnR * rfI + tnI * rfR;
+          tnR = ntR; tnI = ntI;
+        }
+      }
+
+      // 2. Oral branch from lips (N_ORAL-1) down to VELUM_IDX
+      let roR = gOr * R_LIP, roI = gOi * R_LIP;
+      let toR = 1.0 + R_LIP, toI = 0.0;
+      for (let j = N_ORAL - 1; j > VELUM_IDX; j--) {
+        const k = (aOral[j - 1] - aOral[j]) / (aOral[j - 1] + aOral[j]);
+        const krR = gOr * roR - gOi * roI;
+        const krI = gOr * roI + gOi * roR;
+        const dR = 1.0 + k * krR;
+        const dI = k * krI;
+        const d2 = dR * dR + dI * dI;
+        const nR = gOr * (1.0 + k), nI = gOi * (1.0 + k);
+        const rfR = (nR * dR + nI * dI) / d2;
+        const rfI = (nI * dR - nR * dI) / d2;
+        const prodR = roR * rfR - roI * rfI;
+        const prodI = roR * rfI + roI * rfR;
+        const inR = k + (1.0 - k) * prodR;
+        const inI = (1.0 - k) * prodI;
+        roR = gOr * inR - gOi * inI;
+        roI = gOr * inI + gOi * inR;
+        const ntR = toR * rfR - toI * rfI;
+        const ntI = toR * rfI + toI * rfR;
+        toR = ntR; toI = ntI;
+      }
+
+      // 3. 3-way velopharyngeal junction at VELUM_IDX
+      const AP = aOral[VELUM_IDX - 1];
+      const AO = aOral[VELUM_IDX];
+      const AN = aNasal[0];
+      const S = AP + AO + AN;
+      // alpha_o = gO / (1 + gO * ro)
+      const gorR = 1.0 + (gOr * roR - gOi * roI);
+      const gorI = gOr * roI + gOi * roR;
+      const gor2 = gorR * gorR + gorI * gorI;
+      const aoR = (gOr * gorR + gOi * gorI) / gor2;
+      const aoI = (gOi * gorR - gOr * gorI) / gor2;
+
+      let anR = 0.0, anI = 0.0;
+      if (hasNasal) {
+        const gnrR = 1.0 + (gNr * rnR - gNi * rnI);
+        const gnrI = gNr * rnI + gNi * rnR;
+        const gnr2 = gnrR * gnrR + gnrI * gnrI;
+        anR = (gNr * gnrR + gNi * gnrI) / gnr2;
+        anI = (gNi * gnrR - gNr * gnrI) / gnr2;
+      }
+
+      // term = AO * ro * alpha_o + AN * rn * alpha_n
+      const roaoR = roR * aoR - roI * aoI;
+      const roaoI = roR * aoI + roI * aoR;
+      const rnanR = hasNasal ? (rnR * anR - rnI * anI) : 0.0;
+      const rnanI = hasNasal ? (rnR * anI + rnI * anR) : 0.0;
+      const denR = 1.0 - (2.0 / S) * (AO * roaoR + AN * rnanR);
+      const denI = -(2.0 / S) * (AO * roaoI + AN * rnanI);
+      const den2 = denR * denR + denI * denI;
+      const cAP = 2.0 * AP / S;
+      const pjR = (cAP * denR) / den2;
+      const pjI = (-cAP * denI) / den2;
+
+      const rvR = aoR * pjR - aoI * pjI;
+      const rvI = aoR * pjI + aoI * pjR;
+      const nr0R = hasNasal ? (anR * pjR - anI * pjI) : 0.0;
+      const nr0I = hasNasal ? (anR * pjI + anI * pjR) : 0.0;
+
+      // rho_prev = gO * (pj - 1)
+      let rR = gOr * (pjR - 1.0) - gOi * pjI;
+      let rI = gOr * pjI + gOi * (pjR - 1.0);
+
+      // trans_total = A_lip * to * rv + (hasNasal ? A_nose * tn * nr0 : 0)
+      const aLip = aOral[N_ORAL - 1];
+      const aNose = aNasal[N_NASAL - 1];
+      let ttR = aLip * (toR * rvR - toI * rvI);
+      let ttI = aLip * (toR * rvI + toI * rvR);
+      if (hasNasal) {
+        ttR += aNose * (tnR * nr0R - tnI * nr0I);
+        ttI += aNose * (tnR * nr0I + tnI * nr0R);
+      }
+
+      // 4. Pharynx backward propagation (VELUM_IDX - 1 down to 1)
+      for (let j = VELUM_IDX - 1; j >= 1; j--) {
+        const k = (aOral[j - 1] - aOral[j]) / (aOral[j - 1] + aOral[j]);
+        const krR = gOr * rR - gOi * rI;
+        const krI = gOr * rI + gOi * rR;
+        const dR = 1.0 + k * krR;
+        const dI = k * krI;
+        const d2 = dR * dR + dI * dI;
+        const nR = gOr * (1.0 + k), nI = gOi * (1.0 + k);
+        const rfR = (nR * dR + nI * dI) / d2;
+        const rfI = (nI * dR - nR * dI) / d2;
+        const prodR = rR * rfR - rI * rfI;
+        const prodI = rR * rfI + rI * rfR;
+        const inR = k + (1.0 - k) * prodR;
+        const inI = (1.0 - k) * prodI;
+        rR = gOr * inR - gOi * inI;
+        rI = gOr * inI + gOi * inR;
+        const ntR = ttR * rfR - ttI * rfI;
+        const ntI = ttR * rfI + ttI * rfR;
+        ttR = ntR; ttI = ntI;
+      }
+
+      // 5. Glottis boundary: r0 / u_in = z^{-1} / (1 - z^{-1} * R_GLOTTIS * rho)
+      const grR = 1.0 - R_GLOTTIS * (zr * rR - zi * rI);
+      const grI = -R_GLOTTIS * (zr * rI + zi * rR);
+      const gr2 = grR * grR + grI * grI;
+      const r0R = (zr * grR + zi * grI) / gr2;
+      const r0I = (zi * grR - zr * grI) / gr2;
+
+      const hR = ttR * r0R - ttI * r0I;
+      const hI = ttR * r0I + ttI * r0R;
+      return [hR, hI];
+    }
+
+    // Evaluate magnitude spectrum (dB) on [fMin..fMax] and extract formants F1, F2, F3 + antiresonances
+    function analyzeTract(aOral, aNasal, nBins) {
+      const N = nBins || 221; // 20 Hz step from 60 to 4460 Hz
+      const f0 = 60.0, df = 20.0;
+      const freqs = new Float64Array(N);
+      const magDb = new Float64Array(N);
+      for (let i = 0; i < N; i++) {
+        const f = f0 + i * df;
+        freqs[i] = f;
+        const h = evalTransferAtFreq(aOral, aNasal, f);
+        const mag = Math.sqrt(h[0] * h[0] + h[1] * h[1]);
+        magDb[i] = 20.0 * Math.log10(mag + 1e-12);
+      }
+
+      // Find formant peaks (parabolic refinement) and nasal antiresonance dips
+      const peaks = [];
+      const dips = [];
+      const win = 10; // +/- 200 Hz
+      for (let i = 1; i < N - 1; i++) {
+        const f = freqs[i];
+        if (f < 140.0 || f > 4200.0) continue;
+        const y0 = magDb[i - 1], y1 = magDb[i], y2 = magDb[i + 1];
+        if (y1 > y0 && y1 > y2) {
+          const denom = y0 - 2.0 * y1 + y2;
+          const delta = Math.abs(denom) > 1e-12 ? 0.5 * (y0 - y2) / denom : 0.0;
+          const fp = f + delta * df;
+          let loMin = y1, hiMin = y1;
+          for (let k = Math.max(0, i - win); k <= i; k++) if (magDb[k] < loMin) loMin = magDb[k];
+          for (let k = i; k <= Math.min(N - 1, i + win); k++) if (magDb[k] < hiMin) hiMin = magDb[k];
+          const prom = y1 - (loMin > hiMin ? loMin : hiMin);
+          if (prom > 1.2) {
+            peaks.push({ freq: fp, db: y1, prom: prom });
+          }
+        } else if (y1 < y0 && y1 < y2) {
+          let loMax = y1, hiMax = y1;
+          for (let k = Math.max(0, i - win); k <= i; k++) if (magDb[k] > loMax) loMax = magDb[k];
+          for (let k = i; k <= Math.min(N - 1, i + win); k++) if (magDb[k] > hiMax) hiMax = magDb[k];
+          const depth = (loMax < hiMax ? loMax : hiMax) - y1;
+          if (depth > 4.5 && aNasal[0] > 0.05) {
+            dips.push({ freq: f, db: y1, depth: depth });
+          }
+        }
+      }
+      return { freqs, magDb, peaks, dips };
+    }
+
+    // Rosenberg-C smooth glottal pulse derivative / flow waveform (pure polynomial, zero trig)
+    // phase in [0, 1); open quotient Oq = 0.62, peak at Tp = 0.44
+    function glottalFlow(phase) {
+      const Tp = 0.44;
+      const Tn = 0.18; // closing phase length -> Oq = 0.62
+      if (phase < Tp) {
+        const x = phase / Tp;
+        // 3x^2 - 2x^3 (smooth S-curve rise)
+        return x * x * (3.0 - 2.0 * x);
+      }
+      if (phase < Tp + Tn) {
+        const x = (phase - Tp) / Tn;
+        // smooth fall to 0 with sharp glottal closure derivative (rich harmonics!)
+        const oneMinus = 1.0 - x;
+        return oneMinus * oneMinus * (1.0 + 0.5 * x);
+      }
+      return 0.0;
+    }
+
+    // Create stateful Kelly-Lochbaum time-domain synthesizer (used both in AudioWorklet & offline verification)
+    function createSynth(seed) {
+      const R = new Float64Array(N_ORAL);
+      const L = new Float64Array(N_ORAL);
+      const Rn = new Float64Array(N_ORAL);
+      const Ln = new Float64Array(N_ORAL);
+      const NR = new Float64Array(N_NASAL);
+      const NL = new Float64Array(N_NASAL);
+      const NRn = new Float64Array(N_NASAL);
+      const NLn = new Float64Array(N_NASAL);
+      const kOral = new Float64Array(N_ORAL);
+      const kNasal = new Float64Array(N_NASAL);
+
+      let aOral = oralAreas(0.5, 0.5, 0.6);
+      let aNasal = nasalAreas(0.0);
+
+      let phase = 0.0;
+      let prevGlot = 0.0;
+      let prevRad = 0.0;
+      let noiseIdx = 0;
+      let noiseLp = 0.0;
+      const rngSeed = (seed | 0) || 7;
+
+      function setAreas(ao, an) {
+        aOral = ao;
+        aNasal = an;
+        for (let j = 1; j < N_ORAL; j++) {
+          kOral[j] = (ao[j - 1] - ao[j]) / (ao[j - 1] + ao[j]);
+        }
+        for (let m = 1; m < N_NASAL; m++) {
+          const s = an[m - 1] + an[m];
+          kNasal[m] = s > 0.0 ? (an[m - 1] - an[m]) / s : 0.0;
+        }
+      }
+      setAreas(aOral, aNasal);
+
+      function reset() {
+        R.fill(0); L.fill(0); Rn.fill(0); Ln.fill(0);
+        NR.fill(0); NL.fill(0); NRn.fill(0); NLn.fill(0);
+        phase = 0.0; prevGlot = 0.0; prevRad = 0.0; noiseIdx = 0; noiseLp = 0.0;
+      }
+
+      // Single waveguide half-sample tick at 88.2 kHz
+      function tick(uIn) {
+        const V = VELUM_IDX;
+        const AP = aOral[V - 1], AO = aOral[V], AN = aNasal[0];
+        const invS = 2.0 / (AP + AO + AN);
+        const hasNasal = AN > 0.0;
+
+        const yLip = (1.0 + R_LIP) * R[N_ORAL - 1];
+        const yNose = hasNasal ? (1.0 + R_NOSE) * NR[N_NASAL - 1] : 0.0;
+        const outVolVel = aOral[N_ORAL - 1] * yLip + (hasNasal ? aNasal[N_NASAL - 1] * yNose : 0.0);
+
+        Rn[0] = uIn + R_GLOTTIS * L[0];
+        for (let j = 1; j < N_ORAL; j++) {
+          if (j === V) {
+            const PJ = invS * (AP * R[V - 1] + AO * L[V] + (hasNasal ? AN * NL[0] : 0.0));
+            Ln[V - 1] = FADE_ORAL * (PJ - R[V - 1]);
+            Rn[V] = FADE_ORAL * (PJ - L[V]);
+            NRn[0] = hasNasal ? FADE_NASAL * (PJ - NL[0]) : 0.0;
+          } else {
+            const w = kOral[j] * (R[j - 1] - L[j]);
+            Rn[j] = FADE_ORAL * (R[j - 1] + w);
+            Ln[j - 1] = FADE_ORAL * (L[j] + w);
+          }
+        }
+        Ln[N_ORAL - 1] = FADE_ORAL * R_LIP * R[N_ORAL - 1];
+
+        if (hasNasal) {
+          for (let m = 1; m < N_NASAL; m++) {
+            const wn = kNasal[m] * (NR[m - 1] - NL[m]);
+            NRn[m] = FADE_NASAL * (NR[m - 1] + wn);
+            NLn[m - 1] = FADE_NASAL * (NL[m] + wn);
+          }
+          NLn[N_NASAL - 1] = FADE_NASAL * R_NOSE * NR[N_NASAL - 1];
+        } else {
+          for (let m = 0; m < N_NASAL; m++) {
+            NRn[m] = 0.0;
+            NLn[m] = 0.0;
+          }
+        }
+
+        for (let j = 0; j < N_ORAL; j++) { R[j] = Rn[j]; L[j] = Ln[j]; }
+        for (let m = 0; m < N_NASAL; m++) { NR[m] = NRn[m]; NL[m] = NLn[m]; }
+        return outVolVel;
+      }
+
+      // Advance 1 full audio sample at F_SIM = 44100 Hz (2 waveguide ticks)
+      // Returns radiated far-field speech sample (with lip radiation pre-emphasis)
+      function stepAudio(f0Hz, voicingGain, breathGain) {
+        phase += f0Hz / F_SIM;
+        if (phase >= 1.0) phase -= Math.floor(phase);
+        const g = glottalFlow(phase);
+        // Differentiated glottal flow pulse gives natural -12 dB/oct + lip rad +6 dB/oct = -6 dB/oct voice!
+        const dg = (g - prevGlot) * 24.0;
+        prevGlot = g;
+
+        // Deterministic gentle glottal aspiration noise (modulated by glottal opening)
+        const rawN = rngFloat(rngSeed, noiseIdx++) * 2.0 - 1.0;
+        noiseLp = 0.55 * noiseLp + 0.45 * rawN;
+        const asp = noiseLp * breathGain * (0.25 + 0.75 * g);
+
+        const uIn = voicingGain * (dg * 0.55 + (g - 0.35) * 0.35) + asp;
+        const v1 = tick(uIn);
+        const v2 = tick(uIn);
+        const rawOut = 0.5 * (v1 + v2);
+        // First-order lip radiation filter (d/dt of volume velocity -> radiated pressure)
+        const rad = (rawOut - 0.82 * prevRad) * 20.0;
+        prevRad = rawOut;
+        // Soft saturation (rational tanh-like curve, bit-exact, zero trig)
+        return rad / (1.0 + 0.65 * Math.abs(rad));
+      }
+
+      function snapshotPressures() {
+        const pOral = new Float64Array(N_ORAL);
+        const pNasal = new Float64Array(N_NASAL);
+        for (let i = 0; i < N_ORAL; i++) pOral[i] = R[i] + L[i];
+        for (let m = 0; m < N_NASAL; m++) pNasal[m] = NR[m] + NL[m];
+        return { pOral, pNasal };
+      }
+
+      return { setAreas, reset, tick, stepAudio, snapshotPressures, R, L, NR, NL };
+    }
+
+    // 32-bit FNV-style deterministic hash for float array verification across engines
+    function hashFloats(arr, scale) {
+      let h = 2166136261 >>> 0;
+      const sc = scale || 1e6;
+      for (let i = 0; i < arr.length; i++) {
+        const q = Math.round(arr[i] * sc) | 0;
+        h = Math.imul(h ^ (q & 0xff), 16777619) >>> 0;
+        h = Math.imul(h ^ ((q >>> 8) & 0xff), 16777619) >>> 0;
+        h = Math.imul(h ^ ((q >>> 16) & 0xff), 16777619) >>> 0;
+        h = Math.imul(h ^ ((q >>> 24) & 0xff), 16777619) >>> 0;
+      }
+      return h >>> 0;
+    }
+
+    return {
+      F_SIM, F_TICK, C_SOUND, N_ORAL, N_NASAL, VELUM_IDX,
+      FADE_ORAL, FADE_NASAL, R_GLOTTIS, R_LIP, R_NOSE,
+      VOWELS,
+      rngFloat, expFast, sinCosPi, clamp,
+      oralAreas, nasalAreas, evalTransferAtFreq, analyzeTract,
+      glottalFlow, createSynth, hashFloats,
+    };
+  }
+
+  root.makeVocalTractEngine = makeVocalTractEngine;
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { makeVocalTractEngine };
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script>
+<script>
+(function () {
+  const params = new URLSearchParams(location.search);
+  const FIXED = params.has('fixed');
+  const OG = params.has('og');
+  const FORCE_NO_WORKLET = params.has('noworklet');
+  const FORCE_NO_AUDIO = params.has('noaudio');
+  const REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const SEED = parseInt(params.get('seed') || '7', 10) || 7;
+
+  if (FIXED) document.body.classList.add('fixed');
+  if (OG) document.documentElement.classList.add('og');
+
+  const E = window.makeVocalTractEngine();
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+
+  // ---- Early ready stub ----
+  window.vocalTract = { state: () => ({ ready: false }) };
+
+  // ---- State ----
+  const state = {
+    ready: false,
+    tx: 0.94, ty: 0.87, lip: 0.78, velum: 0.0, f0: 130.0,
+    targetTx: 0.94, targetTy: 0.87, targetLip: 0.78, targetVelum: 0.0, targetF0: 130.0,
+    vowelId: 'i',
+    voicing: false,
+    singing: false,
+    singTime: 0.0,
+    demoActive: !FIXED && !REDUCED,
+    demoTime: 0.0,
+    simTime: 0.0,
+    frame: 0,
+    audioMode: 'idle', // idle | worklet | fallback-sp | silent
+    workletQuanta: 0,
+    workletSupported: typeof AudioWorkletNode === 'function',
+    audioUnlocked: false,
+    f1: 235, f2: 2124, f3: 3026,
+    dipHz: null, dipDb: null,
+    ipa: '[i]',
+    specHash: 0,
+    wavHash: 0,
+    log: [],
+  };
+
+  // Precompute reference vowel formant coordinates for the IPA Trapezoid
+  const REF_VOWELS = E.VOWELS.map(v => {
+    const ao = E.oralAreas(v.tx, v.ty, v.lip);
+    const an = E.nasalAreas(0.0);
+    const anl = E.analyzeTract(ao, an, 221);
+    const f1 = anl.peaks[0] ? anl.peaks[0].freq : 500;
+    const f2 = anl.peaks[1] ? anl.peaks[1].freq : 1500;
+    return Object.assign({}, v, { f1, f2 });
+  });
+
+  // Sung melodic phrase waypoints: [t_sec, tx, ty, lip, velum, f0]
+  // Sings an expressive "i -> y -> e -> a -> a~ -> o -> u -> i" phrase!
+  const SING_PHRASE = [
+    [0.0,  0.94, 0.87, 0.78, 0.0,  147],
+    [0.9,  0.94, 0.87, 0.14, 0.0,  165], // lip rounding [i] -> [y]
+    [1.8,  0.88, 0.70, 0.72, 0.0,  185], // [e]
+    [2.7,  0.14, 0.06, 0.94, 0.0,  220], // open [a]
+    [3.6,  0.14, 0.06, 0.94, 0.92, 196], // nasal [a~]
+    [4.5,  0.10, 0.50, 0.20, 0.0,  165], // [o]
+    [5.4,  0.10, 0.92, 0.08, 0.0,  147], // [u]
+    [6.4,  0.94, 0.87, 0.78, 0.0,  131], // back to [i]
+  ];
+
+  // Opening silent visual glide so visitor immediately sees the tongue, lips & IPA dot alive
+  const DEMO_LOOP = [
+    [0.0,  0.94, 0.87, 0.78, 0.0,  130], // [i]
+    [1.8,  0.94, 0.87, 0.14, 0.0,  138], // [y]
+    [3.6,  0.14, 0.06, 0.94, 0.0,  150], // [a]
+    [5.4,  0.14, 0.06, 0.94, 0.85, 142], // [a~]
+    [7.2,  0.10, 0.92, 0.08, 0.0,  122], // [u]
+    [9.0,  0.94, 0.87, 0.78, 0.0,  130], // [i]
+  ];
+
+  // Local visual/verification KL synth (runs deterministically when silent, ?fixed, or fallback)
+  const visSynth = E.createSynth(SEED);
+  let lastOralAreas = E.oralAreas(state.tx, state.ty, state.lip);
+  let lastNasalAreas = E.nasalAreas(state.velum);
+  let lastAnalysis = E.analyzeTract(lastOralAreas, lastNasalAreas, 221);
+  let livePOral = new Float64Array(E.N_ORAL);
+  let livePNasal = new Float64Array(E.N_NASAL);
+  let liveWave = new Float64Array(96);
+  let trail = [];
+
+  // ---- AudioWorklet + Fallback Engine ----
+  let audioCtx = null;
+  let workletNode = null;
+  let fallbackNode = null;
+  let analyserNode = null;
+  let gainNode = null;
+  let audioInitPromise = null;
+
+  function buildWorkletBlobUrl() {
+    const code = `
+${window.makeVocalTractEngine.toString()}
+const E = makeVocalTractEngine();
+class VocalTractKLProcessor extends AudioWorkletProcessor {
+  constructor() {
+    super();
+    this.synth = E.createSynth(${SEED});
+    this.tx = 0.94; this.ty = 0.87; this.lip = 0.78; this.velum = 0.0;
+    this.f0 = 130.0; this.voicing = 0.0; this.targetVoicing = 0.0;
+    this.tgtTx = 0.94; this.tgtTy = 0.87; this.tgtLip = 0.78; this.tgtVelum = 0.0; this.tgtF0 = 130.0;
+    this.phaseResamp = 0.0;
+    this.prevSample = 0.0;
+    this.currSample = 0.0;
+    this.quanta = 0;
+    this.waveRing = new Float32Array(96);
+    this.wavePos = 0;
+    this.port.onmessage = (ev) => {
+      const m = ev.data || {};
+      if (typeof m.tx === 'number') this.tgtTx = m.tx;
+      if (typeof m.ty === 'number') this.tgtTy = m.ty;
+      if (typeof m.lip === 'number') this.tgtLip = m.lip;
+      if (typeof m.velum === 'number') this.tgtVelum = m.velum;
+      if (typeof m.f0 === 'number') this.tgtF0 = m.f0;
+      if (typeof m.voicing === 'number') this.targetVoicing = m.voicing;
+    };
+  }
+  process(inputs, outputs) {
+    const out = outputs[0] && outputs[0][0];
+    if (!out) return true;
+    this.quanta++;
+    // Smooth articulators once per 128-sample quantum (~2.7 ms) -> glitch-free morphing!
+    const alpha = 0.24;
+    this.tx += (this.tgtTx - this.tx) * alpha;
+    this.ty += (this.tgtTy - this.ty) * alpha;
+    this.lip += (this.tgtLip - this.lip) * alpha;
+    this.velum += (this.tgtVelum - this.velum) * alpha;
+    this.f0 += (this.tgtF0 - this.f0) * alpha;
+    const ao = E.oralAreas(this.tx, this.ty, this.lip);
+    const an = E.nasalAreas(this.velum);
+    this.synth.setAreas(ao, an);
+
+    const stepRatio = E.F_SIM / sampleRate;
+    for (let i = 0; i < out.length; i++) {
+      this.voicing += (this.targetVoicing - this.voicing) * 0.004;
+      this.phaseResamp += stepRatio;
+      while (this.phaseResamp >= 1.0) {
+        this.phaseResamp -= 1.0;
+        this.prevSample = this.currSample;
+        this.currSample = this.synth.stepAudio(this.f0, this.voicing, this.voicing * 0.035);
+      }
+      const s = this.prevSample + (this.currSample - this.prevSample) * this.phaseResamp;
+      out[i] = s;
+      if ((i & 1) === 0) {
+        this.waveRing[this.wavePos] = s;
+        this.wavePos = (this.wavePos + 1) % 96;
+      }
+    }
+    if ((this.quanta % 12) === 0) {
+      const snap = this.synth.snapshotPressures();
+      const waveOrdered = new Float32Array(96);
+      for (let k = 0; k < 96; k++) waveOrdered[k] = this.waveRing[(this.wavePos + k) % 96];
+      this.port.postMessage({
+        quanta: this.quanta,
+        pOral: Array.from(snap.pOral),
+        pNasal: Array.from(snap.pNasal),
+        wave: Array.from(waveOrdered),
+      });
+    }
+    return true;
+  }
+}
+registerProcessor('vocal-tract-kl', VocalTractKLProcessor);
+`;
+    return URL.createObjectURL(new Blob([code], { type: 'application/javascript' }));
+  }
+
+  function pushParamsToAudio() {
+    const vGain = state.voicing ? 1.0 : 0.0;
+    if (workletNode) {
+      workletNode.port.postMessage({
+        tx: state.tx, ty: state.ty, lip: state.lip, velum: state.velum, f0: state.f0, voicing: vGain,
+      });
+    }
+  }
+
+  async function ensureAudio() {
+    if (FORCE_NO_AUDIO || FIXED) {
+      state.audioMode = 'silent';
+      updateAudioStatus();
+      return false;
+    }
+    if (audioInitPromise) return audioInitPromise;
+    audioInitPromise = (async () => {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) {
+        state.audioMode = 'silent';
+        updateAudioStatus();
+        return false;
+      }
+      try {
+        audioCtx = new AC();
+        gainNode = audioCtx.createGain();
+        gainNode.gain.value = 0.85;
+        analyserNode = audioCtx.createAnalyser();
+        analyserNode.fftSize = 1024;
+        gainNode.connect(analyserNode);
+        analyserNode.connect(audioCtx.destination);
+
+        const canWorklet = !FORCE_NO_WORKLET && audioCtx.audioWorklet && typeof AudioWorkletNode === 'function';
+        if (canWorklet) {
+          const url = buildWorkletBlobUrl();
+          try {
+            await audioCtx.audioWorklet.addModule(url);
+            workletNode = new AudioWorkletNode(audioCtx, 'vocal-tract-kl');
+            workletNode.port.onmessage = (ev) => {
+              const d = ev.data || {};
+              if (typeof d.quanta === 'number') state.workletQuanta = d.quanta;
+              if (d.pOral && d.pOral.length === E.N_ORAL) {
+                for (let i = 0; i < E.N_ORAL; i++) livePOral[i] = d.pOral[i];
+              }
+              if (d.pNasal && d.pNasal.length === E.N_NASAL) {
+                for (let i = 0; i < E.N_NASAL; i++) livePNasal[i] = d.pNasal[i];
+              }
+              if (d.wave && d.wave.length === 96) {
+                for (let i = 0; i < 96; i++) liveWave[i] = d.wave[i];
+              }
+            };
+            workletNode.connect(gainNode);
+            state.audioMode = 'worklet';
+            state.audioUnlocked = true;
+          } finally {
+            URL.revokeObjectURL(url);
+          }
+        } else if (typeof audioCtx.createScriptProcessor === 'function') {
+          const spSynth = E.createSynth(SEED);
+          let spPhase = 0.0, spPrev = 0.0, spCurr = 0.0, spVoicing = 0.0;
+          fallbackNode = audioCtx.createScriptProcessor(1024, 0, 1);
+          fallbackNode.onaudioprocess = (ev) => {
+            const out = ev.outputBuffer.getChannelData(0);
+            spSynth.setAreas(E.oralAreas(state.tx, state.ty, state.lip), E.nasalAreas(state.velum));
+            const ratio = E.F_SIM / audioCtx.sampleRate;
+            const tgtV = state.voicing ? 1.0 : 0.0;
+            for (let i = 0; i < out.length; i++) {
+              spVoicing += (tgtV - spVoicing) * 0.004;
+              spPhase += ratio;
+              while (spPhase >= 1.0) {
+                spPhase -= 1.0;
+                spPrev = spCurr;
+                spCurr = spSynth.stepAudio(state.f0, spVoicing, spVoicing * 0.035);
+              }
+              out[i] = spPrev + (spCurr - spPrev) * spPhase;
+            }
+          };
+          fallbackNode.connect(gainNode);
+          state.audioMode = 'fallback-sp';
+          state.audioUnlocked = true;
+        } else {
+          state.audioMode = 'silent';
+        }
+        if (audioCtx.state === 'suspended') {
+          await audioCtx.resume().catch(() => {});
+        }
+        pushParamsToAudio();
+        updateAudioStatus();
+        return true;
+      } catch (_err) {
+        state.audioMode = 'silent';
+        updateAudioStatus();
+        return false;
+      }
+    })();
+    return audioInitPromise;
+  }
+
+  function resumeVoiceIfGesture() {
+    if (FORCE_NO_AUDIO || FIXED) return;
+    if (!state.voicing) {
+      state.voicing = true;
+      updateButtons();
+    }
+    ensureAudio().then(() => {
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      pushParamsToAudio();
+    });
+  }
+
+  // ---- Sagittal Head Geometry (facing LEFT, driven directly by oralAreas & nasalAreas) ----
+  // Centerline of the 44 oral sections:
+  //   s in [0, 0.44]: vertical pharynx from larynx (440, 456) up to velum (424, 242)
+  //   s in [0.44, 0.86]: smooth palatal vault curving left (424, 242) -> (330, 208) -> (234, 242)
+  //   s in [0.86, 1.00]: lip channel leftward to (174 - 16*lipRound, 272)
+  function evalOralCenter(s, lipRound) {
+    if (s <= 0.44) {
+      const u = s / 0.44;
+      const x = 440 - 16 * u * u;
+      const y = 456 - 214 * u;
+      return { x, y, nx: -1, ny: 0 };
+    }
+    if (s <= 0.86) {
+      const u = (s - 0.44) / 0.42;
+      // Cubic Bezier from (424, 242) ctrl1 (410, 198) ctrl2 (304, 196) to (230, 250)
+      const om = 1 - u;
+      const x = om*om*om*424 + 3*om*om*u*402 + 3*om*u*u*298 + u*u*u*230;
+      const y = om*om*om*242 + 3*om*om*u*194 + 3*om*u*u*196 + u*u*u*252;
+      const dx = 3*om*om*(402-424) + 6*om*u*(298-402) + 3*u*u*(230-298);
+      const dy = 3*om*om*(194-242) + 6*om*u*(196-194) + 3*u*u*(252-196);
+      const len = Math.hypot(dx, dy) || 1;
+      // Inner normal (pointing toward tongue/chest, i.e., left-downward)
+      return { x, y, nx: dy / len, ny: -dx / len };
+    }
+    const u = (s - 0.86) / 0.14;
+    const xEnd = 176 - 16 * lipRound;
+    const yEnd = 274;
+    const x = 230 + (xEnd - 230) * u;
+    const y = 252 + (yEnd - 252) * u;
+    const dx = xEnd - 230, dy = yEnd - 252;
+    const len = Math.hypot(dx, dy) || 1;
+    return { x, y, nx: dy / len, ny: -dx / len };
+  }
+
+  // Nasal centerline from velum junction (418, 246) curving up over hard palate to nostril (178, 214)
+  function evalNasalCenter(u) {
+    const om = 1 - u;
+    const x = om*om*om*418 + 3*om*om*u*394 + 3*om*u*u*278 + u*u*u*180;
+    const y = om*om*om*246 + 3*om*om*u*146 + 3*om*u*u*152 + u*u*u*214;
+    const dx = 3*om*om*(394-418) + 6*om*u*(278-394) + 3*u*u*(180-278);
+    const dy = 3*om*om*(146-246) + 6*om*u*(152-146) + 3*u*u*(214-152);
+    const len = Math.hypot(dx, dy) || 1;
+    return { x, y, nx: dy / len, ny: -dx / len };
+  }
+
+  // ---- DOM references ----
+  const svgEl = document.getElementById('stage-svg');
+  const headPlate = document.getElementById('head-plate');
+  const ipaPlate = document.getElementById('ipa-plate');
+  const specPlate = document.getElementById('spec-plate');
+  const elHeadSil = document.getElementById('head-silhouette');
+  const elNasalCav = document.getElementById('nasal-cavity');
+  const elOralCav = document.getElementById('oral-cavity');
+  const elHardPal = document.getElementById('hard-palate');
+  const elUpTooth = document.getElementById('upper-tooth');
+  const elLoTooth = document.getElementById('lower-tooth');
+  const elTongue = document.getElementById('tongue-body');
+  const elTongueHi = document.getElementById('tongue-highlight');
+  const elVelum = document.getElementById('velum-flap');
+  const elUpLip = document.getElementById('upper-lip');
+  const elLoLip = document.getElementById('lower-lip');
+  const elFoldL = document.getElementById('fold-left');
+  const elFoldR = document.getElementById('fold-right');
+  const elOralWaveFill = document.getElementById('oral-wave-fill');
+  const elOralWaveLine = document.getElementById('oral-wave-line');
+  const elNasalWave = document.getElementById('nasal-wave');
+  const elRadOral = document.getElementById('rad-oral');
+  const elRadNasal = document.getElementById('rad-nasal');
+  const elHandleTongue = document.getElementById('handle-tongue');
+  const elHandleLip = document.getElementById('handle-lip');
+  const elHandleVelum = document.getElementById('handle-velum');
+  const elVelumDot = document.getElementById('velum-dot-inner');
+  const elHandlePitch = document.getElementById('handle-pitch');
+  const elTractSub = document.getElementById('tract-sub');
+  const elLiveIpa = document.getElementById('live-ipa');
+  const elIpaGrid = document.getElementById('ipa-grid');
+  const elIpaTrap = document.getElementById('ipa-trap');
+  const elIpaTrail = document.getElementById('ipa-trail');
+  const elIpaRefs = document.getElementById('ipa-refs');
+  const elIpaMarker = document.getElementById('ipa-marker');
+  const elIpaPlot = document.getElementById('ipa-plot');
+  const elSpecGrid = document.getElementById('spec-grid');
+  const elSpecFill = document.getElementById('spec-fill');
+  const elSpecLine = document.getElementById('spec-line');
+  const elWaveStrip = document.getElementById('wave-strip');
+  const elSpecPins = document.getElementById('spec-pins');
+  const elFormantReadout = document.getElementById('formant-readout');
+  const elAudioStatus = document.getElementById('audio-status');
+
+  const btnVoice = document.getElementById('btn-voice');
+  const btnSing = document.getElementById('btn-sing');
+  const btnNasal = document.getElementById('btn-nasal');
+  const pitchSlider = document.getElementById('pitch-slider');
+  const pitchVal = document.getElementById('pitch-val');
+  const vowelBtns = Array.from(document.querySelectorAll('.vowel-btn'));
+
+  function svgCreate(tag, attrs) {
+    const n = document.createElementNS(SVG_NS, tag);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    return n;
+  }
+
+  // ---- IPA Vowel Space Mapping (F2: 2450 -> 550 left-to-right, F1: 150 -> 820 top-to-bottom) ----
+  const IPA_W = 380, IPA_H = 216;
+  function ipaToXY(f1, f2) {
+    const x = E.clamp((2450 - f2) / (2450 - 550), 0.03, 0.97) * IPA_W;
+    const y = E.clamp((f1 - 150) / (820 - 150), 0.04, 0.96) * IPA_H;
+    return [x, y];
+  }
+
+  // Build static IPA & Spectrum grids once
+  function initCharts() {
+    // IPA F2 vertical grid lines
+    [2200, 1800, 1400, 1000, 600].forEach(f2 => {
+      const [x] = ipaToXY(400, f2);
+      elIpaGrid.appendChild(svgCreate('line', { x1: x, y1: 0, x2: x, y2: IPA_H, stroke: '#d8c5aa', 'stroke-width': 1 }));
+      const t = svgCreate('text', { x, y: IPA_H + 14, 'text-anchor': 'middle', 'font-family': "'Ubuntu Mono', monospace", 'font-size': 10, fill: '#4a2e23' });
+      t.textContent = String(f2);
+      elIpaGrid.appendChild(t);
+    });
+    // IPA F1 horizontal grid lines
+    [250, 400, 550, 700].forEach(f1 => {
+      const [, y] = ipaToXY(f1, 1500);
+      elIpaGrid.appendChild(svgCreate('line', { x1: 0, y1: y, x2: IPA_W, y2: y, stroke: '#d8c5aa', 'stroke-width': 1 }));
+      const t = svgCreate('text', { x: -7, y: y + 3.5, 'text-anchor': 'end', 'font-family': "'Ubuntu Mono', monospace", 'font-size': 10, fill: '#4a2e23' });
+      t.textContent = String(f1);
+      elIpaGrid.appendChild(t);
+    });
+
+    // Polygon connecting outer cardinal vowels i -> e -> a -> o -> u -> i
+    const ringOrder = ['i', 'e', 'a', 'o', 'u'];
+    const pts = ringOrder.map(id => {
+      const rv = REF_VOWELS.find(v => v.id === id);
+      const [x, y] = ipaToXY(rv.f1, rv.f2);
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    }).join(' ');
+    elIpaTrap.setAttribute('points', pts);
+
+    // Reference vowel pins (clickable!)
+    REF_VOWELS.forEach(rv => {
+      const [x, y] = ipaToXY(rv.f1, rv.f2);
+      const g = svgCreate('g', { transform: `translate(${x.toFixed(1)},${y.toFixed(1)})`, style: 'cursor:pointer' });
+      g.appendChild(svgCreate('circle', { r: 12, fill: '#ebd9c0', stroke: '#241612', 'stroke-width': 1.8 }));
+      const t = svgCreate('text', { y: 4.5, 'text-anchor': 'middle', 'font-family': "'Andika', sans-serif", 'font-weight': '700', 'font-size': 13, fill: '#261814' });
+      t.textContent = rv.ipa;
+      g.appendChild(t);
+      g.addEventListener('pointerdown', (ev) => {
+        ev.stopPropagation();
+        selectVowel(rv.id, true);
+      });
+      elIpaRefs.appendChild(g);
+    });
+
+    // Spectrum grid lines
+    [1000, 2000, 3000].forEach(f => {
+      const x = 26 + (f / 4000) * 400;
+      elSpecGrid.appendChild(svgCreate('line', { x1: x, y1: 36, x2: x, y2: 156, stroke: 'rgba(245,234,217,0.13)', 'stroke-width': 1 }));
+    });
+    [66, 96, 126].forEach(y => {
+      elSpecGrid.appendChild(svgCreate('line', { x1: 26, y1: y, x2: 426, y2: y, stroke: 'rgba(245,234,217,0.10)', 'stroke-width': 1 }));
+    });
+  }
+
+  // ---- Responsive SVG layout (desktop 1160x560 vs mobile 560x968) ----
+  let isMobileLayout = false;
+  function updateSvgLayout() {
+    const mobile = !OG && window.innerWidth <= 760;
+    if (mobile === isMobileLayout && svgEl.getAttribute('data-sized')) return;
+    isMobileLayout = mobile;
+    svgEl.setAttribute('data-sized', '1');
+    if (mobile) {
+      svgEl.setAttribute('viewBox', '0 0 688 1098');
+      headPlate.setAttribute('transform', 'translate(12, 10)');
+      ipaPlate.setAttribute('transform', 'translate(12, 560) scale(1.469, 1.0)');
+      // Better: keep uniform scale (no horizontal stretching!) by centering or scaling proportionally
+      ipaPlate.setAttribute('transform', 'translate(18, 560) scale(1.442)');
+      specPlate.setAttribute('transform', 'translate(18, 1028) scale(1.442)');
+      svgEl.setAttribute('viewBox', '0 0 688 1332');
+    } else {
+      svgEl.setAttribute('viewBox', '0 0 1160 560');
+      headPlate.setAttribute('transform', 'translate(12, 12)');
+      ipaPlate.setAttribute('transform', 'translate(696, 12)');
+      specPlate.setAttribute('transform', 'translate(696, 344)');
+    }
+  }
+
+  // ---- Nearest IPA label classifier ----
+  function classifyIpa(f1, f2, velum) {
+    let best = REF_VOWELS[0], bestD = 1e9;
+    for (const rv of REF_VOWELS) {
+      const df1 = (f1 - rv.f1) / 140;
+      const df2 = (f2 - rv.f2) / 360;
+      const d = df1 * df1 + df2 * df2;
+      if (d < bestD) { bestD = d; best = rv; }
+    }
+    const nasalMark = velum > 0.35 ? '\u0303' : '';
+    const sym = (best.id === 'a' && velum > 0.35) ? 'ɑ\u0303' : (best.ipa + nasalMark);
+    return { id: best.id, ipa: `[${sym}]` };
+  }
+
+  // ---- Inverse steer from IPA (F1, F2) click/drag ----
+  function steerFromIpa(f1Target, f2Target) {
+    // Fast coarse-to-fine search over (tx, ty) preserving current lip rounding
+    let bestTx = state.tx, bestTy = state.ty, bestLip = state.lip, bestCost = 1e9;
+    for (let ix = 0; ix <= 8; ix++) {
+      const tx = 0.08 + (ix / 8) * 0.88;
+      for (let iy = 0; iy <= 8; iy++) {
+        const ty = 0.05 + (iy / 8) * 0.90;
+        const lip = E.clamp(0.10 + (1 - ty) * 0.84 + tx * 0.14, 0.08, 0.95);
+        const ao = E.oralAreas(tx, ty, lip);
+        const anl = E.analyzeTract(ao, lastNasalAreas, 111);
+        const pf1 = anl.peaks[0] ? anl.peaks[0].freq : 500;
+        const pf2 = anl.peaks[1] ? anl.peaks[1].freq : 1500;
+        const c = ((pf1 - f1Target) / 110) ** 2 + ((pf2 - f2Target) / 280) ** 2;
+        if (c < bestCost) { bestCost = c; bestTx = tx; bestTy = ty; bestLip = lip; }
+      }
+    }
+    state.targetTx = bestTx;
+    state.targetTy = bestTy;
+    state.targetLip = bestLip;
+  }
+
+  // ---- Compute acoustic analysis & update SVG visuals ----
+  function recomputeAcoustics(recordLog) {
+    lastOralAreas = E.oralAreas(state.tx, state.ty, state.lip);
+    lastNasalAreas = E.nasalAreas(state.velum);
+    lastAnalysis = E.analyzeTract(lastOralAreas, lastNasalAreas, 221);
+
+    const pks = lastAnalysis.peaks;
+    state.f1 = pks[0] ? +pks[0].freq.toFixed(1) : 500.0;
+    state.f2 = pks[1] ? +pks[1].freq.toFixed(1) : 1500.0;
+    state.f3 = pks[2] ? +pks[2].freq.toFixed(1) : 2500.0;
+    const dip = lastAnalysis.dips[0] || null;
+    state.dipHz = dip ? +dip.freq.toFixed(1) : null;
+    state.dipDb = dip ? +dip.depth.toFixed(1) : null;
+    state.specHash = E.hashFloats(lastAnalysis.magDb, 1e3);
+
+    const cls = classifyIpa(state.f1, state.f2, state.velum);
+    state.ipa = cls.ipa;
+
+    if (recordLog && state.log.length < 48) {
+      // Short deterministic wav hash for offline ref.py replay verification
+      const tmp = E.createSynth(SEED);
+      tmp.setAreas(lastOralAreas, lastNasalAreas);
+      const w = new Float64Array(512);
+      for (let n = 0; n < 512; n++) w[n] = tmp.stepAudio(state.f0, 1.0, 0.04);
+      state.wavHash = E.hashFloats(w, 1e6);
+      state.log.push({
+        tx: state.tx,
+        ty: state.ty,
+        lip: state.lip,
+        velum: state.velum,
+        f0: state.f0,
+        f1: state.f1,
+        f2: state.f2,
+        specHash: state.specHash,
+        wavHash: state.wavHash,
+        nAudio: 512,
+      });
+    }
+  }
+
+  function stepVisualWave(dt) {
+    // When AudioWorklet is actively posting real pressures, use those;
+    // otherwise step our identical local KL engine so waves always reflect true acoustics!
+    if (state.audioMode !== 'worklet' || !state.voicing) {
+      visSynth.setAreas(lastOralAreas, lastNasalAreas);
+      const nSteps = Math.min(256, Math.max(96, Math.round(dt * 8000)));
+      for (let n = 0; n < nSteps; n++) {
+        const s = visSynth.stepAudio(state.f0, 1.0, 0.035);
+        if (n >= nSteps - 96) liveWave[n - (nSteps - 96)] = s;
+      }
+      const snap = visSynth.snapshotPressures();
+      livePOral = snap.pOral;
+      livePNasal = snap.pNasal;
+    }
+  }
+
+  function renderAll() {
+    const lipRound = state.lip < 0.60 ? (0.60 - state.lip) / 0.60 : 0.0;
+    const jawDrop = (1.0 - state.ty) * 18 + state.lip * 16;
+    const lipProtrude = lipRound * 16;
+    const lipGap = 5 + state.lip * 26;
+
+    // 1. Cut-paper Head & Neck Silhouette (facing LEFT, jaw & lips move dynamically!)
+    const mouthY = 276;
+    const ulX = 166 - lipProtrude;
+    const ulY = mouthY - lipGap * 0.52;
+    const llX = 168 - lipProtrude;
+    const llY = mouthY + lipGap * 0.52;
+    const chinX = 196 + jawDrop * 0.25;
+    const chinY = 368 + jawDrop * 0.82;
+
+    const headPath = [
+      `M 306,492`,
+      `L 306,418`,
+      `Q 252,412 ${chinX.toFixed(1)},${chinY.toFixed(1)}`,
+      `Q ${(chinX - 18).toFixed(1)},${(chinY - 26).toFixed(1)} ${llX.toFixed(1)},${(llY + 12).toFixed(1)}`,
+      `Q ${(llX - 6).toFixed(1)},${llY.toFixed(1)} ${(llX + 12).toFixed(1)},${llY.toFixed(1)}`,
+      `L ${(ulX + 12).toFixed(1)},${ulY.toFixed(1)}`,
+      `Q ${(ulX - 6).toFixed(1)},${ulY.toFixed(1)} ${(ulX + 2).toFixed(1)},${(ulY - 14).toFixed(1)}`,
+      `L 184,234`,
+      `Q 142,226 144,210`,
+      `Q 150,186 192,158`,
+      `Q 192,110 232,76`,
+      `Q 318,22 448,38`,
+      `Q 572,56 604,174`,
+      `Q 620,280 546,368`,
+      `L 546,492`,
+      `Z`
+    ].join(' ');
+    elHeadSil.setAttribute('d', headPath);
+
+    // 2. Oral airway outer/inner walls directly from real 44-section oralAreas!
+    const outerPts = [];
+    const innerPts = [];
+    const centerPts = [];
+    const waveTop = [];
+    const waveBot = [];
+
+    for (let i = 0; i < E.N_ORAL; i++) {
+      const s = i / (E.N_ORAL - 1);
+      const c = evalOralCenter(s, lipRound);
+      // Physical cross-sectional width proportional to sqrt(Area)
+      const radiusPx = 5.5 + Math.sqrt(lastOralAreas[i]) * 14.5;
+      // Keep back pharynx & hard palate wall anchored near outer roof; tongue/jaw forms inner wall!
+      const outOff = radiusPx * 0.24;
+      const inOff = radiusPx * 0.96;
+      const ox = c.x - c.nx * outOff;
+      const oy = c.y - c.ny * outOff;
+      const ix = c.x + c.nx * inOff;
+      const iy = c.y + c.ny * inOff;
+      outerPts.push([ox, oy]);
+      innerPts.push([ix, iy]);
+
+      const mx = (ox + ix) * 0.5;
+      const my = (oy + iy) * 0.5;
+      centerPts.push([mx, my]);
+
+      // Standing-wave pressure ribbon width modulated by real KL pressure pOral[i]
+      const pVal = E.clamp(livePOral[i] * 5.2, -1.0, 1.0);
+      const halfTube = Math.hypot(ix - ox, iy - oy) * 0.44;
+      const wAmp = Math.min(halfTube, Math.abs(pVal) * halfTube * 0.85 + 2.2);
+      const disp = pVal * halfTube * 0.42;
+      waveTop.push([mx - c.nx * (wAmp - disp), my - c.ny * (wAmp - disp)]);
+      waveBot.push([mx + c.nx * (wAmp + disp), my + c.ny * (wAmp + disp)]);
+    }
+
+    const oralCavD =
+      'M ' + outerPts.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' L ') +
+      ' L ' + innerPts.slice().reverse().map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' L ') + ' Z';
+    elOralCav.setAttribute('d', oralCavD);
+
+    // 3. Nasal cavity from real 28-section nasalAreas!
+    const nOut = [], nIn = [], nWavePts = [];
+    for (let m = 0; m < E.N_NASAL; m++) {
+      const u = m / (E.N_NASAL - 1);
+      const c = evalNasalCenter(u);
+      const areaVis = m === 0 ? Math.max(0.18, lastNasalAreas[0]) : lastNasalAreas[m];
+      const rad = 4.2 + Math.sqrt(areaVis) * 8.2;
+      nOut.push([c.x - c.nx * rad * 0.72, c.y - c.ny * rad * 0.72]);
+      nIn.push([c.x + c.nx * rad * 0.52, c.y + c.ny * rad * 0.52]);
+      const pN = E.clamp(livePNasal[m] * 6.5, -1.0, 1.0);
+      nWavePts.push([c.x + c.nx * pN * rad * 0.35, c.y + c.ny * pN * rad * 0.35]);
+    }
+    const nasalCavD =
+      'M ' + nOut.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' L ') +
+      ' L ' + nIn.slice().reverse().map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' L ') + ' Z';
+    elNasalCav.setAttribute('d', nasalCavD);
+
+    // 4. Hard palate ivory bone slab nestled between oral roof & nasal floor
+    const hpTop = nIn.slice(8, 25);
+    const hpBot = outerPts.slice(25, 40).reverse();
+    const hpD = 'M ' + hpTop.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' L ') +
+      ' L ' + hpBot.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' L ') + ' Z';
+    elHardPal.setAttribute('d', hpD);
+
+    // 5. Hinged soft palate / velum flap: swings from rear wall (closed) down-forward (open)!
+    const vPivot = [354, 200];
+    const closedTip = [446, 232];
+    const openTip = [392, 266];
+    const vx = closedTip[0] + (openTip[0] - closedTip[0]) * state.velum;
+    const vy = closedTip[1] + (openTip[1] - closedTip[1]) * state.velum;
+    const velumD = `M ${vPivot[0]},${vPivot[1] - 7} Q ${(vPivot[0]+vx)*0.52},${(vPivot[1]+vy)*0.5 - 10} ${vx.toFixed(1)},${vy.toFixed(1)} Q ${(vPivot[0]+vx)*0.48},${(vPivot[1]+vy)*0.5 + 14} ${vPivot[0] - 8},${vPivot[1] + 10} Z`;
+    elVelum.setAttribute('d', velumD);
+
+    // 6. Coral-rose Tongue body hugging the exact inner wall of the oral airway with smooth curved base!
+    const tSeg = innerPts.slice(5, 40);
+    const tLast = tSeg[tSeg.length - 1];
+    const tFirst = tSeg[0];
+    const tongueD =
+      'M ' + tSeg.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' L ') +
+      ` Q ${(tLast[0] - 10).toFixed(1)},${(352 + jawDrop * 0.45).toFixed(1)} 232,${(366 + jawDrop * 0.5).toFixed(1)}` +
+      ` C 280,${(392 + jawDrop * 0.48).toFixed(1)} 346,${(404 + jawDrop * 0.25).toFixed(1)} ${(tFirst[0] - 14).toFixed(1)},${(tFirst[1] + 6).toFixed(1)}` +
+      ` Z`;
+    elTongue.setAttribute('d', tongueD);
+
+    // Soft cream/pink ridge highlight on tongue surface
+    const hiSeg = innerPts.slice(14, 34).map(p => [p[0] + 4, p[1] + 8]);
+    elTongueHi.setAttribute('d', 'M ' + hiSeg.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' L '));
+
+    // 7. Upper & lower incisors + lips
+    const upT = outerPts[39];
+    elUpTooth.setAttribute('d', `M ${(upT[0]-4).toFixed(1)},${(upT[1]-2).toFixed(1)} L ${(upT[0]+8).toFixed(1)},${(upT[1]-4).toFixed(1)} L ${(upT[0]+6).toFixed(1)},${(upT[1]+13).toFixed(1)} Q ${(upT[0]).toFixed(1)},${(upT[1]+16).toFixed(1)} ${(upT[0]-4).toFixed(1)},${(upT[1]+12).toFixed(1)} Z`);
+    const loT = innerPts[39];
+    elLoTooth.setAttribute('d', `M ${(loT[0]-2).toFixed(1)},${(loT[1]+2).toFixed(1)} L ${(loT[0]+9).toFixed(1)},${(loT[1]+3).toFixed(1)} L ${(loT[0]+8).toFixed(1)},${(loT[1]-11).toFixed(1)} Q ${(loT[0]+3).toFixed(1)},${(loT[1]-14).toFixed(1)} ${(loT[0]-2).toFixed(1)},${(loT[1]-10).toFixed(1)} Z`);
+
+    const lipOut = outerPts[43], lipIn = innerPts[43];
+    elUpLip.setAttribute('d', `M ${(lipOut[0]+18).toFixed(1)},${(lipOut[1]-16).toFixed(1)} Q ${(lipOut[0]-12).toFixed(1)},${(lipOut[1]-10).toFixed(1)} ${(lipOut[0]-10).toFixed(1)},${(lipOut[1]+2).toFixed(1)} Q ${(lipOut[0]+6).toFixed(1)},${(lipOut[1]+6).toFixed(1)} ${(lipOut[0]+18).toFixed(1)},${(lipOut[1]-2).toFixed(1)} Z`);
+    elLoLip.setAttribute('d', `M ${(lipIn[0]+18).toFixed(1)},${(lipIn[1]+2).toFixed(1)} Q ${(lipIn[0]-10).toFixed(1)},${(lipIn[1]-2).toFixed(1)} ${(lipIn[0]-9).toFixed(1)},${(lipIn[1]+12).toFixed(1)} Q ${(lipIn[0]+6).toFixed(1)},${(lipIn[1]+18).toFixed(1)} ${(lipIn[0]+18).toFixed(1)},${(lipIn[1]+12).toFixed(1)} Z`);
+
+    // 8. Live pressure waves inside oral & nasal cavities
+    const waveFillD =
+      'M ' + waveTop.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' L ') +
+      ' L ' + waveBot.slice().reverse().map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' L ') + ' Z';
+    elOralWaveFill.setAttribute('d', waveFillD);
+    elOralWaveLine.setAttribute('d', 'M ' + centerPts.map((p, i) => {
+      const c = evalOralCenter(i / (E.N_ORAL - 1), lipRound);
+      const pVal = E.clamp(livePOral[i] * 5.2, -1.0, 1.0);
+      return `${(p[0] + c.nx * pVal * 10).toFixed(1)},${(p[1] + c.ny * pVal * 10).toFixed(1)}`;
+    }).join(' L '));
+
+    if (state.velum > 0.04) {
+      elNasalWave.setAttribute('d', 'M ' + nWavePts.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' L '));
+      elNasalWave.setAttribute('opacity', (0.25 + 0.72 * state.velum).toFixed(2));
+    } else {
+      elNasalWave.setAttribute('opacity', '0');
+    }
+
+    // 9. Vibrating vocal folds at larynx
+    const glotPhase = (state.simTime * state.f0 * 0.08) % 1.0;
+    const glotOpen = 2.0 + 7.5 * E.glottalFlow(glotPhase);
+    elFoldL.setAttribute('d', `M 418,462 Q 428,454 ${(440 - glotOpen).toFixed(1)},462 Q 428,470 418,462 Z`);
+    elFoldR.setAttribute('d', `M 462,462 Q 452,454 ${(440 + glotOpen).toFixed(1)},462 Q 452,470 462,462 Z`);
+
+    // 10. Radiated acoustic wave arcs outside lips & nostrils
+    renderRadiatedRings(lipOut[0] - 18, (lipOut[1] + lipIn[1]) * 0.5, elRadOral, '#1b62c8', 1.0);
+    renderRadiatedRings(164, 212, elRadNasal, '#0d8a8a', state.velum);
+
+    // 11. Position interactive paper-pin handles directly on the anatomy!
+    // Tongue handle rides smoothly inside tongue dorsum mapped to (tx, ty)
+    const tHx = 370 - state.tx * 116;
+    const tHy = 342 - state.ty * 96;
+    elHandleTongue.setAttribute('transform', `translate(${tHx.toFixed(1)},${tHy.toFixed(1)})`);
+
+    const lHx = (lipOut[0] + lipIn[0]) * 0.5 - 12;
+    const lHy = (lipOut[1] + lipIn[1]) * 0.5;
+    elHandleLip.setAttribute('transform', `translate(${lHx.toFixed(1)},${lHy.toFixed(1)})`);
+
+    elHandleVelum.setAttribute('transform', `translate(${(vx + 2).toFixed(1)},${(vy + 1).toFixed(1)})`);
+    elVelumDot.setAttribute('fill', state.velum > 0.35 ? '#d9594c' : '#1b62c8');
+
+    const pNorm = (state.f0 - 85) / (320 - 85);
+    const pHy = 486 - pNorm * 52;
+    elHandlePitch.setAttribute('transform', `translate(494,${pHy.toFixed(1)})`);
+
+    // Subtitle readout
+    const velTxt = state.velum > 0.35 ? `velum open ${Math.round(state.velum * 100)}%` : 'velum closed';
+    elTractSub.textContent = `44 oral tubes \u00b7 17.6 cm \u00b7 ${velTxt}`;
+
+    // 12. IPA Vowel Space marker & trail
+    const [ix, iy] = ipaToXY(state.f1, state.f2);
+    elIpaMarker.setAttribute('transform', `translate(${ix.toFixed(1)},${iy.toFixed(1)})`);
+    elLiveIpa.textContent = state.ipa;
+
+    if (!FIXED && !REDUCED) {
+      const last = trail[trail.length - 1];
+      if (!last || Math.hypot(last[0] - ix, last[1] - iy) > 2.2) {
+        trail.push([ix, iy]);
+        if (trail.length > 42) trail.shift();
+      }
+    }
+    elIpaTrail.setAttribute('points', trail.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' '));
+
+    // 13. Transfer Function Spectrum |H(f)| + F1/F2/F3 pins + live waveform strip
+    const freqs = lastAnalysis.freqs;
+    const magDb = lastAnalysis.magDb;
+    const specPts = [];
+    const dbMin = -38, dbMax = 14;
+    for (let i = 0; i < freqs.length; i++) {
+      if (freqs[i] > 4000) break;
+      const x = 26 + (freqs[i] / 4000) * 400;
+      const yn = E.clamp((magDb[i] - dbMin) / (dbMax - dbMin), 0.0, 1.0);
+      const y = 152 - yn * 108;
+      specPts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+    }
+    elSpecLine.setAttribute('d', 'M ' + specPts.join(' L '));
+    elSpecFill.setAttribute('d', 'M 26,156 L ' + specPts.join(' L ') + ' L 426,156 Z');
+
+    // Live radiated waveform ribbon (auto-normalized smoothly so peaks stay crisp & unclipped)
+    let wPeak = 0.22;
+    for (let k = 0; k < liveWave.length; k++) {
+      const a = Math.abs(liveWave[k]);
+      if (a > wPeak) wPeak = a;
+    }
+    const wPts = [];
+    for (let k = 0; k < liveWave.length; k++) {
+      const x = 30 + (k / (liveWave.length - 1)) * 392;
+      const y = 136 - (liveWave[k] / wPeak) * 14.5;
+      wPts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+    }
+    elWaveStrip.setAttribute('d', 'M ' + wPts.join(' L '));
+
+    // Formant F1/F2/F3 flags + nasal antiresonance marker
+    elSpecPins.innerHTML = '';
+    const labels = ['F1', 'F2', 'F3'];
+    lastAnalysis.peaks.slice(0, 3).forEach((pk, idx) => {
+      if (pk.freq > 3950) return;
+      const x = 26 + (pk.freq / 4000) * 400;
+      const yn = E.clamp((pk.db - dbMin) / (dbMax - dbMin), 0.04, 0.98);
+      const y = 152 - yn * 108;
+      elSpecPins.appendChild(svgCreate('line', { x1: x, y1: y, x2: x, y2: 156, stroke: '#ffd870', 'stroke-width': 1.3, 'stroke-dasharray': '3 3', opacity: 0.72 }));
+      elSpecPins.appendChild(svgCreate('circle', { cx: x, cy: y, r: 4.5, fill: '#ffd870', stroke: '#261814', 'stroke-width': 1.6 }));
+      const tag = svgCreate('text', { x: E.clamp(x, 42, 410), y: Math.max(48, y - 9), 'text-anchor': 'middle', 'font-family': "'Ubuntu Mono', monospace", 'font-weight': '700', 'font-size': 10.5, fill: '#f5ead9' });
+      tag.textContent = labels[idx];
+      elSpecPins.appendChild(tag);
+    });
+    if (state.dipHz && state.dipHz < 3950 && state.velum > 0.2) {
+      const x = 26 + (state.dipHz / 4000) * 400;
+      elSpecPins.appendChild(svgCreate('line', { x1: x, y1: 42, x2: x, y2: 156, stroke: '#ff7d6b', 'stroke-width': 1.5, 'stroke-dasharray': '4 3' }));
+      const dtTag = svgCreate('text', { x: E.clamp(x, 54, 396), y: 52, 'text-anchor': 'middle', 'font-family': "'Ubuntu Mono', monospace", 'font-weight': '700', 'font-size': 10, fill: '#ff9c8e' });
+      dtTag.textContent = 'zero';
+      elSpecPins.appendChild(dtTag);
+    }
+
+    elFormantReadout.textContent = `F1 ${Math.round(state.f1)} \u00b7 F2 ${Math.round(state.f2)} \u00b7 F3 ${Math.round(state.f3)} Hz`;
+  }
+
+  function renderRadiatedRings(cx, cy, container, color, strength) {
+    container.innerHTML = '';
+    if (strength < 0.06) return;
+    const speed = 0.65 + (state.f0 - 85) / 260;
+    const nRings = 4;
+    for (let k = 0; k < nRings; k++) {
+      const phase = ((state.simTime * speed + k / nRings) % 1.0);
+      const r = 16 + phase * 96;
+      const op = (1 - phase) * (1 - phase) * strength * 0.72;
+      const a0 = Math.PI * 0.72, a1 = Math.PI * 1.28;
+      const x0 = cx + Math.cos(a0) * r, y0 = cy + Math.sin(a0) * r;
+      const x1 = cx + Math.cos(a1) * r, y1 = cy + Math.sin(a1) * r;
+      container.appendChild(svgCreate('path', {
+        d: `M ${x0.toFixed(1)},${y0.toFixed(1)} A ${r.toFixed(1)},${r.toFixed(1)} 0 0 1 ${x1.toFixed(1)},${y1.toFixed(1)}`,
+        fill: 'none',
+        stroke: color,
+        'stroke-width': (3.2 - phase * 1.8).toFixed(1),
+        'stroke-linecap': 'round',
+        'stroke-dasharray': '8 6',
+        opacity: op.toFixed(2),
+      }));
+    }
+  }
+
+  // ---- UI state sync ----
+  function updateButtons() {
+    btnVoice.textContent = state.voicing ? 'Voice On' : 'Voice Off';
+    btnVoice.setAttribute('aria-pressed', String(state.voicing));
+    btnVoice.classList.toggle('primary', state.voicing || !state.audioUnlocked);
+
+    btnSing.classList.toggle('active', state.singing);
+    btnSing.setAttribute('aria-pressed', String(state.singing));
+
+    const nasalOn = state.targetVelum > 0.35;
+    btnNasal.classList.toggle('active', nasalOn);
+    btnNasal.setAttribute('aria-pressed', String(nasalOn));
+
+    vowelBtns.forEach(b => {
+      b.classList.toggle('active', b.dataset.vowel === state.vowelId);
+    });
+
+    pitchSlider.value = String(Math.round(state.targetF0));
+    pitchVal.textContent = `${Math.round(state.targetF0)} Hz`;
+  }
+
+  function updateAudioStatus() {
+    if (state.audioMode === 'worklet') {
+      elAudioStatus.textContent = state.voicing
+        ? 'Live AudioWorklet waveguide active (dedicated audio thread)'
+        : 'AudioWorklet ready \u2014 press Voice On or drag the tongue';
+    } else if (state.audioMode === 'fallback-sp') {
+      elAudioStatus.textContent = 'Main-thread audio fallback active (AudioWorklet unavailable)';
+    } else if (state.audioMode === 'silent') {
+      elAudioStatus.textContent = 'Visual waveguide mode (Web Audio unavailable or muted)';
+    } else {
+      elAudioStatus.textContent = 'Click anywhere or press Voice to play live AudioWorklet synthesis';
+    }
+  }
+
+  function selectVowel(id, fromUser) {
+    const v = E.VOWELS.find(x => x.id === id);
+    if (!v) return;
+    if (fromUser) {
+      state.demoActive = false;
+      state.singing = false;
+    }
+    state.vowelId = v.id;
+    state.targetTx = v.tx;
+    state.targetTy = v.ty;
+    state.targetLip = v.lip;
+    if (FIXED || REDUCED) {
+      state.tx = v.tx; state.ty = v.ty; state.lip = v.lip;
+      recomputeAcoustics(true);
+      stepVisualWave(1 / 60);
+      renderAll();
+    }
+    updateButtons();
+    if (fromUser) resumeVoiceIfGesture();
+    pushParamsToAudio();
+  }
+
+  // ---- Direct-manipulation SVG pointer dragging ----
+  let dragKind = null; // 'tongue' | 'lip' | 'velum' | 'pitch' | 'ipa'
+
+  function svgPoint(ev, groupEl) {
+    const pt = svgEl.createSVGPoint();
+    pt.x = ev.clientX;
+    pt.y = ev.clientY;
+    const ctm = (groupEl || svgEl).getScreenCTM();
+    return ctm ? pt.matrixTransform(ctm.inverse()) : { x: 0, y: 0 };
+  }
+
+  function applyDrag(ev) {
+    if (!dragKind) return;
+    state.demoActive = false;
+    state.singing = false;
+    state.vowelId = '';
+    if (dragKind === 'tongue') {
+      const p = svgPoint(ev, headPlate);
+      state.targetTx = E.clamp((370 - p.x) / 116, 0.04, 0.98);
+      state.targetTy = E.clamp((342 - p.y) / 96, 0.02, 0.96);
+    } else if (dragKind === 'lip') {
+      const p = svgPoint(ev, headPlate);
+      // Dragging left/up rounds & narrows lips; dragging right/down opens lips!
+      const openX = (p.x - 144) / 38;
+      const openY = (p.y - 252) / 48;
+      state.targetLip = E.clamp(0.55 * openX + 0.45 * openY, 0.04, 1.0);
+    } else if (dragKind === 'velum') {
+      const p = svgPoint(ev, headPlate);
+      const t = ((446 - p.x) * 0.55 + (p.y - 232) * 0.75) / 52;
+      state.targetVelum = E.clamp(t, 0.0, 1.0);
+    } else if (dragKind === 'pitch') {
+      const p = svgPoint(ev, headPlate);
+      const norm = E.clamp((486 - p.y) / 52, 0.0, 1.0);
+      state.targetF0 = Math.round(85 + norm * (320 - 85));
+    } else if (dragKind === 'ipa') {
+      const p = svgPoint(ev, elIpaPlot);
+      const f2 = 2450 - E.clamp(p.x / IPA_W, 0.02, 0.98) * (2450 - 550);
+      const f1 = 150 + E.clamp(p.y / IPA_H, 0.02, 0.98) * (820 - 150);
+      steerFromIpa(f1, f2);
+    }
+    if (FIXED || REDUCED) {
+      state.tx = state.targetTx; state.ty = state.targetTy;
+      state.lip = state.targetLip; state.velum = state.targetVelum; state.f0 = state.targetF0;
+      recomputeAcoustics(true);
+      stepVisualWave(1 / 60);
+      renderAll();
+    }
+    updateButtons();
+    pushParamsToAudio();
+  }
+
+  function bindHandle(el, kind) {
+    el.addEventListener('pointerdown', (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      dragKind = kind;
+      if (el.setPointerCapture) {
+        try { el.setPointerCapture(ev.pointerId); } catch (_) {}
+      }
+      resumeVoiceIfGesture();
+      applyDrag(ev);
+    });
+  }
+
+  bindHandle(elHandleTongue, 'tongue');
+  bindHandle(elHandleLip, 'lip');
+  bindHandle(elHandleVelum, 'velum');
+  bindHandle(elHandlePitch, 'pitch');
+  bindHandle(elIpaMarker, 'ipa');
+
+  // Clicking anywhere inside the IPA plot steers the marker there directly
+  elIpaPlot.addEventListener('pointerdown', (ev) => {
+    if (ev.target.closest('#ipa-refs')) return;
+    ev.preventDefault();
+    dragKind = 'ipa';
+    resumeVoiceIfGesture();
+    applyDrag(ev);
+  });
+
+  // Clicking on the tongue body itself grabs the tongue handle immediately
+  elTongue.addEventListener('pointerdown', (ev) => {
+    ev.preventDefault();
+    dragKind = 'tongue';
+    resumeVoiceIfGesture();
+    applyDrag(ev);
+  });
+
+  // Clicking the soft palate flap toggles or drags velum
+  elVelum.addEventListener('pointerdown', (ev) => {
+    ev.preventDefault();
+    state.demoActive = false;
+    state.targetVelum = state.targetVelum > 0.35 ? 0.0 : 0.92;
+    if (FIXED || REDUCED) {
+      state.velum = state.targetVelum;
+      recomputeAcoustics(true);
+      renderAll();
+    }
+    updateButtons();
+    resumeVoiceIfGesture();
+    pushParamsToAudio();
+  });
+
+  window.addEventListener('pointermove', (ev) => {
+    if (!dragKind) return;
+    ev.preventDefault();
+    applyDrag(ev);
+  });
+  window.addEventListener('pointerup', () => {
+    if (dragKind) {
+      dragKind = null;
+      recomputeAcoustics(true);
+    }
+  });
+  window.addEventListener('pointercancel', () => { dragKind = null; });
+
+  // ---- Dock button listeners ----
+  btnVoice.addEventListener('click', () => {
+    state.demoActive = false;
+    if (!state.voicing) {
+      resumeVoiceIfGesture();
+    } else {
+      state.voicing = false;
+      state.singing = false;
+      pushParamsToAudio();
+      updateButtons();
+      updateAudioStatus();
+    }
+  });
+
+  btnSing.addEventListener('click', () => {
+    state.demoActive = false;
+    state.singing = !state.singing;
+    if (state.singing) {
+      state.singTime = 0.0;
+      resumeVoiceIfGesture();
+    }
+    updateButtons();
+  });
+
+  btnNasal.addEventListener('click', () => {
+    state.demoActive = false;
+    state.targetVelum = state.targetVelum > 0.35 ? 0.0 : 0.92;
+    if (FIXED || REDUCED) {
+      state.velum = state.targetVelum;
+      recomputeAcoustics(true);
+      renderAll();
+    }
+    updateButtons();
+    pushParamsToAudio();
+  });
+
+  vowelBtns.forEach(b => {
+    b.addEventListener('click', () => selectVowel(b.dataset.vowel, true));
+  });
+
+  pitchSlider.addEventListener('input', () => {
+    state.demoActive = false;
+    state.targetF0 = Number(pitchSlider.value);
+    if (FIXED || REDUCED) {
+      state.f0 = state.targetF0;
+      stepVisualWave(1 / 60);
+      renderAll();
+    }
+    updateButtons();
+    pushParamsToAudio();
+  });
+
+  // Keyboard shortcuts (1-7 vowels, N nasal, Space voice toggle)
+  window.addEventListener('keydown', (ev) => {
+    if (ev.target && (ev.target.tagName === 'INPUT' || ev.target.tagName === 'TEXTAREA')) return;
+    if (ev.key >= '1' && ev.key <= '7') {
+      selectVowel(E.VOWELS[Number(ev.key) - 1].id, true);
+    } else if (ev.key === 'n' || ev.key === 'N') {
+      btnNasal.click();
+    } else if (ev.key === ' ') {
+      ev.preventDefault();
+      btnVoice.click();
+    }
+  });
+
+  // ---- Waypoint interpolation helper ----
+  function sampleWaypoints(wps, tSec, loop) {
+    const dur = wps[wps.length - 1][0];
+    const t = loop ? (tSec % dur) : Math.min(tSec, dur);
+    for (let i = 0; i < wps.length - 1; i++) {
+      const a = wps[i], b = wps[i + 1];
+      if (t >= a[0] && t <= b[0]) {
+        const u = (t - a[0]) / Math.max(1e-6, b[0] - a[0]);
+        const s = u * u * (3 - 2 * u);
+        return [
+          a[1] + (b[1] - a[1]) * s,
+          a[2] + (b[2] - a[2]) * s,
+          a[3] + (b[3] - a[3]) * s,
+          a[4] + (b[4] - a[4]) * s,
+          a[5] + (b[5] - a[5]) * s,
+        ];
+      }
+    }
+    const last = wps[wps.length - 1];
+    return [last[1], last[2], last[3], last[4], last[5]];
+  }
+
+  // ---- Frame update ----
+  function advanceOneFrame(dt, doRender) {
+    state.simTime += dt;
+    state.frame++;
+
+    if (state.singing) {
+      state.singTime += dt;
+      const dur = SING_PHRASE[SING_PHRASE.length - 1][0];
+      if (state.singTime >= dur) {
+        state.singing = false;
+        updateButtons();
+      } else {
+        const [tx, ty, lip, vel, f0] = sampleWaypoints(SING_PHRASE, state.singTime, false);
+        // Subtle musical vibrato (+-1.8% at 5.4 Hz)
+        const vib = 1.0 + 0.018 * E.sinCosPi(state.singTime * 10.8)[0];
+        state.targetTx = tx; state.targetTy = ty; state.targetLip = lip;
+        state.targetVelum = vel; state.targetF0 = f0 * vib;
+        state.vowelId = '';
+      }
+    } else if (state.demoActive) {
+      state.demoTime += dt;
+      const [tx, ty, lip, vel, f0] = sampleWaypoints(DEMO_LOOP, state.demoTime, true);
+      state.targetTx = tx; state.targetTy = ty; state.targetLip = lip;
+      state.targetVelum = vel; state.targetF0 = f0;
+    }
+
+    const lerp = FIXED ? 1.0 : Math.min(1.0, dt * 14.0);
+    const prevTx = state.tx, prevTy = state.ty, prevLip = state.lip, prevVel = state.velum;
+    state.tx += (state.targetTx - state.tx) * lerp;
+    state.ty += (state.targetTy - state.ty) * lerp;
+    state.lip += (state.targetLip - state.lip) * lerp;
+    state.velum += (state.targetVelum - state.velum) * lerp;
+    state.f0 += (state.targetF0 - state.f0) * lerp;
+
+    const changed = Math.abs(state.tx - prevTx) + Math.abs(state.ty - prevTy) +
+      Math.abs(state.lip - prevLip) + Math.abs(state.velum - prevVel) > 1e-5;
+    if (changed || state.frame === 1) {
+      recomputeAcoustics(false);
+    }
+    pushParamsToAudio();
+    stepVisualWave(dt);
+
+    if (doRender) {
+      renderAll();
+    }
+    window.__frame = state.frame;
+    window.__state = snapshotState();
+  }
+
+  function snapshotState() {
+    return {
+      ready: state.ready,
+      frame: state.frame,
+      vowel: state.vowelId,
+      ipa: state.ipa,
+      tx: +state.tx.toFixed(4),
+      ty: +state.ty.toFixed(4),
+      lip: +state.lip.toFixed(4),
+      velum: +state.velum.toFixed(4),
+      f0: +state.f0.toFixed(2),
+      f1: state.f1,
+      f2: state.f2,
+      f3: state.f3,
+      dipHz: state.dipHz,
+      dipDb: state.dipDb,
+      voicing: state.voicing,
+      singing: state.singing,
+      audioMode: state.audioMode,
+      workletQuanta: state.workletQuanta,
+      specHash: state.specHash,
+      wavHash: state.wavHash,
+      logCount: state.log.length,
+    };
+  }
+
+  // ---- Public API for functional tests & offline replay ----
+  window.vocalTract = {
+    state: () => Object.assign(snapshotState(), { log: state.log.slice() }),
+    selectVowel: (id) => {
+      state.demoActive = false;
+      state.singing = false;
+      selectVowel(id, false);
+      state.tx = state.targetTx; state.ty = state.targetTy; state.lip = state.targetLip;
+      recomputeAcoustics(true);
+      stepVisualWave(1 / 60);
+      renderAll();
+      return snapshotState();
+    },
+    setParams: (p) => {
+      state.demoActive = false;
+      state.singing = false;
+      if (typeof p.tx === 'number') state.targetTx = state.tx = E.clamp(p.tx, 0, 1);
+      if (typeof p.ty === 'number') state.targetTy = state.ty = E.clamp(p.ty, 0, 1);
+      if (typeof p.lip === 'number') state.targetLip = state.lip = E.clamp(p.lip, 0, 1);
+      if (typeof p.velum === 'number') state.targetVelum = state.velum = E.clamp(p.velum, 0, 1);
+      if (typeof p.f0 === 'number') state.targetF0 = state.f0 = E.clamp(p.f0, 85, 320);
+      state.vowelId = p.vowel || '';
+      recomputeAcoustics(true);
+      stepVisualWave(1 / 60);
+      updateButtons();
+      pushParamsToAudio();
+      renderAll();
+      return snapshotState();
+    },
+    setVoice: async (on) => {
+      state.demoActive = false;
+      state.voicing = Boolean(on);
+      if (on) await ensureAudio();
+      if (audioCtx && audioCtx.state === 'suspended') {
+        await audioCtx.resume().catch(() => {});
+      }
+      pushParamsToAudio();
+      updateButtons();
+      updateAudioStatus();
+      return snapshotState();
+    },
+    probeAudio: () => {
+      if (!analyserNode) return { rms: 0, mode: state.audioMode, quanta: state.workletQuanta };
+      const buf = new Float32Array(analyserNode.fftSize);
+      analyserNode.getFloatTimeDomainData(buf);
+      let s = 0;
+      for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i];
+      return {
+        rms: +Math.sqrt(s / buf.length).toFixed(5),
+        mode: state.audioMode,
+        quanta: state.workletQuanta,
+        sampleRate: audioCtx ? audioCtx.sampleRate : 0,
+      };
+    },
+    renderSamples: (n) => {
+      const N = n || 512;
+      const tmp = E.createSynth(SEED);
+      tmp.setAreas(lastOralAreas, lastNasalAreas);
+      const w = new Float64Array(N);
+      for (let i = 0; i < N; i++) w[i] = tmp.stepAudio(state.f0, 1.0, 0.04);
+      return { hash: E.hashFloats(w, 1e6), n: N };
+    },
+    handleScreenPos: (which) => {
+      const map = { tongue: elHandleTongue, lip: elHandleLip, velum: elHandleVelum, pitch: elHandlePitch, ipa: elIpaMarker };
+      const el = map[which];
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    },
+  };
+
+  // ---- ?fixed deterministic stepping ----
+  window.step = function (n) {
+    const steps = Math.max(1, n | 0);
+    for (let i = 0; i < steps; i++) {
+      advanceOneFrame(1 / 60, i === steps - 1);
+    }
+    return window.__state;
+  };
+
+  // ---- Init ----
+  initCharts();
+  updateSvgLayout();
+  window.addEventListener('resize', () => {
+    updateSvgLayout();
+    renderAll();
+  });
+
+  // In ?fixed / ?og / reduced-motion, pre-populate an expressive vowel glide trail [u -> a -> i]
+  if (FIXED || OG || REDUCED) {
+    const trailPts = [];
+    for (let k = 0; k <= 24; k++) {
+      const t = (k / 24) * 3.6; // smooth arc from [u] through [a] up to [i]
+      const u = k / 24;
+      let tx, ty, lip;
+      if (u < 0.5) {
+        const s = u * 2;
+        tx = 0.10 + (0.14 - 0.10) * s;
+        ty = 0.92 + (0.06 - 0.92) * s;
+        lip = 0.08 + (0.94 - 0.08) * s;
+      } else {
+        const s = (u - 0.5) * 2;
+        tx = 0.14 + (0.94 - 0.14) * s;
+        ty = 0.06 + (0.87 - 0.06) * s;
+        lip = 0.94 + (0.78 - 0.94) * s;
+      }
+      const anl = E.analyzeTract(E.oralAreas(tx, ty, lip), E.nasalAreas(0.0), 111);
+      const pf1 = anl.peaks[0] ? anl.peaks[0].freq : 500;
+      const pf2 = anl.peaks[1] ? anl.peaks[1].freq : 1500;
+      trailPts.push(ipaToXY(pf1, pf2));
+    }
+    trail = trailPts;
+  }
+
+  // Initial acoustic solve & warm up visual pressure wave
+  recomputeAcoustics(true);
+  visSynth.setAreas(lastOralAreas, lastNasalAreas);
+  for (let n = 0; n < 480; n++) {
+    const s = visSynth.stepAudio(state.f0, 1.0, 0.035);
+    if (n >= 384) liveWave[n - 384] = s;
+  }
+  const initSnap = visSynth.snapshotPressures();
+  livePOral = initSnap.pOral;
+  livePNasal = initSnap.pNasal;
+  state.simTime = 0.35;
+  state.ready = true;
+  updateButtons();
+  updateAudioStatus();
+  renderAll();
+  window.__frame = 0;
+  window.__state = snapshotState();
+
+  // Live rAF loop (disabled under ?fixed; gentle single-frame static under reduced-motion)
+  if (!FIXED) {
+    let lastTs = performance.now();
+    function loop(ts) {
+      requestAnimationFrame(loop);
+      const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+      lastTs = ts;
+      if (REDUCED && !state.voicing && !state.singing && !dragKind) return;
+      advanceOneFrame(dt, true);
+    }
+    requestAnimationFrame(loop);
+  }
+})();
+
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+ "slug": "vocal-tract",
+ "title": "Vocal Tract",
+ "no": "073",
+ "date": "2026-12-11",
+ "kind": "Vocal tract synth · AudioWorklet",
+ "blurb": "Shape a cut-paper human vocal tract to synthesize live vowels in an AudioWorklet thread. Drag the tongue, round the lips, or open the soft palate across 44 oral and 28 nasal Kelly–Lochbaum waveguide sections while watching F1–F3 formants and nasal antiresonances shift across the IPA chart.",
+ "color": "#b8543c",
+ "exhibit": "vocalTract",
+ "lane": "web"
+}
