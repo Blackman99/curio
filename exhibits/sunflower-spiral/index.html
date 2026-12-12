@@ -1,0 +1,1702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phyllotaxis — Curio</title>
+<meta name="description" content="Turn the angle between a sunflower's seeds and watch 1,000 seeds pack perfectly at 137.5°, fall into spokes 0.4° away, or let a growing bud discover the golden angle by itself.">
+<meta property="og:title" content="Phyllotaxis — Curio">
+<meta property="og:description" content="Why sunflowers count 55 and 89 spirals: twist the divergence angle of a 1,000-seed head, then let a growing bud find 137.5° on its own.">
+<meta property="og:image" content="https://blackman99.github.io/curio/sunflower-spiral/og.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Phyllotaxis — Curio">
+<meta name="twitter:description" content="Why sunflowers count 55 and 89 spirals: twist the divergence angle of a 1,000-seed head, then let a growing bud find 137.5° on its own.">
+<meta name="twitter:image" content="https://blackman99.github.io/curio/sunflower-spiral/og.png">
+<link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Petrona:ital,wght@0,400;0,600;0,800;1,400;1,600&family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sky: #a8d2ef;
+  --ink: #2a2014;
+  --ink-2: #4d4130;
+  --ink-3: #6f634f;
+  --glass: rgba(255, 252, 243, 0.80);
+  --glass-hi: rgba(255, 253, 248, 0.92);
+  --line: rgba(74, 58, 30, 0.16);
+  --sun: #e2681a;
+  --sun-deep: #b8500f;
+  --sun-pale: #fde7d4;
+  --serif: 'Petrona', Georgia, 'Times New Roman', serif;
+  --sans: 'Onest', 'Helvetica Neue', Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--sky);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1.45;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+#bg { position: fixed; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+#stage {
+  position: fixed; inset: 0;
+  width: 100%; height: 100%;
+  display: block;
+  touch-action: none;
+  cursor: grab;
+}
+#stage.twisting { cursor: grabbing; }
+
+/* ---------- title, floating in the sky ---------- */
+.mast {
+  position: fixed; top: 22px; left: 28px;
+  width: min(340px, 34vw);
+  z-index: 3;
+}
+.mast .back {
+  display: inline-block;
+  font: 600 13px/1 var(--sans);
+  letter-spacing: .02em;
+  color: var(--ink);
+  text-decoration: none;
+  padding: 7px 11px 7px 9px;
+  border-radius: 999px;
+  background: var(--glass);
+  box-shadow: 0 1px 0 rgba(255,255,255,.7) inset, 0 6px 18px -10px rgba(40, 60, 90, .45);
+}
+.mast .back:hover { background: var(--glass-hi); }
+.mast .kicker {
+  margin: 14px 0 2px;
+  font: 500 12px/1.2 var(--sans);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: rgba(28, 42, 64, .72);
+}
+.mast h1 {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 800;
+  font-style: italic;
+  font-size: clamp(40px, 4.6vw, 64px);
+  line-height: .95;
+  letter-spacing: -.015em;
+  color: #1f2d44;
+}
+.mast .lede {
+  margin: 10px 0 0;
+  font-family: var(--serif);
+  font-size: 17px;
+  line-height: 1.38;
+  color: #1d2a40;
+  max-width: 330px;
+}
+.mast .lede b { font-weight: 600; color: #1f2d44; }
+
+details.what { margin-top: 12px; max-width: 340px; }
+details.what summary {
+  display: inline-flex; align-items: center; gap: 7px;
+  list-style: none; cursor: pointer;
+  font: 600 13px/1 var(--sans);
+  color: #1f2d44;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(31, 45, 68, .22);
+  background: rgba(255, 255, 255, .42);
+}
+details.what summary::-webkit-details-marker { display: none; }
+details.what summary::before { content: '+'; font-weight: 700; }
+details.what[open] summary::before { content: '–'; }
+details.what .body {
+  margin-top: 8px;
+  max-height: min(56vh, 520px);
+  overflow: auto;
+  padding: 14px 16px 6px;
+  border-radius: 14px;
+  background: var(--glass-hi);
+  box-shadow: 0 18px 40px -22px rgba(30, 45, 70, .6);
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+details.what .body p { margin: 0 0 10px; }
+details.what .body ul { margin: 0 0 10px; padding-left: 18px; }
+details.what .body li { margin-bottom: 4px; }
+details.what .body code { font-family: var(--sans); font-weight: 600; color: var(--ink); }
+details.what .body h3 { margin: 12px 0 4px; font: 600 15px/1.2 var(--serif); color: var(--ink); }
+
+/* ---------- read-out card, top right ---------- */
+.read {
+  position: fixed; top: 22px; right: 26px;
+  width: 248px;
+  z-index: 3;
+  padding: 14px 16px 12px;
+  border-radius: 18px;
+  background: var(--glass);
+  box-shadow: 0 1px 0 rgba(255,255,255,.8) inset, 0 20px 44px -26px rgba(30, 50, 80, .55);
+  -webkit-backdrop-filter: blur(10px) saturate(1.1);
+  backdrop-filter: blur(10px) saturate(1.1);
+}
+.read .angle {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 46px;
+  line-height: 1;
+  letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums lining-nums;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.read .angle .deg { font-weight: 400; color: var(--ink-3); }
+.read .cap { font-size: 12.5px; color: var(--ink-3); line-height: 1.3; }
+.read .row { display: flex; align-items: baseline; gap: 8px; margin-top: 11px; padding-top: 10px; border-top: 1px solid var(--line); }
+.read .row .v { font: 600 22px/1 var(--serif); font-variant-numeric: tabular-nums lining-nums; color: var(--ink); white-space: nowrap; }
+.read .row .v svg { vertical-align: -1px; margin: 0 2px 0 1px; }
+.read .row .cap { flex: 1; }
+.read .verdict { color: var(--sun-deep); font-weight: 600; }
+#trace { display: none; width: 216px; height: 74px; margin-top: 8px; }
+body.bud #trace { display: block; }
+
+/* ---------- dock: the ruler + a few chips ---------- */
+.dock {
+  position: fixed; left: 50%; bottom: 16px;
+  transform: translateX(-50%);
+  width: min(1000px, calc(100vw - 32px));
+  z-index: 4;
+  padding: 10px 12px 10px;
+  border-radius: 22px;
+  background: var(--glass);
+  box-shadow: 0 1px 0 rgba(255,255,255,.85) inset, 0 22px 50px -28px rgba(20, 40, 70, .6);
+  -webkit-backdrop-filter: blur(12px) saturate(1.15);
+  backdrop-filter: blur(12px) saturate(1.15);
+}
+.ruler-wrap { position: relative; height: 60px; }
+#tape {
+  display: block; width: 100%; height: 60px;
+  border-radius: 14px;
+  cursor: ew-resize;
+  touch-action: none;
+  outline: none;
+}
+#tape:focus-visible { box-shadow: 0 0 0 2px var(--sun); }
+.chips { display: flex; align-items: center; gap: 7px; margin-top: 8px; flex-wrap: nowrap; }
+.chips .sp { flex: 1; }
+.chip {
+  appearance: none; border: 0; cursor: pointer;
+  font: 600 13px/1 var(--sans);
+  color: var(--ink);
+  padding: 9px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .7);
+  box-shadow: 0 0 0 1px rgba(60, 45, 20, .14) inset;
+  white-space: nowrap;
+  transition: background .15s, box-shadow .15s, color .15s;
+}
+.chip small { font-weight: 500; color: var(--ink-3); margin-left: 4px; }
+.chip:hover { background: #fff; }
+.chip[aria-pressed="true"] { background: var(--sun); color: #fff; box-shadow: none; }
+.chip[aria-pressed="true"] small { color: rgba(255,255,255,.85); }
+.chip.go { background: #1b2940; color: #fff; box-shadow: none; }
+.chip.go:hover { background: #2c4466; }
+.chip:focus-visible { outline: 2px solid var(--sun); outline-offset: 2px; }
+.hint { font-size: 12px; color: var(--ink-3); white-space: nowrap; }
+.bud-only { display: none !important; }
+body.bud .bud-only { display: inline-flex !important; }
+body.bud .flower-only { display: none !important; }
+.growth { align-items: center; gap: 9px; font: 600 13px/1 var(--sans); color: var(--ink); white-space: nowrap; }
+.growth input[type=range] { width: 210px; accent-color: var(--sun); }
+.growth output { font: 600 15px/1 var(--serif); font-variant-numeric: tabular-nums; min-width: 52px; }
+
+html.fixed *, html.fixed *::before, html.fixed *::after { transition: none !important; animation: none !important; }
+
+/* ---------- og card ---------- */
+html.og .dock, html.og details.what, html.og .mast .back { display: none; }
+html.og .mast { top: 64px; left: 64px; width: 470px; }
+html.og .mast h1 { font-size: 92px; }
+html.og .mast .kicker { font-size: 15px; margin-top: 0; }
+html.og .mast .lede { font-size: 23px; max-width: 450px; margin-top: 18px; }
+html.og .read { top: auto; bottom: 64px; left: 64px; right: auto; width: 300px; }
+
+/* ---------- compact heights (hall iframe ~717px) ---------- */
+@media (max-height: 740px) {
+  .mast { top: 16px; left: 20px; }
+  .mast .kicker { margin-top: 10px; }
+  .mast h1 { font-size: clamp(36px, 4vw, 52px); }
+  .mast .lede { font-size: 15.5px; }
+  .read { top: 16px; right: 18px; padding: 12px 14px 10px; }
+  .read .angle { font-size: 38px; }
+  .dock { bottom: 10px; padding: 8px 10px; }
+  .ruler-wrap, #tape { height: 52px; }
+}
+html.og .mast { top: 64px; }
+
+/* ---------- phones ---------- */
+@media (max-width: 760px) {
+  body { font-size: 14px; }
+  .mast { top: 12px; left: 14px; right: 14px; width: auto; }
+  .mast .back { padding: 6px 10px 6px 8px; font-size: 12px; }
+  .mast .kicker { display: none; }
+  .mast h1 { font-size: 34px; margin-top: 8px; }
+  .mast .lede { font-size: 14px; margin-top: 5px; max-width: none; }
+  details.what { position: fixed; top: 12px; right: 14px; margin: 0; max-width: calc(100vw - 28px); }
+  details.what summary { padding: 6px 10px; font-size: 12px; background: rgba(255,255,255,.7); }
+  details.what[open] { left: 14px; }
+  details.what .body { max-height: 62vh; }
+  .read { top: auto; bottom: 150px; left: 8px; right: 8px; width: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 10px; padding: 8px 12px; border-radius: 14px; }
+  .read .angle { font-size: 26px; }
+  .read .cap { display: none; }
+  .read .row { margin: 0; padding: 0; border: 0; gap: 4px; }
+  .read .row .v { font-size: 17px; }
+  #trace { width: 100%; height: 46px; margin-top: 4px; }
+  .dock { width: calc(100vw - 16px); bottom: 8px; padding: 8px 8px 8px; border-radius: 18px; }
+  .ruler-wrap, #tape { height: 54px; }
+  .chips { overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chips .sp, .hint { display: none; }
+  .chip { padding: 9px 11px; font-size: 12.5px; }
+  .growth input[type=range] { width: 120px; }
+  body.bud .chips { flex-wrap: wrap; overflow: visible; row-gap: 6px; }
+  body.bud .growth { flex: 1 1 100%; }
+  body.bud .growth input[type=range] { flex: 1; width: auto; }
+  body.bud .chip { padding: 8px 10px; }
+  body.bud .read { bottom: 160px; }
+}
+@media (max-width: 760px) and (max-height: 700px) {
+  .mast .lede { display: none; }
+}
+</style>
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+<canvas id="stage" aria-label="A sunflower head of 1,000 seeds. Twist it or drag the ruler to change the angle between seeds."></canvas>
+
+<header class="mast">
+  <a class="back" href="../">← Curio</a>
+  <span class="kicker">Curio · No. 074 · Phyllotaxis</span>
+  <h1>Phyllotaxis</h1>
+  <p class="lede" id="lede">A sunflower sets every new seed one fixed turn past the last. At <b>137.5°</b> a thousand seeds fill the head without a gap. Turn it <b>0.4°</b> and they fall into spokes.</p>
+  <details class="what" id="what">
+    <summary>What is this?</summary>
+    <div class="body"><p><strong>What you are turning.</strong> A sunflower head grows from its centre outwards, setting down one floret at a time, each a fixed turn past the one before. Following <strong>Vogel (1979)</strong>, floret <em>n</em> sits at angle <em>n</em>·α and radius √(<em>n</em> + ½), so every seed gets the same share of area. The head here has 1,000 seeds; the ruler and the twist both change α, and everything you see is recomputed from scratch.</p>
+
+<h3>Why 137.5°</h3>
+<p>The golden angle is 360° × (1 − 1/φ) = 137.50776°, where φ = (1 + √5)/2. Its continued fraction is all ones, so no multiple of it ever comes close to a whole number of turns, and seeds never stack up along a line. The page measures this directly: if every seed were a disc as large as the closest pair of seeds allows, the discs would cover <strong>59.8%</strong> of the head at the golden angle (a perfect honeycomb would cover 90.7%). At 137.1° the outer seeds fall into 21 spokes and the cover drops to <strong>8.2%</strong>; at 135° (3/8 of a turn) there are just 8 straight arms and 0.4%.</p>
+
+<h3>Counting the spirals</h3>
+<p>The spirals you see are not drawn on: they join each seed to its two nearest neighbours. Near the rim of the golden head those neighbours are 55 and 89 seeds back, so there are 55 spirals one way and 89 the other — consecutive Fibonacci numbers. At 99.502° (the Lucas angle, 360°/(φ² + 1)) the rim shows 47 and 76, from the Lucas series 1, 3, 4, 7, 11, 18, 29, 47, 76. Real heads do this too: Swinton, Ochu and the Turing's Sunflowers consortium (2016) collected 657 sunflowers; of 768 spiral counts in their most reliable subset, 565 were Fibonacci numbers, and a handful of heads, such as one with (76, 47), followed the Lucas series.</p>
+
+<h3>The meadow on the ruler</h3>
+<p>Each blade of grass on the ruler is one angle between 90° and 180°, every 0.02° (4,501 heads of 1,000 seeds). Its height is how well that angle packs. The tallest blade is at 137.50° (59.7%); the next tallest, at 99.50°, is the Lucas angle. Simple fractions of a turn (1/3, 3/8, 2/5, 1/2) sit in bare patches.</p>
+
+<h3>Grow it from a bud</h3>
+<p>Nobody hands a plant an angle. In <strong>Douady &amp; Couder's (1996)</strong> iterative model, which follows Hofmeister's rule, each new bud (primordium) forms on the rim of the growing tip, at the point where older buds crowd it least: where their summed repulsion 1/<em>d</em>³ is smallest. Then every bud drifts outward by the same factor per bud, <em>a</em> = e<sup><em>G</em></sup>. The page runs exactly that: it searches 360 points around the rim, refines the minimum by golden-section search, and grows everything outward. It starts with two opposite buds, as in grass, with <em>G</em> easing down from 1. At <em>G</em> = 0.01 the angle settles at <strong>137.45°</strong> with (13, 21) spirals; the paper reports 137.47° and (13, 21). Slide the growth up and the pattern climbs back down the ladder, through (8, 13), (5, 8) and (2, 3), until at ×2.7 per bud the buds simply alternate 180° apart, as leaves do on grass. Start instead from eight buds already set 99.5° apart (the paper's “forced” start) at <em>G</em> = 0.04, and the bud keeps the Lucas branch at 99.21°.</p>
+
+<h3>What is computed, and what is drawn</h3>
+<p>Computed live: every seed position, each seed's two nearest neighbours, the spiral counts and their winding, the cover figure, the 4,501-angle meadow, and every step of the bud model. The page uses its own sine, cosine and exponential written from plain arithmetic, so an independent Python reference reproduces all of these numbers bit for bit. Drawn for looks: the sky, the field, the petals and the shading of the seeds (each seed is sized from its own nearest-neighbour gap). In the bud, young buds are green and the oldest, outermost ones turn into petals, as in a real head, where the outer florets are the oldest.</p>
+
+<p><strong>Sources.</strong> H. Vogel (1979), “A better way to construct the sunflower head”, <em>Mathematical Biosciences</em> 44:179–189. S. Douady &amp; Y. Couder (1996), “Phyllotaxis as a dynamical self organizing process, Part I”, <em>Journal of Theoretical Biology</em> 178:255–274. J. Swinton, E. Ochu &amp; the MSI Turing's Sunflower Consortium (2016), “Novel Fibonacci and non-Fibonacci structure in the sunflower”, <em>Royal Society Open Science</em> 3:160091.</p>
+</div>
+  </details>
+</header>
+
+<aside class="read" id="read" aria-live="polite">
+  <div class="angle"><span id="ang">137.508</span><span class="deg">°</span></div>
+  <div class="cap" id="angCap">turn from each seed to the next</div>
+  <div class="row">
+    <span class="v" id="spir"><svg width="10" height="10" aria-hidden="true"><circle cx="5" cy="5" r="4.5" fill="#f07a1e"/></svg><span id="spA">55</span><span id="spBw"> <svg width="10" height="10" aria-hidden="true"><circle cx="5" cy="5" r="4.5" fill="#1f9c8c"/></svg><span id="spB">89</span></span></span>
+    <span class="cap" id="spCap">spirals at the rim, one each way</span>
+  </div>
+  <div class="row" id="fillRow">
+    <span class="v" id="fill">59.8%</span>
+    <span class="cap" id="fillCap">of the head filled by equal seeds</span>
+  </div>
+  <canvas id="trace" aria-hidden="true"></canvas>
+</aside>
+
+<div class="dock" id="dock">
+  <div class="ruler-wrap flower-only">
+    <canvas id="tape" tabindex="0" role="slider" aria-label="Divergence angle in degrees" aria-valuemin="90" aria-valuemax="180" aria-valuenow="137.508"></canvas>
+  </div>
+  <div class="chips">
+    <button class="chip flower-only" data-angle="golden" aria-pressed="true">137.508°<small>golden</small></button>
+    <button class="chip flower-only" data-angle="137.1" aria-pressed="false">137.1°<small>0.4° off</small></button>
+    <button class="chip flower-only" data-angle="lucas" aria-pressed="false">99.502°<small>Lucas</small></button>
+    <button class="chip flower-only" data-angle="135" aria-pressed="false">135°<small>3/8 turn</small></button>
+    <button class="chip flower-only" id="btnSpirals" aria-pressed="false">Show spirals</button>
+    <span class="sp flower-only"></span>
+    <span class="hint flower-only" id="hint">twist the flower · tap a seed</span>
+    <button class="chip go flower-only" id="btnBud">Grow it from a bud →</button>
+
+    <label class="growth bud-only" for="gRange">Growth per bud
+      <input id="gRange" type="range" min="0" max="1000" step="1" value="0">
+      <output id="gOut">×1.010</output>
+    </label>
+    <button class="chip bud-only" id="btnGrass" aria-pressed="true">Start: 2 opposite buds</button>
+    <button class="chip bud-only" id="btnLucas" aria-pressed="false">Start: Lucas</button>
+    <button class="chip bud-only" id="btnAgain">Grow again</button>
+    <span class="sp bud-only"></span>
+    <button class="chip go bud-only" id="btnBack">← Back to the flower</button>
+  </div>
+</div>
+
+<script>
+/* Phyllotaxis engine — Vogel (1979) seed heads + Douady & Couder (1996) iterative bud model.
+   Pure float64 arithmetic with our own sine/cosine/exp so a Python reference can match bit for bit. */
+function makePhylloEngine() {
+  'use strict';
+  const HALF_PI = 1.5707963267948966;
+  const PHI = (1 + Math.sqrt(5)) / 2;
+  const GOLDEN_TURNS = 2 - PHI;                 // 0.381966… turn = 137.50776…°
+  const LUCAS_TURNS = 1 / (PHI * PHI + 1);      // 0.276393… turn = 99.50155…°  (Lucas series 1,3,4,7,11,18,29,47,76…)
+  const GOLDEN_DEG = GOLDEN_TURNS * 360;
+  const LUCAS_DEG = LUCAS_TURNS * 360;
+
+  // Taylor coefficients built by the same sequence of float operations in JS and Python.
+  const SC = [], CC = [], EC = [];
+  (function () {
+    let f = 1;
+    for (let k = 1; k <= 27; k++) {
+      f = f * k;
+      if (k % 2 === 1) SC.push(((k - 1) / 2) % 2 === 0 ? 1 / f : -1 / f);
+      else CC.push((k / 2) % 2 === 0 ? 1 / f : -1 / f);
+    }
+    let g = 1;
+    EC.push(1);
+    for (let k = 1; k <= 12; k++) { g = g * k; EC.push(1 / g); }
+  })();
+
+  const CS = new Float64Array(2);
+  // cos and sin of a whole-turn angle u (u = 1 is 360°); results land in CS[0], CS[1]
+  function cs(u) {
+    let v = u - Math.floor(u);
+    if (v >= 1) v = 0;
+    const w = v * 4;
+    const q = Math.floor(w);
+    const y = (w - q) * HALF_PI;
+    const y2 = y * y;
+    let ps = SC[SC.length - 1];
+    for (let i = SC.length - 2; i >= 0; i--) ps = ps * y2 + SC[i];
+    const s0 = y * ps;
+    let pc = CC[CC.length - 1];
+    for (let i = CC.length - 2; i >= 0; i--) pc = pc * y2 + CC[i];
+    const c0 = 1 + y2 * pc;
+    if (q === 0) { CS[0] = c0; CS[1] = s0; }
+    else if (q === 1) { CS[0] = -s0; CS[1] = c0; }
+    else if (q === 2) { CS[0] = -c0; CS[1] = -s0; }
+    else { CS[0] = s0; CS[1] = -c0; }
+    return CS;
+  }
+
+  function expS(x) {
+    let m = 0, y = x;
+    while (y > 0.03125) { y = y * 0.5; m++; }
+    let p = EC[EC.length - 1];
+    for (let i = EC.length - 2; i >= 0; i--) p = p * y + EC[i];
+    for (let i = 0; i < m; i++) p = p * p;
+    return p;
+  }
+
+  // ---------- Vogel head: seed n at r = sqrt(n + 1/2), theta = n * a ----------
+  function layout(aTurns, N, X, Y) {
+    for (let n = 0; n < N; n++) {
+      cs(n * aTurns);
+      const r = Math.sqrt(n + 0.5);
+      X[n] = r * CS[0];
+      Y[n] = r * CS[1];
+    }
+  }
+
+  const CELL = 2.0;
+  let gHead = null, gNext = null, gCap = 0;
+  function buildGrid(X, Y, N) {
+    const R = Math.sqrt(N + 0.5) + 2;
+    const G = Math.ceil((2 * R) / CELL) + 1;
+    if (!gHead || gHead.length < G * G) gHead = new Int32Array(G * G);
+    gHead.fill(-1, 0, G * G);
+    if (gCap < N) { gNext = new Int32Array(N); gCap = N; }
+    for (let i = N - 1; i >= 0; i--) {
+      const cx = Math.floor((X[i] + R) / CELL), cy = Math.floor((Y[i] + R) / CELL);
+      const c = cy * G + cx;
+      gNext[i] = gHead[c];
+      gHead[c] = i;
+    }
+    return { R, G };
+  }
+
+  // two nearest neighbours of every seed (ties broken by the smaller index)
+  function neighbours(X, Y, N, D1, J1, D2, J2) {
+    const { R, G } = buildGrid(X, Y, N);
+    const lim = CELL * CELL;
+    let dmin2 = Infinity;
+    for (let i = 0; i < N; i++) {
+      const xi = X[i], yi = Y[i];
+      const cx = Math.floor((xi + R) / CELL), cy = Math.floor((yi + R) / CELL);
+      let b1 = Infinity, j1 = -1, b2 = Infinity, j2 = -1;
+      for (let gy = cy - 1; gy <= cy + 1; gy++) {
+        if (gy < 0 || gy >= G) continue;
+        for (let gx = cx - 1; gx <= cx + 1; gx++) {
+          if (gx < 0 || gx >= G) continue;
+          for (let j = gHead[gy * G + gx]; j !== -1; j = gNext[j]) {
+            if (j === i) continue;
+            const dx = X[j] - xi, dy = Y[j] - yi;
+            const d2 = dx * dx + dy * dy;
+            if (d2 < b1 || (d2 === b1 && j < j1)) { b2 = b1; j2 = j1; b1 = d2; j1 = j; }
+            else if (d2 < b2 || (d2 === b2 && j < j2)) { b2 = d2; j2 = j; }
+          }
+        }
+      }
+      if (!(b2 <= lim)) { // not provably complete: fall back to every seed
+        b1 = Infinity; j1 = -1; b2 = Infinity; j2 = -1;
+        for (let j = 0; j < N; j++) {
+          if (j === i) continue;
+          const dx = X[j] - xi, dy = Y[j] - yi;
+          const d2 = dx * dx + dy * dy;
+          if (d2 < b1 || (d2 === b1 && j < j1)) { b2 = b1; j2 = j1; b1 = d2; j1 = j; }
+          else if (d2 < b2 || (d2 === b2 && j < j2)) { b2 = d2; j2 = j; }
+        }
+      }
+      D1[i] = b1; J1[i] = j1; D2[i] = b2; J2[i] = j2;
+      if (b1 < dmin2) dmin2 = b1;
+    }
+    return dmin2;
+  }
+
+  // smallest seed-to-seed distance only (for the packing curve)
+  function minDist2(X, Y, N) {
+    const { R, G } = buildGrid(X, Y, N);
+    const lim = CELL * CELL;
+    let dmin2 = Infinity;
+    for (let i = 0; i < N; i++) {
+      const xi = X[i], yi = Y[i];
+      const cx = Math.floor((xi + R) / CELL), cy = Math.floor((yi + R) / CELL);
+      let b = Infinity;
+      for (let gy = cy - 1; gy <= cy + 1; gy++) {
+        if (gy < 0 || gy >= G) continue;
+        for (let gx = cx - 1; gx <= cx + 1; gx++) {
+          if (gx < 0 || gx >= G) continue;
+          for (let j = gHead[gy * G + gx]; j !== -1; j = gNext[j]) {
+            if (j === i) continue;
+            const dx = X[j] - xi, dy = Y[j] - yi;
+            const d2 = dx * dx + dy * dy;
+            if (d2 < b) b = d2;
+          }
+        }
+      }
+      if (!(b <= lim)) {
+        b = Infinity;
+        for (let j = 0; j < N; j++) {
+          if (j === i) continue;
+          const dx = X[j] - xi, dy = Y[j] - yi;
+          const d2 = dx * dx + dy * dy;
+          if (d2 < b) b = d2;
+        }
+      }
+      if (b < dmin2) dmin2 = b;
+    }
+    return dmin2;
+  }
+
+  // winding of the spiral family that links seed n to seed n + k
+  function windingOf(k, aTurns) {
+    let d = k * aTurns;
+    d = d - Math.floor(d);
+    return d < 0.5 ? 1 : -1;   // +1 counter-clockwise outward, -1 clockwise
+  }
+
+  // contact parastichies at the rim: index gaps to the two nearest neighbours of the outer 15 % of seeds
+  function parastichies(aTurns, N, J1, J2) {
+    const lo = Math.floor(0.85 * N);
+    const counts = new Map();
+    for (let i = lo; i < N; i++) {
+      for (const j of [J1[i], J2[i]]) {
+        if (j < 0) continue;
+        const k = Math.abs(i - j);
+        counts.set(k, (counts.get(k) || 0) + 1);
+      }
+    }
+    const ent = [...counts.entries()].sort((p, q) => (q[1] - p[1]) || (p[0] - q[0]));
+    let a = ent.length ? ent[0][0] : 0, b = ent.length > 1 ? ent[1][0] : 0;
+    let ca = ent.length ? ent[0][1] : 0, cb = ent.length > 1 ? ent[1][1] : 0;
+    if (b && b < a) { const t = a; a = b; b = t; const tc = ca; ca = cb; cb = tc; }
+    return { a, b, wa: a ? windingOf(a, aTurns) : 0, wb: b ? windingOf(b, aTurns) : 0, ca, cb, votes: 2 * (N - lo) };
+  }
+
+  // one full analysis of a head
+  function analyse(aDeg, N) {
+    const aTurns = aDeg / 360;
+    const X = new Float64Array(N), Y = new Float64Array(N);
+    const D1 = new Float64Array(N), D2 = new Float64Array(N);
+    const J1 = new Int32Array(N), J2 = new Int32Array(N);
+    layout(aTurns, N, X, Y);
+    const dmin2 = neighbours(X, Y, N, D1, J1, D2, J2);
+    const para = parastichies(aTurns, N, J1, J2);
+    return { aDeg, aTurns, N, X, Y, D1, J1, D2, J2, dmin2, fill: dmin2 / 4, para };
+  }
+
+  // packing curve: fill(a) = dmin^2 / 4  (fraction of the head covered by N equal, non-overlapping discs)
+  const CURVE = { a0: 90, a1: 180, step: 0.02 };
+  CURVE.n = Math.round((CURVE.a1 - CURVE.a0) / CURVE.step) + 1;
+  function curveAngle(i) { return CURVE.a0 + i * CURVE.step; }
+  function makeCurveRunner(N) {
+    const X = new Float64Array(N), Y = new Float64Array(N);
+    const out = new Float64Array(CURVE.n);
+    let i = 0;
+    return {
+      out,
+      get done() { return i >= CURVE.n; },
+      get index() { return i; },
+      run(budgetMs, now) {
+        const t0 = now ? now() : 0;
+        while (i < CURVE.n) {
+          layout(curveAngle(i) / 360, N, X, Y);
+          out[i] = minDist2(X, Y, N) / 4;
+          i++;
+          if (budgetMs > 0 && now && (i & 7) === 0 && now() - t0 > budgetMs) break;
+        }
+        return i >= CURVE.n;
+      }
+    };
+  }
+
+  // ---------- Douady & Couder iterative model (Hofmeister rule) ----------
+  // New primordium on the apex circle (radius 1) at the minimum of E = sum 1/d^3 over older primordia;
+  // every primordium drifts outward by exp(G) per plastochron (exponential apical growth, G = ln a).
+  const BUD = { M: 360, ITERS: 48, RCUT: 40, Q: 0.9048374180359595, GR: 0.6180339887498949 };
+  function makeBud(opts) {
+    const Gt0 = opts && opts.Gt != null ? opts.Gt : 0.01;
+    const st = {
+      Gt: Gt0, G0: 1.0, w: 1, k: 0, mode: (opts && opts.mode) || 'grass',
+      px: [], py: [], rr: [], gb: [], uu: [], born: [], first: 0,
+      divs: [], lastU: null, lastG: 0, gLog: []
+    };
+    function energy(v) {
+      cs(v);
+      const cv = CS[0], sv = CS[1];
+      let E = 0;
+      for (let j = st.first; j < st.px.length; j++) {
+        const dx = cv - st.px[j], dy = sv - st.py[j];
+        const d2 = dx * dx + dy * dy;
+        E += 1 / (d2 * Math.sqrt(d2));
+      }
+      return E;
+    }
+    function argmin() {
+      const M = BUD.M;
+      let best = Infinity, bi = 0;
+      for (let i = 0; i < M; i++) {
+        const E = energy(i / M);
+        if (E < best) { best = E; bi = i; }
+      }
+      let a = (bi - 1) / M, b = (bi + 1) / M;
+      let c = b - BUD.GR * (b - a), d = a + BUD.GR * (b - a);
+      let fc = energy(c), fd = energy(d);
+      for (let it = 0; it < BUD.ITERS; it++) {
+        if (fc < fd) { b = d; d = c; fd = fc; c = b - BUD.GR * (b - a); fc = energy(c); }
+        else { a = c; c = d; fc = fd; d = a + BUD.GR * (b - a); fd = energy(d); }
+      }
+      let u = (a + b) / 2;
+      u = u - Math.floor(u);
+      if (u >= 1) u = 0;
+      return u;
+    }
+    function push(u, r, g) {
+      cs(u);
+      st.px.push(r * CS[0]); st.py.push(r * CS[1]); st.rr.push(r); st.gb.push(g); st.uu.push(u); st.born.push(st.k);
+      if (st.lastU !== null) {
+        let d = u - st.lastU;
+        d = d - Math.floor(d);
+        let deg = d * 360;
+        if (deg > 180) deg = 360 - deg;
+        st.divs.push(deg);
+      }
+      st.lastU = u;
+      st.k++;
+    }
+    function step() {
+      const G = st.Gt + (st.G0 - st.Gt) * st.w;
+      st.w = st.w * BUD.Q;
+      const g = expS(G);
+      for (let j = st.first; j < st.px.length; j++) { st.px[j] *= g; st.py[j] *= g; st.rr[j] *= g; }
+      while (st.first < st.rr.length && st.rr[st.first] > BUD.RCUT) st.first++;
+      st.lastG = G;
+      const u = st.px.length - st.first > 0 ? argmin() : 0;
+      push(u, 1, G);
+      return u;
+    }
+    function setGt(G) { st.Gt = G; st.gLog.push([st.k, G]); }
+    // forced Lucas start (Douady & Couder's "forced condition"): 8 primordia already set 99.50° apart
+    if (st.mode === 'lucas') {
+      st.G0 = st.Gt;
+      const m = 8;
+      for (let i = 0; i < m; i++) {
+        let u = i * LUCAS_TURNS; u = u - Math.floor(u);
+        push(u, expS(st.Gt * (m - 1 - i)), st.Gt);
+      }
+    }
+    // contact parastichies of the bud: index gaps to two nearest neighbours for primordia in 3 < r < 8
+    function para() {
+      const n = st.px.length;
+      const counts = new Map();
+      for (let i = st.first; i < n; i++) {
+        if (!(st.rr[i] > 3 && st.rr[i] < 8)) continue;
+        let b1 = Infinity, j1 = -1, b2 = Infinity, j2 = -1;
+        for (let j = st.first; j < n; j++) {
+          if (j === i) continue;
+          const dx = st.px[j] - st.px[i], dy = st.py[j] - st.py[i];
+          const d2 = dx * dx + dy * dy;
+          if (d2 < b1 || (d2 === b1 && j < j1)) { b2 = b1; j2 = j1; b1 = d2; j1 = j; }
+          else if (d2 < b2 || (d2 === b2 && j < j2)) { b2 = d2; j2 = j; }
+        }
+        for (const j of [j1, j2]) { if (j < 0) continue; const k = Math.abs(i - j); counts.set(k, (counts.get(k) || 0) + 1); }
+      }
+      const ent = [...counts.entries()].sort((p, q) => (q[1] - p[1]) || (p[0] - q[0]));
+      let a = ent.length ? ent[0][0] : 0, b = ent.length > 1 ? ent[1][0] : 0;
+      if (b && b < a) { const t = a; a = b; b = t; }
+      return { a, b };
+    }
+    return { st, step, setGt, para, energy };
+  }
+
+  // ---------- hashing & PRNG ----------
+  function hashFloats(arr, scale, h0) {
+    let h = h0 === undefined ? 2166136261 : h0;
+    for (let i = 0; i < arr.length; i++) {
+      const q = Math.round(arr[i] * scale);
+      const hi = Math.floor(q / 4294967296);
+      const lo = q - hi * 4294967296;
+      h = Math.imul(h ^ (lo >>> 0), 16777619) >>> 0;
+      h = Math.imul(h ^ (hi >>> 0), 16777619) >>> 0;
+    }
+    return h >>> 0;
+  }
+  function mulberry32(a) {
+    let t = a >>> 0;
+    return function () {
+      t = (t + 0x6D2B79F5) >>> 0;
+      let r = Math.imul(t ^ (t >>> 15), 1 | t);
+      r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
+      return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  return {
+    GOLDEN_TURNS, LUCAS_TURNS, GOLDEN_DEG, LUCAS_DEG, PHI, CURVE, BUD,
+    cs, expS, layout, neighbours, minDist2, parastichies, windingOf, analyse,
+    curveAngle, makeCurveRunner, makeBud, hashFloats, mulberry32
+  };
+}
+if (typeof module !== 'undefined' && module.exports) module.exports = { makePhylloEngine };
+
+</script>
+<script>
+(function () {
+  'use strict';
+  const params = new URLSearchParams(location.search);
+  const FIXED = params.has('fixed');
+  const OG = params.has('og');
+  const REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  if (FIXED) document.documentElement.classList.add('fixed');
+  if (OG) document.documentElement.classList.add('og');
+
+  const E = makePhylloEngine();
+  const N = 1000;
+  const SEED = +(params.get('seed') || 7);
+  const rand = E.mulberry32(SEED);
+  const TAU = Math.PI * 2;
+
+  const $ = id => document.getElementById(id);
+  const stage = $('stage'), ctx = stage.getContext('2d'), bg = $('bg');
+  const tape = $('tape'), tctx = tape.getContext('2d');
+  const trace = $('trace'), trc = trace.getContext('2d');
+  const el = {
+    ang: $('ang'), angCap: $('angCap'), spA: $('spA'), spB: $('spB'), spBw: $('spBw'), spCap: $('spCap'),
+    fill: $('fill'), fillCap: $('fillCap'), dock: $('dock'), read: $('read'), mast: document.querySelector('.mast'),
+    btnSpirals: $('btnSpirals'), btnBud: $('btnBud'), gRange: $('gRange'), gOut: $('gOut'),
+    btnGrass: $('btnGrass'), btnLucas: $('btnLucas'), btnAgain: $('btnAgain'), btnBack: $('btnBack'), hint: $('hint')
+  };
+  const presetBtns = [...document.querySelectorAll('[data-angle]')];
+
+  const PRESETS = { golden: E.GOLDEN_DEG, lucas: E.LUCAS_DEG, '137.1': 137.1, '135': 135 };
+  const A_MIN = 90, A_MAX = 180;
+  const G_MIN = 0.005, G_MAX = 1.0;
+  const BUD_SHOW = 12;          // primordia are drawn out to r = 12 apex radii
+  const BUD_STEPS = 330;
+  const ORANGE = '#f07a1e', TEAL = '#1f9c8c';
+
+  const S = {
+    ready: false, mode: 'flower', aDeg: E.GOLDEN_DEG, an: null, spirals: FIXED || OG, sel: -1,
+    anim: null, glide: 0, intro: null, frame: 0, t: 0, log: [],
+    curve: E.makeCurveRunner(N), curveLogged: false, curveMax: null,
+    bud: null, budMode: 'grass', Gt: 0.01, budTarget: BUD_STEPS, budClock: 0, budPhase: 0, budLogged: false, budPara: { a: 0, b: 0 },
+    dirtyFlower: true, dirtyTape: true, dirtyTrace: true, links: null, labels: null, chains: null
+  };
+
+  // ---------------------------------------------------------------- geometry
+  const V = { W: 0, H: 0, dpr: 1, cx: 0, cy: 0, Rh: 100, s: 1, sway: 0 };
+  function measure() {
+    V.W = innerWidth; V.H = innerHeight;
+    V.dpr = Math.min(2, window.devicePixelRatio || 1);
+    stage.width = Math.round(V.W * V.dpr); stage.height = Math.round(V.H * V.dpr);
+    const phone = V.W <= 760;
+    const dockR = el.dock.getBoundingClientRect();
+    const dockTop = OG ? V.H : dockR.top;
+    if (OG) {
+      V.cx = V.W * 0.655; V.cy = V.H * 0.5; V.Rh = V.H * 0.5 / 1.42;
+    } else if (phone) {
+      const top = el.mast.getBoundingClientRect().bottom + 4;
+      const rr = el.read.getBoundingClientRect();
+      const bottom = Math.min(dockTop, rr.top) - 4;
+      const avail = Math.max(120, bottom - top);
+      V.Rh = Math.min(avail / 2 / 1.40, (V.W / 2 - 4) / 1.40);
+      V.cx = V.W / 2; V.cy = top + avail / 2;
+    } else {
+      const avail = dockTop - 14;
+      V.Rh = Math.min((avail - 20) / 2 / 1.40, V.W * 0.24);
+      V.cx = V.W / 2; V.cy = avail / 2 + 4;
+    }
+    V.s = V.Rh / Math.sqrt(N);
+    const tr = tape.getBoundingClientRect();
+    tape.width = Math.max(1, Math.round(tr.width * V.dpr)); tape.height = Math.max(1, Math.round(tr.height * V.dpr));
+    trace.width = Math.round(trace.clientWidth * V.dpr) || 1; trace.height = Math.round(trace.clientHeight * V.dpr) || 1;
+    buildSky(); buildPetals(); buildSprites();
+    S.dirtyFlower = S.dirtyTape = S.dirtyTrace = true;
+    S.labels = null;
+  }
+
+  // ---------------------------------------------------------------- scenery (visual layer)
+  let sky = null, field = null, clouds = [];
+  function off(w, h) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; }
+  function buildSky() {
+    const r = E.mulberry32(SEED * 31 + 5);
+    const { W, H, dpr } = V;
+    sky = off(W * dpr, H * dpr);
+    const g = sky.getContext('2d');
+    g.scale(dpr, dpr);
+    const lg = g.createLinearGradient(0, 0, 0, H);
+    lg.addColorStop(0, '#5ea7e2'); lg.addColorStop(0.42, '#93c8ee'); lg.addColorStop(0.7, '#cfe6f4'); lg.addColorStop(1, '#eef3e6');
+    g.fillStyle = lg; g.fillRect(0, 0, W, H);
+    const sun = g.createRadialGradient(W * 0.1, H * 0.06, 0, W * 0.1, H * 0.06, Math.max(W, H) * 0.62);
+    sun.addColorStop(0, 'rgba(255,251,228,0.95)'); sun.addColorStop(0.18, 'rgba(255,246,214,0.55)'); sun.addColorStop(1, 'rgba(255,246,214,0)');
+    g.fillStyle = sun; g.fillRect(0, 0, W, H);
+    // field: tree line, sunflower crowd out of focus, grass
+    field = off(W * dpr, H * dpr);
+    const f = field.getContext('2d');
+    f.scale(dpr, dpr);
+    const hz = OG ? H * 0.74 : (W <= 760 ? H * 0.6 : H * 0.68);
+    for (let i = 0; i < 26; i++) {
+      const x = r() * W, rad = 30 + r() * 80;
+      const gg = f.createRadialGradient(x, hz + 10, 0, x, hz + 10, rad);
+      gg.addColorStop(0, 'rgba(72,112,70,0.55)'); gg.addColorStop(1, 'rgba(72,112,70,0)');
+      f.fillStyle = gg; f.fillRect(x - rad, hz + 10 - rad, rad * 2, rad * 2);
+    }
+    const fg = f.createLinearGradient(0, hz, 0, H);
+    fg.addColorStop(0, 'rgba(120,160,72,0)'); fg.addColorStop(0.12, 'rgba(110,150,60,0.85)'); fg.addColorStop(1, 'rgba(70,112,40,1)');
+    f.fillStyle = fg; f.fillRect(0, hz, W, H - hz);
+    // distant sunflowers as soft discs
+    const n = Math.round(W / 34);
+    for (let i = 0; i < n; i++) {
+      const depth = r();
+      const x = r() * W, y = hz + 8 + depth * (H - hz) * 0.9;
+      const rad = 7 + depth * depth * 46;
+      const a = 0.55 + 0.35 * r();
+      let gg = f.createRadialGradient(x, y, rad * 0.2, x, y, rad);
+      gg.addColorStop(0, `rgba(255,204,48,${a})`); gg.addColorStop(0.7, `rgba(250,190,40,${a * 0.75})`); gg.addColorStop(1, 'rgba(250,190,40,0)');
+      f.fillStyle = gg; f.beginPath(); f.arc(x, y, rad, 0, TAU); f.fill();
+      gg = f.createRadialGradient(x, y, 0, x, y, rad * 0.42);
+      gg.addColorStop(0, `rgba(78,48,20,${a})`); gg.addColorStop(1, 'rgba(78,48,20,0)');
+      f.fillStyle = gg; f.beginPath(); f.arc(x, y, rad * 0.45, 0, TAU); f.fill();
+    }
+    // the hero's stem and a leaf
+    {
+      const { cx, cy, Rh } = V;
+      f.save();
+      f.lineCap = 'round';
+      const sw = Rh * 0.13;
+      const sg = f.createLinearGradient(cx - sw, 0, cx + sw, 0);
+      sg.addColorStop(0, '#4f7f2a'); sg.addColorStop(0.5, '#86b84a'); sg.addColorStop(1, '#3e6a22');
+      f.strokeStyle = sg; f.lineWidth = sw;
+      f.beginPath(); f.moveTo(cx, cy + Rh * 0.6); f.bezierCurveTo(cx + Rh * 0.05, cy + Rh * 1.4, cx - Rh * 0.12, H - Rh * 0.3, cx - Rh * 0.04, H + 20); f.stroke();
+      const lx = cx + Rh * 0.02, ly = Math.min(H - Rh * 0.2, cy + Rh * 1.7);
+      const lg2 = f.createLinearGradient(lx, ly, lx + Rh * 1.1, ly - Rh * 0.5);
+      lg2.addColorStop(0, '#4a7c26'); lg2.addColorStop(1, '#8fc152');
+      f.fillStyle = lg2;
+      f.beginPath(); f.moveTo(lx, ly);
+      f.bezierCurveTo(lx + Rh * 0.4, ly - Rh * 0.55, lx + Rh * 0.95, ly - Rh * 0.55, lx + Rh * 1.2, ly - Rh * 0.42);
+      f.bezierCurveTo(lx + Rh * 0.9, ly - Rh * 0.08, lx + Rh * 0.45, ly + Rh * 0.08, lx, ly);
+      f.fill();
+      f.strokeStyle = 'rgba(40,80,20,0.45)'; f.lineWidth = Math.max(1, Rh * 0.012);
+      f.beginPath(); f.moveTo(lx, ly); f.quadraticCurveTo(lx + Rh * 0.6, ly - Rh * 0.34, lx + Rh * 1.18, ly - Rh * 0.42); f.stroke();
+      f.restore();
+    }
+    // sky + field never change between resizes: paint them once into the background canvas
+    bg.width = Math.round(W * dpr); bg.height = Math.round(H * dpr);
+    const bgc = bg.getContext('2d');
+    bgc.drawImage(sky, 0, 0); bgc.drawImage(field, 0, 0);
+    sky = field = null;
+    // clouds
+    clouds = [];
+    const nc = W <= 760 ? 4 : 7;
+    for (let i = 0; i < nc; i++) {
+      const cw = 120 + r() * 220, ch = cw * (0.32 + r() * 0.12);
+      const c = off(cw * dpr, ch * dpr);
+      const k = c.getContext('2d'); k.scale(dpr, dpr);
+      const puffs = 7 + Math.floor(r() * 6);
+      for (let p = 0; p < puffs; p++) {
+        const px = cw * (0.15 + 0.7 * r()), py = ch * (0.45 + 0.25 * r()), pr = ch * (0.28 + 0.3 * r());
+        const gg = k.createRadialGradient(px, py - pr * 0.2, 0, px, py, pr);
+        gg.addColorStop(0, 'rgba(255,255,255,0.95)'); gg.addColorStop(0.6, 'rgba(255,255,255,0.6)'); gg.addColorStop(1, 'rgba(255,255,255,0)');
+        k.fillStyle = gg; k.fillRect(px - pr, py - pr, pr * 2, pr * 2);
+      }
+      clouds.push({ c, w: cw, h: ch, x: r() * (W + cw) - cw, y: H * (0.03 + r() * 0.36), v: 3 + r() * 6 });
+    }
+  }
+
+  let petals = null;
+  function buildPetals() {
+    const r = E.mulberry32(SEED * 17 + 3);
+    const { Rh, dpr } = V;
+    const D = Math.ceil(Rh * 2 * 1.48);
+    petals = off(D * dpr, D * dpr);
+    const g = petals.getContext('2d');
+    g.scale(dpr, dpr); g.translate(D / 2, D / 2);
+    // green bracts
+    for (let i = 0; i < 21; i++) {
+      const a = (i + 0.5) / 21 * TAU + (r() - 0.5) * 0.1;
+      petal(g, a, Rh * 0.86, Rh * 1.22, Rh * 0.17, '#4e7d28', '#7aa83f', null);
+    }
+    for (let i = 0; i < 34; i++) {
+      const a = (i + 0.5) / 34 * TAU + (r() - 0.5) * 0.06;
+      petal(g, a, Rh * 0.9, Rh * (1.33 + r() * 0.08), Rh * 0.21, '#e19a10', '#f3bd2c', 'rgba(170,96,0,0.35)');
+    }
+    for (let i = 0; i < 34; i++) {
+      const a = i / 34 * TAU + (r() - 0.5) * 0.08;
+      petal(g, a, Rh * 0.92, Rh * (1.3 + r() * 0.1), Rh * 0.19, '#f6c21f', '#ffe26b', 'rgba(205,128,8,0.45)');
+    }
+    const sh = g.createRadialGradient(0, 0, Rh * 0.98, 0, 0, Rh * 1.2);
+    sh.addColorStop(0, 'rgba(90,45,0,0.42)'); sh.addColorStop(1, 'rgba(90,45,0,0)');
+    g.fillStyle = sh; g.beginPath(); g.arc(0, 0, Rh * 1.2, 0, TAU); g.fill();
+    V.petalD = D;
+  }
+  function petal(g, a, r0, r1, w, c0, c1, vein) {
+    g.save(); g.rotate(a);
+    const L = r1 - r0;
+    const lg = g.createLinearGradient(r0, 0, r1, 0);
+    lg.addColorStop(0, c0); lg.addColorStop(1, c1);
+    g.fillStyle = lg;
+    g.beginPath();
+    g.moveTo(r0, 0);
+    g.bezierCurveTo(r0 + L * 0.25, -w * 0.62, r0 + L * 0.78, -w * 0.5, r1, -w * 0.04);
+    g.quadraticCurveTo(r1 + L * 0.03, 0, r1, w * 0.06);
+    g.bezierCurveTo(r0 + L * 0.78, w * 0.52, r0 + L * 0.25, w * 0.6, r0, 0);
+    g.fill();
+    if (vein) {
+      g.strokeStyle = vein; g.lineWidth = Math.max(0.6, w * 0.035);
+      g.beginPath(); g.moveTo(r0 + L * 0.06, 0); g.quadraticCurveTo(r0 + L * 0.5, w * 0.04, r1 - L * 0.08, 0); g.stroke();
+      g.lineWidth = Math.max(0.5, w * 0.02);
+      g.beginPath(); g.moveTo(r0 + L * 0.15, w * 0.05); g.quadraticCurveTo(r0 + L * 0.5, w * 0.26, r1 - L * 0.2, w * 0.12); g.stroke();
+      g.beginPath(); g.moveTo(r0 + L * 0.15, -w * 0.05); g.quadraticCurveTo(r0 + L * 0.5, -w * 0.26, r1 - L * 0.2, -w * 0.12); g.stroke();
+    }
+    g.restore();
+  }
+
+  // seed sprites: 12 tones from the green-gold centre to the dark rim, last ones with pollen tips
+  const SPR = [];
+  const SPR_PX = 48;
+  let ATLAS = null;
+  function lerpC(a, b, t) { return [0, 1, 2].map(i => Math.round(a[i] + (b[i] - a[i]) * t)); }
+  function buildSprites() {
+    SPR.length = 0;
+    const stops = [[0, [196, 200, 72]], [0.05, [150, 150, 40]], [0.16, [126, 92, 28]], [0.38, [88, 52, 18]], [0.7, [62, 34, 14]], [1, [52, 28, 12]]];
+    for (let i = 0; i < 12; i++) {
+      const t = i / 11;
+      let k = 0; while (k < stops.length - 2 && t > stops[k + 1][0]) k++;
+      const c = lerpC(stops[k][1], stops[k + 1][1], (t - stops[k][0]) / (stops[k + 1][0] - stops[k][0]));
+      const s = off(SPR_PX, SPR_PX), g = s.getContext('2d');
+      const h = SPR_PX / 2;
+      g.translate(h, h);
+      // rounded rhombus, long axis = radial direction (x)
+      g.beginPath();
+      g.moveTo(-h * 0.92, 0);
+      g.quadraticCurveTo(-h * 0.5, -h * 0.62, 0, -h * 0.7);
+      g.quadraticCurveTo(h * 0.55, -h * 0.62, h * 0.92, 0);
+      g.quadraticCurveTo(h * 0.55, h * 0.62, 0, h * 0.7);
+      g.quadraticCurveTo(-h * 0.5, h * 0.62, -h * 0.92, 0);
+      const lg = g.createLinearGradient(0, -h * 0.7, 0, h * 0.7);
+      lg.addColorStop(0, `rgb(${lerpC(c, [255, 236, 170], 0.32).join(',')})`);
+      lg.addColorStop(0.5, `rgb(${c.join(',')})`);
+      lg.addColorStop(1, `rgb(${lerpC(c, [10, 5, 0], 0.45).join(',')})`);
+      g.fillStyle = lg; g.fill();
+      g.strokeStyle = `rgba(20,10,0,${0.25 + 0.3 * t})`; g.lineWidth = 1.4; g.stroke();
+      // the pale seed stripe
+      g.strokeStyle = `rgba(255,240,205,${0.12 + 0.25 * t})`; g.lineWidth = 3;
+      g.beginPath(); g.moveTo(-h * 0.6, 0); g.lineTo(h * 0.6, 0); g.stroke();
+      if (i < 2) { // tiny floret star in the green heart
+        g.fillStyle = 'rgba(255,250,190,0.7)';
+        for (let p = 0; p < 5; p++) { const a = p / 5 * TAU; g.beginPath(); g.arc(Math.cos(a) * h * 0.32, Math.sin(a) * h * 0.32, h * 0.12, 0, TAU); g.fill(); }
+      }
+      SPR.push(s);
+    }
+    // pollen-tipped florets for the outer ring (open florets)
+    const p = off(SPR_PX, SPR_PX), g = p.getContext('2d');
+    g.drawImage(SPR[10], 0, 0);
+    g.fillStyle = '#ffc928'; g.beginPath(); g.arc(SPR_PX * 0.76, SPR_PX / 2, SPR_PX * 0.13, 0, TAU); g.fill();
+    g.fillStyle = 'rgba(255,240,150,0.9)'; g.beginPath(); g.arc(SPR_PX * 0.79, SPR_PX * 0.46, SPR_PX * 0.05, 0, TAU); g.fill();
+    SPR.push(p);
+    // one atlas texture: 1,000 drawImage calls from a single source batch far better on the GPU
+    ATLAS = off(SPR.length * (SPR_PX + 2), SPR_PX);
+    const ag = ATLAS.getContext('2d');
+    SPR.forEach((c, i) => ag.drawImage(c, i * (SPR_PX + 2), 0));
+  }
+
+  // ---------------------------------------------------------------- analysis
+  function analyseNow() {
+    S.an = E.analyse(S.aDeg, N);
+    buildLinks();
+    S.dirtyFlower = true; S.dirtyTape = true;
+    updateReadout();
+  }
+  // a spiral link joins two seeds that are (near-)nearest neighbours: within 1.3x the larger of their own nearest gaps
+  const NEAR2 = 1.3 * 1.3;
+  function linked(m, n) {
+    const a = S.an;
+    if (a.J1[n] === m || a.J2[n] === m || a.J1[m] === n || a.J2[m] === n) return true;
+    const dx = a.X[m] - a.X[n], dy = a.Y[m] - a.Y[n];
+    return dx * dx + dy * dy <= NEAR2 * Math.max(a.D1[m], a.D1[n]);
+  }
+  function buildLinks() {
+    const a = S.an, out = [];
+    for (const k of [a.para.a, a.para.b]) {
+      const seg = [];
+      if (k > 0) for (let n = k; n < N; n++) { const m = n - k; if (linked(m, n)) seg.push(m, n); }
+      out.push(seg);
+    }
+    S.links = out;
+    S.labels = null;
+    S.chains = S.sel >= 0 ? chainsThrough(S.sel) : null;
+  }
+  function chainsThrough(n) {
+    const a = S.an, res = [];
+    for (const k of [a.para.a, a.para.b]) {
+      if (!k) { res.push([]); continue; }
+      let m = n;
+      while (m - k >= 0 && linked(m - k, m)) m -= k;
+      const ch = [m];
+      while (m + k < N && linked(m, m + k)) { m += k; ch.push(m); }
+      res.push(ch);
+    }
+    return res;
+  }
+  function logFlower(src) {
+    const a = S.an;
+    S.log.push({ t: 'flower', src, aDeg: S.aDeg, N, fill: a.fill, dmin2: a.dmin2, para: { a: a.para.a, b: a.para.b, wa: a.para.wa, wb: a.para.wb },
+      xyHash: E.hashFloats(a.X, 1e9, E.hashFloats(a.Y, 1e9)), d1Hash: E.hashFloats(a.D1, 1e9) });
+    if (S.log.length > 400) S.log.splice(0, S.log.length - 400);
+  }
+
+  // ---------------------------------------------------------------- readout
+  const fmtA = v => v.toFixed(3);
+  function updateReadout() {
+    if (S.mode === 'bud') return updateBudReadout();
+    const a = S.an;
+    if (!a) return;
+    el.ang.textContent = fmtA(S.aDeg);
+    tape.setAttribute('aria-valuenow', S.aDeg.toFixed(3));
+    el.angCap.textContent = 'turn from each seed to the next';
+    el.spA.textContent = a.para.a; el.spB.textContent = a.para.b;
+    const sameWay = a.para.wa === a.para.wb;
+    el.spBw.style.display = sameWay ? 'none' : '';
+    el.spCap.textContent = sameWay ? 'arms, all winding one way — spokes' : 'spirals at the rim, one each way';
+    el.fill.textContent = (a.fill * 100).toFixed(1) + '%';
+    const best = S.curveMax;
+    if (best && a.fill >= best.fill - 1e-9) {
+      el.fillCap.innerHTML = 'filled with equal seeds — <span class="verdict">no angle does better</span>';
+    } else if (best) {
+      el.fillCap.textContent = `filled with equal seeds; best is ${(best.fill * 100).toFixed(1)}% at ${best.aDeg.toFixed(2)}°`;
+    } else {
+      el.fillCap.textContent = 'of the head filled with equal seeds';
+    }
+    for (const b of presetBtns) b.setAttribute('aria-pressed', String(S.aDeg === PRESETS[b.dataset.angle]));
+  }
+  function updateBudReadout() {
+    const B = S.bud; if (!B) return;
+    const st = B.st, d = st.divs.length ? st.divs[st.divs.length - 1] : 180;
+    el.ang.textContent = fmtA(d);
+    el.angCap.textContent = 'between the two newest buds — nobody set it';
+    el.spA.textContent = S.budPara.a || '–'; el.spB.textContent = S.budPara.b || '–';
+    el.spBw.style.display = '';
+    el.spCap.textContent = 'spirals so far';
+    el.fill.textContent = String(st.k);
+    el.fillCap.textContent = `buds, each new one where the older ones crowd it least`;
+  }
+
+  // ---------------------------------------------------------------- the packing curve (computed in slices)
+  function pumpCurve(budget) {
+    if (S.curve.done) return;
+    S.curve.run(budget, () => performance.now());
+    S.dirtyTape = true;
+    if (S.curve.done) finishCurve();
+  }
+  function finishCurve() {
+    const out = S.curve.out;
+    let bi = 0; for (let i = 1; i < out.length; i++) if (out[i] > out[bi]) bi = i;
+    S.curveMax = { i: bi, aDeg: E.curveAngle(bi), fill: out[bi] };
+    if (!S.curveLogged) {
+      S.curveLogged = true;
+      const samples = [];
+      for (let i = 0; i < out.length; i += 300) samples.push([i, out[i]]);
+      samples.push([bi, out[bi]]);
+      S.log.push({ t: 'curve', samples, hash: E.hashFloats(out, 1e12), argmax: bi });
+    }
+    updateReadout();
+  }
+
+  // ---------------------------------------------------------------- flower render
+  let fl = null;
+  function renderFlower(nShow, grow) {
+    const { Rh, dpr, s } = V;
+    const D = V.petalD;
+    if (!fl || fl.width !== petals.width) fl = off(petals.width, petals.height);
+    const g = fl.getContext('2d');
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, fl.width, fl.height);
+    g.drawImage(petals, 0, 0);
+    g.setTransform(dpr, 0, 0, dpr, D / 2 * dpr, D / 2 * dpr);
+    const disc = g.createRadialGradient(-Rh * 0.2, -Rh * 0.25, Rh * 0.05, 0, 0, Rh * 1.04);
+    disc.addColorStop(0, '#6f6a1c'); disc.addColorStop(0.35, '#4b3112'); disc.addColorStop(1, '#22130a');
+    g.fillStyle = disc; g.beginPath(); g.arc(0, 0, Rh * 1.035, 0, TAU); g.fill();
+    const a = S.an;
+    const X = a.X, Y = a.Y, D1 = a.D1;
+    const lim = nShow == null ? N : nShow;
+    const cap = 1.95;
+    for (let n = 0; n < lim; n++) {
+      const x = X[n] * s, y = -Y[n] * s;
+      let d = Math.sqrt(D1[n]); if (d > cap) d = cap;
+      let size = d * s * 1.16;
+      if (grow) { const f = Math.min(1, (lim - n) / 60); size *= 0.35 + 0.65 * f; }
+      const rr = Math.sqrt(x * x + y * y) || 1;
+      const c = x / rr, si = y / rr;
+      const t = n / N;
+      const si0 = t > 0.9 ? 12 : Math.min(11, Math.floor(t * 12));
+      const k = size / SPR_PX;
+      g.setTransform(dpr * c * k, dpr * si * k, -dpr * si * k, dpr * c * k, (D / 2 + x) * dpr, (D / 2 + y) * dpr);
+      g.drawImage(ATLAS, si0 * (SPR_PX + 2), 0, SPR_PX, SPR_PX, -SPR_PX / 2, -SPR_PX / 2, SPR_PX, SPR_PX);
+    }
+    g.setTransform(dpr, 0, 0, dpr, D / 2 * dpr, D / 2 * dpr);
+    const lt = g.createLinearGradient(-Rh, -Rh, Rh, Rh);
+    lt.addColorStop(0, 'rgba(255,236,190,0.22)'); lt.addColorStop(0.5, 'rgba(255,236,190,0)'); lt.addColorStop(1, 'rgba(10,4,0,0.3)');
+    g.fillStyle = lt; g.beginPath(); g.arc(0, 0, Rh * 1.035, 0, TAU); g.fill();
+    const rim = g.createRadialGradient(0, 0, Rh * 0.9, 0, 0, Rh * 1.04);
+    rim.addColorStop(0, 'rgba(0,0,0,0)'); rim.addColorStop(1, 'rgba(25,10,0,0.35)');
+    g.fillStyle = rim; g.beginPath(); g.arc(0, 0, Rh * 1.035, 0, TAU); g.fill();
+    if (S.spirals && !grow) drawSpirals(g, D / 2, D / 2);
+    S.dirtyFlower = false;
+  }
+
+  function seedXY(n) {
+    const a = S.an;
+    const x = a.X[n] * V.s, y = -a.Y[n] * V.s;
+    const cr = Math.cos(V.sway), sr = Math.sin(V.sway);
+    return [V.cx + x * cr - y * sr, V.cy + x * sr + y * cr];
+  }
+
+  // Links are drawn as rotated rectangles (batched quads) instead of stroked paths: a thousand
+  // stroked segments per frame made the GPU path renderer stall for seconds on retina screens.
+  // Each family's cream halo goes into its own layer first so overlapping halos never double up.
+  let hl = null;
+  function segRects(c, B, f, w) {
+    const a = S.an, s = V.s, seg = S.links[f];
+    const [ba, bb, bc, bd, be, bf] = B;
+    for (let i = 0; i < seg.length; i += 2) {
+      const m = seg[i], n = seg[i + 1];
+      const x1 = a.X[m] * s, y1 = -a.Y[m] * s;
+      const dx = a.X[n] * s - x1, dy = -a.Y[n] * s - y1;
+      const L = Math.sqrt(dx * dx + dy * dy) || 1, ux = dx / L, uy = dy / L;
+      c.setTransform(ba * ux + bc * uy, bb * ux + bd * uy, -ba * uy + bc * ux, -bb * uy + bd * ux, ba * x1 + bc * y1 + be, bb * x1 + bd * y1 + bf);
+      c.fillRect(-w / 2, -w / 2, L + w, w);
+    }
+  }
+  // drawn into the cached flower layer (centre cx, cy in layer CSS px), so idle frames only blit it
+  function drawSpirals(g, cx, cy) {
+    const s = V.s, dpr = V.dpr;
+    const cols = [ORANGE, TEAL];
+    const Lh = Math.ceil(V.Rh * 2.2);
+    if (!hl || hl.width !== Math.round(Lh * dpr)) hl = off(Lh * dpr, Lh * dpr);
+    const h = hl.getContext('2d');
+    const BL = [dpr, 0, 0, dpr, Lh / 2 * dpr, Lh / 2 * dpr];
+    const BM = [dpr, 0, 0, dpr, dpr * cx, dpr * cy];
+    const wH = Math.max(2.2, s * 0.42), wC = Math.max(1.3, s * 0.24);
+    for (let f = 0; f < 2; f++) {
+      h.setTransform(1, 0, 0, 1, 0, 0); h.clearRect(0, 0, hl.width, hl.height);
+      h.fillStyle = '#fff8e6'; segRects(h, BL, f, wH);
+      g.save(); g.globalAlpha = 0.55; g.setTransform(1, 0, 0, 1, 0, 0);
+      g.drawImage(hl, (cx - Lh / 2) * dpr, (cy - Lh / 2) * dpr); g.restore();
+      g.fillStyle = cols[f]; segRects(g, BM, f, wC);
+    }
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawRimLabels(g, cx, cy);
+  }
+  function rimLabels() {
+    const a = S.an, out = [];
+    [a.para.a, a.para.b].forEach((k, f) => {
+      if (!k || k > 160) return;
+      const ends = [];
+      for (let j = 0; j < k; j++) {
+        const n = j + k * Math.floor((N - 1 - j) / k);
+        let th = Math.atan2(a.Y[n], a.X[n]); // maths angle, counter-clockwise
+        ends.push([th, n]);
+      }
+      ends.sort((p, q) => p[0] - q[0]);
+      const step = k > 40 ? 10 : (k > 12 ? 5 : 1);
+      ends.forEach(([th, n], i) => {
+        const lab = i + 1;
+        if (lab % step && lab !== k) return;
+        out.push({ f, th, lab, k });
+      });
+    });
+    return out;
+  }
+  function drawRimLabels(g, cx, cy) {
+    if (!S.labels) S.labels = rimLabels();
+    const { Rh } = V;
+    g.save();
+    g.font = `600 ${Math.max(9, Math.min(12, Rh * 0.04))}px Onest, sans-serif`;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    const placed = [];
+    const order = S.labels.filter(L => L.lab === L.k).concat(S.labels.filter(L => L.lab !== L.k));
+    for (const L of order) {
+      const rad = Rh * (L.f === 0 ? 1.075 : 1.165);
+      const th = L.th;
+      const x = cx + Math.cos(th) * rad, y = cy - Math.sin(th) * rad;
+      const txt = String(L.lab);
+      const w = g.measureText(txt).width + 8, h = Math.max(13, Rh * 0.05);
+      if (placed.some(b => Math.abs(b[0] - x) < (b[2] + w) / 2 + 3 && Math.abs(b[1] - y) < (b[3] + h) / 2 + 2)) continue;
+      placed.push([x, y, w, h]);
+      g.fillStyle = L.lab === L.k ? (L.f === 0 ? ORANGE : TEAL) : 'rgba(255,252,240,0.88)';
+      roundRect(g, x - w / 2, y - h / 2, w, h, h / 2); g.fill();
+      g.fillStyle = L.lab === L.k ? '#fff' : (L.f === 0 ? '#b4500a' : '#12695e');
+      g.fillText(txt, x, y + 0.5);
+    }
+    g.restore();
+  }
+  function roundRect(g, x, y, w, h, r) {
+    g.beginPath(); g.moveTo(x + r, y); g.lineTo(x + w - r, y); g.arcTo(x + w, y, x + w, y + r, r); g.lineTo(x + w, y + h - r);
+    g.arcTo(x + w, y + h, x + w - r, y + h, r); g.lineTo(x + r, y + h); g.arcTo(x, y + h, x, y + h - r, r); g.lineTo(x, y + r); g.arcTo(x, y, x + r, y, r); g.closePath();
+  }
+  function drawSelection(g) {
+    if (S.sel < 0 || !S.chains) return;
+    const cols = [ORANGE, TEAL];
+    g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
+    S.chains.forEach((ch, f) => {
+      if (ch.length < 2) return;
+      g.beginPath();
+      ch.forEach((n, i) => { const [x, y] = seedXY(n); if (i) g.lineTo(x, y); else g.moveTo(x, y); });
+      g.strokeStyle = 'rgba(255,255,255,0.95)'; g.lineWidth = Math.max(5, V.s * 0.9); g.stroke();
+      g.strokeStyle = cols[f]; g.lineWidth = Math.max(3, V.s * 0.55); g.stroke();
+    });
+    const [x, y] = seedXY(S.sel);
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, Math.max(5, V.s * 0.9), 0, TAU); g.fill();
+    g.fillStyle = '#233652'; g.beginPath(); g.arc(x, y, Math.max(2.5, V.s * 0.45), 0, TAU); g.fill();
+    g.font = '600 12px Onest, sans-serif'; g.textBaseline = 'middle';
+    const txt = `seed ${S.sel + 1} · on spirals ${S.sel % S.an.para.a + 1} and ${S.sel % S.an.para.b + 1}`;
+    const w = g.measureText(txt).width + 16;
+    const lx = Math.min(V.W - w - 8, Math.max(8, x + 12)), ly = y - 24;
+    g.fillStyle = 'rgba(35,54,82,0.92)'; roundRect(g, lx, ly - 11, w, 22, 11); g.fill();
+    g.fillStyle = '#fff'; g.fillText(txt, lx + 8, ly);
+    g.restore();
+  }
+
+  // ---------------------------------------------------------------- bud render (Douady–Couder apex, seen from above)
+  function budColor(rho) {
+    const stops = [[0, [150, 214, 84]], [0.3, [176, 196, 60]], [0.55, [120, 96, 30]], [0.78, [78, 48, 18]], [1, [70, 40, 14]]];
+    let k = 0; while (k < stops.length - 2 && rho > stops[k + 1][0]) k++;
+    const t = Math.max(0, Math.min(1, (rho - stops[k][0]) / (stops[k + 1][0] - stops[k][0])));
+    return lerpC(stops[k][1], stops[k + 1][1], t);
+  }
+  function drawBud(g) {
+    const B = S.bud; if (!B) return;
+    const st = B.st, { cx, cy, Rh } = V;
+    const sb = Rh / BUD_SHOW;
+    const grow = Math.exp(st.lastG * S.budPhase);
+    // receptacle: as wide as the florets formed so far (the first leaves stand outside it)
+    let rmax = 1;
+    for (let j = st.first; j < st.px.length; j++) if (st.gb[j] <= 0.12 && st.rr[j] * grow <= BUD_SHOW * 1.06 && st.rr[j] * grow > rmax) rmax = st.rr[j] * grow;
+    const discR = Math.min(Rh * 1.06, Math.max(sb * 2.4, rmax * sb * 1.08));
+    const rg = g.createRadialGradient(cx - discR * 0.15, cy - discR * 0.2, discR * 0.02, cx, cy, discR * 1.02);
+    rg.addColorStop(0, '#d6ec8c'); rg.addColorStop(0.35, '#8fbf48'); rg.addColorStop(1, '#3d6a22');
+    g.fillStyle = rg; g.beginPath(); g.arc(cx, cy, discR, 0, TAU); g.fill();
+    const ln = Math.log(BUD_SHOW);
+    // oldest first so younger primordia sit on top
+    for (let j = st.first; j < st.px.length; j++) {
+      const r = st.rr[j] * (j === st.px.length - 1 ? 1 : grow);
+      if (r > BUD_SHOW * 1.06 && st.gb[j] <= 0.12) continue;
+      if (r > BUD_SHOW * 2.2) continue;
+      const u = st.uu[j];
+      const th = u * TAU;
+      const x = cx + Math.cos(th) * r * sb, y = cy - Math.sin(th) * r * sb;
+      const gb = st.gb[j];
+      let dia = 0.92 * r * sb * Math.sqrt(4 * Math.PI * gb / Math.sqrt(3));
+      dia = Math.min(dia, r * sb * 0.62, Rh * 0.3);
+      const rho = Math.log(r) / ln;
+      const fade = st.gb[j] > 0.12 ? Math.max(0, Math.min(1, 1 - (r - BUD_SHOW * 1.6) / (BUD_SHOW * 0.6))) : 1;
+      if (gb > 0.12) { // the first buds, formed while growth was still fast, open as leaves
+        g.save(); g.globalAlpha = fade; g.translate(x, y); g.rotate(-th);
+        const L = Math.min(dia * 1.5, Rh * 0.42), W2 = L * 0.3;
+        const lg = g.createLinearGradient(-L * 0.4, 0, L * 0.6, 0);
+        lg.addColorStop(0, '#4c8a2c'); lg.addColorStop(1, '#9ccc55');
+        g.fillStyle = lg;
+        g.beginPath(); g.moveTo(-L * 0.45, 0); g.quadraticCurveTo(0, -W2 * 1.6, L * 0.6, 0); g.quadraticCurveTo(0, W2 * 1.6, -L * 0.45, 0); g.fill();
+        g.strokeStyle = 'rgba(30,70,15,0.45)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(-L * 0.4, 0); g.lineTo(L * 0.5, 0); g.stroke();
+        g.restore();
+        continue;
+      }
+      if (rho > 0.84) { // the oldest florets become ray petals
+        g.save(); g.globalAlpha = fade; g.translate(x, y); g.rotate(-th);
+        const L = dia * 1.25, W2 = dia * 0.42;
+        const pg = g.createLinearGradient(-L * 0.5, 0, L * 0.6, 0);
+        pg.addColorStop(0, '#e8a514'); pg.addColorStop(1, '#ffe064');
+        g.fillStyle = pg; g.beginPath(); g.ellipse(L * 0.1, 0, L * 0.6, W2, 0, 0, TAU); g.fill();
+        g.restore();
+        continue;
+      }
+      const c = budColor(rho);
+      g.globalAlpha = fade;
+      const sg = g.createRadialGradient(x - dia * 0.18, y - dia * 0.22, dia * 0.05, x, y, dia * 0.5);
+      sg.addColorStop(0, `rgb(${lerpC(c, [255, 250, 220], 0.45).join(',')})`);
+      sg.addColorStop(0.7, `rgb(${c.join(',')})`);
+      sg.addColorStop(1, `rgb(${lerpC(c, [20, 30, 5], 0.5).join(',')})`);
+      g.fillStyle = sg; g.beginPath(); g.arc(x, y, dia * 0.5, 0, TAU); g.fill();
+      g.globalAlpha = 1;
+    }
+    // the apex ring where new buds appear
+    g.save();
+    g.setLineDash([3, 4]); g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 1.4;
+    g.beginPath(); g.arc(cx, cy, sb, 0, TAU); g.stroke();
+    g.restore();
+    // the two newest buds and the angle between them
+    const n = st.px.length;
+    if (n >= 2) {
+      const u1 = st.uu[n - 2], u2 = st.uu[n - 1];
+      let d = u2 - u1; d -= Math.floor(d); const ccw = d <= 0.5; const span = ccw ? d : 1 - d;
+      const R = sb * 2.6;
+      g.save();
+      g.strokeStyle = 'rgba(35,54,82,0.9)'; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(u1 * TAU) * R * 1.25, cy - Math.sin(u1 * TAU) * R * 1.25);
+      g.moveTo(cx, cy); g.lineTo(cx + Math.cos(u2 * TAU) * R * 1.25, cy - Math.sin(u2 * TAU) * R * 1.25); g.stroke();
+      g.strokeStyle = ORANGE; g.lineWidth = 3.2;
+      g.beginPath(); g.arc(cx, cy, R, -u1 * TAU, -(u1 + (ccw ? span : -span)) * TAU, ccw); g.stroke();
+      const mid = (u1 + (ccw ? span : -span) / 2) * TAU;
+      const lx = cx + Math.cos(mid) * R * 1.55, ly = cy - Math.sin(mid) * R * 1.55;
+      g.font = '600 13px Onest, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      const txt = (span * 360).toFixed(1) + '°';
+      const w = g.measureText(txt).width + 12;
+      g.fillStyle = 'rgba(255,252,243,0.94)'; roundRect(g, lx - w / 2, ly - 10, w, 20, 10); g.fill();
+      g.fillStyle = '#b4500a'; g.fillText(txt, lx, ly + 0.5);
+      const [x2, y2] = [cx + Math.cos(u2 * TAU) * sb, cy - Math.sin(u2 * TAU) * sb];
+      g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.beginPath(); g.arc(x2, y2, Math.max(5, sb * 0.35), 0, TAU); g.stroke();
+      g.restore();
+    }
+  }
+  function drawTrace() {
+    const g = trc, w = trace.width, h = trace.height, dpr = V.dpr;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h);
+    if (S.mode !== 'bud' || !S.bud) return;
+    g.scale(dpr, dpr);
+    const W = w / dpr, H = h / dpr;
+    const y = d => 4 + (180 - d) / 90 * (H - 16);
+    g.strokeStyle = 'rgba(60,45,20,0.18)'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(0, y(180)); g.lineTo(W, y(180)); g.moveTo(0, y(90)); g.lineTo(W, y(90)); g.stroke();
+    g.setLineDash([4, 3]); g.strokeStyle = ORANGE; g.beginPath(); g.moveTo(0, y(137.508)); g.lineTo(W, y(137.508)); g.stroke(); g.setLineDash([]);
+    if (S.budMode === 'lucas') { g.setLineDash([2, 3]); g.strokeStyle = TEAL; g.beginPath(); g.moveTo(0, y(99.502)); g.lineTo(W, y(99.502)); g.stroke(); g.setLineDash([]); }
+    g.font = '500 9.5px Onest, sans-serif'; g.fillStyle = '#6f634f'; g.textBaseline = 'middle';
+    g.fillText('180°', 2, y(180) + 6); g.fillText('90°', 2, y(90) - 6);
+    g.fillStyle = '#b4500a'; g.textAlign = 'right'; g.fillText('137.5°', W - 2, y(137.508) - 6);
+    const dv = S.bud.st.divs, K = Math.max(BUD_STEPS, dv.length);
+    g.fillStyle = '#233652';
+    for (let i = 0; i < dv.length; i++) {
+      const x = 2 + (i / K) * (W - 4);
+      g.fillRect(x - 0.9, y(dv[i]) - 0.9, 1.8, 1.8);
+    }
+    if (dv.length) { g.fillStyle = ORANGE; const i = dv.length - 1; g.beginPath(); g.arc(2 + (i / K) * (W - 4), y(dv[i]), 2.8, 0, TAU); g.fill(); }
+    g.font = '500 9.5px Onest, sans-serif'; g.textAlign = 'right'; g.fillStyle = '#6f634f'; g.fillText('bud →', W - 2, H - 5);
+    S.dirtyTrace = false;
+  }
+
+  // ---------------------------------------------------------------- tape (the ruler)
+  function ppd() { return V.W <= 760 ? 46 : 64; }
+  function drawTape() {
+    const g = tctx, w = tape.width, h = tape.height, dpr = V.dpr;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h);
+    g.scale(dpr, dpr);
+    const W = w / dpr, H = h / dpr, mid = W / 2, k = ppd();
+    const base = H - 17;
+    g.fillStyle = 'rgba(255,255,255,0.55)'; roundRect(g, 0, 0, W, H, 12); g.fill();
+    const a0 = S.aDeg - mid / k, a1 = S.aDeg + mid / k;
+    // meadow silhouette = packing curve
+    const cv = S.curve.out, ci = S.curve.index;
+    const st = E.CURVE.step;
+    const i0 = Math.max(0, Math.floor((a0 - E.CURVE.a0) / st)), i1 = Math.min(ci - 1, Math.ceil((a1 - E.CURVE.a0) / st));
+    const top = 7;
+    g.lineWidth = Math.max(1, k * st * 0.9);
+    g.strokeStyle = '#5f9e3a';
+    g.beginPath();
+    for (let i = i0; i <= i1; i++) {
+      const x = mid + (E.curveAngle(i) - S.aDeg) * k;
+      const v = Math.min(1, cv[i] / 0.6);
+      g.moveTo(x, base); g.lineTo(x, base - v * (base - top));
+    }
+    g.stroke();
+    // ticks
+    g.strokeStyle = 'rgba(42,32,20,0.5)'; g.lineWidth = 1;
+    g.beginPath();
+    for (let t = Math.ceil(a0 * 10); t <= Math.floor(a1 * 10); t++) {
+      const x = mid + (t / 10 - S.aDeg) * k;
+      const L = t % 10 === 0 ? 7 : (t % 5 === 0 ? 5 : 3);
+      g.moveTo(x, base); g.lineTo(x, base + L);
+    }
+    g.stroke();
+    g.font = '500 10.5px Onest, sans-serif'; g.fillStyle = 'rgba(42,32,20,0.75)'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+    for (let t = Math.ceil(a0); t <= Math.floor(a1); t++) {
+      if (t < A_MIN || t > A_MAX) continue;
+      g.fillText(t + '°', mid + (t - S.aDeg) * k, H - 2);
+    }
+    // landmarks
+    const marks = [[E.GOLDEN_DEG, 'golden', ORANGE], [E.LUCAS_DEG, 'Lucas', TEAL], [120, '1/3', '#6f634f'], [135, '3/8', '#6f634f'], [144, '2/5', '#6f634f'], [180, '1/2', '#6f634f'], [151.1354, 'noble', '#6f634f']];
+    g.font = '600 10px Onest, sans-serif'; g.textBaseline = 'top';
+    for (const [m, label, col] of marks) {
+      const x = mid + (m - S.aDeg) * k; if (x < 14 || x > W - 14) continue;
+      g.fillStyle = col; g.fillText(label, x, 1);
+      g.fillRect(x - 0.5, 12, 1, 4);
+    }
+    // fades + needle
+    const fl = g.createLinearGradient(0, 0, 40, 0); fl.addColorStop(0, 'rgba(255,252,243,1)'); fl.addColorStop(1, 'rgba(255,252,243,0)');
+    g.fillStyle = fl; g.fillRect(0, 0, 40, H);
+    const fr = g.createLinearGradient(W - 40, 0, W, 0); fr.addColorStop(0, 'rgba(255,252,243,0)'); fr.addColorStop(1, 'rgba(255,252,243,1)');
+    g.fillStyle = fr; g.fillRect(W - 40, 0, 40, H);
+    g.fillStyle = '#233652';
+    g.fillRect(mid - 1, 13, 2, H - 16);
+    g.beginPath(); g.moveTo(mid - 5.5, 12); g.lineTo(mid + 5.5, 12); g.lineTo(mid, 18); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(mid - 6, H - 2); g.lineTo(mid + 6, H - 2); g.lineTo(mid, H - 9); g.closePath(); g.fill();
+    S.dirtyTape = false;
+  }
+
+  // ---------------------------------------------------------------- frame
+  function draw() {
+    const g = ctx, { dpr, W, H } = V;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, stage.width, stage.height);
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    for (const c of clouds) g.drawImage(c.c, c.x, c.y, c.w, c.h);
+    if (S.mode === 'bud') {
+      drawBud(g);
+    } else {
+      const intro = S.intro;
+      if (S.dirtyFlower || intro) renderFlower(intro ? intro.nShow : null, !!intro);
+      const D = V.petalD;
+      g.save(); g.translate(V.cx, V.cy); g.rotate(V.sway);
+      g.drawImage(fl, -D / 2, -D / 2, D, D);
+      g.restore();
+      drawSelection(g);
+    }
+    if (S.dirtyTape) drawTape();
+    if (S.dirtyTrace) drawTrace();
+  }
+
+  // ---------------------------------------------------------------- time
+  const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  function setAngle(a, src) {
+    a = Math.max(A_MIN, Math.min(A_MAX, a));
+    S.aDeg = a;
+    analyseNow();
+    if (src) logFlower(src);
+  }
+  function goTo(target, src) {
+    S.intro = null; S.glide = 0;
+    if (REDUCED || FIXED && src !== 'step-anim') { setAngle(target, src || 'preset'); return; }
+    S.anim = { from: S.aDeg, to: target, t: 0, dur: Math.min(1.6, 0.7 + Math.abs(target - S.aDeg) * 0.03), src: src || 'preset' };
+  }
+  function tick(dt) {
+    S.t += dt; S.frame++;
+    if (!REDUCED) {
+      for (const c of clouds) { c.x += c.v * dt; if (c.x > V.W + 20) c.x = -c.w - 20; }
+      V.sway = 0.012 * Math.sin(S.t * 0.55) + 0.006 * Math.sin(S.t * 1.31 + 1);
+    }
+    if (S.anim) {
+      const A = S.anim; A.t += dt;
+      const p = Math.min(1, A.t / A.dur);
+      if (p >= 1) { S.anim = null; setAngle(A.to, A.src); }
+      else { S.aDeg = A.from + (A.to - A.from) * ease(p); analyseNow(); }
+    } else if (S.glide && !drag) {
+      S.glide *= 0.9;
+      if (Math.abs(S.glide) < 0.0015) { S.glide = 0; logFlower('glide'); }
+      else { S.aDeg = Math.max(A_MIN, Math.min(A_MAX, S.aDeg + S.glide)); analyseNow(); }
+    }
+    if (S.intro) {
+      const I = S.intro; I.t += dt;
+      I.nShow = Math.min(N, Math.round(N * ease(Math.min(1, I.t / 1.5))));
+      if (I.t > 1.7) {
+        const p = Math.min(1, (I.t - 1.7) / 2.1);
+        S.aDeg = I.from + (E.GOLDEN_DEG - I.from) * ease(p); analyseNow();
+        if (p >= 1) { S.intro = null; setAngle(E.GOLDEN_DEG, 'intro'); }
+      }
+      S.dirtyFlower = true;
+    }
+    if (S.mode === 'bud') budTick(dt);
+    if (!S.curve.done && !FIXED) pumpCurve(S.intro || S.anim ? 3 : 6);
+  }
+
+  // ---------------------------------------------------------------- bud mode
+  function budInterval(k) { return k < 14 ? 0.12 : (k < 44 ? 0.05 : 0.018); }
+  function showGrowth(G) {
+    el.gOut.textContent = '×' + Math.exp(G).toFixed(3);
+    el.gRange.value = String(Math.round(1000 * Math.log(G / G_MIN) / Math.log(G_MAX / G_MIN)));
+  }
+  function startBud(mode, Gt) {
+    S.budMode = mode || S.budMode;
+    if (Gt != null) { S.Gt = Gt; showGrowth(Gt); }
+    S.bud = E.makeBud({ mode: S.budMode, Gt: S.Gt });
+    S.budGt0 = S.Gt;
+    S.budTarget = (S.budMode === 'lucas' ? 8 : 0) + BUD_STEPS;
+    S.budClock = 0; S.budPhase = 0; S.budLogged = false; S.budPara = { a: 0, b: 0 };
+    el.btnGrass.setAttribute('aria-pressed', String(S.budMode === 'grass'));
+    el.btnLucas.setAttribute('aria-pressed', String(S.budMode === 'lucas'));
+    if (REDUCED) budRunAll();
+    updateBudReadout(); S.dirtyTrace = true;
+  }
+  function budStep() {
+    S.bud.step();
+    if (S.bud.st.k % 15 === 0 || S.bud.st.k >= S.budTarget) S.budPara = S.bud.para();
+  }
+  function budDone() {
+    if (S.budLogged) return;
+    S.budLogged = true;
+    S.budPara = S.bud.para();
+    const st = S.bud.st;
+    S.log.push({ t: 'bud', mode: S.budMode, Gt0: S.budGt0, sched: st.gLog.map(x => [x[0], x[1]]), k: st.k,
+      uHash: E.hashFloats(st.uu, 1e12), divHash: E.hashFloats(st.divs, 1e9), para: S.budPara, lastDiv: st.divs[st.divs.length - 1] });
+    updateBudReadout();
+  }
+  function budTick(dt) {
+    const B = S.bud; if (!B) return;
+    if (B.st.k >= S.budTarget) { S.budPhase = 0; budDone(); return; }
+    S.budClock += dt;
+    let iv = budInterval(B.st.k);
+    let guard = 0;
+    while (S.budClock >= iv && B.st.k < S.budTarget && guard++ < 6) {
+      S.budClock -= iv; budStep(); iv = budInterval(B.st.k);
+    }
+    S.budPhase = Math.min(1, S.budClock / iv);
+    updateBudReadout(); S.dirtyTrace = true;
+    if (B.st.k >= S.budTarget) budDone();
+  }
+  function budRunAll() {
+    while (S.bud.st.k < S.budTarget) budStep();
+    S.budPhase = 0; budDone(); S.dirtyTrace = true;
+  }
+  function setGrowth(G, fromSlider) {
+    S.Gt = G;
+    if (fromSlider) el.gOut.textContent = '×' + Math.exp(G).toFixed(3); else showGrowth(G);
+    if (S.bud) {
+      S.bud.setGt(G);
+      if (S.bud.st.k >= S.budTarget) { S.budTarget = S.bud.st.k + 200; S.budLogged = false; }
+      if (REDUCED) budRunAll();
+    }
+  }
+  function enterBud() {
+    S.mode = 'bud'; document.body.classList.add('bud');
+    S.intro = null; S.anim = null; S.glide = 0; S.sel = -1;
+    setGrowth(S.Gt);
+    startBud(S.budMode, S.Gt);
+    requestAnimationFrame(() => { measure(); draw(); });
+  }
+  function exitBud() {
+    S.mode = 'flower'; document.body.classList.remove('bud');
+    requestAnimationFrame(() => { measure(); updateReadout(); draw(); });
+  }
+
+  // ---------------------------------------------------------------- input
+  let drag = null;
+  tape.addEventListener('pointerdown', e => {
+    if (S.mode !== 'flower') return;
+    tape.setPointerCapture(e.pointerId);
+    S.anim = null; S.intro = null; S.glide = 0;
+    drag = { kind: 'tape', x: e.clientX, last: e.clientX, t: performance.now(), v: 0 };
+  });
+  tape.addEventListener('pointermove', e => {
+    if (!drag || drag.kind !== 'tape') return;
+    const dx = e.clientX - drag.last; drag.last = e.clientX;
+    const fine = e.shiftKey ? 0.1 : 1;
+    const da = -dx / ppd() * fine;
+    const now = performance.now(), dtm = Math.max(1, now - drag.t); drag.t = now;
+    drag.v = 0.7 * drag.v + 0.3 * (da / dtm * 16.7);
+    setAngle(S.aDeg + da);
+  });
+  const endTape = () => {
+    if (!drag || drag.kind !== 'tape') return;
+    const v = drag.v; drag = null;
+    if (Math.abs(v) > 0.004 && !REDUCED) S.glide = Math.max(-0.4, Math.min(0.4, v)); else logFlower('tape');
+  };
+  tape.addEventListener('pointerup', endTape); tape.addEventListener('pointercancel', endTape);
+  tape.addEventListener('wheel', e => { e.preventDefault(); if (S.mode !== 'flower') return; S.anim = null; S.intro = null; setAngle(S.aDeg + (e.deltaY + e.deltaX) * 0.002, 'wheel'); }, { passive: false });
+  tape.addEventListener('keydown', e => {
+    const step = e.shiftKey ? 0.1 : 0.01;
+    let d = 0;
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') d = -step;
+    else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') d = step;
+    else if (e.key === 'PageDown') d = -1; else if (e.key === 'PageUp') d = 1;
+    else if (e.key === 'Home') { e.preventDefault(); goTo(E.GOLDEN_DEG, 'key'); return; }
+    if (d) { e.preventDefault(); S.anim = null; S.intro = null; setAngle(S.aDeg + d, 'key'); }
+  });
+
+  function seedAt(px, py) {
+    if (!S.an) return -1;
+    const cr = Math.cos(-V.sway), sr = Math.sin(-V.sway);
+    const dx = px - V.cx, dy = py - V.cy;
+    const x = (dx * cr - dy * sr) / V.s, y = -(dx * sr + dy * cr) / V.s;
+    if (x * x + y * y > N + 6) return -1;
+    let best = -1, bd = Infinity;
+    const a = S.an;
+    for (let n = 0; n < N; n++) { const ex = a.X[n] - x, ey = a.Y[n] - y; const d = ex * ex + ey * ey; if (d < bd) { bd = d; best = n; } }
+    return bd < 1.4 ? best : -1;
+  }
+  function select(n) {
+    S.sel = n;
+    S.chains = n >= 0 ? chainsThrough(n) : null;
+  }
+  stage.addEventListener('pointerdown', e => {
+    if (S.mode !== 'flower') return;
+    const dx = e.clientX - V.cx, dy = e.clientY - V.cy;
+    if (Math.hypot(dx, dy) > V.Rh * 1.45) return;
+    stage.setPointerCapture(e.pointerId);
+    drag = { kind: 'twist', x0: e.clientX, y0: e.clientY, phi: Math.atan2(dy, dx), moved: false, t0: performance.now() };
+  });
+  stage.addEventListener('pointermove', e => {
+    if (!drag || drag.kind !== 'twist') return;
+    if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 6) return;
+    if (!drag.moved) { drag.moved = true; S.anim = null; S.intro = null; S.glide = 0; stage.classList.add('twisting'); }
+    const phi = Math.atan2(e.clientY - V.cy, e.clientX - V.cx);
+    let d = phi - drag.phi; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU;
+    drag.phi = phi;
+    setAngle(S.aDeg - d * 180 / Math.PI * 0.025 * (e.shiftKey ? 0.2 : 1));
+  });
+  const endTwist = e => {
+    if (!drag || drag.kind !== 'twist') return;
+    stage.classList.remove('twisting');
+    if (drag.moved) logFlower('twist');
+    else select(seedAt(e.clientX, e.clientY));
+    drag = null;
+  };
+  stage.addEventListener('pointerup', endTwist); stage.addEventListener('pointercancel', () => { drag = null; stage.classList.remove('twisting'); });
+
+  presetBtns.forEach(b => b.addEventListener('click', () => { if (S.mode === 'flower') goTo(PRESETS[b.dataset.angle], 'preset:' + b.dataset.angle); }));
+  el.btnSpirals.addEventListener('click', () => toggleSpirals());
+  el.btnBud.addEventListener('click', () => enterBud());
+  el.btnBack.addEventListener('click', () => exitBud());
+  el.btnGrass.addEventListener('click', () => startBud('grass'));
+  el.btnLucas.addEventListener('click', () => startBud('lucas', S.Gt < 0.03 ? 0.04 : S.Gt));
+  el.btnAgain.addEventListener('click', () => startBud(S.budMode));
+  el.gRange.addEventListener('input', () => {
+    const v = +el.gRange.value;
+    const G = Number((G_MIN * Math.pow(G_MAX / G_MIN, v / 1000)).toPrecision(3));
+    setGrowth(G, true);
+  });
+  function toggleSpirals(on) {
+    S.spirals = on == null ? !S.spirals : !!on;
+    el.btnSpirals.setAttribute('aria-pressed', String(S.spirals));
+    el.btnSpirals.textContent = S.spirals ? 'Hide spirals' : 'Show spirals';
+    S.dirtyFlower = true;
+  }
+
+  // ---------------------------------------------------------------- state & api
+  function snapshot() {
+    const a = S.an;
+    const st = S.bud && S.bud.st;
+    return {
+      ready: S.ready, mode: S.mode, aDeg: S.aDeg, N, fill: a ? a.fill : null, dmin2: a ? a.dmin2 : null,
+      para: a ? { a: a.para.a, b: a.para.b, wa: a.para.wa, wb: a.para.wb } : null,
+      xyHash: a ? E.hashFloats(a.X, 1e9, E.hashFloats(a.Y, 1e9)) : null, d1Hash: a ? E.hashFloats(a.D1, 1e9) : null,
+      spirals: S.spirals, sel: S.sel, chains: S.chains ? S.chains.map(c => c.length) : null,
+      links: S.links ? S.links.map(s => s.length / 2) : null,
+      curveDone: S.curve.done, curveIndex: S.curve.index, curveMax: S.curveMax,
+      curveHash: S.curve.done ? E.hashFloats(S.curve.out, 1e12) : null,
+      intro: !!S.intro, anim: !!S.anim, glide: S.glide, frame: S.frame, reduced: REDUCED, fixed: FIXED,
+      view: { cx: V.cx, cy: V.cy, Rh: V.Rh, W: V.W, H: V.H },
+      bud: st ? { mode: S.budMode, k: st.k, Gt: st.Gt, target: S.budTarget, lastDiv: st.divs.length ? st.divs[st.divs.length - 1] : null,
+        para: S.budPara, uHash: E.hashFloats(st.uu, 1e12), divHash: E.hashFloats(st.divs, 1e9), running: st.k < S.budTarget, sched: st.gLog.slice() } : null,
+      log: S.log
+    };
+  }
+  window.phyllo = {
+    state: () => S.ready ? snapshot() : { ready: false },
+    setAngle: a => { S.anim = null; S.intro = null; S.glide = 0; setAngle(a, 'api'); if (FIXED) draw(); return snapshot(); },
+    preset: name => goTo(PRESETS[name], 'preset:' + name),
+    spirals: on => { toggleSpirals(on); if (FIXED) draw(); },
+    select: n => { select(n); if (FIXED) draw(); return S.chains ? S.chains.map(c => c.length) : null; },
+    project: n => seedXY(n),
+    seedAt,
+    enterBud, exitBud,
+    startBud: (mode, Gt) => { if (S.mode !== 'bud') enterBud(); startBud(mode, Gt); },
+    setGrowth: G => setGrowth(G),
+    budRunAll: () => { budRunAll(); updateBudReadout(); draw(); return snapshot().bud; },
+    curveRunAll: () => { pumpCurve(0); return S.curveMax; },
+    redraw: () => draw()
+  };
+
+  // ---------------------------------------------------------------- boot
+  function boot() {
+    measure();
+    if (FIXED || REDUCED || OG) {
+      setAngle(E.GOLDEN_DEG, 'init');
+      pumpCurve(0);
+    } else {
+      setAngle(137.3, null);
+      S.intro = { t: 0, from: 137.3, nShow: 0 };
+    }
+    toggleSpirals(S.spirals);
+    setGrowth(S.Gt);
+    S.ready = true;
+    draw();
+    window.__frame = S.frame;
+    window.__state = snapshot();
+  }
+  window.step = function (n) {
+    n = n || 1;
+    for (let i = 0; i < n; i++) {
+      tick(1 / 60);
+      if (S.mode === 'bud' && S.bud && S.bud.st.k >= S.budTarget) budDone();
+    }
+    draw();
+    window.__frame = S.frame;
+    window.__state = snapshot();
+    return window.__state;
+  };
+  let resizeT = 0;
+  addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(() => { measure(); draw(); }, 80); });
+
+  const fontsReady = document.fonts && document.fonts.load ? Promise.all([
+    document.fonts.load('600 46px Petrona'), document.fonts.load('600 13px Onest'), document.fonts.load('italic 800 60px Petrona')
+  ]).catch(() => null) : Promise.resolve();
+  let booted = false;
+  function go() { if (booted) return; booted = true; boot(); if (!FIXED) requestAnimationFrame(loop); }
+  // boot immediately (fonts only change the DOM text), redraw canvas text when they arrive
+  go();
+  fontsReady.then(() => { S.dirtyTape = S.dirtyTrace = S.dirtyFlower = true; S.labels = null; if (FIXED) draw(); });
+
+  let last = 0;
+  function loop(now) {
+    requestAnimationFrame(loop);
+    const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
+    last = now;
+    tick(dt);
+    draw();
+    window.__frame = S.frame;
+  }
+})();
+
+</script>
+</body>
+</html>
