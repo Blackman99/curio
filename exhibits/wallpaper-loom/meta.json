@@ -1,0 +1,11 @@
+{
+ "slug": "wallpaper-loom",
+ "title": "Wallpaper Loom",
+ "no": "076",
+ "date": "2026-12-14",
+ "kind": "Wallpaper groups · Symmetry",
+ "blurb": "Draw one line and watch all 17 wallpaper symmetry groups weave it at once, from plain p1 to the hexagonal kaleidoscope p6m. Every stroke goes through the turns, mirrors and glides of the International Tables. Show the axes to see the patch you really draw, and Conway's symbol whose parts always add up to 2.",
+ "color": "#1238d4",
+ "exhibit": "wallpaperLoom",
+ "lane": "web"
+}

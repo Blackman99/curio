@@ -1,0 +1,1105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wallpaper Loom — Curio No. 076</title>
+<meta name="description" content="Draw one line and watch all 17 wallpaper symmetry groups weave it at once. Mirrors, glides and turns from the International Tables, with Conway's orbifold price tags.">
+<meta property="og:title" content="Wallpaper Loom — Curio No. 076">
+<meta property="og:description" content="Draw one line. All 17 ways a pattern can repeat on a flat wall weave it at the same time.">
+<meta property="og:image" content="https://blackman99.github.io/curio/wallpaper-loom/og.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Wallpaper Loom — Curio No. 076">
+<meta name="twitter:description" content="Draw one line. All 17 ways a pattern can repeat on a flat wall weave it at the same time.">
+<meta name="twitter:image" content="https://blackman99.github.io/curio/wallpaper-loom/og.png">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,400;0,500;0,600;0,700;0,800;1,700;1,800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --blue: #0b3fd1;
+  --blue-l: #7b97ff;
+  --ink: #111111;
+  --paper: #ffffff;
+  --grey: #d9d9d5;
+  --tint: #c9d4f7;
+  --gap: 2px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--ink); color: var(--ink);
+  font: 400 13px/1.38 'Inter Tight', 'Helvetica Neue', Arial, sans-serif;
+  -webkit-font-smoothing: antialiased; overflow: hidden;
+}
+button, input { font: inherit; }
+a { color: inherit; }
+
+#wall {
+  display: grid; height: 100vh; height: 100dvh; gap: var(--gap);
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-rows: repeat(4, minmax(0, 1fr));
+  grid-template-areas:
+    "t t a b c d"
+    "e f H H g h"
+    "i j H H k l"
+    "m n o p q L";
+}
+.cell { position: relative; overflow: hidden; min-width: 0; min-height: 0; }
+.cell > canvas, .stage > canvas {
+  position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+  touch-action: none; cursor: crosshair;
+}
+.fam-oblique { background: var(--paper); color: var(--ink); }
+.fam-rect { background: var(--grey); color: var(--ink); }
+.fam-centred { background: var(--tint); color: var(--ink); }
+.fam-square { background: var(--ink); color: var(--paper); }
+.fam-hex { background: var(--blue); color: var(--paper); }
+
+.tag {
+  position: absolute; left: 0; top: 0; z-index: 2;
+  display: flex; align-items: baseline; gap: 7px;
+  padding: 7px 10px 7px 9px; background: inherit; color: inherit; text-decoration: none;
+}
+.tag .no { font-size: 10.5px; font-weight: 600; font-variant-numeric: tabular-nums; min-width: 1.4em; }
+.tag b { font-size: 19px; font-weight: 800; font-style: italic; letter-spacing: -.02em; line-height: 1; }
+.tag i { font-style: normal; font-size: 12px; font-weight: 500; letter-spacing: .02em; }
+.tag:focus-visible { outline: 3px solid var(--blue-l); outline-offset: -3px; }
+.cell.sel::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 3;
+  box-shadow: inset 0 0 0 5px var(--blue);
+}
+.cell.fam-hex.sel::after { box-shadow: inset 0 0 0 5px var(--paper); }
+.cell.fam-square.sel::after { box-shadow: inset 0 0 0 5px var(--blue-l); }
+
+/* title */
+#title { grid-area: t; background: var(--paper); padding: 14px 18px 14px; display: flex; flex-direction: column; }
+#title .top { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; font-weight: 600; }
+#title .top a { text-decoration: none; }
+#title .top a:hover { text-decoration: underline; }
+#title h1 {
+  margin: auto 0 0; font-weight: 800; letter-spacing: -.045em; line-height: .9;
+  font-size: clamp(34px, min(6.6vh, 4.1vw), 64px);
+}
+#title p { margin: 10px 0 0; max-width: 31ch; font-size: 13.5px; line-height: 1.32; font-weight: 500; position: relative; z-index: 1; }
+#title .n17 {
+  position: absolute; right: 12px; bottom: -0.11em; font-weight: 800; letter-spacing: -.07em; line-height: 1;
+  font-size: clamp(80px, min(19vh, 11vw), 190px); color: var(--blue); pointer-events: none;
+}
+#title { position: relative; overflow: hidden; }
+
+/* hero */
+#hero { grid-area: H; display: flex; flex-direction: column; }
+.stage { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; background: inherit; color: inherit; }
+#axes { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+.hlabel {
+  position: absolute; left: 0; top: 0; z-index: 2; padding: 10px 16px 12px 14px; background: inherit; color: inherit;
+  max-width: 70%;
+}
+.hlabel .row { display: flex; align-items: baseline; gap: 12px; }
+.hlabel b { font-size: 46px; font-weight: 800; font-style: italic; letter-spacing: -.03em; line-height: .95; }
+.hlabel i { font-style: normal; font-size: 22px; font-weight: 600; }
+.hlabel .say { margin-top: 4px; font-size: 13px; font-weight: 600; }
+.hlabel .fam { font-size: 11px; font-weight: 500; opacity: .85; }
+.hlabel .cost { margin-top: 6px; font-size: 12.5px; font-weight: 600; display: none; font-variant-numeric: tabular-nums; }
+.axeson .hlabel .cost { display: block; }
+.hkey {
+  position: absolute; right: 0; bottom: 0; z-index: 2; display: none; gap: 12px; align-items: center;
+  padding: 7px 12px; background: inherit; color: inherit; font-size: 11.5px; font-weight: 600;
+}
+.axeson .hkey { display: flex; }
+.hkey svg { width: 16px; height: 12px; vertical-align: -2px; margin-right: 4px; overflow: visible; }
+.toast {
+  position: absolute; right: 12px; top: 12px; z-index: 4; background: var(--ink); color: var(--paper);
+  padding: 7px 11px; font-size: 12px; font-weight: 600; opacity: 0; transform: translateY(-4px);
+  transition: opacity .2s, transform .2s; pointer-events: none;
+}
+.toast.on { opacity: 1; transform: none; }
+
+.tools {
+  flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
+  background: var(--ink); color: var(--paper); padding: 6px 8px; container-type: inline-size;
+}
+.tools button {
+  height: 30px; padding: 0 8px; border: 1.5px solid rgba(255, 255, 255, .34); border-radius: 0;
+  background: transparent; color: var(--paper); font-size: 12px; font-weight: 700; cursor: pointer; letter-spacing: .01em;
+}
+.tools button:hover { border-color: var(--paper); }
+.tools button[aria-pressed="true"] { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+.tools button:focus-visible, .tools input:focus-visible { outline: 2px solid var(--blue-l); outline-offset: 1px; }
+.tools .sw { width: 28px; padding: 0; display: inline-grid; place-items: center; }
+.tools .sw span { width: 14px; height: 14px; border-radius: 50%; display: block; box-shadow: 0 0 0 1.5px var(--paper); }
+.tools .sw[data-ink="2"] span { background: transparent; box-shadow: inset 0 0 0 1.5px var(--paper); border-radius: 0; transform: rotate(45deg) scale(.8); }
+.tools .sw[aria-pressed="true"] span { box-shadow: 0 0 0 1.5px var(--ink); }
+.tools .sw[data-ink="2"][aria-pressed="true"] span { box-shadow: inset 0 0 0 1.5px var(--ink); }
+.tools label { display: flex; align-items: center; gap: 5px; padding: 0 2px 0 6px; }
+.tools label svg { width: 20px; height: 10px; }
+.tools input[type=range] { width: 62px; accent-color: var(--blue-l); margin: 0; }
+.save { position: relative; }
+.save > summary {
+  list-style: none; height: 30px; padding: 0 11px; display: inline-flex; align-items: center; cursor: pointer;
+  border: 1.5px solid var(--paper); background: var(--paper); color: var(--ink); font-size: 12px; font-weight: 800;
+}
+.save > summary::-webkit-details-marker { display: none; }
+.save[open] > summary { background: var(--blue); border-color: var(--blue); color: var(--paper); }
+.save .menu { position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 6; display: flex; flex-direction: column; gap: 4px; padding: 6px; background: var(--ink); min-width: 118px; }
+.save .menu button { text-align: left; }
+@container (max-width: 470px) {
+  .tools label svg { display: none; }
+  .tools input[type=range] { width: 48px; }
+  .tools button { padding: 0 6px; }
+  .save > summary { padding: 0 8px; }
+}
+@container (max-width: 400px) {
+  .tools { gap: 3px; padding: 6px 5px; }
+  .tools .sw { width: 24px; }
+  .tools label { padding: 0 0 0 3px; }
+  .tools input[type=range] { width: 36px; }
+  .tools button, .save > summary { padding: 0 4px; font-size: 11px; }
+}
+.tools .sp { flex: 1 1 4px; }
+
+/* legend */
+#legend { grid-area: L; background: var(--paper); padding: 12px 14px 12px; display: flex; flex-direction: column; overflow: visible; }
+#legend h2 { margin: 0 0 7px; font-size: 12px; font-weight: 800; letter-spacing: -.005em; }
+#legend ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
+#legend li { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 500; }
+#legend li span { width: 13px; height: 13px; flex: none; box-shadow: inset 0 0 0 1px rgba(17, 17, 17, .25); }
+#legend li em { font-style: normal; margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 600; }
+#legend .hint { margin: 10px 0 0; font-size: 12px; font-weight: 600; line-height: 1.3; }
+details.what { margin-top: auto; }
+details.what > summary {
+  list-style: none; cursor: pointer; font-size: 13px; font-weight: 800; padding-top: 8px; display: inline-block;
+  border-bottom: 2px solid var(--blue);
+}
+details.what > summary::-webkit-details-marker { display: none; }
+details.what .panel {
+  position: fixed; right: var(--gap); bottom: var(--gap); z-index: 50; width: min(580px, calc(100vw - 4px));
+  max-height: min(80vh, 780px); overflow: auto; background: var(--paper); color: var(--ink);
+  padding: 20px 24px 22px; box-shadow: 0 0 0 2px var(--ink); font-size: 13.5px; line-height: 1.5;
+}
+.panel h3 { margin: 18px 0 6px; font-size: 14px; font-weight: 800; }
+.panel h3:first-child { margin-top: 0; }
+.panel p { margin: 0 0 8px; }
+.panel table { border-collapse: collapse; width: 100%; font-size: 12.5px; margin: 4px 0 10px; }
+.panel td, .panel th { text-align: left; padding: 3px 8px 3px 0; border-bottom: 1px solid #ddd; }
+.panel th { font-weight: 700; }
+.panel code { font-family: inherit; font-weight: 700; font-size: 1em; }
+.panel .x { float: right; border: 0; background: none; font-size: 13px; font-weight: 800; cursor: pointer; padding: 0 0 6px 10px; text-decoration: underline; }
+
+@media (max-width: 760px), (max-aspect-ratio: 4/5) {
+  body { overflow: auto; }
+  #wall {
+    height: auto; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: auto;
+    grid-template-areas: "t t t" "H H H" "a b c" "d e f" "g h i" "j k l" "m n o" "p q L";
+  }
+  .cell { aspect-ratio: 1 / 1; }
+  #hero, #title { aspect-ratio: auto; }
+  #legend { aspect-ratio: 1 / 1; padding: 9px 9px; }
+  #legend h2 { font-size: 10.5px; margin-bottom: 4px; }
+  #legend li { font-size: 10px; gap: 5px; }
+  #legend li span { width: 10px; height: 10px; }
+  #legend li em { display: none; }
+  #legend .hint { display: none; }
+  details.what > summary { font-size: 11.5px; padding-top: 4px; }
+  .stage { flex: none; aspect-ratio: 1 / 1; }
+  #title { padding: 14px 16px 16px; min-height: 168px; }
+  #title h1 { font-size: 46px; margin-top: 22px; }
+  #title .n17 { font-size: 118px; }
+  .hlabel b { font-size: 36px; }
+  .hlabel i { font-size: 18px; }
+  .tag { padding: 5px 7px; gap: 5px; }
+  .tag b { font-size: 16px; }
+  .tag i { font-size: 10.5px; }
+  .tag .no { display: none; }
+}
+@media (max-height: 800px) and (min-aspect-ratio: 4/5) and (min-width: 761px) {
+  #title { padding: 12px 16px 12px; }
+  #title h1 { font-size: clamp(30px, 6vh, 46px); }
+  #title p { font-size: 12.5px; margin-top: 7px; max-width: 33ch; }
+  #legend { padding: 10px 12px; }
+  #legend ul { gap: 1px; }
+  #legend .hint { display: none; }
+}
+body.og .tools { display: none; }
+@media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+</style>
+</head>
+<body>
+<main id="wall">
+  <header id="title">
+    <div class="top"><a href="../">← Curio</a><span>Curio · No. 076 · Symmetry</span></div>
+    <h1>Wallpaper<br>Loom</h1>
+    <p>Draw anywhere. Every one of the 17 ways a pattern can repeat across a flat wall weaves your line at once.</p>
+    <div class="n17" aria-hidden="true">17</div>
+  </header>
+  <section id="hero" class="cell" aria-label="Selected symmetry group, large">
+    <div class="stage" id="stage">
+      <canvas id="heroCv" aria-label="Large wallpaper — draw here"></canvas>
+      <svg id="axes" aria-hidden="true"></svg>
+      <div class="hlabel" id="hlabel"></div>
+      <div class="hkey" id="hkey" aria-hidden="true"></div>
+      <div class="toast" id="toast" role="status"></div>
+    </div>
+    <div class="tools" role="toolbar" aria-label="Drawing tools">
+      <button class="sw" data-ink="0" aria-pressed="true" aria-label="Ink" title="Ink"><span id="sw0"></span></button>
+      <button class="sw" data-ink="1" aria-pressed="false" aria-label="Accent ink" title="Accent"><span id="sw1"></span></button>
+      <button class="sw" data-ink="2" aria-pressed="false" aria-label="Eraser" title="Erase"><span></span></button>
+      <label class="wl" title="Line width"><svg viewBox="0 0 22 10" aria-hidden="true"><path d="M1 8 L21 2" stroke="currentColor" stroke-width="1.2"/><path d="M1 9.5 L21 5.5" stroke="currentColor" stroke-width="2.8" opacity=".55"/></svg><input id="width" type="range" min="0" max="11" step="1" value="4" aria-label="Line width"></label>
+      <span class="sp"></span>
+      <button id="undo">Undo</button>
+      <button id="clear">Clear</button>
+      <button id="shuffle">Shuffle</button>
+      <button id="axesBtn" aria-pressed="false">Axes</button>
+      <details class="save" id="save"><summary>Save</summary><div class="menu">
+        <button id="svgBtn">SVG tile</button><button id="pngBtn">PNG wall</button><button id="linkBtn">Copy link</button>
+      </div></details>
+    </div>
+  </section>
+  <aside id="legend">
+    <h2>Ground colour = lattice</h2>
+    <ul>
+      <li><span class="fam-oblique"></span>oblique<em>2</em></li>
+      <li><span class="fam-rect"></span>rectangular<em>5</em></li>
+      <li><span class="fam-centred"></span>centred rectangular<em>2</em></li>
+      <li><span class="fam-square"></span>square<em>3</em></li>
+      <li><span class="fam-hex"></span>hexagonal<em>5</em></li>
+    </ul>
+    <p class="hint">Draw in any tile. Tap one to see it large.</p>
+    <details class="what" id="what"><summary>What is this?</summary><div class="panel"><button class="x" type="button" onclick="this.closest('details').open=false">Close</button>
+<h3>Seventeen, and no more</h3>
+<p>A pattern that repeats across a flat wall in two independent directions is fixed by its <em>symmetry group</em>: the turns, mirrors, glides and slides that carry the pattern onto itself. However you vary the motif and the colours, there are exactly 17 such groups. Fedorov proved it in 1891; Pólya and Niggli rediscovered it in 1924.</p>
+<p>Each tile on this page is one group, all fed the same motif. Draw in any tile (or the big one) and the stroke is copied by every operation of all 17 groups at once. Tap a tile to enlarge it. <b>Axes</b> shows the group's mirror lines (solid), glide lines (dashed), centres of 2-, 3-, 4- and 6-fold turns, and the shaded <em>asymmetric unit</em>: the only patch of wall that holds new information. Everything else is a copy of it.</p>
+
+<h3>The $2 price tag</h3>
+<p>The second label on every tile is John Conway's <em>orbifold</em> symbol. Fold the wall up along all its symmetries and you get a small surface; the symbol describes it. A digit before the star is a turning point, the star is a mirror edge, a digit after the star is a mirror corner, <code>x</code> is a cross-cap (a glide that flips you over) and <code>o</code> is a handle. Each feature has a price: a turn of order <i>n</i> costs (<i>n</i>−1)/<i>n</i>, a corner half that, a star or an <code>x</code> costs 1, an <code>o</code> costs 2. Conway's “magic theorem” says a pattern on the flat plane always spends exactly 2. Here, a script lists every combination that costs exactly 2, trying turn orders up to 60, and finds 17, the same 17.</p>
+<table>
+<tr><th>Lattice</th><th>Groups (International / Conway)</th></tr>
+<tr><td>Oblique</td><td>p1 <code>o</code> · p2 <code>2222</code></td></tr>
+<tr><td>Rectangular</td><td>pm <code>**</code> · pg <code>xx</code> · pmm <code>*2222</code> · pmg <code>22*</code> · pgg <code>22x</code></td></tr>
+<tr><td>Centred rectangular</td><td>cm <code>*x</code> · cmm <code>2*22</code></td></tr>
+<tr><td>Square</td><td>p4 <code>442</code> · p4m <code>*442</code> · p4g <code>4*2</code></td></tr>
+<tr><td>Hexagonal</td><td>p3 <code>333</code> · p3m1 <code>*333</code> · p31m <code>3*3</code> · p6 <code>632</code> · p6m <code>*632</code></td></tr>
+
+</table>
+
+<h3>What is computed, and what is just drawn</h3>
+<p>The operations are the general positions in the <i>International Tables for Crystallography</i>, Vol. A (plane groups 1–17), copied as written: for example p4g is <code>x,y · −x,−y · −y,x · y,−x · −x+½,y+½ · x+½,−y+½ · y+½,x+½ · −y+½,−x+½</code>. Every stroke is stamped through all of them, then wrapped into one rectangular period of the lattice. The hexagonal groups use a period holding 2 lattice points, so p6m stamps each stroke 24 times per period. The mirror lines, glide lines and turn centres you see under <b>Axes</b> are worked out from those same operations. They are not drawn from a template.</p>
+<p>These properties were checked by a separate script: every group closes under composition and preserves its lattice. The turn centres per cell match the Wyckoff positions in the Tables (p6m has one 6-fold, two 3-fold and three 2-fold). The Conway symbol derived from each group's centres and mirrors matches Conway's table. Every shaded asymmetric unit has exactly 1/<i>N</i> of the cell's area, and random points land in it exactly once when copied by the group.</p>
+<p>The shapes of the cells are a choice, not a law. Any oblique, rectangular or centred lattice of any proportions gives the same group. Here each group's cell area grows with the square root of its number of operations, so that the motif fills every tile about as densely. The ground colours mark the five lattice types.</p>
+
+<h3>Save it</h3>
+<p><b>SVG</b> saves the large tile's group as a vector wall whose <code>&lt;pattern&gt;</code> is one seamless period. <b>PNG</b> saves a 2400 × 1500 wall. <b>Link</b> copies an address that holds your drawing (points rounded to 1/256 of a unit).</p>
+
+<h3>Sources</h3>
+<p>T. Hahn (ed.), <i>International Tables for Crystallography</i>, Vol. A, Space-group symmetry (IUCr). J. H. Conway, H. Burgiel, C. Goodman-Strauss, <i>The Symmetries of Things</i> (2008), ch. 6. J. H. Conway, “The orbifold notation for surface groups”, in <i>Groups, Combinatorics and Geometry</i> (1992). E. S. Fedorov (1891); G. Pólya, <i>Z. Kristallogr.</i> 60 (1924). It is often said that the Alhambra in Granada contains all 17. B. Grünbaum, “What symmetry groups are present in the Alhambra?”, <i>Notices of the AMS</i> 53 (2006), found about 13 there himself and doubted that any count will ever be agreed.</p>
+</div></details>
+  </aside>
+</main>
+<script>
+/* Wallpaper Loom engine: the 17 plane crystallographic groups (ITA Vol. A general positions),
+   lattices, rectangular supercells, symmetry elements, asymmetric units, stroke codec.
+   Pure functions; runs in the page and in node (dumpcases.js). */
+function makeWallpaperEngine() {
+  'use strict';
+  const S3 = Math.sqrt(3);
+  // ITA general positions in conventional fractional coordinates. Hexagonal axes: a=(1,0), b=(-1/2,√3/2).
+  const GROUPS = [
+    { id: 'p1', ita: 1, full: 'p1', conway: 'o', fam: 'oblique', ops: ['x,y'],
+      au: [[0, 0], [1, 0], [1, 1], [0, 1]], say: 'translations only' },
+    { id: 'p2', ita: 2, full: 'p2', conway: '2222', fam: 'oblique', ops: ['x,y', '-x,-y'],
+      au: [[0, 0], [0.5, 0], [0.5, 1], [0, 1]], say: 'half-turns, no mirrors' },
+    { id: 'pm', ita: 3, full: 'pm', conway: '**', fam: 'rect', ops: ['x,y', '-x,y'],
+      au: [[0, 0], [0.5, 0], [0.5, 1], [0, 1]], say: 'parallel mirrors' },
+    { id: 'pg', ita: 4, full: 'pg', conway: 'xx', fam: 'rect', ops: ['x,y', '-x,y+1/2'],
+      au: [[0, 0], [0.5, 0], [0.5, 1], [0, 1]], say: 'parallel glides' },
+    { id: 'cm', ita: 5, full: 'cm', conway: '*x', fam: 'centred', ops: ['x,y', '-x,y'],
+      au: [[0, 0], [0.5, 0], [0.5, 0.5], [0, 0.5]], say: 'mirrors with glides between' },
+    { id: 'pmm', ita: 6, full: 'p2mm', conway: '*2222', fam: 'rect', ops: ['x,y', '-x,-y', '-x,y', 'x,-y'],
+      au: [[0, 0], [0.5, 0], [0.5, 0.5], [0, 0.5]], say: 'mirrors at right angles' },
+    { id: 'pmg', ita: 7, full: 'p2mg', conway: '22*', fam: 'rect', ops: ['x,y', '-x,-y', '-x+1/2,y', 'x+1/2,-y'],
+      au: [[0, 0], [0.25, 0], [0.25, 1], [0, 1]], say: 'mirrors, half-turns off them' },
+    { id: 'pgg', ita: 8, full: 'p2gg', conway: '22x', fam: 'rect', ops: ['x,y', '-x,-y', '-x+1/2,y+1/2', 'x+1/2,-y+1/2'],
+      au: [[0, 0], [0.5, 0], [0.5, 0.5], [0, 0.5]], say: 'glides at right angles' },
+    { id: 'cmm', ita: 9, full: 'c2mm', conway: '2*22', fam: 'centred', ops: ['x,y', '-x,-y', '-x,y', 'x,-y'],
+      au: [[0, 0], [0.25, 0], [0.25, 0.5], [0, 0.5]], say: 'crossed mirrors, half-turns between' },
+    { id: 'p4', ita: 10, full: 'p4', conway: '442', fam: 'square', ops: ['x,y', '-x,-y', '-y,x', 'y,-x'],
+      au: [[0, 0], [0.5, 0], [0.5, 0.5], [0, 0.5]], say: 'quarter-turns, no mirrors' },
+    { id: 'p4m', ita: 11, full: 'p4mm', conway: '*442', fam: 'square',
+      ops: ['x,y', '-x,-y', '-y,x', 'y,-x', '-x,y', 'x,-y', 'y,x', '-y,-x'],
+      au: [[0, 0], [0.5, 0], [0.5, 0.5]], say: 'quarter-turns on mirrors' },
+    { id: 'p4g', ita: 12, full: 'p4gm', conway: '4*2', fam: 'square',
+      ops: ['x,y', '-x,-y', '-y,x', 'y,-x', '-x+1/2,y+1/2', 'x+1/2,-y+1/2', 'y+1/2,x+1/2', '-y+1/2,-x+1/2'],
+      au: [[0, 0], [0.5, 0], [0, 0.5]], say: 'quarter-turns off the mirrors' },
+    { id: 'p3', ita: 13, full: 'p3', conway: '333', fam: 'hex', ops: ['x,y', '-y,x-y', '-x+y,-x'],
+      au: [[0, 0], [0.5, 0], [2 / 3, 1 / 3], [1 / 3, 2 / 3], [0, 0.5]], say: 'third-turns, no mirrors' },
+    { id: 'p3m1', ita: 14, full: 'p3m1', conway: '*333', fam: 'hex',
+      ops: ['x,y', '-y,x-y', '-x+y,-x', '-y,-x', '-x+y,y', 'x,x-y'],
+      au: [[0, 0], [2 / 3, 1 / 3], [1 / 3, 2 / 3]], say: 'third-turns, every one on a mirror' },
+    { id: 'p31m', ita: 15, full: 'p31m', conway: '3*3', fam: 'hex',
+      ops: ['x,y', '-y,x-y', '-x+y,-x', 'y,x', 'x-y,-y', '-x,-x+y'],
+      au: [[0, 0], [0.5, 0], [2 / 3, 1 / 3], [0.5, 0.5]], say: 'third-turns, some off the mirrors' },
+    { id: 'p6', ita: 16, full: 'p6', conway: '632', fam: 'hex',
+      ops: ['x,y', '-y,x-y', '-x+y,-x', '-x,-y', 'y,-x+y', 'x-y,x'],
+      au: [[0, 0], [0.5, 0], [2 / 3, 1 / 3], [0.5, 0.5]], say: 'sixth-turns, no mirrors' },
+    { id: 'p6m', ita: 17, full: 'p6mm', conway: '*632', fam: 'hex',
+      ops: ['x,y', '-y,x-y', '-x+y,-x', '-x,-y', 'y,-x+y', 'x-y,x', '-y,-x', '-x+y,y', 'x,x-y', 'y,x', 'x-y,-y', '-x,-x+y'],
+      au: [[0, 0], [0.5, 0], [2 / 3, 1 / 3]], say: 'sixth-turns on mirrors' },
+  ];
+  const FAMS = { oblique: 'oblique', rect: 'rectangular', centred: 'centred rectangular', square: 'square', hex: 'hexagonal' };
+
+  // "x' = m00 x + m01 y + tx ; y' = m10 x + m11 y + ty" stored as [m00, m01, m10, m11, tx, ty]
+  function parseOp(s) {
+    const parts = s.split(',');
+    if (parts.length !== 2) throw new Error('bad op ' + s);
+    const row = e => {
+      let a = 0, b = 0, t = 0, used = 0;
+      const re = /([+-]?)(x|y|\d+(?:\/\d+)?)/g; let m;
+      while ((m = re.exec(e))) {
+        used += m[0].length;
+        const sg = m[1] === '-' ? -1 : 1;
+        if (m[2] === 'x') a += sg; else if (m[2] === 'y') b += sg;
+        else { const [p, q] = m[2].split('/'); t += sg * (+p) / (q ? +q : 1); }
+      }
+      if (used !== e.length) throw new Error('bad term in ' + s);
+      return [a, b, t];
+    };
+    const r0 = row(parts[0].trim()), r1 = row(parts[1].trim());
+    return [r0[0], r0[1], r1[0], r1[1], r0[2], r1[2]];
+  }
+
+  // Lattice per group: primitive area = sqrt(point-group order) so the motif density is comparable.
+  function lattice(g) {
+    const n = g.ops.length, T = Math.sqrt(n);
+    let a, b, W, H, Tin;
+    if (g.fam === 'oblique') { const A = 1.15 * Math.sqrt(T), B = T / A; a = [A, 0]; b = [A / 4, B]; W = A; H = 4 * B; Tin = [[0, 0], [A / 4, B], [A / 2, 2 * B], [3 * A / 4, 3 * B]]; }
+    else if (g.fam === 'rect') { W = 1.18 * Math.sqrt(T); H = T / W; a = [W, 0]; b = [0, H]; Tin = [[0, 0]]; }
+    else if (g.fam === 'centred') { W = Math.sqrt(2 * T / 1.5); H = 1.5 * W; a = [W, 0]; b = [0, H]; Tin = [[0, 0], [W / 2, H / 2]]; }
+    else if (g.fam === 'square') { const A = Math.sqrt(T); a = [A, 0]; b = [0, A]; W = A; H = A; Tin = [[0, 0]]; }
+    else { const A = Math.sqrt(T / (S3 / 2)); a = [A, 0]; b = [-A / 2, A * S3 / 2]; W = A; H = A * S3; Tin = [[0, 0], [A / 2, A * S3 / 2]]; }
+    return { a, b, W, H, Tin };
+  }
+
+  const cache = [];
+  function G(i) {
+    if (cache[i]) return cache[i];
+    const g = GROUPS[i], lat = lattice(g);
+    const [ax, ay] = lat.a, [bx, by] = lat.b, det = ax * by - bx * ay;
+    const Li = [by / det, -bx / det, -ay / det, ax / det];   // inverse of [[ax,bx],[ay,by]]
+    const fops = g.ops.map(parseOp);
+    const cops = fops.map(m => {
+      // M = L m L^-1 ; t = L t_f
+      const l00 = ax, l01 = bx, l10 = ay, l11 = by;
+      const p00 = l00 * m[0] + l01 * m[2], p01 = l00 * m[1] + l01 * m[3];
+      const p10 = l10 * m[0] + l11 * m[2], p11 = l10 * m[1] + l11 * m[3];
+      const M = [p00 * Li[0] + p01 * Li[2], p00 * Li[1] + p01 * Li[3], p10 * Li[0] + p11 * Li[2], p10 * Li[1] + p11 * Li[3]];
+      for (let k = 0; k < 4; k++) { const r = Math.round(M[k] * 2) / 2; if (Math.abs(M[k] - r) < 1e-12) M[k] = r; }
+      return [M[0], M[1], M[2], M[3], l00 * m[4] + l01 * m[5], l10 * m[4] + l11 * m[5]];
+    });
+    const sops = [];
+    for (const t of lat.Tin) for (const o of cops) sops.push([o[0], o[1], o[2], o[3], o[4] + t[0], o[5] + t[1]]);
+    const au = g.au.map(([u, v]) => [ax * u + bx * v, ay * u + by * v]);
+    return (cache[i] = { g, lat, fops, cops, sops, au, Li });
+  }
+  const index = id => GROUPS.findIndex(g => g.id === id);
+
+  // images of a world point under the group, inside [x0,x1]x[y0,y1]
+  function orbit(i, px, py, x0, y0, x1, y1) {
+    const { sops, lat: { W, H } } = G(i), out = [];
+    for (const o of sops) {
+      const qx = o[0] * px + o[1] * py + o[4], qy = o[2] * px + o[3] * py + o[5];
+      for (let ii = Math.floor((x0 - qx) / W); ii <= Math.ceil((x1 - qx) / W); ii++)
+        for (let jj = Math.floor((y0 - qy) / H); jj <= Math.ceil((y1 - qy) / H); jj++) {
+          const x = qx + ii * W, y = qy + jj * H;
+          if (x >= x0 && x <= x1 && y >= y0 && y <= y1) out.push([x, y]);
+        }
+    }
+    return out;
+  }
+
+  // shortest lattice vector parallel to unit direction (ux,uy)
+  function periodAlong(i, ux, uy) {
+    const { lat } = G(i); let best = Infinity;
+    for (let p = -8; p <= 8; p++) for (let q = -8; q <= 8; q++) {
+      if (!p && !q) continue;
+      const vx = p * lat.a[0] + q * lat.b[0], vy = p * lat.a[1] + q * lat.b[1];
+      if (Math.abs(vx * uy - vy * ux) < 1e-9) best = Math.min(best, Math.hypot(vx, vy));
+    }
+    return best;
+  }
+
+  // Symmetry elements meeting the rectangle. Lines: n·x = d with direction (cos phi, sin phi).
+  function skeleton(i, x0, y0, x1, y1) {
+    const { sops, lat: { W, H } } = G(i);
+    const pad = Math.max(W, H);
+    const I0 = Math.floor((x0 - pad) / W) - 1, I1 = Math.ceil((x1 + pad) / W) + 1;
+    const J0 = Math.floor((y0 - pad) / H) - 1, J1 = Math.ceil((y1 + pad) / H) + 1;
+    const cmap = new Map(), lmap = new Map();
+    const key = v => Math.round(v * 1e6);
+    for (const o of sops) {
+      const det = o[0] * o[3] - o[1] * o[2];
+      if (det > 0) {
+        if (Math.abs(o[0] - 1) < 1e-12 && Math.abs(o[3] - 1) < 1e-12 && Math.abs(o[1]) < 1e-12) continue;
+        const a = 1 - o[0], b = -o[1], c = -o[2], d = 1 - o[3], D = a * d - b * c;
+        for (let ii = I0; ii <= I1; ii++) for (let jj = J0; jj <= J1; jj++) {
+          const tx = o[4] + ii * W, ty = o[5] + jj * H;
+          const cx = (d * tx - b * ty) / D, cy = (-c * tx + a * ty) / D;
+          if (cx < x0 - 1e-9 || cx > x1 + 1e-9 || cy < y0 - 1e-9 || cy > y1 + 1e-9) continue;
+          const k = key(cx) + ',' + key(cy);
+          if (!cmap.has(k)) cmap.set(k, { x: cx, y: cy });
+        }
+      } else {
+        let phi = Math.atan2(o[2], o[0]) / 2;               // reflection axis angle
+        if (phi < -1e-9) phi += Math.PI; if (phi >= Math.PI - 1e-9) phi -= Math.PI;
+        const ux = Math.cos(phi), uy = Math.sin(phi), nx = -uy, ny = ux;
+        const tau = periodAlong(i, ux, uy);
+        for (let ii = I0; ii <= I1; ii++) for (let jj = J0; jj <= J1; jj++) {
+          const tx = o[4] + ii * W, ty = o[5] + jj * H;
+          const d = (tx * nx + ty * ny) / 2;
+          let gl = (tx * ux + ty * uy) % tau; if (gl < 0) gl += tau;
+          if (gl > tau - 1e-9) gl = 0;
+          // does the line meet the rectangle?
+          const cs = [[x0, y0], [x1, y0], [x0, y1], [x1, y1]].map(([x, y]) => x * nx + y * ny - d);
+          if (Math.min(...cs) > 1e-9 || Math.max(...cs) < -1e-9) continue;
+          const k = Math.round(phi * 1e6) + ':' + key(d);
+          const e = lmap.get(k) || { phi, d, mirror: false, glide: 0 };
+          if (gl < 1e-9) e.mirror = true; else e.glide = gl;
+          lmap.set(k, e);
+        }
+      }
+    }
+    const centres = [...cmap.values()].map(c => {
+      let n = 0, onM = false;
+      for (const o of sops) {
+        const qx = o[0] * c.x + o[1] * c.y + o[4], qy = o[2] * c.x + o[3] * c.y + o[5];
+        const fx = (qx - c.x) / W, fy = (qy - c.y) / H;
+        if (Math.abs(fx - Math.round(fx)) < 1e-7 && Math.abs(fy - Math.round(fy)) < 1e-7) {
+          if (o[0] * o[3] - o[1] * o[2] > 0) n++; else onM = true;
+        }
+      }
+      return { x: c.x, y: c.y, n, onMirror: onM };
+    });
+    const lines = [...lmap.values()];
+    return { centres, mirrors: lines.filter(l => l.mirror), glides: lines.filter(l => !l.mirror) };
+  }
+
+  // Conway orbifold cost terms: "*632" -> [[1,1],[5,12],[1,3],[1,4]] (fractions), total 2
+  function costTerms(sym) {
+    const out = []; let star = false;
+    for (const ch of sym) {
+      if (ch === 'o') out.push([2, 1, 'o']);
+      else if (ch === 'x') out.push([1, 1, 'x']);
+      else if (ch === '*') { star = true; out.push([1, 1, '*']); }
+      else { const n = +ch; out.push(star ? [n - 1, 2 * n, ch] : [n - 1, n, ch]); }
+    }
+    const gcd = (a, b) => b ? gcd(b, a % b) : a;
+    return out.map(([p, q, c]) => { const g = gcd(p, q); return [p / g, q / g, c]; });
+  }
+
+  // ---- stroke codec (URL hash). Points quantised to 1/256 world unit, zigzag varint deltas, base64url.
+  const Q = 256;
+  function encode(strokes, gi) {
+    const bytes = [];
+    const vu = v => { do { let b = v & 127; v >>>= 7; if (v) b |= 128; bytes.push(b); } while (v); };
+    const vs = v => vu(v >= 0 ? v * 2 : -v * 2 - 1);
+    bytes.push(1); vu(gi); vu(strokes.length);
+    for (const s of strokes) {
+      bytes.push((s.ink & 3) | ((s.wi & 15) << 2));
+      const n = s.pts.length / 2; vu(n);
+      let px = 0, py = 0;
+      for (let k = 0; k < n; k++) {
+        const x = Math.round(s.pts[2 * k] * Q), y = Math.round(s.pts[2 * k + 1] * Q);
+        vs(x - px); vs(y - py); px = x; py = y;
+      }
+    }
+    let bin = ''; for (const b of bytes) bin += String.fromCharCode(b);
+    const b64 = typeof btoa === 'function' ? btoa(bin) : Buffer.from(bin, 'binary').toString('base64');
+    return b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function decode(str) {
+    const b64 = str.replace(/-/g, '+').replace(/_/g, '/');
+    const bin = typeof atob === 'function' ? atob(b64) : Buffer.from(b64, 'base64').toString('binary');
+    let p = 0;
+    const u8 = () => { if (p >= bin.length) throw new Error('short'); return bin.charCodeAt(p++); };
+    const vu = () => { let v = 0, s = 0, b; do { b = u8(); v += (b & 127) * 2 ** s; s += 7; } while (b & 128); return v; };
+    const vs = () => { const v = vu(); return v & 1 ? -(v + 1) / 2 : v / 2; };
+    if (u8() !== 1) throw new Error('version');
+    const gi = vu(), ns = vu(), strokes = [];
+    if (gi >= GROUPS.length || ns > 4000) throw new Error('range');
+    for (let k = 0; k < ns; k++) {
+      const h = u8(), n = vu(), pts = [];
+      if (n > 100000) throw new Error('range');
+      let x = 0, y = 0;
+      for (let j = 0; j < n; j++) { x += vs(); y += vs(); pts.push(x / Q, y / Q); }
+      strokes.push({ ink: h & 3, wi: (h >> 2) & 15, pts });
+    }
+    return { gi, strokes };
+  }
+
+  const WIDTHS = Array.from({ length: 12 }, (_, k) => +(0.012 * Math.pow(1.22, k)).toFixed(5));
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      let t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  // Seed motif: seed 7 is the designed one; other seeds draw a random flourish.
+  function motif(seed) {
+    const S = [];
+    const curve = (ink, wi, n, f) => { const pts = []; for (let k = 0; k <= n; k++) { const [x, y] = f(k / n); pts.push(+x.toFixed(5), +y.toFixed(5)); } S.push({ ink, wi, pts }); };
+    if (seed === 7) {
+      // a sweeping comma-shaped flourish
+      curve(0, 7, 64, t => { const a = -0.4 + 3.5 * t; const r = 0.16 + 0.5 * t; return [0.18 + r * Math.cos(a) * 0.9, 0.08 + r * Math.sin(a) * 0.6 - 0.25 * t * t]; });
+      // a petal (closed teardrop)
+      curve(1, 5, 56, t => { const a = 2 * Math.PI * t; const x = 0.19 * Math.cos(a), y = 0.085 * Math.sin(a) * Math.sin(a / 2); const c = Math.cos(2.4), s = Math.sin(2.4); return [0.55 + x * c - y * s, -0.2 + x * s + y * c]; });
+      // a small ring
+      curve(0, 4, 40, t => { const a = 2 * Math.PI * t; return [0.22 + 0.075 * Math.cos(a), 0.46 + 0.075 * Math.sin(a)]; });
+      // a dart
+      curve(1, 8, 2, t => [0.06 + 0.16 * t, -0.3 - 0.05 * t]);
+      // a dot
+      S.push({ ink: 1, wi: 10, pts: [0.74, 0.16] });
+      return S;
+    }
+    const r = mulberry32(seed), ns = 3 + Math.floor(r() * 3);
+    for (let s = 0; s < ns; s++) {
+      const cx = (r() - 0.3) * 0.9, cy = (r() - 0.5) * 0.9, R = 0.08 + r() * 0.3, a0 = r() * 6.283, sw = (r() < 0.5 ? -1 : 1) * (1.5 + r() * 4), k2 = r() * 0.6;
+      curve(s % 2, 2 + Math.floor(r() * 7), 48, t => { const a = a0 + sw * t; const rr = R * (1 - k2 * t); return [cx + rr * Math.cos(a), cy + rr * Math.sin(a)]; });
+    }
+    S.push({ ink: 1, wi: 8, pts: [+((r() - 0.3) * 0.8).toFixed(5), +((r() - 0.5) * 0.8).toFixed(5)] });
+    return S;
+  }
+
+  return { GROUPS, FAMS, parseOp, lattice, G, index, orbit, skeleton, periodAlong, costTerms, encode, decode, WIDTHS, mulberry32, motif, S3 };
+}
+if (typeof module !== 'undefined') module.exports = { makeWallpaperEngine };
+
+/* Wallpaper Loom — one motif, 17 plane groups. Canvas 2D period tiles + SVG symmetry overlay. */
+(function () {
+  'use strict';
+  const E = makeWallpaperEngine();
+  const Q = new URLSearchParams(location.search);
+  const FIXED = Q.has('fixed'), OG = Q.get('og') === '1';
+  const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const SEED = +(Q.get('seed') || 7);
+  const rng = E.mulberry32((SEED * 2654435761) >>> 0);
+  const $ = id => document.getElementById(id);
+  const NG = E.GROUPS.length;
+  const BLUE = '#0b3fd1', BLUE_L = '#7b97ff', BLACK = '#111111', WHITE = '#ffffff', GREY = '#d9d9d5', TINT = '#c9d4f7';
+  const PAL = {
+    oblique: { ground: WHITE, ink: [BLACK, BLUE] },
+    rect: { ground: GREY, ink: [BLACK, BLUE] },
+    centred: { ground: TINT, ink: [BLACK, BLUE] },
+    square: { ground: BLACK, ink: [WHITE, BLUE_L] },
+    hex: { ground: BLUE, ink: [WHITE, BLACK] },
+  };
+  const famOf = i => E.GROUPS[i].fam;
+  const colourOf = (i, ink) => { const p = PAL[famOf(i)]; return ink === 2 ? p.ground : p.ink[ink]; };
+
+  // ------------------------------------------------------------------ state
+  const st = { hero: E.index('p6m'), strokes: [], active: null, ink: 0, wi: 4, axes: false, intro: null, frame: 0, ready: false, shuffles: 0 };
+  const log = [];
+  const pend = [];                         // segments waiting to be stamped: [ink, w, x0, y0, x1, y1]
+  let DPR = 1, mobile = false, dirtyAll = true, toastT = 0;
+
+  // ------------------------------------------------------------------ DOM
+  const wall = $('wall'), legend = $('legend'), hero = $('hero'), stage = $('stage');
+  const AREAS = 'abcdefghijklmnopq';
+  const cells = [];
+  for (let i = 0; i < NG; i++) {
+    const g = E.GROUPS[i], el = document.createElement('div');
+    el.className = 'cell fam-' + g.fam; el.style.gridArea = AREAS[i];
+    el.innerHTML = `<canvas aria-label="${g.id} wallpaper — draw here, tap to enlarge"></canvas>` +
+      `<a class="tag" href="#${g.id}" aria-label="Show ${g.id} (${g.conway}) large"><span class="no">${g.ita}</span><b>${g.id}</b><i>${g.conway}</i></a>`;
+    wall.insertBefore(el, legend);
+    const cv = el.querySelector('canvas');
+    cells.push({ k: i, i, el, cv, ctx: cv.getContext('2d'), tile: null, W: 0, H: 0, ox: 0, oy: 0, dirty: true });
+  }
+  const heroCell = { k: 'hero', i: st.hero, el: hero, cv: $('heroCv'), ctx: $('heroCv').getContext('2d'), tile: null, W: 0, H: 0, ox: 0, oy: 0, dirty: true };
+  const allCells = () => cells.concat([heroCell]);
+
+  // ------------------------------------------------------------------ tiles
+  function makeTile(i, s) {
+    const { W, H } = E.G(i).lat;
+    const tw = Math.max(8, Math.round(W * s)), th = Math.max(8, Math.round(H * s));
+    const cv = document.createElement('canvas'); cv.width = tw; cv.height = th;
+    return { i, cv, ctx: cv.getContext('2d'), tw, th, sx: tw / W, sy: th / H, W, H };
+  }
+  function clearTile(t) {
+    const c = t.ctx; c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1;
+    c.fillStyle = PAL[famOf(t.i)].ground; c.fillRect(0, 0, t.tw, t.th);
+  }
+  // stamp a batch of segments (all symmetric copies, wrapped into the period tile)
+  function stampSegs(t, segs) {
+    const c = t.ctx, ops = E.G(t.i).sops, W = t.W, H = t.H;
+    c.setTransform(t.sx, 0, 0, t.sy, 0, 0); c.lineCap = 'round'; c.lineJoin = 'round';
+    for (const [ink, w, x0, y0, x1, y1] of segs) {
+      const col = colourOf(t.i, ink), r = w / 2 + 1e-6, dot = x0 === x1 && y0 === y1;
+      c.beginPath();
+      for (const o of ops) {
+        const ax = o[0] * x0 + o[1] * y0 + o[4], ay = o[2] * x0 + o[3] * y0 + o[5];
+        const bx = o[0] * x1 + o[1] * y1 + o[4], by = o[2] * x1 + o[3] * y1 + o[5];
+        const i0 = Math.floor((Math.min(ax, bx) - r) / W), i1 = Math.floor((Math.max(ax, bx) + r) / W);
+        const j0 = Math.floor((Math.min(ay, by) - r) / H), j1 = Math.floor((Math.max(ay, by) + r) / H);
+        for (let ii = i0; ii <= i1; ii++) for (let jj = j0; jj <= j1; jj++) {
+          const dx = -ii * W, dy = -jj * H;
+          if (dot) { c.moveTo(ax + dx + w / 2, ay + dy); c.arc(ax + dx, ay + dy, w / 2, 0, 2 * Math.PI); }
+          else { c.moveTo(ax + dx, ay + dy); c.lineTo(bx + dx, by + dy); }
+        }
+      }
+      if (dot) { c.fillStyle = col; c.fill(); } else { c.strokeStyle = col; c.lineWidth = w; c.stroke(); }
+    }
+  }
+  function strokePath(s) {
+    if (s._p && s._n === s.pts.length) return s._p;
+    const p = new Path2D(), q = s.pts; p.moveTo(q[0], q[1]);
+    for (let k = 2; k < q.length; k += 2) p.lineTo(q[k], q[k + 1]);
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (let k = 0; k < q.length; k += 2) { x0 = Math.min(x0, q[k]); x1 = Math.max(x1, q[k]); y0 = Math.min(y0, q[k + 1]); y1 = Math.max(y1, q[k + 1]); }
+    s._p = p; s._n = q.length; s._bb = [x0, y0, x1, y1];
+    return p;
+  }
+  // a long stroke is drawn in short pieces, each with its own box, so far fewer wrapped copies touch the tile
+  const CH = 32;
+  function chunksOf(s) {
+    if (s._ch && s._cn === s.pts.length) return s._ch;
+    const q = s.pts, n = q.length / 2, out = [];
+    for (let a = 0; a < n - 1; a += CH) {
+      const b = Math.min(n - 1, a + CH), p = new Path2D();
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (let k = a; k <= b; k++) {
+        const x = q[2 * k], y = q[2 * k + 1];
+        if (k === a) p.moveTo(x, y); else p.lineTo(x, y);
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      }
+      out.push({ p, bb: [x0, y0, x1, y1] });
+    }
+    s._ch = out; s._cn = q.length; return out;
+  }
+  // every (op, wrap) copy of a box that can touch the period tile
+  function copiesBox(i, bb, r, out) {
+    const g = E.G(i), W = g.lat.W, H = g.lat.H, [x0, y0, x1, y1] = bb;
+    out = out || [];
+    for (const o of g.sops) {
+      const ax = o[0] * x0, bx = o[0] * x1, ay = o[1] * y0, by = o[1] * y1, cx = o[2] * x0, dx = o[2] * x1, cy = o[3] * y0, dy = o[3] * y1;
+      const mnx = Math.min(ax, bx) + Math.min(ay, by) + o[4], mxx = Math.max(ax, bx) + Math.max(ay, by) + o[4];
+      const mny = Math.min(cx, dx) + Math.min(cy, dy) + o[5], mxy = Math.max(cx, dx) + Math.max(cy, dy) + o[5];
+      for (let ii = Math.floor((mnx - r) / W); ii <= Math.floor((mxx + r) / W); ii++)
+        for (let jj = Math.floor((mny - r) / H); jj <= Math.floor((mxy + r) / H); jj++)
+          out.push([o[0], o[1], o[2], o[3], o[4] - ii * W, o[5] - jj * H]);
+    }
+    return out;
+  }
+  function copiesOf(i, s) { strokePath(s); return copiesBox(i, s._bb, E.WIDTHS[s.wi] / 2 + 1e-6); }
+  function renderTile(t) {
+    clearTile(t);
+    const c = t.ctx; c.lineCap = 'round'; c.lineJoin = 'round';
+    const list = st.active ? st.strokes.concat([st.active]) : st.strokes;
+    for (const s of list) {
+      const w = E.WIDTHS[s.wi], col = colourOf(t.i, s.ink), r = w / 2 + 1e-6;
+      c.strokeStyle = col; c.fillStyle = col; c.lineWidth = w;
+      if (s.pts.length === 2) {
+        for (const m of copiesOf(t.i, s)) {
+          c.setTransform(t.sx * m[0], t.sy * m[2], t.sx * m[1], t.sy * m[3], t.sx * m[4], t.sy * m[5]);
+          c.beginPath(); c.arc(s.pts[0], s.pts[1], w / 2, 0, 2 * Math.PI); c.fill();
+        }
+        continue;
+      }
+      for (const ch of chunksOf(s)) for (const m of copiesBox(t.i, ch.bb, r)) {
+        c.setTransform(t.sx * m[0], t.sy * m[2], t.sx * m[1], t.sy * m[3], t.sx * m[4], t.sy * m[5]);
+        c.stroke(ch.p);
+      }
+    }
+  }
+  function paintCell(cell) {
+    const c = cell.ctx, t = cell.tile;
+    if (!t || !cell.W) return;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    let x0 = cell.ox % t.tw; if (x0 > 0) x0 -= t.tw;
+    let y0 = cell.oy % t.th; if (y0 > 0) y0 -= t.th;
+    for (let y = y0; y < cell.H; y += t.th) for (let x = x0; x < cell.W; x += t.tw) c.drawImage(t.cv, x, y);
+    cell.dirty = false;
+  }
+
+  // ------------------------------------------------------------------ layout
+  let sSmall = 60, sHero = 110;
+  function layout() {
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    mobile = matchMedia('(max-width: 760px), (max-aspect-ratio: 4/5)').matches;
+    const r0 = cells[0].cv.getBoundingClientRect();
+    const minS = Math.min(...cells.map(c => { const r = c.cv.getBoundingClientRect(); return Math.min(r.width, r.height); }));
+    sSmall = Math.max(24, (minS || Math.min(r0.width, r0.height)) / 2.9);
+    const hr = heroCell.cv.getBoundingClientRect();
+    sHero = Math.max(40, Math.min(hr.width, hr.height) / 3.5);
+    for (const cell of allCells()) {
+      const r = cell.cv.getBoundingClientRect();
+      cell.W = Math.max(1, Math.round(r.width * DPR)); cell.H = Math.max(1, Math.round(r.height * DPR));
+      cell.cv.width = cell.W; cell.cv.height = cell.H;
+      cell.ox = Math.round(cell.W / 2); cell.oy = Math.round(cell.H / 2);
+      if (cell === heroCell) { cell.oy = Math.round(cell.H * (mobile ? 0.56 : 0.54)); cell.ox = Math.round(cell.W * 0.56); }
+    }
+    for (const cell of cells) cell.tile = makeTile(cell.i, sSmall * DPR);
+    heroCell.i = st.hero; heroCell.tile = makeTile(st.hero, sHero * DPR);
+    dirtyAll = true;
+    drawAxes();
+  }
+  // A full redraw (undo, clear, resize, shared link) costs every point × every symmetry copy × 18 tiles.
+  // The large tile is redrawn at once; the small ones are spread over the next frames (~8 ms per frame),
+  // so the page never freezes. New pen segments are stamped only into tiles that are already up to date.
+  function flush(all) {
+    if (dirtyAll) { for (const cell of allCells()) cell.stale = true; dirtyAll = false; pend.length = 0; }
+    if (pend.length) {
+      const segs = pend.splice(0);
+      for (const cell of allCells()) if (!cell.stale) { stampSegs(cell.tile, segs); paintCell(cell); }
+    }
+    const t0 = performance.now();
+    if (heroCell.stale) { renderTile(heroCell.tile); paintCell(heroCell); heroCell.stale = false; }
+    for (const cell of cells) {
+      if (!cell.stale) continue;
+      if (!all && !FIXED && performance.now() - t0 > 8) break;
+      renderTile(cell.tile); paintCell(cell); cell.stale = false;
+    }
+  }
+
+  // ------------------------------------------------------------------ strokes
+  const W_ = () => E.WIDTHS[st.wi];
+  function beginStroke(x, y, ink, wi) {
+    st.active = { ink, wi, pts: [x, y] };
+    pend.push([ink, E.WIDTHS[wi], x, y, x, y]);
+  }
+  function extendStroke(x, y) {
+    const s = st.active; if (!s) return;
+    const n = s.pts.length, px = s.pts[n - 2], py = s.pts[n - 1];
+    if (n >= 8000) return;
+    s.pts.push(x, y);
+    pend.push([s.ink, E.WIDTHS[s.wi], px, py, x, y]);
+  }
+  function endStroke(src) {
+    const s = st.active; if (!s) return;
+    st.active = null; st.strokes.push(s);
+    log.push({ t: 'stroke', g: src, ink: s.ink, wi: s.wi, n: s.pts.length / 2, k: st.strokes.length - 1 });
+  }
+  function finishIntro() {
+    if (!st.intro) return;
+    const it = st.intro; st.intro = null;
+    st.strokes = it.list.map(s => ({ ink: s.ink, wi: s.wi, pts: s.pts.slice() }));
+    dirtyAll = true;
+  }
+  function startIntro(list, speed) {
+    st.strokes = []; st.active = null;
+    const items = []; let t = 0.25;
+    for (const s of list) { const n = s.pts.length / 2, d = n === 1 ? 0 : 0.62 * speed; items.push({ s, t0: t, d, n, shown: 0 }); t += d + 0.13 * speed; }
+    st.intro = { list, items, t: 0, T: t };
+    dirtyAll = true;
+    if (REDUCED || FIXED && !Q.has('intro')) finishIntro();
+    else if (FIXED) { advanceIntro(+Q.get('intro') || 0); }
+  }
+  function advanceIntro(dt) {
+    const it = st.intro; if (!it) return;
+    it.t += dt;
+    for (const m of it.items) {
+      if (it.t < m.t0) continue;
+      const want = m.d === 0 ? m.n : Math.min(m.n, Math.max(1, Math.floor((it.t - m.t0) / m.d * m.n) + 1));
+      if (!m.shown && want > 0) {
+        m.live = { ink: m.s.ink, wi: m.s.wi, pts: [m.s.pts[0], m.s.pts[1]] };
+        st.strokes.push(m.live); m.shown = 1;
+        pend.push([m.s.ink, E.WIDTHS[m.s.wi], m.s.pts[0], m.s.pts[1], m.s.pts[0], m.s.pts[1]]);
+      }
+      while (m.shown < want) {
+        const k = m.shown; const x0 = m.s.pts[2 * k - 2], y0 = m.s.pts[2 * k - 1], x1 = m.s.pts[2 * k], y1 = m.s.pts[2 * k + 1];
+        m.live.pts.push(x1, y1); m.shown++;
+        pend.push([m.s.ink, E.WIDTHS[m.s.wi], x0, y0, x1, y1]);
+      }
+    }
+    if (it.t >= it.T) { st.intro = null; }
+  }
+
+  // ------------------------------------------------------------------ pointer
+  let ptr = null;
+  function cellAt(cv) { return cv === heroCell.cv ? heroCell : cells.find(c => c.cv === cv); }
+  function toWorld(cell, cx, cy) {
+    const r = cell.cv.getBoundingClientRect();
+    return [((cx - r.left) * DPR - cell.ox) / cell.tile.sx, ((cy - r.top) * DPR - cell.oy) / cell.tile.sy];
+  }
+  function onDown(e) {
+    const cell = cellAt(e.currentTarget); if (!cell || ptr) return;
+    if (e.button && e.button !== 0) return;
+    finishIntro(); flush();
+    try { cell.cv.setPointerCapture(e.pointerId); } catch (_) { /* synthetic events */ }
+    ptr = { id: e.pointerId, cell, x: e.clientX, y: e.clientY, t: performance.now(), drawing: false, sm: null };
+    if (cell === heroCell) startDraw(e);
+    e.preventDefault();
+  }
+  function startDraw(e) {
+    const [x, y] = toWorld(ptr.cell, ptr.x, ptr.y);
+    ptr.drawing = true; ptr.sm = [x, y];
+    beginStroke(x, y, st.ink, st.wi); kick();
+  }
+  function onMove(e) {
+    if (!ptr || e.pointerId !== ptr.id) return;
+    if (!ptr.drawing) {
+      if (Math.hypot(e.clientX - ptr.x, e.clientY - ptr.y) < 5) return;
+      startDraw(e);
+    }
+    const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    const minD = 1.1 / ptr.cell.tile.sx;
+    for (const ev of (evs.length ? evs : [e])) {
+      const [x, y] = toWorld(ptr.cell, ev.clientX, ev.clientY);
+      ptr.sm[0] += (x - ptr.sm[0]) * 0.55; ptr.sm[1] += (y - ptr.sm[1]) * 0.55;
+      const s = st.active, n = s.pts.length;
+      if (Math.hypot(ptr.sm[0] - s.pts[n - 2], ptr.sm[1] - s.pts[n - 1]) >= minD) extendStroke(+ptr.sm[0].toFixed(5), +ptr.sm[1].toFixed(5));
+    }
+    kick();
+  }
+  function onUp(e) {
+    if (!ptr || e.pointerId !== ptr.id) return;
+    const p = ptr; ptr = null;
+    if (p.drawing) { endStroke(p.cell.k === 'hero' ? E.GROUPS[st.hero].id : E.GROUPS[p.cell.i].id); kick(); }
+    else if (p.cell !== heroCell && e.type === 'pointerup') select(p.cell.i, true);
+  }
+  for (const cell of allCells()) {
+    cell.cv.addEventListener('pointerdown', onDown);
+    cell.cv.addEventListener('pointermove', onMove);
+    cell.cv.addEventListener('pointerup', onUp);
+    cell.cv.addEventListener('pointercancel', onUp);
+  }
+
+  // ------------------------------------------------------------------ hero
+  function select(i, user) {
+    if (i === st.hero && heroCell.tile) return;
+    st.hero = i; heroCell.i = i;
+    hero.className = 'cell fam-' + famOf(i) + (st.axes ? ' axeson' : '');
+    cells.forEach(c => c.el.classList.toggle('sel', c.i === i));
+    if (heroCell.W) { heroCell.tile = makeTile(i, sHero * DPR); renderTile(heroCell.tile); paintCell(heroCell); }
+    heroLabel(); drawAxes(); swatches();
+    if (user) {
+      log.push({ t: 'group', id: E.GROUPS[i].id });
+      if (!FIXED) try { history.replaceState(null, '', '#' + E.GROUPS[i].id); } catch (_) { /* sandboxed */ }
+    }
+  }
+  function frac(p, q) { return q === 1 ? String(p) : `${p}⁄${q}`; }
+  function heroLabel() {
+    const g = E.GROUPS[st.hero], terms = E.costTerms(g.conway);
+    const sum = terms.map(([p, q]) => frac(p, q)).join(' + ');
+    $('hlabel').innerHTML = `<div class="row"><b>${g.id}</b><i>${g.conway}</i></div>` +
+      `<div class="say">${g.say}</div><div class="fam">No. ${g.ita} of 17 · ${E.FAMS[g.fam]} lattice${g.full !== g.id ? ' · ' + g.full : ''}</div>` +
+      `<div class="cost">${g.conway} costs ${sum} = 2</div>`;
+  }
+  function swatches() {
+    const p = PAL[famOf(st.hero)];
+    $('sw0').style.background = p.ink[0]; $('sw1').style.background = p.ink[1];
+  }
+
+  // symmetry overlay (SVG, client px)
+  const NS = 'http://www.w3.org/2000/svg';
+  function drawAxes() {
+    const svg = $('axes'); while (svg.firstChild) svg.removeChild(svg.firstChild);
+    hero.classList.toggle('axeson', st.axes);
+    const key = $('hkey');
+    if (!st.axes || !heroCell.tile) { key.innerHTML = ''; return; }
+    const c = heroCell, t = c.tile, wcss = c.W / DPR, hcss = c.H / DPR;
+    svg.setAttribute('viewBox', `0 0 ${wcss} ${hcss}`);
+    const X = x => (c.ox + x * t.sx) / DPR, Y = y => (c.oy + y * t.sy) / DPR;
+    const x0 = (-c.ox) / t.sx, x1 = (c.W - c.ox) / t.sx, y0 = (-c.oy) / t.sy, y1 = (c.H - c.oy) / t.sy;
+    const sk = E.skeleton(st.hero, x0, y0, x1, y1);
+    const fam = famOf(st.hero), p = PAL[fam];
+    const fg = p.ink[0], acc = p.ink[1], gr = p.ground;
+    const el = (n, a) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); svg.appendChild(e); return e; };
+    // asymmetric unit + cell
+    const G = E.G(st.hero), A = G.lat.a, B = G.lat.b;
+    el('polygon', { points: G.au.map(([x, y]) => X(x) + ',' + Y(y)).join(' '), fill: acc, 'fill-opacity': fam === 'hex' ? 0.42 : 0.3, stroke: acc, 'stroke-width': 2 });
+    el('polygon', { points: [[0, 0], A, [A[0] + B[0], A[1] + B[1]], B].map(([x, y]) => X(x) + ',' + Y(y)).join(' '), fill: 'none', stroke: fg, 'stroke-width': 1.2, 'stroke-dasharray': '2 3', opacity: 0.9 });
+    const seg = l => {
+      const ux = Math.cos(l.phi), uy = Math.sin(l.phi), nx = -uy, ny = ux, px = l.d * nx, py = l.d * ny;
+      const L = Math.hypot(x1 - x0, y1 - y0) * 2;
+      return [X(px - ux * L), Y(py - uy * L), X(px + ux * L), Y(py + uy * L)];
+    };
+    for (const l of sk.glides) { const [a, b, cc, d] = seg(l); el('line', { x1: a, y1: b, x2: cc, y2: d, stroke: fg, 'stroke-width': 1.6, 'stroke-dasharray': '7 5', opacity: 0.95 }); }
+    for (const l of sk.mirrors) { const [a, b, cc, d] = seg(l); el('line', { x1: a, y1: b, x2: cc, y2: d, stroke: fg, 'stroke-width': 2.6 }); }
+    for (const q of sk.centres) glyph(el, q.n, X(q.x), Y(q.y), fg, gr);
+    key.innerHTML = '<span><svg viewBox="0 0 16 12"><line x1="0" y1="6" x2="16" y2="6" stroke="currentColor" stroke-width="2.6"/></svg>mirror</span>' +
+      '<span><svg viewBox="0 0 16 12"><line x1="0" y1="6" x2="16" y2="6" stroke="currentColor" stroke-width="1.6" stroke-dasharray="5 3"/></svg>glide</span>' +
+      '<span>' + [2, 3, 4, 6].map(n => `<svg viewBox="-8 -8 16 16" style="width:12px;height:12px">${glyphStr(n, 0, 0, 'currentColor', 'none', 0.8)}</svg>${n}`).join(' ') + '</span>' +
+      '<span><svg viewBox="0 0 16 12"><rect x="1" y="1" width="14" height="10" fill="currentColor" fill-opacity=".35" stroke="currentColor" stroke-width="1.5"/></svg>what you really draw</span>';
+  }
+  function glyphStr(n, x, y, fill, stroke, k) {
+    const r = 7 * (k || 1);
+    if (n === 2) return `<ellipse cx="${x}" cy="${y}" rx="${r * 0.62}" ry="${r * 0.36}" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>`;
+    const sides = n === 4 ? 4 : n === 3 ? 3 : 6, rot = n === 4 ? Math.PI / 4 : n === 3 ? -Math.PI / 2 : 0, rr = n === 4 ? r * 0.92 : n === 3 ? r * 0.95 : r * 0.8;
+    const pts = []; for (let k2 = 0; k2 < sides; k2++) { const a = rot + k2 * 2 * Math.PI / sides; pts.push((x + rr * Math.cos(a)).toFixed(2) + ',' + (y + rr * Math.sin(a)).toFixed(2)); }
+    return `<polygon points="${pts.join(' ')}" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>`;
+  }
+  function glyph(el, n, x, y, fill, stroke) {
+    const g = document.createElementNS(NS, 'g'); g.innerHTML = glyphStr(n, x, y, fill, stroke); $('axes').appendChild(g);
+  }
+
+  // ------------------------------------------------------------------ export
+  const f4 = v => (Math.abs(v) < 5e-5 ? 0 : +v.toFixed(4));
+  function exportSVG(i) {
+    if (i == null) i = st.hero;
+    const g = E.G(i), W = g.lat.W, H = g.lat.H, p = PAL[famOf(i)];
+    let defs = '', body = '';
+    st.strokes.forEach((s, n) => {
+      const col = colourOf(i, s.ink), w = f4(E.WIDTHS[s.wi]);
+      const copies = copiesOf(i, s);
+      if (s.pts.length === 2) {
+        for (const m of copies) {
+          const x = m[0] * s.pts[0] + m[1] * s.pts[1] + m[4], y = m[2] * s.pts[0] + m[3] * s.pts[1] + m[5];
+          body += `<circle data-s="${n}" cx="${f4(x)}" cy="${f4(y)}" r="${f4(w / 2)}" fill="${col}"/>`;
+        }
+        return;
+      }
+      let d = ''; for (let k = 0; k < s.pts.length; k += 2) d += (k ? 'L' : 'M') + f4(s.pts[k]) + ' ' + f4(s.pts[k + 1]);
+      defs += `<path id="s${n}" d="${d}"/>`;
+      for (const m of copies) body += `<use href="#s${n}" transform="matrix(${f4(m[0])} ${f4(m[2])} ${f4(m[1])} ${f4(m[3])} ${f4(m[4])} ${f4(m[5])})" stroke="${col}" stroke-width="${w}"/>`;
+    });
+    const cols = Math.max(2, Math.ceil(6 / W)), rows = Math.max(2, Math.ceil(4 / H)), k = 160;
+    const id = E.GROUPS[i].id;
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(cols * W * k)}" height="${Math.round(rows * H * k)}" viewBox="0 0 ${f4(cols * W)} ${f4(rows * H)}">` +
+      `<title>Wallpaper Loom — ${id} (${E.GROUPS[i].conway})</title><desc>The pattern element "tile" is one seamless period (${f4(W)} × ${f4(H)}).</desc>` +
+      `<defs>${defs}<pattern id="tile" width="${f4(W)}" height="${f4(H)}" patternUnits="userSpaceOnUse"><rect width="${f4(W)}" height="${f4(H)}" fill="${p.ground}"/>` +
+      `<g fill="none" stroke-linecap="round" stroke-linejoin="round">${body}</g></pattern></defs>` +
+      `<rect width="${f4(cols * W)}" height="${f4(rows * H)}" fill="url(#tile)"/></svg>`;
+  }
+  function download(blob, name) {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+  function exportPNG(cb) {
+    const t = makeTile(st.hero, 210); renderTile(t);
+    const cv = document.createElement('canvas'); cv.width = 2400; cv.height = 1500;
+    const c = cv.getContext('2d'), ox = 1200 % t.tw, oy = 750 % t.th;
+    for (let y = oy - t.th; y < cv.height; y += t.th) for (let x = ox - t.tw; x < cv.width; x += t.tw) c.drawImage(t.cv, x, y);
+    cv.toBlob(b => cb(b), 'image/png');
+  }
+  function toast(msg) { const el = $('toast'); el.textContent = msg; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2200); }
+  function linkCode() { return E.encode(st.strokes, st.hero); }
+
+  // ------------------------------------------------------------------ tools
+  function setInk(k) { st.ink = k; document.querySelectorAll('.sw').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.ink === k))); }
+  document.querySelectorAll('.sw').forEach(b => b.addEventListener('click', () => { setInk(+b.dataset.ink); log.push({ t: 'ink', ink: st.ink }); }));
+  $('width').addEventListener('input', e => { st.wi = +e.target.value; });
+  $('undo').addEventListener('click', undo);
+  function undo() { finishIntro(); if (st.strokes.length) { st.strokes.pop(); log.push({ t: 'undo' }); dirtyAll = true; kick(); } }
+  $('clear').addEventListener('click', () => { finishIntro(); st.strokes = []; st.active = null; log.push({ t: 'clear' }); dirtyAll = true; kick(); });
+  $('shuffle').addEventListener('click', () => {
+    const seed = 1000 + Math.floor(rng() * 1e6); st.shuffles++;
+    log.push({ t: 'shuffle', seed });
+    startIntro(E.motif(seed), 0.6); kick();
+  });
+  $('axesBtn').addEventListener('click', () => { st.axes = !st.axes; $('axesBtn').setAttribute('aria-pressed', String(st.axes)); log.push({ t: 'axes', on: st.axes }); drawAxes(); });
+  $('svgBtn').addEventListener('click', () => {
+    finishIntro(); flushNow();
+    const s = exportSVG(); log.push({ t: 'export', kind: 'svg', g: E.GROUPS[st.hero].id, bytes: s.length });
+    download(new Blob([s], { type: 'image/svg+xml' }), `wallpaper-${E.GROUPS[st.hero].id}.svg`); toast('SVG tile saved'); $('save').open = false;
+  });
+  $('pngBtn').addEventListener('click', () => {
+    finishIntro(); flushNow();
+    exportPNG(b => { log.push({ t: 'export', kind: 'png', g: E.GROUPS[st.hero].id, bytes: b ? b.size : 0 }); if (b) download(b, `wallpaper-${E.GROUPS[st.hero].id}.png`); toast('PNG saved'); $('save').open = false; });
+  });
+  $('linkBtn').addEventListener('click', () => {
+    finishIntro(); flushNow();
+    const code = linkCode(), hash = '#g=' + E.GROUPS[st.hero].id + '&s=' + code;
+    const url = location.href.split('#')[0] + hash;
+    log.push({ t: 'link', code }); $('save').open = false;
+    try { history.replaceState(null, '', hash); } catch (_) { /* sandboxed */ }
+    const done = ok => toast(ok ? 'Link copied' : 'Link is in the address bar');
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(() => done(true), () => done(false));
+    else done(false);
+  });
+  document.addEventListener('keydown', e => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
+  });
+  $('what').querySelector('.x') && $('what').querySelector('.x').addEventListener('click', () => { $('what').open = false; });
+  window.addEventListener('hashchange', () => {
+    const h = location.hash.slice(1); const i = E.index(h);
+    if (i >= 0) select(i, true);
+  });
+  // tag links: select without scrolling the page
+  cells.forEach(c => c.el.querySelector('.tag').addEventListener('click', e => { e.preventDefault(); select(c.i, true); }));
+
+  // ------------------------------------------------------------------ loop
+  let raf = 0, last = 0;
+  function update(dt) { if (st.intro) advanceIntro(dt); }
+  function render() { flush(); }
+  function flushNow() { flush(true); }
+  function frameLoop(now) {
+    raf = requestAnimationFrame(frameLoop);
+    const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60; last = now;
+    update(dt); render(); st.frame++;
+  }
+  function kick() { if (FIXED) { flush(); snapshotOut(); } }
+  function snapshot() {
+    let pts = 0; for (const s of st.strokes) pts += s.pts.length / 2;
+    return {
+      ready: st.ready, hero: E.GROUPS[st.hero].id, strokes: st.strokes.length, points: pts,
+      intro: st.intro ? +(st.intro.t / st.intro.T).toFixed(3) : 1, axes: st.axes, ink: st.ink, wi: st.wi,
+      frame: st.frame, dpr: DPR, layout: mobile ? 'stack' : 'grid', sSmall: +sSmall.toFixed(3), sHero: +sHero.toFixed(3),
+      shuffles: st.shuffles, stale: allCells().filter(c => c.stale).length, log: log.slice(-300),
+    };
+  }
+  function snapshotOut() { window.__frame = st.frame; window.__state = snapshot(); }
+
+  // ------------------------------------------------------------------ boot
+  function boot() {
+    if (OG) document.body.classList.add('og');
+    let shared = null;
+    const h = location.hash.slice(1);
+    if (h) {
+      const hp = new URLSearchParams(h);
+      if (hp.get('s')) { try { shared = E.decode(hp.get('s')); } catch (e) { shared = null; } }
+      const gi = E.index(hp.get('g') || h);
+      if (gi >= 0) st.hero = gi; else if (shared) st.hero = shared.gi;
+    }
+    if (Q.get('g') && E.index(Q.get('g')) >= 0) st.hero = E.index(Q.get('g'));
+    if (Q.has('axes')) { st.axes = true; $('axesBtn').setAttribute('aria-pressed', 'true'); }
+    heroCell.i = st.hero;
+    hero.className = 'cell fam-' + famOf(st.hero) + (st.axes ? ' axeson' : '');
+    cells.forEach(c => c.el.classList.toggle('sel', c.i === st.hero));
+    heroLabel(); swatches();
+    layout();
+    if (shared) { st.strokes = shared.strokes; dirtyAll = true; log.push({ t: 'loaded', n: shared.strokes.length }); }
+    else startIntro(E.motif(SEED), 1);
+    flush();
+    st.ready = true;
+    let rt = 0;
+    new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => { layout(); flush(); }, FIXED ? 0 : 60); }).observe(wall);
+    if (FIXED) {
+      document.documentElement.style.setProperty('scroll-behavior', 'auto');
+      window.step = n => { for (let k = 0; k < n; k++) { update(1 / 60); st.frame++; } render(); snapshotOut(); return window.__state; };
+      snapshotOut();
+    } else raf = requestAnimationFrame(frameLoop);
+  }
+
+  window.wallpaperLoom = {
+    state: () => (st.ready ? snapshot() : { ready: false }),
+    api: {
+      cell(k) {
+        const c = k === 'hero' ? heroCell : cells[k], r = c.cv.getBoundingClientRect();
+        return { i: c.i, id: E.GROUPS[c.i].id, rect: { left: r.left, top: r.top, width: r.width, height: r.height }, dpr: DPR,
+          ox: c.ox, oy: c.oy, sx: c.tile.sx, sy: c.tile.sy, tw: c.tile.tw, th: c.tile.th, W: c.W, H: c.H, ground: PAL[famOf(c.i)].ground, inks: PAL[famOf(c.i)].ink };
+      },
+      strokes: () => JSON.parse(JSON.stringify(st.strokes.map(s => ({ ink: s.ink, wi: s.wi, pts: s.pts })))),
+      exportSVG: i => { flushNow(); return exportSVG(i); },
+      linkCode,
+      skeleton() {
+        const c = heroCell, t = c.tile;
+        const x0 = (-c.ox) / t.sx, x1 = (c.W - c.ox) / t.sx, y0 = (-c.oy) / t.sy, y1 = (c.H - c.oy) / t.sy;
+        return { rect: [x0, y0, x1, y1], sk: E.skeleton(st.hero, x0, y0, x1, y1), drawn: $('axes').childElementCount };
+      },
+      select: id => select(E.index(id), true),
+      finishIntro: () => { finishIntro(); flushNow(); },
+      pngSize: () => new Promise(res => exportPNG(b => res(b ? b.size : 0))),
+    },
+  };
+  const go = () => (document.fonts && document.fonts.load ? Promise.all([document.fonts.load('800 46px "Inter Tight"'), document.fonts.load('italic 800 19px "Inter Tight"'), document.fonts.load('500 13px "Inter Tight"')]).catch(() => 0) : Promise.resolve()).then(boot);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+})();
+
+</script>
+</body>
+</html>
