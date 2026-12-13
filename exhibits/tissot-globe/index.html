@@ -1,0 +1,1399 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tissot Globe — Curio No. 075</title>
+<meta name="description" content="Why does Greenland look as big as Africa? Unroll a globe stamped with equal circles into Mercator, Gall–Peters, Mollweide, Winkel tripel and azimuthal charts, then drag any country to its true size.">
+<meta property="og:title" content="Tissot Globe — Curio No. 075">
+<meta property="og:description" content="A globe of equal circles rolls out into five world maps. Drag Greenland to the equator and watch it shrink to its true size.">
+<meta property="og:image" content="https://blackman99.github.io/curio/tissot-globe/og.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Tissot Globe — Curio No. 075">
+<meta name="twitter:description" content="A globe of equal circles rolls out into five world maps. Drag Greenland to the equator and watch it shrink to its true size.">
+<meta name="twitter:image" content="https://blackman99.github.io/curio/tissot-globe/og.png">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Display&family=Mulish:wght@400;600;700;800&family=Reddit+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --table: #e9e3d4;
+  --sheet: #f5f1e7;
+  --ink: #1b1a17;
+  --ink-2: #4a463e;
+  --rule: #1b1a17;
+  --pink: #b3176f;
+  --pink-soft: rgba(179, 23, 111, .1);
+  --strip-h: 58px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden;
+  background: var(--table); color: var(--ink);
+  font: 400 14px/1.45 Mulish, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+button { font: inherit; color: inherit; }
+
+/* ---- the strip ---- */
+.strip {
+  position: relative; z-index: 5; flex: none; min-height: var(--strip-h);
+  display: flex; align-items: center; gap: 22px; padding: 0 18px;
+  background: var(--sheet);
+  border-bottom: 3px double var(--rule);
+}
+.back { color: var(--ink); text-decoration: none; font-weight: 700; font-size: 13px; letter-spacing: .02em; white-space: nowrap; }
+.back:hover { color: var(--pink); }
+.mark { display: flex; align-items: baseline; gap: 12px; white-space: nowrap; }
+.mark h1 { margin: 0; font: 400 27px/1 'Libre Caslon Display', Georgia, serif; letter-spacing: .01em; }
+.mark .no { font: 500 11px/1 'Reddit Mono', ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
+.tabs { display: flex; align-items: stretch; gap: 2px; margin-left: auto; align-self: stretch; }
+.tabs button {
+  border: 0; background: none; cursor: pointer; padding: 0 11px;
+  font-weight: 700; font-size: 13px; letter-spacing: .01em; color: var(--ink-2);
+  border-bottom: 3px solid transparent; margin-bottom: -3px; white-space: nowrap;
+}
+.tabs button:hover { color: var(--ink); }
+.tabs button[aria-selected="true"] { color: var(--pink); border-bottom-color: var(--pink); }
+.tools { display: flex; align-items: center; gap: 8px; }
+.tools button, .what > summary {
+  border: 1.5px solid var(--ink); background: transparent; border-radius: 999px; cursor: pointer;
+  padding: 5px 12px; font-weight: 700; font-size: 12px; white-space: nowrap; list-style: none;
+}
+.what > summary::-webkit-details-marker { display: none; }
+.tools button[aria-pressed="true"] { background: var(--ink); color: var(--sheet); }
+.tools button:hover, .what > summary:hover { border-color: var(--pink); color: var(--pink); }
+.tools button[aria-pressed="true"]:hover { color: var(--sheet); background: var(--pink); }
+.what { position: relative; }
+.what[open] > summary { background: var(--pink); border-color: var(--pink); color: #fff; }
+.what .panel {
+  position: fixed; right: 14px; top: calc(var(--strip-h) + 10px); z-index: 20;
+  width: min(460px, calc(100vw - 28px)); max-height: calc(100dvh - var(--strip-h) - 30px); overflow: auto;
+  background: var(--sheet); border: 3px double var(--rule); padding: 16px 20px 18px;
+  box-shadow: 0 18px 40px rgba(40, 30, 10, .22);
+  font-size: 13.5px;
+}
+.what .panel h2 { font: 400 22px/1.15 'Libre Caslon Display', Georgia, serif; margin: 0 0 8px; }
+.what .panel h3 { font: 800 11px/1 Mulish, sans-serif; letter-spacing: .14em; text-transform: uppercase; margin: 16px 0 6px; }
+.what .panel p, .what .panel li { margin: 0 0 8px; }
+.what .panel ul { padding-left: 18px; margin: 0 0 8px; }
+.what .panel code, .num { font-family: 'Reddit Mono', ui-monospace, monospace; font-size: .92em; }
+
+/* ---- the chart table ---- */
+.stage { position: relative; flex: 1; min-height: 0; touch-action: none; overflow: hidden; }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#ov { cursor: grab; }
+#ov.grabbing { cursor: grabbing; }
+#ov.over { cursor: pointer; }
+
+.cartouche {
+  position: absolute; left: 16px; bottom: 16px; z-index: 3; width: 282px;
+  background: rgba(245, 241, 231, .94); border: 3px double var(--rule);
+  padding: 11px 14px 12px; pointer-events: none;
+}
+.cartouche .pname { font: 400 21px/1.1 'Libre Caslon Display', Georgia, serif; margin: 0 0 2px; }
+.cartouche .pname small { font: 500 11px/1 'Reddit Mono', monospace; letter-spacing: .06em; color: var(--ink-2); margin-left: 6px; }
+.cartouche .pdesc { margin: 0 0 9px; font-size: 12.5px; color: var(--ink-2); }
+.probe { display: grid; grid-template-columns: 46px 1fr; gap: 10px; align-items: center; border-top: 1px solid rgba(27, 26, 23, .35); padding-top: 9px; }
+.probe svg { width: 46px; height: 46px; overflow: visible; }
+.probe .where { font: 500 11px/1.3 'Reddit Mono', monospace; color: var(--ink-2); }
+.probe .what-here { font-weight: 700; font-size: 13px; line-height: 1.3; }
+
+.hint {
+  position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); z-index: 3;
+  background: var(--ink); color: var(--sheet); border-radius: 999px; padding: 8px 16px 8px 14px;
+  font-weight: 700; font-size: 13px; white-space: nowrap; pointer-events: none;
+  transition: opacity .5s;
+}
+.hint b { color: #ffd2ea; font-weight: 800; }
+.hint.gone { opacity: 0; }
+.nogl { position: absolute; right: 16px; bottom: 16px; z-index: 3; font-size: 12px; color: var(--ink-2); background: var(--sheet); border: 1px solid var(--ink); padding: 6px 10px; }
+
+@media (max-width: 1180px) {
+  .mark .no { display: none; }
+  .strip { gap: 14px; }
+  .tabs button { padding: 0 7px; }
+}
+@media (max-width: 860px) {
+  :root { --strip-h: 96px; }
+  .strip { flex-wrap: wrap; gap: 6px 12px; padding: 8px 12px 0; align-content: flex-start; }
+  .mark h1 { font-size: 22px; }
+  .mark .no { display: inline; font-size: 10px; }
+  .tools { margin-left: auto; }
+  .tools button, .what > summary { padding: 4px 9px; font-size: 11.5px; }
+  .tabs { order: 5; width: 100%; margin: 0; overflow-x: auto; scrollbar-width: none; height: 38px; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tabs button { font-size: 12.5px; padding: 0 9px; }
+  .cartouche { left: 10px; right: 10px; bottom: 10px; width: auto; padding: 8px 11px 9px; }
+  .cartouche .pname { font-size: 18px; }
+  .cartouche .pdesc { font-size: 11.5px; margin-bottom: 6px; min-height: 4.2em; }
+  .probe { grid-template-columns: 34px 1fr; padding-top: 6px; }
+  .probe svg { width: 34px; height: 34px; }
+  .hint { bottom: auto; top: 12px; font-size: 12px; padding: 6px 12px; }
+}
+@media (max-width: 420px) {
+  .mark .no { display: none; }
+  .back { font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .hint { transition: none; } }
+</style>
+</head>
+<body>
+<header class="strip">
+  <a class="back" href="../">← Curio</a>
+  <div class="mark"><h1>Tissot Globe</h1><span class="no">Curio · No. 075 · Map projections</span></div>
+  <nav class="tabs" role="tablist" aria-label="Projection">
+    <button role="tab" data-p="globe" aria-selected="false">Globe</button>
+    <button role="tab" data-p="merc" aria-selected="true">Mercator</button>
+    <button role="tab" data-p="gall" aria-selected="false">Gall–Peters</button>
+    <button role="tab" data-p="moll" aria-selected="false">Mollweide</button>
+    <button role="tab" data-p="wink" aria-selected="false">Winkel tripel</button>
+    <button role="tab" data-p="aeqd" aria-selected="false">Azimuthal</button>
+  </nav>
+  <div class="tools">
+    <button id="circ" aria-pressed="true" title="Tissot's circles on or off">Circles</button>
+    <button id="clear" title="Send every country home">Reset</button>
+    <details class="what" id="what"><summary>What is this?</summary><div class="panel"><h2>Every flat map lies. Tissot's circles show how.</h2>
+<p>In 1859 and again in 1881 the French mathematician Nicolas Auguste Tissot proposed a simple test: stamp the globe with identical small circles, then see what a projection does to them. A circle that stays a circle means angles survive; a circle that keeps its area means sizes survive. No flat map can keep both everywhere, because a sphere cannot be flattened without stretching (Gauss, 1827).</p>
+
+<h3>What you can do</h3>
+<ul>
+<li><b>Pick a chart</b> in the strip. From the globe the sheet curls into a cylinder and unrolls; between two charts the coastlines slide straight to their new places.</li>
+<li><b>Grab any country</b> and drag it. The pink copy is the same piece of the sphere, carried there by a rotation, so its true area never changes; the dashed line stays at home. The label says how many times larger than true the chart draws it, here and at home.</li>
+<li><b>Pan</b> by dragging the sea. On the azimuthal chart that moves the centre; on the globe it turns and tilts.</li>
+<li>Point anywhere: the panel shows that spot's indicatrix and its area factor and largest angle error.</li>
+</ul>
+
+<h3>Numbers worth a look</h3>
+<ul>
+<li>Greenland is 2.19 million km², about the size of DR Congo (2.33 million km²) and 7.3% of Africa (30.04 million km²), yet Mercator draws it at 1.08× the size of the whole of Africa: ×16.5 its true area at home, ×1.01 once dragged to the equator.</li>
+<li>Mercator's area factor is sec²φ: ×4.00 at 60°, ×14.9 at 75°, ×91.5 at 84°, where this chart is cut off. The poles themselves are infinitely far away.</li>
+<li>Gall–Peters is exactly equal-area, and pays in shape: circles are true only on its standard parallels at 45°; at the equator the largest angle error is 38.9°, at 70° it is 76.7°.</li>
+<li>Mollweide is equal-area too (largest angle error 18.9° at 60°). Winkel tripel keeps neither, so at 60° it inflates areas ×1.24 and bends angles by 12.8°, a trade-off that won it National Geographic's world maps in 1998.</li>
+</ul>
+
+<h3>What is computed, and from what</h3>
+<ul>
+<li>Projection formulas follow J. P. Snyder, <i>Map Projections: A Working Manual</i> (USGS Professional Paper 1395, 1987): Mercator (1569), Gall's orthographic (1855, revived by Arno Peters in 1973), Mollweide (1805), Winkel tripel (1921, with φ₁ = arccos 2/π) and the azimuthal equidistant, which the UN emblem uses in its polar aspect. Mollweide's auxiliary angle is solved by Newton's method.</li>
+<li>Tissot's indicatrix comes from the projection's Jacobian: scale factors h and k, the angle θ′ between meridian and parallel, then a, b, the area factor s = h·k·sin θ′ and the largest angle error ω = 2 arcsin((a − b)/(a + b)), as in Snyder's eqs. 4-9 to 4-17.</li>
+<li>Coastlines and borders are Natural Earth's 1:110 m admin-0 countries (public domain), 177 countries, 13,597 vertices after cutting edges into 1° steps. True areas are exact spherical polygons on a sphere of the authalic radius 6,371.0072 km, so small islands and generalised coasts differ from official figures by a few per cent.</li>
+<li>Moving a country spins it about the polar axis and then slides it along a meridian, which keeps north up; the drawn-size factor is the projected polygon's area divided by its area on the sphere.</li>
+<li>All of this was checked against a separate Python implementation (high-precision derivatives, a different area formula) before publishing.</li>
+<li>Visual layer only: the paper colours, the offshore water-lines (drawn from a distance field of the coast), the curl shading while the sheet rolls, and the rolling itself, which bends the finished chart onto a cylinder or a sphere cap; mid-roll shapes are not a projection.</li>
+</ul>
+</div></details>
+  </div>
+</header>
+<main class="stage" id="stage">
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <canvas id="ov" role="img" aria-label="World map with Tissot's circles; drag a country to move it at its true size"></canvas>
+  <div class="cartouche" id="card" aria-live="polite">
+    <p class="pname" id="pname">Mercator<small id="pyear">1569</small></p>
+    <p class="pdesc" id="pdesc"></p>
+    <div class="probe">
+      <svg viewBox="-24 -24 48 48" aria-hidden="true"><circle r="10" fill="none" stroke="#1b1a17" stroke-width=".8" stroke-dasharray="2 2"/><path id="glyph" fill="rgba(179,23,111,.16)" stroke="#b3176f" stroke-width="1.6"/></svg>
+      <div><div class="where num" id="where">move the pointer over the map</div><div class="what-here" id="here"></div></div>
+    </div>
+  </div>
+  <div class="hint" id="hint">Grab <b>Greenland</b> and drag it down to the equator ↓</div>
+</main>
+<script>
+const TG_DATA = {"names":["Afghanistan","Albania","Algeria","Angola","Antarctica","Argentina","Armenia","Australia","Austria","Azerbaijan","Bahamas","Bangladesh","Belarus","Belgium","Belize","Benin","Bhutan","Bolivia","Bosnia and Herz.","Botswana","Brazil","Brunei","Bulgaria","Burkina Faso","Burundi","Cambodia","Cameroon","Canada","Central African Rep.","Chad","Chile","China","Colombia","Congo","Costa Rica","Croatia","Cuba","Cyprus","Czechia","Côte d'Ivoire","Dem. Rep. Congo","Denmark","Djibouti","Dominican Rep.","Ecuador","Egypt","El Salvador","Eq. Guinea","Eritrea","Estonia","Ethiopia","Falkland Is.","Fiji","Finland","Fr. S. Antarctic Lands","France","Gabon","Gambia","Georgia","Germany","Ghana","Greece","Greenland","Guatemala","Guinea","Guinea-Bissau","Guyana","Haiti","Honduras","Hungary","Iceland","India","Indonesia","Iran","Iraq","Ireland","Israel","Italy","Jamaica","Japan","Jordan","Kazakhstan","Kenya","Kosovo","Kuwait","Kyrgyzstan","Laos","Latvia","Lebanon","Lesotho","Liberia","Libya","Lithuania","Luxembourg","Madagascar","Malawi","Malaysia","Mali","Mauritania","Mexico","Moldova","Mongolia","Montenegro","Morocco","Mozambique","Myanmar","N. Cyprus","Namibia","Nepal","Netherlands","New Caledonia","New Zealand","Nicaragua","Niger","Nigeria","North Korea","North Macedonia","Norway","Oman","Pakistan","Palestine","Panama","Papua New Guinea","Paraguay","Peru","Philippines","Poland","Portugal","Puerto Rico","Qatar","Romania","Russia","Rwanda","S. Sudan","Saudi Arabia","Senegal","Serbia","Sierra Leone","Slovakia","Slovenia","Solomon Is.","Somalia","Somaliland","South Africa","South Korea","Spain","Sri Lanka","Sudan","Suriname","Sweden","Switzerland","Syria","Taiwan","Tajikistan","Tanzania","Thailand","Timor-Leste","Togo","Trinidad and Tobago","Tunisia","Turkey","Turkmenistan","Uganda","Ukraine","United Arab Emirates","United Kingdom","United States of America","Uruguay","Uzbekistan","Vanuatu","Venezuela","Vietnam","W. Sahara","Yemen","Zambia","Zimbabwe","eSwatini"],"continents":["Asia","Europe","Africa","Africa","Antarctica","South America","Asia","Oceania","Europe","Asia","North America","Asia","Europe","Europe","North America","Africa","Asia","South America","Europe","Africa","South America","Asia","Europe","Africa","Africa","Asia","Africa","North America","Africa","Africa","South America","Asia","South America","Africa","North America","Europe","North America","Asia","Europe","Africa","Africa","Europe","Africa","North America","South America","Africa","North America","Africa","Africa","Europe","Africa","South America","Oceania","Europe","Seven seas (open ocean)","Europe","Africa","Africa","Asia","Europe","Africa","Europe","North America","North America","Africa","Africa","South America","North America","North America","Europe","Europe","Asia","Asia","Asia","Asia","Europe","Asia","Europe","North America","Asia","Asia","Asia","Africa","Europe","Asia","Asia","Asia","Europe","Asia","Africa","Africa","Africa","Europe","Europe","Africa","Africa","Asia","Africa","Africa","North America","Europe","Asia","Europe","Africa","Africa","Asia","Asia","Africa","Asia","Europe","Oceania","Oceania","North America","Africa","Africa","Asia","Europe","Europe","Asia","Asia","Asia","North America","Oceania","South America","South America","Asia","Europe","Europe","North America","Asia","Europe","Europe","Africa","Africa","Asia","Africa","Europe","Africa","Europe","Europe","Oceania","Africa","Africa","Africa","Asia","Europe","Asia","Africa","South America","Europe","Europe","Asia","Asia","Asia","Africa","Asia","Asia","Africa","North America","Africa","Asia","Asia","Africa","Europe","Asia","Europe","North America","South America","Asia","Oceania","South America","Asia","Africa","Asia","Africa","Africa","Africa"],"b64":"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"};
+/* Tissot Globe engine — map projections on the unit sphere (R = 1), Tissot's indicatrix,
+   true-size country moves and the globe <-> chart roll used by both the WebGL shader and the overlay.
+   Pure float64 maths; no DOM. */
+function makeTissotEngine(DATA) {
+  'use strict';
+  const PI = Math.PI, D2R = PI / 180, R2D = 180 / PI, HALF = PI / 2;
+  const R_KM = 6371.0072;                 // authalic Earth radius, km
+  const SR_KM2 = R_KM * R_KM;             // km² per steradian
+  const MERC_MAX = 84 * D2R;              // Mercator is cut at ±84°
+  const MERC_YMAX = Math.log(Math.tan(PI / 4 + MERC_MAX / 2));
+  const C45 = Math.cos(PI / 4);
+  const WINK_C = 2 / PI;                  // cos φ1, φ1 = arccos(2/π) (Winkel 1921)
+  const SQ2 = Math.SQRT2;
+  const PROJ = ['merc', 'gall', 'moll', 'wink', 'aeqd'];
+  const INFO = {
+    merc: { name: 'Mercator', year: 1569, kind: 'conformal', frame: 0 },
+    gall: { name: 'Gall–Peters', year: 1855, kind: 'equal-area', frame: 0 },
+    moll: { name: 'Mollweide', year: 1805, kind: 'equal-area', frame: 0 },
+    wink: { name: 'Winkel tripel', year: 1921, kind: 'compromise', frame: 0 },
+    aeqd: { name: 'Azimuthal equidistant', year: 1000, kind: 'equidistant from the centre', frame: 1 },
+  };
+
+  // ---------- data -------------------------------------------------------------------------------
+  function b64bytes(s) {
+    if (typeof atob === 'function') { const t = atob(s), u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u; }
+    return new Uint8Array(Buffer.from(s, 'base64'));
+  }
+  function decode(data) {
+    const by = b64bytes(data.b64); let p = 0;
+    const uv = () => { let n = 0, m = 1, b; do { b = by[p++]; n += (b & 127) * m; m *= 128; } while (b & 128); return n; };
+    const zz = n => (n % 2 ? -(n + 1) / 2 : n / 2);
+    let cx = 0, cy = 0; const out = [];
+    for (let k = 0; k < data.names.length; k++) {
+      const np = uv(), polys = [];
+      for (let a = 0; a < np; a++) {
+        const nr = uv(), rings = [];
+        for (let r = 0; r < nr; r++) {
+          const n = uv(), ring = new Float64Array(2 * n);
+          for (let i = 0; i < n; i++) { cx += zz(uv()); cy += zz(uv()); ring[2 * i] = cx / 100; ring[2 * i + 1] = cy / 100; }
+          rings.push(ring);
+        }
+        polys.push(rings);
+      }
+      out.push({ name: data.names[k], continent: data.continents[k], polys });
+    }
+    if (p !== by.length) throw new Error('country stream length mismatch');
+    return out;
+  }
+  // straight-in-lon/lat edges (the Natural Earth convention) cut into ≤ 1° steps, then unit vectors
+  function densify(ring) {
+    const n = ring.length / 2, out = [];
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n, x0 = ring[2 * i], y0 = ring[2 * i + 1], x1 = ring[2 * j], y1 = ring[2 * j + 1];
+      const s = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) / 1.0));
+      for (let t = 0; t < s; t++) out.push(x0 + (x1 - x0) * t / s, y0 + (y1 - y0) * t / s);
+    }
+    const v = new Float64Array(out.length / 2 * 3);
+    for (let i = 0; i < out.length / 2; i++) {
+      const l = out[2 * i] * D2R, f = out[2 * i + 1] * D2R, c = Math.cos(f);
+      v[3 * i] = c * Math.cos(l); v[3 * i + 1] = c * Math.sin(l); v[3 * i + 2] = Math.sin(f);
+    }
+    return v;
+  }
+
+  // ---------- vectors ----------------------------------------------------------------------------
+  const vec = (l, f) => { const c = Math.cos(f); return [c * Math.cos(l), c * Math.sin(l), Math.sin(f)]; };
+  const lonlat = w => [Math.atan2(w[1], w[0]), Math.asin(Math.max(-1, Math.min(1, w[2])))];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const norm = a => { const l = Math.hypot(a[0], a[1], a[2]); return [a[0] / l, a[1] / l, a[2] / l]; };
+  const mulM = (M, v) => [M[0] * v[0] + M[1] * v[1] + M[2] * v[2], M[3] * v[0] + M[4] * v[1] + M[5] * v[2], M[6] * v[0] + M[7] * v[1] + M[8] * v[2]];
+  const mulMT = (M, v) => [M[0] * v[0] + M[3] * v[1] + M[6] * v[2], M[1] * v[0] + M[4] * v[1] + M[7] * v[2], M[2] * v[0] + M[5] * v[1] + M[8] * v[2]];
+  const mm = (A, B) => { const C = new Array(9); for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) C[3 * i + j] = A[3 * i] * B[j] + A[3 * i + 1] * B[3 + j] + A[3 * i + 2] * B[6 + j]; return C; };
+  // rotation about a unit axis by angle t (Rodrigues), row-major
+  function axisRot(k, t) {
+    const c = Math.cos(t), s = Math.sin(t), C = 1 - c, [x, y, z] = k;
+    return [c + x * x * C, x * y * C - z * s, x * z * C + y * s,
+            y * x * C + z * s, c + y * y * C, y * z * C - x * s,
+            z * x * C - y * s, z * y * C + x * s, c + z * z * C];
+  }
+  // north-up move: spin about the polar axis to the target longitude, then slide along that meridian
+  function moveRot(c, lt, ft) {
+    const [lc, fc] = lonlat(c);
+    const A = axisRot([0, 0, 1], lt - lc);
+    const B = axisRot([-Math.sin(lt), Math.cos(lt), 0], fc - ft);
+    return mm(B, A);
+  }
+  // world -> view: front point at longitude lamF, tilted so latitude `tilt` faces the camera
+  function viewMatrix(lamF, tilt) {
+    const s = Math.sin(lamF), c = Math.cos(lamF);
+    const V0 = [-s, c, 0, 0, 0, 1, c, s, 0];
+    const ct = Math.cos(tilt), st = Math.sin(tilt);
+    const X = [1, 0, 0, 0, ct, -st, 0, st, ct];
+    return mm(X, V0);
+  }
+
+  // ---------- areas ------------------------------------------------------------------------------
+  // signed area of the geodesic triangle (m, a, b): tan(E/2) = m·(a×b) / (1 + m·a + a·b + b·m)
+  function triE(m, a, b) {
+    const cx = a[1] * b[2] - a[2] * b[1], cy = a[2] * b[0] - a[0] * b[2], cz = a[0] * b[1] - a[1] * b[0];
+    return 2 * Math.atan2(m[0] * cx + m[1] * cy + m[2] * cz, 1 + dot(m, a) + dot(a, b) + dot(b, m));
+  }
+  function ringArea(v, m) {
+    const n = v.length / 3; let s = 0;
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n; s += triE(m, [v[3 * i], v[3 * i + 1], v[3 * i + 2]], [v[3 * j], v[3 * j + 1], v[3 * j + 2]]); }
+    return s;
+  }
+  function meanDir(rings) {
+    let x = 0, y = 0, z = 0;
+    for (const v of rings) for (let i = 0; i < v.length; i += 3) { x += v[i]; y += v[i + 1]; z += v[i + 2]; }
+    return norm([x, y, z]);
+  }
+  // area (sr) and area-weighted centroid of a country given densified rings per polygon
+  function countryStats(polyVs) {
+    const m = meanDir(polyVs.map(p => p[0]));
+    let area = 0, cx = 0, cy = 0, cz = 0;
+    for (const rings of polyVs) {
+      rings.forEach((v, r) => {
+        const n = v.length / 3, w = (r === 0 ? 1 : -1) * (Math.sign(ringArea(v, m)) || 1);  // holes subtract
+        for (let i = 0; i < n; i++) {
+          const j = (i + 1) % n, a = [v[3 * i], v[3 * i + 1], v[3 * i + 2]], b = [v[3 * j], v[3 * j + 1], v[3 * j + 2]];
+          const e = triE(m, a, b) * w;
+          const g = norm([m[0] + a[0] + b[0], m[1] + a[1] + b[1], m[2] + a[2] + b[2]]);
+          area += e; cx += e * g[0]; cy += e * g[1]; cz += e * g[2];
+        }
+      });
+    }
+    return { area: Math.abs(area), centroid: norm([cx, cy, cz]) };
+  }
+  // does the closed ring (unit vectors) wind around the polar axis? (contains a pole)
+  function windsPole(v) {
+    const n = v.length / 3; let s = 0;
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      let d = Math.atan2(v[3 * j + 1], v[3 * j]) - Math.atan2(v[3 * i + 1], v[3 * i]);
+      if (d > PI) d -= 2 * PI; else if (d < -PI) d += 2 * PI;
+      s += d;
+    }
+    return Math.abs(s) > PI;
+  }
+
+  // ---------- projections (frame coordinates, R = 1) ---------------------------------------------
+  function mollTheta(f) {
+    if (Math.abs(f) >= HALF - 1e-12) return Math.sign(f) * HALF;
+    const k = PI * Math.sin(f); let t = f;
+    for (let i = 0; i < 80; i++) {
+      const d = (2 * t + Math.sin(2 * t) - k) / (2 + 2 * Math.cos(2 * t));
+      t -= d;
+      if (Math.abs(d) < 1e-15) break;
+    }
+    return t;
+  }
+  function fwd(p, l, f) {
+    switch (p) {
+      case 'merc': { const g = Math.max(-MERC_MAX, Math.min(MERC_MAX, f)); return [l, Math.log(Math.tan(PI / 4 + g / 2))]; }
+      case 'gall': return [l * C45, Math.sin(f) / C45];
+      case 'moll': { const t = mollTheta(f); return [2 * SQ2 / PI * l * Math.cos(t), SQ2 * Math.sin(t)]; }
+      case 'wink': {
+        const a = Math.acos(Math.max(-1, Math.min(1, Math.cos(f) * Math.cos(l / 2))));
+        const si = a < 1e-12 ? 1 : Math.sin(a) / a;
+        return [0.5 * (l * WINK_C + 2 * Math.cos(f) * Math.sin(l / 2) / si), 0.5 * (f + Math.sin(f) / si)];
+      }
+      case 'aeqd': { const r = HALF - f; return [r * Math.sin(l), -r * Math.cos(l)]; }
+    }
+    throw new Error('bad projection ' + p);
+  }
+  function bounds(p) {
+    switch (p) {
+      case 'merc': return [2 * PI, 2 * MERC_YMAX];
+      case 'gall': return [2 * PI * C45, 2 / C45];
+      case 'moll': return [4 * SQ2, 2 * SQ2];
+      case 'wink': return [2 * fwd('wink', PI, 0)[0], 2 * fwd('wink', 0, HALF)[1]];
+      case 'aeqd': return [2 * PI, 2 * PI];
+    }
+  }
+  function inside(p, x, y) {
+    const [w, h] = bounds(p);
+    if (p === 'moll') return (x / (2 * SQ2)) ** 2 + (y / SQ2) ** 2 <= 1;
+    if (p === 'aeqd') return Math.hypot(x, y) <= PI;
+    return Math.abs(x) <= w / 2 && Math.abs(y) <= h / 2;
+  }
+  function inv(p, x, y) {
+    if (!inside(p, x, y) && p !== 'wink') return null;
+    switch (p) {
+      case 'merc': return [x, 2 * Math.atan(Math.exp(y)) - HALF];
+      case 'gall': return [x / C45, Math.asin(Math.max(-1, Math.min(1, y * C45)))];
+      case 'moll': {
+        const t = Math.asin(Math.max(-1, Math.min(1, y / SQ2)));
+        const c = Math.cos(t); const l = c < 1e-12 ? 0 : PI * x / (2 * SQ2 * c);
+        if (Math.abs(l) > PI + 1e-9) return null;
+        return [l, Math.asin(Math.max(-1, Math.min(1, (2 * t + Math.sin(2 * t)) / PI)))];
+      }
+      case 'aeqd': return [Math.atan2(x, -y), HALF - Math.hypot(x, y)];
+      case 'wink': {
+        let l = x / (0.5 * (1 + WINK_C)), f = y; const h = 1e-7;
+        l = Math.max(-PI, Math.min(PI, l)); f = Math.max(-HALF, Math.min(HALF, f));
+        for (let i = 0; i < 40; i++) {
+          const [x0, y0] = fwd(p, l, f), ex = x0 - x, ey = y0 - y;
+          if (Math.abs(ex) < 1e-13 && Math.abs(ey) < 1e-13) break;
+          const [xl, yl] = fwd(p, l + h, f), [xf, yf] = fwd(p, l, f + h);
+          const a = (xl - x0) / h, b = (xf - x0) / h, c = (yl - y0) / h, d = (yf - y0) / h, det = a * d - b * c;
+          if (Math.abs(det) < 1e-14) break;
+          l -= (d * ex - b * ey) / det; f -= (a * ey - c * ex) / det;
+          f = Math.max(-HALF, Math.min(HALF, f));
+        }
+        const [x1, y1] = fwd(p, l, f);
+        if (Math.abs(l) > PI + 1e-7 || Math.hypot(x1 - x, y1 - y) > 1e-7) return null;
+        return [l, f];
+      }
+    }
+  }
+  // Tissot's indicatrix from the Jacobian (Snyder 1987, eqs. 4-9 … 4-17), central differences
+  function tissot(p, l, f) {
+    const h = 1e-6, cf = Math.cos(f);
+    // the Mercator cut at ±84° is a drawing limit, not part of the projection: differentiate the uncut formula
+    const F = p === 'merc' ? (L, G) => [L, Math.log(Math.tan(PI / 4 + G / 2))] : (L, G) => fwd(p, L, G);
+    const a1 = F(l + h, f), a0 = F(l - h, f), b1 = F(l, f + h), b0 = F(l, f - h);
+    const xl = (a1[0] - a0[0]) / (2 * h), yl = (a1[1] - a0[1]) / (2 * h);
+    const xf = (b1[0] - b0[0]) / (2 * h), yf = (b1[1] - b0[1]) / (2 * h);
+    const H = Math.hypot(xf, yf), K = Math.hypot(xl, yl) / cf;
+    const st = (yf * xl - xf * yl) / (H * K * cf);
+    const ap = Math.sqrt(H * H + K * K + 2 * H * K * st), bp = Math.sqrt(Math.max(0, H * H + K * K - 2 * H * K * st));
+    const a = (ap + bp) / 2, b = (ap - bp) / 2;
+    return { h: H, k: K, sinT: st, a, b, s: H * K * st, omega: 2 * Math.asin(Math.min(1, bp / ap)), J: [xl / cf, xf, yl / cf, yf] };
+  }
+
+  // ---------- the roll: globe <-> chart (model space; the chart lies in the plane z = 1) ------------
+  const sm = t => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+  const U1 = 0.42;
+  // frame coords <-> view-space unit vector, per frame type (0: north up / front at λ'=0; 1: pole faces you)
+  function frameToS(type, l, f) {
+    const c = Math.cos(f);
+    return type === 0 ? [c * Math.sin(l), Math.sin(f), c * Math.cos(l)] : [c * Math.sin(l), -c * Math.cos(l), Math.sin(f)];
+  }
+  function sToFrame(type, S) {
+    return type === 0 ? [Math.atan2(S[0], S[2]), Math.asin(Math.max(-1, Math.min(1, S[1])))]
+                      : [Math.atan2(S[0], -S[1]), Math.asin(Math.max(-1, Math.min(1, S[2])))];
+  }
+  function cylWrap(x, y, k) {
+    if (k < 1e-6) return [x, y, 1];
+    const a = x * k, s = Math.sin(a / 2);
+    return [Math.sin(a) / k, y, 1 - 2 * s * s / k];
+  }
+  function capWrap(x, y, k) {
+    const r = Math.hypot(x, y);
+    if (r < 1e-12) return [0, 0, 1];
+    if (k < 1e-6) return [x, y, 1];
+    const b = r * k, s = Math.sin(b / 2), pr = Math.sin(b) / k;
+    return [x / r * pr, y / r * pr, 1 - 2 * s * s / k];
+  }
+  // st = {type, A, B, m, u}; (l, f) are frame coordinates
+  function place(st, l, f) {
+    const S = frameToS(st.type, l, f);
+    if (st.u <= 0) return S;
+    let x, y;
+    const pa = fwd(st.A, l, f);
+    if (st.B && st.B !== st.A && st.m > 0) { const pb = fwd(st.B, l, f); x = pa[0] + (pb[0] - pa[0]) * st.m; y = pa[1] + (pb[1] - pa[1]) * st.m; }
+    else { x = pa[0]; y = pa[1]; }
+    if (st.type === 1) return capWrap(x, y, 1 - sm(st.u));
+    if (st.u < U1) {
+      const W = cylWrap(x, y, 1), t = sm(st.u / U1);
+      return [S[0] + (W[0] - S[0]) * t, S[1] + (W[1] - S[1]) * t, S[2] + (W[2] - S[2]) * t];
+    }
+    return cylWrap(x, y, 1 - sm((st.u - U1) / (1 - U1)));
+  }
+  // chart size in model units for the current (A, B, m)
+  function chartSize(st) {
+    const a = bounds(st.A); if (!st.B || st.B === st.A || st.m <= 0) return a;
+    const b = bounds(st.B); return [a[0] + (b[0] - a[0]) * st.m, a[1] + (b[1] - a[1]) * st.m];
+  }
+  // camera: perspective, vertical fov 30°, looking down −z; returns {camZ, f}
+  const FOV = 30 * D2R;
+  // visible extent of the bent sheet (model units) — the camera frames whatever shape the roll has reached
+  function extents(st) {
+    const [cw, ch] = chartSize(st), G = 2.2;
+    if (st.u <= 0) return [G, G];
+    if (st.type === 1) {
+      const k = 1 - sm(st.u), r = cw / 2, a = r * k;
+      const half = k < 1e-6 ? r : (a >= PI / 2 ? 1 / k : Math.sin(a) / k);
+      const t = sm(st.u); return [G + (2 * half - G) * t, G + (2 * half - G) * t];
+    }
+    if (st.u < U1) { const t = sm(st.u / U1); return [G, G + (ch - G) * t]; }
+    const k = 1 - sm((st.u - U1) / (1 - U1)), a = cw / 2 * k;
+    const half = k < 1e-6 ? cw / 2 : (a >= PI / 2 ? 1 / k : Math.sin(a) / k);
+    return [Math.max(G * (1 - sm((st.u - U1) / (1 - U1))), 2 * half), ch];
+  }
+  function camera(st, W, H) {
+    const f = (H / 2) / Math.tan(FOV / 2);
+    const [ew, eh] = extents(st);
+    const s = Math.max(1e-3, Math.min((W - 80) / ew, (H - 60) / eh));   // px per model unit at the front plane z = 1 (room for the degree labels)
+    return { camZ: 1 + f / s, f, W, H };
+  }
+  function toScreen(cam, P) {
+    const d = cam.camZ - P[2];
+    return [cam.W / 2 + cam.f * P[0] / d, cam.H / 2 - cam.f * P[1] / d, d];
+  }
+
+  // ---------- countries --------------------------------------------------------------------------
+  const countries = decode(DATA).map((c, id) => {
+    const polyVs = c.polys.map(rings => rings.map(densify));
+    const st = countryStats(polyVs);
+    let lo = Infinity, hi = -Infinity, la0 = Infinity, la1 = -Infinity;
+    for (const rings of c.polys) for (let i = 0; i < rings[0].length; i += 2) { lo = Math.min(lo, rings[0][i]); hi = Math.max(hi, rings[0][i]); la0 = Math.min(la0, rings[0][i + 1]); la1 = Math.max(la1, rings[0][i + 1]); }
+    const movable = c.name !== 'Antarctica';
+    return { id, name: c.name, continent: c.continent, polys: c.polys, polyVs, area: st.area, areaKm2: st.area * SR_KM2, centroid: st.centroid, bbox: [lo, la0, hi, la1], movable };
+  });
+  // point-in-polygon on the original lon/lat rings (even–odd), for picking
+  function pick(lonDeg, latDeg) {
+    for (const c of countries) {
+      const [lo, la0, hi, la1] = c.bbox;
+      if (latDeg < la0 || latDeg > la1 || lonDeg < lo || lonDeg > hi) continue;
+      let inside = false;
+      for (const rings of c.polys) for (const r of rings) {
+        const n = r.length / 2;
+        for (let i = 0, j = n - 1; i < n; j = i++) {
+          const xi = r[2 * i], yi = r[2 * i + 1], xj = r[2 * j], yj = r[2 * j + 1];
+          if ((yi > latDeg) !== (yj > latDeg) && lonDeg < (xj - xi) * (latDeg - yi) / (yj - yi) + xi) inside = !inside;
+        }
+      }
+      if (inside) return c;
+    }
+    return null;
+  }
+  const byName = n => countries.find(c => c.name === n);
+  // rotation that carries a country's centroid to (lt, ft) north-up; null if a pole would end up inside
+  function moveCountry(c, lt, ft) {
+    const M = moveRot(c.centroid, lt, ft);
+    for (const rings of c.polyVs) {
+      const v = rings[0], w = new Float64Array(v.length);
+      for (let i = 0; i < v.length; i += 3) { const q = mulM(M, [v[i], v[i + 1], v[i + 2]]); w[i] = q[0]; w[i + 1] = q[1]; w[i + 2] = q[2]; }
+      if (windsPole(w)) return null;
+    }
+    return M;
+  }
+  function movedArea(c, M) {
+    const polyVs = c.polyVs.map(rings => rings.map(v => { const w = new Float64Array(v.length); for (let i = 0; i < v.length; i += 3) { const q = mulM(M, [v[i], v[i + 1], v[i + 2]]); w[i] = q[0]; w[i + 1] = q[1]; w[i + 2] = q[2]; } return w; }));
+    return countryStats(polyVs).area;
+  }
+  // frame-coordinate rings of a moved country under view matrix V; λ' unwrapped around the country centre
+  function frameRings(c, M, V, type) {
+    const cc = sToFrame(type, mulM(V, mulM(M, c.centroid)));
+    const out = [];
+    for (const rings of c.polyVs) {
+      const pr = [];
+      let shift = null;
+      for (const v of rings) {
+        const r = new Float64Array(v.length / 3 * 2);
+        let prev = null;
+        for (let i = 0, k = 0; i < v.length; i += 3, k += 2) {
+          let [l, f] = sToFrame(type, mulM(V, mulM(M, [v[i], v[i + 1], v[i + 2]])));
+          if (type === 0 && prev !== null) { while (l - prev > PI) l -= 2 * PI; while (l - prev < -PI) l += 2 * PI; }   // continuous along the ring
+          r[k] = l; r[k + 1] = f; prev = l;
+        }
+        if (type === 0) {
+          if (shift === null) shift = 2 * PI * Math.round((cc[0] - r[0]) / (2 * PI));            // exterior ring picks the copy nearest the centre
+          if (shift) for (let k = 0; k < r.length; k += 2) r[k] += shift;
+        }
+        pr.push(r);
+      }
+      out.push(pr);
+    }
+    return { rings: out, centre: cc };
+  }
+  // drawn area on a flat chart ÷ true area (R = 1 units; 1.00 = drawn at the chart's nominal scale)
+  function drawnScale(c, M, V, p) {
+    const { rings } = frameRings(c, M, V, INFO[p].frame);
+    let tot = 0;
+    for (const pr of rings) {
+      pr.forEach((r, ri) => {
+        const n = r.length / 2; let s = 0;
+        const pts = []; for (let i = 0; i < n; i++) pts.push(fwd(p, r[2 * i], r[2 * i + 1]));
+        for (let i = 0; i < n; i++) { const j = (i + 1) % n; s += pts[i][0] * pts[j][1] - pts[j][0] * pts[i][1]; }
+        tot += (ri === 0 ? 1 : -1) * Math.abs(s / 2);
+      });
+    }
+    return tot / movedArea(c, M);
+  }
+
+  // ---------- Tissot circles: centres every 30° of longitude × 15° of latitude, plus the poles ------
+  const CIRCLE_R = 2.8 * D2R;
+  const circleCentres = [];
+  for (let la = -75; la <= 75; la += 15) for (let lo = -165; lo < 180; lo += 30) circleCentres.push([lo, la]);
+  circleCentres.push([0, 90], [0, -90]);
+
+  // ---------- PRNG (paper grain) -----------------------------------------------------------------
+  function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+  return {
+    PI, D2R, R2D, R_KM, SR_KM2, MERC_MAX, MERC_YMAX, PROJ, INFO, U1, FOV, CIRCLE_R, circleCentres,
+    vec, lonlat, mulM, mulMT, mm, axisRot, moveRot, viewMatrix, triE, ringArea, countryStats, windsPole,
+    mollTheta, fwd, inv, inside, bounds, tissot, sm, frameToS, sToFrame, cylWrap, capWrap, place, chartSize, extents, camera, toScreen,
+    countries, pick, byName, moveCountry, movedArea, frameRings, drawnScale, mulberry32, decode, densify,
+  };
+}
+if (typeof module !== 'undefined' && module.exports) module.exports = { makeTissotEngine };
+
+/* Tissot Globe — WebGL2 chart roll + Canvas 2D overlay (countries, neatline, labels). */
+(function () {
+  'use strict';
+  const E = makeTissotEngine(TG_DATA);
+  const Q = new URLSearchParams(location.search);
+  const FIXED = Q.has('fixed'), OG = Q.get('og') === '1';
+  const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const rng = E.mulberry32(+(Q.get('seed') || 7));
+  const D = E.D2R, PI = Math.PI;
+  const PID = { merc: 0, gall: 1, moll: 2, wink: 3, aeqd: 4 };
+  const $ = id => document.getElementById(id);
+  const stage = $('stage'), glc = $('gl'), ov = $('ov'), octx = ov.getContext('2d');
+  const NOGL = Q.has('nowebgl');
+
+  // ---------------------------------------------------------------- state
+  const st = { type: 0, A: 'merc', B: null, m: 0, u: 1, lamF: -0.45, tilt: 0, target: 'merc', circles: true };
+  let plan = [];
+  const moved = new Map();           // name -> { c, lt, ft, M }
+  let hover = null, probe = null, drag = null, interacted = false, dirty = true, frame = 0, spin = 0;
+  let W = 0, H = 0, DPR = 1, cam = null, V = E.viewMatrix(st.lamF, st.tilt);
+  const log = [];
+  const movedPaths = new Map();
+
+  // ---------------------------------------------------------------- plan (animation segments)
+  const wrapA = a => { while (a > PI) a -= 2 * PI; while (a <= -PI) a += 2 * PI; return a; };
+  function seg(dur, fn, init) { return { dur, t: 0, fn, init, started: false }; }
+  function rollTo(u1, dur) { let u0; return seg(dur, k => { st.u = u0 + (u1 - u0) * k; }, () => { u0 = st.u; }); }
+  function morphTo(p, dur) {
+    return seg(dur, k => { st.m = E.sm(k); if (k >= 1) { st.A = p; st.B = null; st.m = 0; } }, () => { st.B = p; st.m = 0; });
+  }
+  function viewTo(lam1, tilt1, dur) {
+    let l0, t0, dl, dt_;
+    return seg(dur, k => { const e = E.sm(k); st.lamF = wrapA(l0 + dl * e); st.tilt = t0 + dt_ * e; },
+      () => { l0 = st.lamF; t0 = st.tilt; dl = lam1 == null ? 0 : wrapA(lam1 - l0); dt_ = tilt1 == null ? 0 : tilt1 - t0; });
+  }
+  const setFrame = (type, A) => seg(0, () => { st.type = type; st.A = A; st.B = null; st.m = 0; });
+  function runPlan(dt) {
+    while (plan.length) {
+      const s = plan[0];
+      if (!s.started) { s.started = true; s.init && s.init(); }
+      if (s.dur <= 0) { s.fn(1); plan.shift(); dirty = true; continue; }
+      const used = Math.min(dt, s.dur * (1 - s.t));
+      s.t = Math.min(1, s.t + used / s.dur); s.fn(s.t); dt -= used; dirty = true;
+      if (s.t >= 1 - 1e-9) { s.t = 1; s.fn(1); plan.shift(); if (dt <= 1e-9) break; } else break;
+    }
+  }
+  function goTo(p, instant) {
+    st.target = p; plan = [];
+    if (st.B && st.m > 0) { if (st.m >= 0.5) st.A = st.B; st.B = null; st.m = 0; }
+    const T = instant || REDUCED || NOGL ? 0 : 1;
+    if (p === 'globe') { if (st.u > 0) plan.push(rollTo(0, 1.25 * T * st.u)); }
+    else {
+      const ty = E.INFO[p].frame;
+      if (st.u >= 1 && st.type === ty && ty === 0) { if (st.A !== p) plan.push(morphTo(p, 1.1 * T)); }
+      else if (!(st.u >= 1 && st.type === 1 && ty === 1)) {
+        const fromCylChart = st.u > 0 && st.type === 0;
+        if (st.u > 0) plan.push(rollTo(0, 1.0 * T * st.u));
+        if (ty === 0) { if (Math.abs(st.tilt) > 1e-6) plan.push(viewTo(null, 0, 0.6 * T)); plan.push(setFrame(0, p)); }
+        else { plan.push(setFrame(1, p)); if (fromCylChart) plan.push(viewTo(null, 90 * D, 0.8 * T)); }
+        plan.push(rollTo(1, 1.5 * T));
+      }
+    }
+    document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.p === p)));
+    if (T === 0) runPlan(0);
+    updateCard(); dirty = true;
+  }
+  const busy = () => plan.length > 0;
+  const isChart = () => st.u >= 1 && !busy();
+  const isGlobe = () => st.u <= 0 && !busy();
+
+  // ---------------------------------------------------------------- WebGL2
+  let gl = null;
+  if (!NOGL) { try { gl = glc.getContext('webgl2', { antialias: true, alpha: false, premultipliedAlpha: false }); } catch (e) { gl = null; } }
+  const GLSL_COMMON = `
+  const float PI = 3.141592653589793;
+  const float MERC_MAX = ${E.MERC_MAX.toFixed(12)};
+  const float C45 = 0.7071067811865476, SQ2 = 1.4142135623730951, U1 = ${E.U1.toFixed(6)};
+  uniform mat3 uV; uniform int uType, uA, uB; uniform float uM, uU, uCamZ, uF, uNear, uFar; uniform vec2 uHalf;
+  float mollTheta(float f) {
+    if (abs(f) > 1.5707) return sign(f) * PI * 0.5;
+    float k = PI * sin(f), t = f;
+    for (int i = 0; i < 14; i++) { float den = 2.0 + 2.0 * cos(2.0 * t); if (den < 1e-6) break; t -= (2.0 * t + sin(2.0 * t) - k) / den; }
+    return t;
+  }
+  vec2 proj(int p, float l, float f) {
+    if (p == 0) { float g = clamp(f, -MERC_MAX, MERC_MAX); return vec2(l, log(tan(PI * 0.25 + g * 0.5))); }
+    if (p == 1) return vec2(l * C45, sin(f) / C45);
+    if (p == 2) { float t = mollTheta(f); return vec2(2.0 * SQ2 / PI * l * cos(t), SQ2 * sin(t)); }
+    if (p == 3) { float a = acos(clamp(cos(f) * cos(l * 0.5), -1.0, 1.0)); float si = a < 1e-4 ? 1.0 : sin(a) / a;
+      return vec2(0.5 * (l * (2.0 / PI) + 2.0 * cos(f) * sin(l * 0.5) / si), 0.5 * (f + sin(f) / si)); }
+    float r = PI * 0.5 - f; return vec2(r * sin(l), -r * cos(l));
+  }
+  vec3 frameToS(int ty, float l, float f) { float c = cos(f); return ty == 0 ? vec3(c * sin(l), sin(f), c * cos(l)) : vec3(c * sin(l), -c * cos(l), sin(f)); }
+  vec2 sToFrame(int ty, vec3 S) { return ty == 0 ? vec2(atan(S.x, S.z), asin(clamp(S.y, -1.0, 1.0))) : vec2(atan(S.x, -S.y), asin(clamp(S.z, -1.0, 1.0))); }
+  float smo(float t) { t = clamp(t, 0.0, 1.0); return t * t * (3.0 - 2.0 * t); }
+  vec3 cylWrap(vec2 p, float k) { if (k < 1e-5) return vec3(p, 1.0); float a = p.x * k, s = sin(a * 0.5); return vec3(sin(a) / k, p.y, 1.0 - 2.0 * s * s / k); }
+  vec3 capWrap(vec2 p, float k) { float r = length(p); if (r < 1e-7) return vec3(0.0, 0.0, 1.0); if (k < 1e-5) return vec3(p, 1.0);
+    float b = r * k, s = sin(b * 0.5), pr = sin(b) / k; return vec3(p / r * pr, 1.0 - 2.0 * s * s / k); }
+  vec3 place(float l, float f) {
+    vec3 S = frameToS(uType, l, f);
+    if (uU <= 0.0) return S;
+    vec2 p = proj(uA, l, f);
+    if (uB >= 0 && uM > 0.0) p = mix(p, proj(uB, l, f), uM);
+    if (uType == 1) return capWrap(p, 1.0 - smo(uU));
+    if (uU < U1) return mix(S, cylWrap(p, 1.0), smo(uU / U1));
+    return cylWrap(p, 1.0 - smo((uU - U1) / (1.0 - U1)));
+  }
+  vec4 clipPos(vec3 P) { float d = uCamZ - P.z; return vec4(uF * P.x / uHalf.x, uF * P.y / uHalf.y, ((uFar + uNear) * d - 2.0 * uFar * uNear) / (uFar - uNear), d); }
+  float mercW() { return (uA == 0 ? 1.0 - uM : 0.0) + (uB == 0 ? uM : 0.0); }
+  `;
+  const VS_MAP = `#version 300 es
+  precision highp float; precision highp int;
+  layout(location = 0) in vec2 aLL;
+  ${GLSL_COMMON}
+  out vec3 vW; out vec3 vP; out float vCut;
+  void main() {
+    vec3 S = frameToS(uType, aLL.x, aLL.y);
+    vW = transpose(uV) * S;
+    vec3 P = place(aLL.x, aLL.y);
+    vP = P;
+    vCut = (uU > 0.0 && uType == 0 && mercW() > 0.5 && abs(aLL.y) > MERC_MAX + 1e-4) ? 1.0 : 0.0;
+    gl_Position = clipPos(P);
+  }`;
+  const FS_MAP = `#version 300 es
+  precision highp float;
+  in vec3 vW; in vec3 vP; in float vCut;
+  uniform sampler2D uField; uniform float uDpr, uU;
+  out vec4 o;
+  const float PI = 3.141592653589793;
+  float band(float distPx, float halfW) { return 1.0 - smoothstep(halfW - 0.6, halfW + 0.6, distPx); }
+  void main() {
+    if (vCut > 0.5) discard;
+    vec3 w = normalize(vW);
+    float lat = asin(clamp(w.z, -1.0, 1.0)), lon = atan(w.y, w.x);
+    vec2 fld = texture(uField, vec2(lon / (2.0 * PI) + 0.5, 0.5 - lat / PI)).rg;
+    float d = fld.r, bd = fld.g;
+    float fw = max(fwidth(d), 1e-6);
+    vec3 water = vec3(0.957, 0.941, 0.898), land = vec3(0.902, 0.851, 0.714), ink = vec3(0.105, 0.115, 0.15);
+    float isLand = smoothstep(-0.5, 0.5, d / fw);
+    vec3 c = mix(water, land * (1.0 - 0.07 * (1.0 - smoothstep(0.0, 0.9, d))), isLand);
+    // water-lining: parallel offshore lines, fading out where they would crowd together
+    float wl = 0.0;
+    for (int i = 1; i <= 4; i++) {
+      float fi = float(i), lev = -0.3 * fi * (1.0 + 0.22 * fi);
+      float a = 0.6 * pow(0.68, fi - 1.0);
+      a *= smoothstep(2.5 * uDpr, 5.0 * uDpr, 0.3 * (1.0 + 0.44 * fi) / fw);
+      wl = max(wl, a * band(abs(d - lev) / fw, 0.4 * uDpr));
+    }
+    c = mix(c, vec3(0.23, 0.33, 0.42), wl * (1.0 - isLand));
+    // borders between countries
+    float bfw = max(fwidth(bd), 1e-6);
+    c = mix(c, ink, 0.42 * band(bd / bfw, 0.45 * uDpr) * isLand);
+    // graticule every 15°
+    float latD = lat * 57.29577951308232, lonD = lon * 57.29577951308232, lonD2 = lonD < 0.0 ? lonD + 360.0 : lonD;
+    float flat_ = max(fwidth(latD), 1e-6), flon = max(min(fwidth(lonD), fwidth(lonD2)), 1e-6);
+    float gLat = abs(fract(latD / 15.0 + 0.5) - 0.5) * 15.0 / flat_;
+    float gLon = abs(fract(lonD / 15.0 + 0.5) - 0.5) * 15.0 / flon;
+    float major = (abs(latD) < 7.5 ? 1.0 : 0.0);
+    float majLon = (abs(fract(lonD / 90.0 + 0.5) - 0.5) * 90.0 < 7.5) ? 1.0 : 0.0;
+    float g = band(gLat, (0.36 + 0.3 * major) * uDpr) * (0.42 + 0.33 * major);
+    float polar = 1.0 - smoothstep(76.0, 82.0, abs(latD)) * (1.0 - majLon);
+    g = max(g, band(gLon, (0.36 + 0.3 * majLon) * uDpr) * (0.42 + 0.2 * majLon) * polar);
+    c = mix(c, vec3(0.2, 0.3, 0.36), g * 0.8);
+    // coastline
+    c = mix(c, ink, band(abs(d) / fw, 0.52 * uDpr));
+    // paper curl shading while rolled
+    vec3 n = normalize(cross(dFdx(vP), dFdy(vP)));
+    float curv = 1.0 - smoothstep(0.55, 1.0, uU);
+    float lam = abs(dot(n, normalize(vec3(-0.38, 0.5, 0.78))));
+    float sh = mix(1.0, 0.74 + 0.3 * lam, curv);
+    if (!gl_FrontFacing) c = vec3(0.905, 0.878, 0.81) * (0.94 + 0.06 * lam);
+    o = vec4(c * sh, 1.0);
+  }`;
+  const VS_CIRC = `#version 300 es
+  precision highp float; precision highp int;
+  layout(location = 0) in vec3 aW; layout(location = 1) in vec3 aC; layout(location = 2) in float aRad; layout(location = 3) in float aShift;
+  ${GLSL_COMMON}
+  uniform float uCircR;
+  out float vRad; out float vClip; out vec3 vP;
+  void main() {
+    vec3 S = uV * aW, Sc = uV * aC;
+    vec2 fr = sToFrame(uType, S), fc = sToFrame(uType, Sc);
+    vRad = aRad; vClip = 0.0;
+    bool dead = false;
+    if (uType == 0) {
+      float d = fr.x - fc.x; d -= 2.0 * PI * floor((d + PI) / (2.0 * PI));
+      fr.x = fc.x + d + aShift * 2.0 * PI;
+      if (uU <= 0.0 && aShift != 0.0) dead = true;
+      if (uU > 0.0) { vClip = abs(fr.x) - PI; if (mercW() > 0.5 && abs(fc.y) > MERC_MAX - uCircR) dead = true; }
+    } else {
+      if (aShift != 0.0) dead = true;
+      if (uU > 0.0 && (PI * 0.5 - fc.y) > PI - 1.6 * uCircR) dead = true;
+    }
+    vec3 P = place(fr.x, fr.y);
+    vP = P;
+    gl_Position = dead ? vec4(2.0, 2.0, 2.0, 1.0) : clipPos(P);
+  }`;
+  const FS_CIRC = `#version 300 es
+  precision highp float;
+  in float vRad; in float vClip; in vec3 vP;
+  uniform float uDpr, uU;
+  out vec4 o;
+  void main() {
+    if (vClip > 0.0) discard;
+    float fw = max(fwidth(vRad), 1e-6);
+    float rim = smoothstep(1.0 - fw * 1.5 * uDpr, 1.0 - fw * 0.4 * uDpr, vRad);
+    vec3 n = normalize(cross(dFdx(vP), dFdy(vP)));
+    float curv = 1.0 - smoothstep(0.55, 1.0, uU);
+    float sh = mix(1.0, 0.78 + 0.26 * abs(dot(n, normalize(vec3(-0.38, 0.5, 0.78)))), curv);
+    if (!gl_FrontFacing) discard;
+    vec3 fill = vec3(0.86, 0.2, 0.55), edge = vec3(0.6, 0.04, 0.36);
+    float a = mix(0.22, 0.92, rim);
+    o = vec4(mix(fill, edge, rim) * sh * a, a);
+  }`;
+
+  let P_MAP, P_CIRC, nIdx = 0, nCircV = 0, vaoMap, vaoCirc, fieldTex, U = {};
+  function compile(vs, fs) {
+    const mk = (t, s) => { const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh); if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh)); return sh; };
+    const p = gl.createProgram(); gl.attachShader(p, mk(gl.VERTEX_SHADER, vs)); gl.attachShader(p, mk(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    return p;
+  }
+  // land / sea signed distance (degrees) + distance to inland borders, on a 2048×1024 plate carrée
+  function buildField() {
+    const FW = 2048, FH = 1024, PAD = 160, WW = FW + 2 * PAD, PX = 360 / FW;
+    const cv = document.createElement('canvas'); cv.width = FW; cv.height = FH;
+    const cx = cv.getContext('2d', { willReadFrequently: true });
+    const X = lo => (lo + 180) / 360 * FW, Y = la => (90 - la) / 180 * FH;
+    cx.fillStyle = '#000'; cx.fillRect(0, 0, FW, FH); cx.fillStyle = '#fff';
+    for (const c of E.countries) {
+      cx.beginPath();
+      for (const rings of c.polys) for (const r of rings) { for (let i = 0; i < r.length; i += 2) (i ? cx.lineTo : cx.moveTo).call(cx, X(r[i]), Y(r[i + 1])); cx.closePath(); }
+      cx.fill('evenodd');
+    }
+    const land = cx.getImageData(0, 0, FW, FH).data;
+    // inland borders = edges that two different countries share (Natural Earth's topology is exact at 0.01°)
+    const owner = new Map(), key = (x0, y0, x1, y1) => (x0 < x1 || (x0 === x1 && y0 < y1)) ? x0 + ',' + y0 + ',' + x1 + ',' + y1 : x1 + ',' + y1 + ',' + x0 + ',' + y0;
+    const edges = (r, fn) => { const n = r.length / 2; for (let i = 0; i < n; i++) { const j = (i + 1) % n; fn(r[2 * i], r[2 * i + 1], r[2 * j], r[2 * j + 1]); } };
+    for (const c of E.countries) for (const rings of c.polys) for (const r of rings) edges(r, (x0, y0, x1, y1) => {
+      const k = key(x0, y0, x1, y1), o = owner.get(k);
+      owner.set(k, o === undefined ? c.id : (o === c.id || o === -1 ? o : -1));
+    });
+    cx.fillStyle = '#000'; cx.fillRect(0, 0, FW, FH); cx.strokeStyle = '#fff'; cx.lineWidth = 1.2; cx.beginPath();
+    for (const c of E.countries) for (const rings of c.polys) for (const r of rings) edges(r, (x0, y0, x1, y1) => {
+      if (owner.get(key(x0, y0, x1, y1)) !== -1) return;
+      if (Math.abs(x0) > 179.9 && Math.abs(x1) > 179.9) return;
+      cx.moveTo(X(x0), Y(y0)); cx.lineTo(X(x1), Y(y1));
+    });
+    cx.stroke();
+    const bord = cx.getImageData(0, 0, FW, FH).data;
+    const INF = 1e12, N = WW * FH;
+    const gin = new Float64Array(N), gout = new Float64Array(N), gb = new Float64Array(N);
+    for (let y = 0; y < FH; y++) for (let x = 0; x < WW; x++) {
+      const sx = ((x - PAD) % FW + FW) % FW, k = (y * FW + sx) * 4, isL = land[k] > 127, i = y * WW + x;
+      gout[i] = isL ? 0 : INF; gin[i] = isL ? INF : 0; gb[i] = bord[k] > 90 ? 0 : INF;
+    }
+    const rs = new Float64Array(FH); for (let y = 0; y < FH; y++) rs[y] = Math.max(0.03, Math.cos((90 - (y + 0.5) * 180 / FH) * D));
+    edt(gin, WW, FH, rs); edt(gout, WW, FH, rs); edt(gb, WW, FH, rs);
+    const out = new Float32Array(FW * FH * 2);
+    const blur = (g) => {   // 5-tap box, horizontal (wrapping inside the padded grid) then vertical, twice
+      const t = new Float64Array(N);
+      for (let pass = 0; pass < 2; pass++) {
+        for (let y = 0; y < FH; y++) for (let x = 2; x < WW - 2; x++) { const i = y * WW + x; t[i] = (g[i - 2] + g[i - 1] + g[i] + g[i + 1] + g[i + 2]) / 5; }
+        for (let y = 0; y < FH; y++) for (let x = 2; x < WW - 2; x++) { const i = y * WW + x, a = Math.max(0, y - 2), b = Math.max(0, y - 1), c = Math.min(FH - 1, y + 1), d = Math.min(FH - 1, y + 2);
+          g[i] = (t[a * WW + x] + t[b * WW + x] + t[i] + t[c * WW + x] + t[d * WW + x]) / 5; }
+      }
+    };
+    const sd = new Float64Array(N);
+    for (let y = 0; y < FH; y++) for (let x = 0; x < WW; x++) {
+      const i = y * WW + x, sx = ((x - PAD) % FW + FW) % FW, a = land[(y * FW + sx) * 4] / 255;
+      let s = a > 0.5 ? Math.sqrt(gin[i]) - 0.5 : -(Math.sqrt(gout[i]) - 0.5);
+      if (a > 0.02 && a < 0.98) s = a - 0.5;
+      sd[i] = s;
+    }
+    blur(sd);
+    for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) {
+      const i = y * WW + x + PAD, k = (y * FW + x);
+      out[2 * k] = sd[i] * PX; out[2 * k + 1] = Math.max(0, Math.sqrt(gb[i]) - 0.35) * PX;
+    }
+    return { out, FW, FH };
+  }
+  // Felzenszwalb & Huttenlocher (2012) exact squared Euclidean distance transform, in place
+  function edt(g, w, h, rowScale) {
+    const n = Math.max(w, h), f = new Float64Array(n), d = new Float64Array(n), v = new Int32Array(n), z = new Float64Array(n + 1);
+    const one = len => {
+      let k = 0; v[0] = 0; z[0] = -Infinity; z[1] = Infinity;
+      for (let q = 1; q < len; q++) {
+        let s = ((f[q] + q * q) - (f[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]);
+        while (s <= z[k]) { k--; s = ((f[q] + q * q) - (f[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]); }
+        k++; v[k] = q; z[k] = s; z[k + 1] = Infinity;
+      }
+      k = 0;
+      for (let q = 0; q < len; q++) { while (z[k + 1] < q) k++; d[q] = (q - v[k]) * (q - v[k]) + f[v[k]]; }
+    };
+    for (let x = 0; x < w; x++) { for (let y = 0; y < h; y++) f[y] = g[y * w + x]; one(h); for (let y = 0; y < h; y++) g[y * w + x] = d[y]; }
+    for (let y = 0; y < h; y++) {   // row pass in units of the row's own scale: min (s·Δx)² + f  ==  s²·min Δx² + f/s²
+      const s2 = rowScale ? rowScale[y] * rowScale[y] : 1;
+      for (let x = 0; x < w; x++) f[x] = g[y * w + x] / s2; one(w); for (let x = 0; x < w; x++) g[y * w + x] = d[x] * s2;
+    }
+  }
+  function initGL() {
+    P_MAP = compile(VS_MAP, FS_MAP); P_CIRC = compile(VS_CIRC, FS_CIRC);
+    const uni = (p, names) => { const o = {}; names.forEach(n => { o[n] = gl.getUniformLocation(p, n); }); return o; };
+    const common = ['uV', 'uType', 'uA', 'uB', 'uM', 'uU', 'uCamZ', 'uF', 'uNear', 'uFar', 'uHalf', 'uDpr'];
+    U.map = uni(P_MAP, common.concat(['uField'])); U.circ = uni(P_CIRC, common.concat(['uCircR']));
+    // the chart mesh: 1° grid in frame coordinates
+    const NL = 360, NF = 180, verts = new Float32Array((NL + 1) * (NF + 1) * 2);
+    for (let j = 0, k = 0; j <= NF; j++) for (let i = 0; i <= NL; i++) { verts[k++] = -PI + 2 * PI * i / NL; verts[k++] = -PI / 2 + PI * j / NF; }
+    const idx = new Uint32Array(NL * NF * 6);
+    for (let j = 0, k = 0; j < NF; j++) for (let i = 0; i < NL; i++) {
+      const a = j * (NL + 1) + i, b = a + 1, c = a + NL + 1, d = c + 1;
+      idx[k++] = a; idx[k++] = b; idx[k++] = d; idx[k++] = a; idx[k++] = d; idx[k++] = c;
+    }
+    nIdx = idx.length;
+    vaoMap = gl.createVertexArray(); gl.bindVertexArray(vaoMap);
+    let b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, verts, gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    b = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
+    // Tissot circles: exact small circles of radius CIRCLE_R on the sphere, as triangle fans
+    const SEG = 64, cv = [];
+    for (const [lo, la] of E.circleCentres) {
+      const c = E.vec(lo * D, la * D);
+      let e = [-Math.sin(lo * D), Math.cos(lo * D), 0]; const n = [c[1] * e[2] - c[2] * e[1], c[2] * e[0] - c[0] * e[2], c[0] * e[1] - c[1] * e[0]];
+      const ring = [];
+      for (let s = 0; s <= SEG; s++) {
+        const t = 2 * PI * s / SEG, cr = Math.cos(E.CIRCLE_R), sr = Math.sin(E.CIRCLE_R);
+        ring.push([cr * c[0] + sr * (Math.cos(t) * e[0] + Math.sin(t) * n[0]), cr * c[1] + sr * (Math.cos(t) * e[1] + Math.sin(t) * n[1]), cr * c[2] + sr * (Math.cos(t) * e[2] + Math.sin(t) * n[2])]);
+      }
+      for (let s = 0; s < SEG; s++) for (const [p, r] of [[c, 0], [ring[s], 1], [ring[s + 1], 1]]) cv.push(p[0], p[1], p[2], c[0], c[1], c[2], r);
+      e = null;
+    }
+    nCircV = cv.length / 7;
+    vaoCirc = gl.createVertexArray(); gl.bindVertexArray(vaoCirc);
+    b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(cv), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0);
+    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 28, 12);
+    gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 28, 24);
+    b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, -1, 1]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 1, gl.FLOAT, false, 0, 0); gl.vertexAttribDivisor(3, 1);
+    gl.bindVertexArray(null);
+    const F = buildField();
+    fieldTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, fieldTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, F.FW, F.FH, 0, gl.RG, gl.FLOAT, F.out);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  }
+  if (gl) { try { initGL(); } catch (err) { console.warn('WebGL2 path unavailable, drawing the chart in 2D:', err.message); gl = null; } }
+  const FALLBACK = !gl;
+  if (FALLBACK) { glc.style.display = 'none'; const n = document.createElement('div'); n.className = 'nogl'; n.textContent = 'No WebGL2 here: drawing a flat 2D chart, without the rolling globe.'; stage.appendChild(n); }
+
+  // ---------------------------------------------------------------- sizing
+  let cardBox = null;
+  const underCard = (x, y) => cardBox && x > cardBox[0] && x < cardBox[2] && y > cardBox[1] && y < cardBox[3];
+  function resize() {
+    const r = stage.getBoundingClientRect(), card = $('card'), cr = card.getBoundingClientRect();
+    // on narrow screens the cartouche spans the width: give the map only the part of the stage above it
+    const below = card.style.display !== 'none' && cr.width > 0.6 * r.width ? Math.max(0, Math.round(r.bottom - cr.top + 6)) : 0;
+    for (const c of [glc, ov]) c.style.height = below ? `calc(100% - ${below}px)` : '';
+    $('hint').style.bottom = below ? (below + 12) + 'px' : '';
+    $('hint').style.top = below ? 'auto' : '';
+    W = Math.max(1, Math.round(r.width)); H = Math.max(1, Math.round(r.height) - below);
+    cardBox = below || card.style.display === 'none' ? null : [cr.left - r.left - 4, cr.top - r.top - 4, cr.right - r.left + 4, cr.bottom - r.top + 4];
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    for (const c of [glc, ov]) { c.width = Math.round(W * DPR); c.height = Math.round(H * DPR); }
+    dirty = true;
+  }
+
+  // ---------------------------------------------------------------- drawing
+  function setUniforms(u) {
+    gl.uniformMatrix3fv(u.uV, true, new Float32Array(V));
+    gl.uniform1i(u.uType, st.type); gl.uniform1i(u.uA, PID[st.A]); gl.uniform1i(u.uB, st.B ? PID[st.B] : -1);
+    gl.uniform1f(u.uM, st.m); gl.uniform1f(u.uU, st.u); gl.uniform1f(u.uCamZ, cam.camZ); gl.uniform1f(u.uF, cam.f);
+    gl.uniform1f(u.uNear, Math.max(0.05, cam.camZ - 1.6)); gl.uniform1f(u.uFar, cam.camZ + 1.6); gl.uniform2f(u.uHalf, W / 2, H / 2);
+    gl.uniform1f(u.uDpr, DPR);
+  }
+  function drawGL() {
+    gl.viewport(0, 0, glc.width, glc.height);
+    gl.clearColor(0.914, 0.89, 0.831, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.depthMask(true);
+    gl.useProgram(P_MAP); setUniforms(U.map);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, fieldTex); gl.uniform1i(U.map.uField, 0);
+    gl.bindVertexArray(vaoMap); gl.drawElements(gl.TRIANGLES, nIdx, gl.UNSIGNED_INT, 0);
+    if (st.circles) {
+      gl.useProgram(P_CIRC); setUniforms(U.circ); gl.uniform1f(U.circ.uCircR, E.CIRCLE_R);
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+      gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-2, -2);
+      gl.bindVertexArray(vaoCirc); gl.drawArraysInstanced(gl.TRIANGLES, 0, nCircV, 3);
+      gl.disable(gl.POLYGON_OFFSET_FILL); gl.depthMask(true);
+    }
+    gl.bindVertexArray(null);
+  }
+
+  // screen position of a frame-coordinate point (current state)
+  const scr = (l, f) => E.toScreen(cam, E.place(st, l, f));
+  // closed outline of the chart in screen space
+  function chartOutline() {
+    const p = new Path2D(), pts = [];
+    if (st.type === 1) { for (let i = 0; i <= 180; i++) pts.push(scr(-PI + 2 * PI * i / 180, -PI / 2 + 1e-9)); }
+    else {
+      const fm = PI / 2 - 1e-9;
+      for (let i = 0; i <= 90; i++) pts.push(scr(-PI, -fm + 2 * fm * i / 90));
+      for (let i = 0; i <= 90; i++) pts.push(scr(-PI + 2 * PI * i / 90, fm));
+      for (let i = 0; i <= 90; i++) pts.push(scr(PI, fm - 2 * fm * i / 90));
+      for (let i = 0; i <= 90; i++) pts.push(scr(PI - 2 * PI * i / 90, -fm));
+    }
+    pts.forEach((q, i) => (i ? p.lineTo(q[0], q[1]) : p.moveTo(q[0], q[1]))); p.closePath();
+    return p;
+  }
+  // path of a country (moved by M) on the flat chart, with ±360° copies; or on the globe with limb clamping
+  function countryPath(c, M) {
+    const p = new Path2D();
+    if (isGlobe() || (FALLBACK && st.target === 'globe')) {
+      const lim = 1 / cam.camZ, rr = Math.sqrt(1 - lim * lim);
+      for (const rings of c.polyVs) for (const v of rings) {
+        for (let i = 0; i < v.length; i += 3) {
+          let S = E.mulM(V, E.mulM(M, [v[i], v[i + 1], v[i + 2]]));
+          if (S[2] < lim) { const h = Math.hypot(S[0], S[1]) || 1; S = [S[0] / h * rr, S[1] / h * rr, lim]; }
+          const q = E.toScreen(cam, S); (i ? p.lineTo(q[0], q[1]) : p.moveTo(q[0], q[1]));
+        }
+        p.closePath();
+      }
+      return p;
+    }
+    const { rings } = E.frameRings(c, M, V, st.type);
+    for (const pr of rings) {
+      // a copy one turn over only for polygons that actually cross the chart's edge
+      let lo = Infinity, hi = -Infinity;
+      for (let i = 0; i < pr[0].length; i += 2) { lo = Math.min(lo, pr[0][i]); hi = Math.max(hi, pr[0][i]); }
+      const shifts = [0]; if (st.type === 0) { if (hi > PI) shifts.push(-2 * PI); if (lo < -PI) shifts.push(2 * PI); }
+      for (const sh of shifts) for (const r of pr) {
+        for (let i = 0; i < r.length; i += 2) { const q = scr(r[i] + sh, r[i + 1]); (i ? p.lineTo(q[0], q[1]) : p.moveTo(q[0], q[1])); }
+        p.closePath();
+      }
+    }
+    return p;
+  }
+  const IDENT = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+  function labelAt(c, M) {
+    if (isGlobe()) { const S = E.mulM(V, E.mulM(M, c.centroid)); if (S[2] < 1 / cam.camZ + 0.08) return null; return E.toScreen(cam, S); }
+    const S = E.mulM(V, E.mulM(M, c.centroid)), fr = E.sToFrame(st.type, S);
+    return scr(fr[0], fr[1]);
+  }
+  function tag(x, y, lines, strong) {
+    const c = octx;
+    c.font = `800 ${strong ? 13 : 12}px Mulish, sans-serif`;
+    const w1 = c.measureText(lines[0]).width; c.font = `500 11px "Reddit Mono", monospace`;
+    const w2 = lines[1] ? c.measureText(lines[1]).width : 0, w = Math.max(w1, w2) + 14, h = lines[1] ? 36 : 21;
+    x = Math.max(6, Math.min(W - w - 6, x - w / 2)); y = Math.max(6, Math.min(H - h - 6, y));
+    c.fillStyle = strong ? 'rgba(27,26,23,.92)' : 'rgba(245,241,231,.93)'; c.strokeStyle = strong ? 'rgba(27,26,23,1)' : 'rgba(27,26,23,.85)'; c.lineWidth = 1;
+    c.beginPath(); c.rect(x + .5, y + .5, w, h); c.fill(); c.stroke();
+    c.fillStyle = strong ? '#f5f1e7' : '#1b1a17'; c.font = `800 ${strong ? 13 : 12}px Mulish, sans-serif`; c.textBaseline = 'top'; c.textAlign = 'left'; c.fillText(lines[0], x + 7, y + 4);
+    if (lines[1]) { c.font = `500 11px "Reddit Mono", monospace`; c.fillStyle = strong ? '#ffc7e4' : '#8f1158'; c.fillText(lines[1], x + 7, y + 20); }
+  }
+  const fmtArea = km2 => km2 >= 1e6 ? (km2 / 1e6).toFixed(2) + ' M km²' : Math.round(km2 / 1e3).toLocaleString('en') + 'k km²';
+  function drawnHere(e) {
+    if (!isChart()) return null;
+    const key = st.A + '|' + st.lamF.toFixed(6) + '|' + st.tilt.toFixed(6) + '|' + e.lt + '|' + e.ft;
+    if (e.key !== key) { e.key = key; e.drawn = E.drawnScale(e.c, e.M, V, st.A); e.home = E.drawnScale(e.c, IDENT, V, st.A); }
+    return e;
+  }
+  function drawOverlay() {
+    const c = octx;
+    c.setTransform(DPR, 0, 0, DPR, 0, 0); c.clearRect(0, 0, W, H);
+    const chart = isChart(), globe = isGlobe(), steady = chart || globe;
+    const outline = (chart || (FALLBACK && st.u >= 1)) ? chartOutline() : null;
+    if (FALLBACK) drawFallbackBase(outline);
+    if (outline) {
+      c.strokeStyle = '#1b1a17'; c.lineWidth = 1.6; c.stroke(outline);
+      drawTicks();
+    }
+    if (!steady) { movedPaths.clear(); return; }
+    if (outline) { c.save(); c.clip(outline); }
+    // home ghosts of moved countries
+    for (const e of moved.values()) {
+      c.setLineDash([4, 3]); c.strokeStyle = 'rgba(27,26,23,.85)'; c.lineWidth = 1.2; c.stroke(countryPath(e.c, IDENT)); c.setLineDash([]);
+    }
+    if (hover && !moved.has(hover.name) && !drag) { c.strokeStyle = '#b3176f'; c.lineWidth = 2; c.stroke(countryPath(hover, IDENT)); }
+    movedPaths.clear();
+    for (const e of moved.values()) {
+      const p = countryPath(e.c, e.M); movedPaths.set(e.c.name, p);
+      c.fillStyle = 'rgba(179,23,111,.3)'; c.fill(p, 'evenodd'); c.strokeStyle = '#8f1158'; c.lineWidth = 1.8; c.stroke(p);
+    }
+    if (outline) c.restore();
+    // labels
+    for (const e of moved.values()) {
+      const q = labelAt(e.c, e.M); if (!q) continue;
+      const d = drawnHere(e);
+      tag(q[0], q[1] + 10, [e.c.name + ' · ' + fmtArea(e.c.areaKm2), d ? `drawn ×${d.drawn.toFixed(2)} here · ×${d.home.toFixed(2)} at home` : 'same size everywhere on a globe'], true);
+    }
+    if (!moved.size && !interacted) {
+      for (const n of ['Greenland', 'Dem. Rep. Congo']) {
+        const cc = E.byName(n), q = labelAt(cc, IDENT); if (!q) continue;
+        const d = chart ? E.drawnScale(cc, IDENT, V, st.A) : null;
+        tag(q[0], q[1] - 18, [(n === 'Dem. Rep. Congo' ? 'DR Congo' : n) + ' · ' + fmtArea(cc.areaKm2), d ? `drawn ×${d.toFixed(2)}` : null].filter(Boolean), false);
+      }
+    }
+    if (hover && !drag && !moved.has(hover.name)) {
+      const q = labelAt(hover, IDENT);
+      if (q && (moved.size || interacted)) tag(q[0], q[1] - 16, [hover.name, fmtArea(hover.areaKm2)], false);
+    }
+    if (chart && st.type === 1) drawRings();
+  }
+  function drawTicks() {
+    const c = octx;
+    c.font = '500 10.5px "Reddit Mono", monospace'; c.fillStyle = '#4a463e'; c.textBaseline = 'middle';
+    if (st.type !== 0) return;
+    const lats = st.A === 'merc' ? [-80, -60, -30, 0, 30, 60, 80] : [-60, -30, 0, 30, 60];
+    c.textAlign = 'right';
+    for (const la of lats) { const q = scr(-PI, la * D); if (underCard(q[0] - 20, q[1])) continue; c.fillText(Math.abs(la) + '°' + (la > 0 ? 'N' : la < 0 ? 'S' : ''), q[0] - 7, q[1]); }
+    const rect = st.A === 'merc' || st.A === 'gall';
+    c.textAlign = 'center';
+    const span = Math.abs(scr(PI, 0)[0] - scr(-PI, 0)[0]), step = span > 760 ? 30 : span > 380 ? 45 : 90;
+    for (let deg = -180 + step; deg <= 180; deg += step) {
+      const l = wrapA(deg * D - st.lamF);                      // frame longitude of this meridian
+      if (Math.abs(l) > PI - 0.06) continue;
+      const q = rect ? scr(l, st.A === 'merc' ? -E.MERC_MAX : -PI / 2) : scr(l, 0);
+      const dd = deg === 180 ? 180 : deg;
+      if (underCard(q[0], q[1] + 12)) continue;
+      c.fillText(Math.abs(dd) + '°' + (dd > 0 && dd < 180 ? 'E' : dd < 0 ? 'W' : ''), q[0], q[1] + (rect ? 12 : 10));
+    }
+  }
+  function drawRings() {
+    const c = octx, o = scr(0, PI / 2), s = cam.f / (cam.camZ - 1);
+    c.save(); c.setLineDash([2, 4]); c.strokeStyle = 'rgba(143,17,88,.75)'; c.lineWidth = 1;
+    c.font = '500 10.5px "Reddit Mono", monospace'; c.fillStyle = '#8f1158'; c.textAlign = 'left'; c.textBaseline = 'bottom';
+    for (let k = 1; k <= 5; k++) {
+      const r = k * PI / 6 * s; c.beginPath(); c.arc(o[0], o[1], r, 0, 2 * PI); c.stroke();
+      c.fillText((k * 3336).toLocaleString('en') + ' km', o[0] + r * 0.72 + 3, o[1] - r * 0.69 - 2);
+    }
+    c.restore();
+  }
+  // 2D-only chart for browsers without WebGL2: countries, circles and graticule drawn as paths
+  let fbCache = null;
+  function drawFallbackBase(outline) {
+    const c = octx;
+    c.fillStyle = '#e9e3d4'; c.fillRect(0, 0, W, H);
+    if (!outline) return;
+    c.fillStyle = '#f4f0e5'; c.fill(outline);
+    c.save(); c.clip(outline);
+    const key = st.A + st.type + st.lamF + st.tilt + W + H;
+    if (!fbCache || fbCache.key !== key) {
+      const land = new Path2D(), grat = new Path2D(), circ = new Path2D();
+      for (const cc of E.countries) land.addPath(countryPath(cc, IDENT));
+      for (let k = -165; k <= 180; k += 15) { for (let i = 0; i <= 60; i++) { const q = scrWorld(k * D, (-89 + 178 * i / 60) * D); if (q) (i ? grat.lineTo(q[0], q[1]) : grat.moveTo(q[0], q[1])); } }
+      for (let la = -75; la <= 75; la += 15) { let first = true; for (let i = 0; i <= 120; i++) { const q = scrWorld((-180 + 3 * i) * D, la * D); if (!q) { first = true; continue; } (first ? grat.moveTo(q[0], q[1]) : grat.lineTo(q[0], q[1])); first = false; } }
+      for (const [lo, la] of E.circleCentres) {
+        if (st.A === 'merc' && Math.abs(la) > 80) continue;
+        const cc = E.vec(lo * D, la * D), e = [-Math.sin(lo * D), Math.cos(lo * D), 0], n = [cc[1] * e[2] - cc[2] * e[1], cc[2] * e[0] - cc[0] * e[2], cc[0] * e[1] - cc[1] * e[0]];
+        for (let s = 0; s <= 48; s++) {
+          const t = 2 * PI * s / 48, cr = Math.cos(E.CIRCLE_R), sr = Math.sin(E.CIRCLE_R);
+          const w = [0, 1, 2].map(j => cr * cc[j] + sr * (Math.cos(t) * e[j] + Math.sin(t) * n[j]));
+          const q = scrWorld(...E.lonlat(w)); if (q) (s ? circ.lineTo(q[0], q[1]) : circ.moveTo(q[0], q[1]));
+        }
+        circ.closePath();
+      }
+      fbCache = { key, land, grat, circ };
+    }
+    c.fillStyle = '#e6d9b6'; c.fill(fbCache.land, 'nonzero'); c.strokeStyle = '#1b1d26'; c.lineWidth = 0.9; c.stroke(fbCache.land);
+    c.strokeStyle = 'rgba(51,77,92,.45)'; c.lineWidth = 0.7; c.stroke(fbCache.grat);
+    if (st.circles) { c.fillStyle = 'rgba(219,51,140,.28)'; c.fill(fbCache.circ); c.strokeStyle = 'rgba(153,10,92,.9)'; c.lineWidth = 1.2; c.stroke(fbCache.circ); }
+    c.restore();
+  }
+  function scrWorld(l, f) {
+    const S = E.mulM(V, E.vec(l, f)), fr = E.sToFrame(st.type, S);
+    return scr(fr[0], fr[1]);
+  }
+
+  // ---------------------------------------------------------------- card
+  const DESC = {
+    globe: ['The globe', '', 'The only map without distortion: every pink circle covers the same 5.6° of the Earth. Pick a chart above and watch it unroll.'],
+    merc: ['Mercator', '1569', 'Conformal: every circle stays a circle and compass courses are straight lines, but areas swell as sec²φ toward the poles.'],
+    gall: ['Gall–Peters', '1855 · 1973', 'Equal-area: every circle keeps its area, so shapes squash flat near the poles and stretch tall at the equator.'],
+    moll: ['Mollweide', '1805', 'Equal-area ellipse: areas are true everywhere, while shapes shear toward the left and right edges.'],
+    wink: ['Winkel tripel', '1921', 'A compromise, used by National Geographic since 1998: neither area nor angle is exact, both errors stay modest.'],
+    aeqd: ['Azimuthal equidistant', 'polar', 'Distances and directions from the centre are true: each ring is 3,336 km further. Drag to move the centre.'],
+  };
+  function updateCard() {
+    const k = st.target, d = DESC[k];
+    $('pname').firstChild.nodeValue = d[0]; $('pyear').textContent = d[1]; $('pdesc').textContent = d[2];
+    let where = 'move the pointer over the map', here = '', J = [1, 0, 0, 1];
+    if (probe) {
+      const la = probe.lat * E.R2D, lo = probe.lon * E.R2D;
+      where = `${Math.abs(la).toFixed(1)}°${la >= 0 ? 'N' : 'S'} ${Math.abs(lo).toFixed(1)}°${lo >= 0 ? 'E' : 'W'}`;
+      if (probe.t) {
+        const t = probe.t, om = t.omega * E.R2D;
+        const area = Math.abs(t.s - 1) < 0.005 ? 'areas true' : `areas ×${t.s < 10 ? t.s.toFixed(2) : t.s.toFixed(1)}`;
+        const ang = om < 0.05 ? 'shapes true' : `angles bent up to ${om.toFixed(1)}°`;
+        here = `${area} · ${ang}`; J = t.J;
+      } else here = 'no distortion on the globe';
+    }
+    $('where').textContent = where; $('here').textContent = here;
+    // glyph: image of a small circle under the local Jacobian, scaled to fit
+    let pts = [], mx = 0;
+    for (let i = 0; i <= 48; i++) { const a = 2 * PI * i / 48, x = J[0] * Math.cos(a) + J[1] * Math.sin(a), y = J[2] * Math.cos(a) + J[3] * Math.sin(a); pts.push([x, y]); mx = Math.max(mx, Math.hypot(x, y)); }
+    const sc = Math.min(10, 22 / Math.max(mx, 1e-9));
+    $('glyph').setAttribute('d', pts.map((q, i) => (i ? 'L' : 'M') + (q[0] * sc).toFixed(2) + ' ' + (-q[1] * sc).toFixed(2)).join('') + 'Z');
+  }
+
+  // ---------------------------------------------------------------- picking
+  function worldAt(sx, sy) {
+    if (isChart() || (FALLBACK && st.u >= 1)) {
+      const X = (sx - W / 2) * (cam.camZ - 1) / cam.f, Y = -(sy - H / 2) * (cam.camZ - 1) / cam.f;
+      if (!E.inside(st.A, X, Y)) return null;
+      const r = E.inv(st.A, X, Y); if (!r) return null;
+      return { frame: r, w: E.mulMT(V, E.frameToS(st.type, r[0], r[1])) };
+    }
+    if (isGlobe()) {
+      const dx = (sx - W / 2) / cam.f, dy = -(sy - H / 2) / cam.f, n = Math.hypot(dx, dy, 1), d = [dx / n, dy / n, -1 / n];
+      const o = [0, 0, cam.camZ], b = o[0] * d[0] + o[1] * d[1] + o[2] * d[2], cc = cam.camZ * cam.camZ - 1, disc = b * b - cc;
+      if (disc < 0) return null;
+      const t = -b - Math.sqrt(disc), S = [o[0] + t * d[0], o[1] + t * d[1], o[2] + t * d[2]];
+      return { frame: null, w: E.mulMT(V, S) };
+    }
+    return null;
+  }
+  function hitMoved(sx, sy) {
+    const names = [...movedPaths.keys()].reverse();
+    for (const n of names) if (octx.isPointInPath(movedPaths.get(n), sx * DPR, sy * DPR, 'evenodd')) return moved.get(n);
+    return null;
+  }
+  function setProbe(hit) {
+    if (!hit) { probe = null; updateCard(); return; }
+    const [lon, lat] = E.lonlat(hit.w);
+    probe = { lon, lat, t: hit.frame && st.target !== 'globe' ? E.tissot(st.A, hit.frame[0], hit.frame[1]) : null, l: hit.frame ? hit.frame[0] : null, f: hit.frame ? hit.frame[1] : null };
+    updateCard();
+  }
+
+  // ---------------------------------------------------------------- moving countries
+  function place_(e, lt, ft) {
+    ft = Math.max(-88 * D, Math.min(88 * D, ft)); lt = wrapA(lt);
+    let M = E.moveCountry(e.c, lt, ft);
+    if (!M) {   // a pole would end up inside: walk back toward the last good latitude
+      let lo = e.ft, hi = ft;
+      for (let i = 0; i < 24; i++) { const mid = (lo + hi) / 2; if (E.moveCountry(e.c, lt, mid)) lo = mid; else hi = mid; }
+      ft = lo; M = E.moveCountry(e.c, lt, ft);
+      if (!M) return false;
+    }
+    e.lt = lt; e.ft = ft; e.M = M; dirty = true; return true;
+  }
+  function startMove(c, grabW) {
+    let e = moved.get(c.name);
+    const [cl, cf] = E.lonlat(c.centroid);
+    if (!e) { e = { c, lt: cl, ft: cf, M: IDENT }; moved.set(c.name, e); }
+    moved.delete(c.name); moved.set(c.name, e);   // on top
+    const g = E.lonlat(grabW);
+    return { mode: 'move', e, off: [wrapA(g[0] - e.lt), g[1] - e.ft] };
+  }
+  function moveTo(name, lonDeg, latDeg) {
+    const c = E.byName(name); if (!c || !c.movable) return false;
+    let e = moved.get(name); const [cl, cf] = E.lonlat(c.centroid);
+    if (!e) { e = { c, lt: cl, ft: cf, M: IDENT }; moved.set(name, e); }
+    interacted = true; hideHint();
+    const ok = place_(e, lonDeg * D, latDeg * D); pushLog('api-move'); return ok;
+  }
+  function hideHint() { $('hint').classList.add('gone'); }
+
+  // ---------------------------------------------------------------- pointer
+  const pos = ev => { const r = ov.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
+  ov.addEventListener('pointerdown', ev => {
+    if (busy()) return;
+    const [x, y] = pos(ev);
+    const hit = worldAt(x, y);
+    const mv = hitMoved(x, y);
+    if (mv && hit) drag = startMove(mv.c, hit.w);
+    else if (hit) {
+      const c = E.pick(...E.lonlat(hit.w).map(v => v * E.R2D));
+      if (c && c.movable) { if (moved.has(c.name)) moved.delete(c.name); drag = startMove(c, hit.w); }
+    }
+    if (!drag) drag = { mode: 'pan', x0: x, y0: y, lam0: st.lamF, tilt0: st.tilt };
+    interacted = true; hideHint();
+    try { ov.setPointerCapture(ev.pointerId); } catch (e) { /* synthetic or already-released pointer */ }
+    ov.classList.add('grabbing'); dirty = true;
+  });
+  ov.addEventListener('pointermove', ev => {
+    const [x, y] = pos(ev);
+    if (drag && drag.mode === 'move') {
+      const hit = worldAt(x, y);
+      if (hit) { const g = E.lonlat(hit.w); place_(drag.e, g[0] - drag.off[0], g[1] - drag.off[1]); }
+      setProbe(hit);
+      return;
+    }
+    if (drag && drag.mode === 'pan') {
+      const dx = x - drag.x0, dy = y - drag.y0;
+      if (isGlobe() || st.type === 1) {
+        const s = isGlobe() ? cam.f / Math.sqrt(cam.camZ * cam.camZ - 1) : cam.f / (cam.camZ - 1);
+        st.lamF = wrapA(drag.lam0 - dx / s / Math.max(0.35, Math.cos(drag.tilt0)));
+        st.tilt = Math.max(-PI / 2, Math.min(PI / 2, drag.tilt0 + dy / s));
+      } else {
+        const s = cam.f / (cam.camZ - 1), kx = E.bounds(st.A)[0] / (2 * PI);
+        st.lamF = wrapA(drag.lam0 - dx / (s * kx));
+      }
+      dirty = true; return;
+    }
+    if (busy()) return;
+    const hit = worldAt(x, y);
+    setProbe(hit);
+    const mv = hitMoved(x, y);
+    const c = hit && !mv ? E.pick(...E.lonlat(hit.w).map(v => v * E.R2D)) : null;
+    const nh = c && c.movable ? c : null;
+    if (nh !== hover) { hover = nh; dirty = true; }
+    ov.classList.toggle('over', !!(nh || mv));
+  });
+  const end = ev => {
+    if (!drag) return;
+    if (drag.mode === 'move') pushLog('drag');
+    if (drag.mode === 'pan') pushLog('pan');
+    drag = null; ov.classList.remove('grabbing'); dirty = true;
+    try { ov.releasePointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
+  };
+  ov.addEventListener('pointerup', end); ov.addEventListener('pointercancel', end);
+  ov.addEventListener('pointerleave', () => { if (!drag) { hover = null; setProbe(null); dirty = true; } });
+
+  document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => { interacted = true; hideHint(); goTo(b.dataset.p); pushLog('tab-' + b.dataset.p); }));
+  $('circ').addEventListener('click', () => { st.circles = !st.circles; $('circ').setAttribute('aria-pressed', String(st.circles)); dirty = true; fbCache = null; });
+  $('clear').addEventListener('click', () => { moved.clear(); hover = null; dirty = true; pushLog('reset'); });
+  window.addEventListener('resize', () => { resize(); fbCache = null; });
+  window.addEventListener('keydown', ev => {
+    if (ev.target && /input|textarea/i.test(ev.target.tagName)) return;
+    const keys = { 1: 'globe', 2: 'merc', 3: 'gall', 4: 'moll', 5: 'wink', 6: 'aeqd' };
+    if (keys[ev.key]) { interacted = true; hideHint(); goTo(keys[ev.key]); }
+  });
+
+  // ---------------------------------------------------------------- state & log
+  function snapshot() {
+    return {
+      ready: true, frame, proj: st.target, A: st.A, B: st.B, m: st.m, u: st.u, type: st.type, lamF: st.lamF, tilt: st.tilt, circles: st.circles,
+      busy: busy(), webgl2: !FALLBACK, camZ: cam ? cam.camZ : null,
+      moved: [...moved.values()].map(e => { const d = drawnHere(e); return { name: e.c.name, lon: e.lt * E.R2D, lat: e.ft * E.R2D, areaKm2: e.c.areaKm2, drawn: d ? d.drawn : null, home: d ? d.home : null }; }),
+      probe: probe && probe.t ? { lon: probe.lon * E.R2D, lat: probe.lat * E.R2D, l: probe.l, f: probe.f, s: probe.t.s, omega: probe.t.omega, a: probe.t.a, b: probe.t.b } : null,
+    };
+  }
+  function pushLog(tag) { const s = snapshot(); log.push({ tag, lamF: s.lamF, tilt: s.tilt, u: s.u, m: s.m, proj: st.A, moved: s.moved.filter(m => m.drawn != null), probe: s.probe }); }
+
+  // ---------------------------------------------------------------- loop
+  function update(dt) {
+    if (!FIXED && !REDUCED && !introDone) {
+      introT += dt;
+      if (introT < 0.9) { st.lamF = wrapA(st.lamF + 0.16 * dt); dirty = true; }
+      else { introDone = true; goTo('merc'); }
+    }
+    if (plan.length) runPlan(dt);
+    spin += dt;
+  }
+  let introT = 0, introDone = false;
+  function render() {
+    V = E.viewMatrix(st.lamF, st.tilt);
+    cam = E.camera(st, W, H);
+    if (gl) drawGL();
+    drawOverlay();
+    dirty = false;
+    window.__frame = frame; window.__state = snapshot();
+  }
+  function begin() {
+    if (OG) $('card').style.display = 'none';
+    resize();
+    if (window.ResizeObserver) new ResizeObserver(() => { const h = H; resize(); if (h !== H) fbCache = null; }).observe($('card'));
+    if (FIXED || REDUCED) {
+      st.type = 0; st.A = 'merc'; st.u = 1; st.target = 'merc'; st.lamF = -0.45; st.tilt = 0; introDone = true;
+      if (FIXED) { const e = { c: E.byName('Greenland'), lt: 0, ft: 0, M: IDENT }; moved.set('Greenland', e); place_(e, -27 * D, 3 * D); interacted = true; hideHint(); }
+      if (Q.has('u')) st.u = Math.max(0, Math.min(1, +Q.get('u')));
+      if (Q.has('proj') && DESC[Q.get('proj')]) goTo(Q.get('proj'), true);
+    } else { st.type = 0; st.A = 'merc'; st.u = 0; st.target = 'globe'; st.lamF = -0.62; st.tilt = 0.36; }
+    if (FIXED || OG) $('hint').style.display = 'none';
+    document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.p === st.target)));
+    updateCard();
+    render();
+    if (FIXED) {
+      window.step = n => { for (let i = 0; i < n; i++) { update(1 / 60); frame++; } render(); return window.__state; };
+      return;
+    }
+    let last = performance.now();
+    const loop = now => {
+      requestAnimationFrame(loop);
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      update(dt); frame++;
+      if (dirty) render();
+    };
+    requestAnimationFrame(loop);
+  }
+
+  window.tissotGlobe = {
+    state: () => (cam ? snapshot() : { ready: false }),
+    goTo: (p, instant) => { interacted = true; hideHint(); goTo(p, instant); pushLog('api-' + p); return true; },
+    move: moveTo,
+    reset: () => { moved.clear(); dirty = true; },
+    view: (lonDeg, tiltDeg) => { st.lamF = wrapA(lonDeg * D); if (tiltDeg != null) st.tilt = tiltDeg * D; dirty = true; },
+    screenOf: (lonDeg, latDeg) => { const S = E.mulM(V, E.vec(lonDeg * D, latDeg * D)); if (isGlobe()) return S[2] > 1 / cam.camZ ? E.toScreen(cam, S).slice(0, 2) : null; const fr = E.sToFrame(st.type, S); return scr(fr[0], fr[1]).slice(0, 2); },
+    probeAt: (x, y) => { setProbe(worldAt(x, y)); render(); return snapshot().probe; },
+    log: () => log.slice(),
+    pushLog,
+    circleCentres: E.circleCentres,
+  };
+  void rng; void spin;
+  if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('800 12px Mulish'), document.fonts.load('500 11px "Reddit Mono"')]).then(() => { dirty = true; if (FIXED) render(); }, () => {});
+  begin();
+})();
+
+</script>
+</body>
+</html>

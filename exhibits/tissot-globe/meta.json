@@ -1,0 +1,11 @@
+{
+ "slug": "tissot-globe",
+ "title": "Tissot Globe",
+ "no": "075",
+ "date": "2026-12-13",
+ "kind": "Map projections · Tissot's circles",
+ "blurb": "A globe stamped with identical circles curls up and unrolls into Mercator, Gall–Peters, Mollweide, Winkel tripel and azimuthal charts, and Tissot's indicatrix shows what each one stretches. Grab any country and drag it: Greenland, drawn bigger than Africa on Mercator, shrinks to its true size at the equator.",
+ "color": "#5c246c",
+ "exhibit": "tissotGlobe",
+ "lane": "3d"
+}
