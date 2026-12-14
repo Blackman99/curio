@@ -1,0 +1,11 @@
+{
+ "slug": "phantom-jam",
+ "title": "Phantom Jam",
+ "no": "077",
+ "date": "2026-12-15",
+ "kind": "Traffic waves · Braess’s paradox",
+ "blurb": "Twenty-two cars on a 230 m ring, with no lights and no crash, still jam, and the jam crawls backwards at 19 km/h. Hold a car to tap its brakes, add one calm driver who refuses to copy the stop-and-go, or open a free bridge that makes everyone’s commute 15 minutes longer.",
+ "color": "#ff4234",
+ "exhibit": "phantomJam",
+ "lane": "science"
+}

@@ -1,0 +1,1388 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Phantom Jam · Curio</title>
+<meta name="description" content="Twenty-two cars on a 230 m ring, no lights, no crash, and still a jam that drifts backwards at about 20 km/h. Hold any car to tap its brakes, add a calm driver, then open a free shortcut bridge and watch everyone's commute get longer.">
+<meta property="og:title" content="Phantom Jam · Curio">
+<meta property="og:description" content="A night-time ring road where traffic jams appear out of nothing, one calm driver dissolves them, and a free new bridge makes every commute longer.">
+<meta property="og:image" content="https://blackman99.github.io/curio/phantom-jam/og.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Phantom Jam · Curio">
+<meta name="twitter:description" content="A night-time ring road where traffic jams appear out of nothing, one calm driver dissolves them, and a free new bridge makes every commute longer.">
+<meta name="twitter:image" content="https://blackman99.github.io/curio/phantom-jam/og.png">
+<link rel="icon" href="../assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@300;400;600;800;900&family=Overpass+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --night: #04060b;
+  --text: #ece7de;
+  --dim: #8c919b;
+  --faint: rgba(236, 231, 222, .16);
+  --red: #ff4234;
+  --red-deep: #c4170c;
+  --glass: rgba(6, 8, 14, .62);
+  --sans: 'Overpass', system-ui, sans-serif;
+  --mono: 'Overpass Mono', ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--night); color: var(--text); font-family: var(--sans); }
+body { overflow: hidden; -webkit-font-smoothing: antialiased; }
+html.fixed *, html.fixed *::before, html.fixed *::after { transition: none !important; animation: none !important; }
+#gl { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; touch-action: none; cursor: grab; }
+#gl.on-car { cursor: pointer; }
+#gl.dragging { cursor: grabbing; }
+#veil { position: fixed; inset: 0; background: var(--night); opacity: 0; pointer-events: none; transition: opacity .28s ease; z-index: 3; }
+#veil.on { opacity: 1; }
+
+/* masthead */
+.mast { position: fixed; left: 28px; top: 22px; z-index: 5; max-width: 360px; pointer-events: none; }
+.mast > * { pointer-events: auto; }
+.back { color: var(--dim); text-decoration: none; font-size: 13px; font-weight: 600; letter-spacing: .04em; }
+.back:hover, .back:focus-visible { color: var(--text); }
+.plate { margin: 14px 0 6px; font: 600 11px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
+h1 { margin: 0; font-weight: 900; font-size: 46px; line-height: .92; letter-spacing: -.01em; text-transform: uppercase; }
+h1 span { display: block; }
+h1 .tail { color: var(--red); text-shadow: 0 0 18px rgba(255, 50, 36, .55); }
+.dek { margin: 12px 0 0; font-size: 15px; line-height: 1.42; color: #c9c4bb; font-weight: 400; max-width: 300px; }
+
+/* scene switch */
+.scenes { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); z-index: 5; display: flex; gap: 0; border: 1px solid var(--faint); border-radius: 999px; padding: 3px; background: var(--glass); }
+.scenes button { white-space: nowrap; font: 600 13px/1 var(--sans); letter-spacing: .04em; color: var(--dim); background: none; border: 0; border-radius: 999px; padding: 10px 18px 8px; cursor: pointer; }
+.scenes button[aria-selected="true"] { color: var(--night); background: var(--text); }
+.scenes button:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+
+/* readouts */
+.read { position: fixed; right: 28px; top: 22px; z-index: 5; text-align: right; pointer-events: none; min-width: 210px; }
+.read .big b { display: block; font: 300 64px/0.9 var(--sans); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.read .big span { display: block; margin-top: 6px; font-size: 13px; color: var(--dim); letter-spacing: .03em; }
+.read .row { margin-top: 12px; font-size: 14px; color: #c9c4bb; }
+.read .row b { font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; }
+.read .row b.hot { color: var(--red); }
+.read [hidden] { display: none; }
+.read .note { margin-top: 10px; font-size: 12px; line-height: 1.4; color: var(--dim); max-width: 230px; margin-left: auto; }
+
+/* tray */
+.tray { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 10px; width: max-content; max-width: calc(100vw - 24px); }
+.hint { margin: 0; font-size: 14px; color: #d8d3ca; text-align: center; text-shadow: 0 1px 8px rgba(0,0,0,.9); }
+.hint b { color: var(--red); font-weight: 800; }
+.ctl { display: flex; align-items: center; gap: 8px; padding: 6px; border: 1px solid var(--faint); border-radius: 999px; background: var(--glass); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.ctl[hidden] { display: none; }
+.ctl button { font: 600 13px/1 var(--sans); letter-spacing: .03em; color: var(--text); background: transparent; border: 1px solid var(--faint); border-radius: 999px; padding: 10px 16px 8px; cursor: pointer; white-space: nowrap; }
+.ctl button:hover { border-color: rgba(236,231,222,.45); }
+.ctl button:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+.ctl button[aria-pressed="true"] { background: var(--red); border-color: var(--red); color: #fff; box-shadow: 0 0 22px rgba(255, 50, 36, .45); }
+.ctl button:disabled { opacity: .35; cursor: default; }
+.stepper { display: flex; align-items: center; gap: 2px; }
+.stepper button { width: 34px; height: 34px; padding: 0; font-size: 18px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
+.stepper span { min-width: 72px; text-align: center; font-size: 13px; color: var(--dim); }
+.stepper span b { color: var(--text); font-weight: 800; font-size: 15px; font-variant-numeric: tabular-nums; }
+.slide { display: flex; align-items: center; gap: 10px; padding: 0 10px 0 6px; font-size: 13px; color: var(--dim); }
+.slide b { color: var(--text); font-weight: 800; font-size: 15px; font-variant-numeric: tabular-nums; }
+.slide input { width: 170px; accent-color: var(--red); }
+#play { display: none; }
+html.still #play { display: inline-block; }
+
+/* labels anchored to 3D */
+#labels { position: fixed; inset: 0; pointer-events: none; z-index: 4; overflow: hidden; }
+.lab { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); white-space: nowrap; font: 600 11px/1 var(--mono); color: rgba(236,231,222,.55); letter-spacing: .06em; }
+.lab.tick { color: rgba(236,231,222,.42); font-size: 10px; }
+.lab.car { color: #fff; font: 800 11px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; background: rgba(6,8,14,.7); padding: 5px 7px 3px; border-radius: 4px; border: 1px solid rgba(255,255,255,.4); }
+.lab.place { font: 800 13px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--text); }
+.lab.road { font: 600 12px/1.25 var(--sans); color: #d9d4cb; text-align: center; background: rgba(4,6,11,.72); padding: 5px 8px 3px; border-radius: 4px; }
+.lab.road b { font-weight: 800; font-size: 15px; color: #fff; }
+.lab.road.hot b { color: var(--red); }
+.lab.road small { display: block; font-size: 10px; color: var(--dim); letter-spacing: .04em; }
+.lab[hidden] { display: none; }
+
+/* what is this */
+.what { position: fixed; left: 28px; bottom: 22px; z-index: 6; max-width: 520px; font-size: 14px; line-height: 1.55; color: #d6d1c8; }
+.what summary { cursor: pointer; list-style: none; display: inline-block; font: 600 13px/1 var(--sans); letter-spacing: .04em; color: var(--dim); padding: 10px 0 8px; border-bottom: 1px solid var(--faint); }
+.what summary::-webkit-details-marker { display: none; }
+.what summary:hover, .what summary:focus-visible { color: var(--text); }
+.what[open] { background: rgba(5, 7, 12, .985); border: 1px solid var(--faint); border-radius: 12px; padding: 4px 22px 18px; max-height: calc(100vh - 44px); overflow: auto; bottom: 22px; }
+.what h2 { font-size: 15px; font-weight: 800; margin: 18px 0 6px; letter-spacing: .02em; color: var(--text); }
+.what p { margin: 0 0 10px; }
+.what code { font: 12.5px var(--mono); color: #f1ece3; }
+.what table { border-collapse: collapse; margin: 6px 0 12px; font-size: 13px; }
+.what td, .what th { padding: 3px 10px 3px 0; text-align: left; border-bottom: 1px solid rgba(236,231,222,.08); vertical-align: top; }
+.what th { color: var(--dim); font-weight: 600; }
+.what a { color: var(--text); }
+.what .src { font-size: 12.5px; color: var(--dim); }
+
+.nogl { position: fixed; inset: 0; display: none; place-items: center; text-align: center; padding: 40px; color: var(--dim); }
+html.no-webgl .nogl { display: grid; }
+
+/* og card */
+html.og .tray, html.og .what, html.og .scenes, html.og .back { display: none !important; }
+html.og .mast { left: 64px; top: 64px; max-width: 460px; }
+html.og h1 { font-size: 92px; }
+html.og .plate { font-size: 15px; margin-top: 0; }
+html.og .dek { font-size: 22px; max-width: 420px; margin-top: 20px; }
+html.og .read { right: 64px; top: 64px; }
+html.og .read .big b { font-size: 96px; }
+html.og .read .big span { font-size: 18px; }
+html.og .read .row { font-size: 20px; }
+html.og .read .note { display: none; }
+
+/* small screens: reading order header, tabs, readouts, tray */
+@media (max-width: 760px) {
+  .mast { left: 16px; top: 14px; max-width: calc(100vw - 32px); }
+  .plate { margin: 10px 0 4px; }
+  h1 { font-size: 32px; }
+  h1 span { display: inline; }
+  .dek { font-size: 13px; margin-top: 6px; max-width: none; }
+  .scenes { top: auto; bottom: 184px; }
+  .read { left: 16px; right: 16px; top: auto; bottom: 232px; text-align: left; min-width: 0; display: flex; align-items: flex-end; gap: 18px; }
+  .read .big b { font-size: 40px; }
+  .read .big span { font-size: 11px; margin-top: 3px; }
+  .read .row { margin: 0 0 4px; font-size: 12px; }
+  .read .note { display: none; }
+  .tray { bottom: 52px; gap: 8px; }
+  .hint { font-size: 12.5px; }
+  .ctl { flex-wrap: wrap; justify-content: center; border-radius: 18px; gap: 6px; }
+  .ctl button { padding: 9px 12px 7px; font-size: 12.5px; }
+  .stepper button { width: 30px; height: 30px; }
+  .stepper span { min-width: 60px; }
+  .slide input { width: 130px; }
+  .what { left: 16px; bottom: 12px; right: 16px; max-width: none; }
+  .what[open] { max-height: calc(100vh - 24px); bottom: 12px; }
+}
+@media (max-width: 760px) and (max-height: 620px) {
+  .dek { display: none; }
+}
+</style>
+</head>
+<body>
+<header class="mast">
+  <a class="back" href="../">← Curio</a>
+  <p class="plate">Curio · No. 077 · Traffic</p>
+  <h1><span>Phantom</span> <span class="tail">Jam</span></h1>
+  <p class="dek" id="dek">22 cars on a 230 m ring. No lights, no crash, nobody in the way, and still a jam that crawls backwards.</p>
+</header>
+
+<nav class="scenes" role="tablist" aria-label="Scene">
+  <button type="button" role="tab" id="tab-ring" aria-selected="true" data-scene="ring">The ring</button>
+  <button type="button" role="tab" id="tab-bridge" aria-selected="false" data-scene="bridge">The bridge</button>
+</nav>
+
+<aside class="read" id="read" aria-live="polite">
+  <div class="rset" id="read-ring">
+    <div class="big"><b id="r-speed">18</b><span>km/h, average speed</span></div>
+    <div class="row"><b id="r-stopped" class="hot">7</b> <span id="r-stopped-word">cars standing still</span></div>
+    <div class="row" id="r-drift-row">jam drifting backwards at <b id="r-drift">19</b> km/h</div>
+    <p class="note" id="r-note">Sugiyama’s 2008 ring: 22 cars, 230 m, a jam after a few minutes that moved backwards at about 20 km/h.</p>
+  </div>
+  <div class="rset" id="read-bridge" hidden>
+    <div class="big"><b id="b-avg">65</b><span>minutes, everyone’s commute</span></div>
+    <div class="row" id="b-day-row">day <b id="b-day">0</b></div>
+    <div class="row" id="b-delta-row"><b id="b-delta" class="hot">+0</b> <span id="b-delta-word">min vs. no bridge</span></div>
+    <p class="note" id="b-note">If drivers cooperated: <b id="b-opt">64.7</b> min</p>
+  </div>
+</aside>
+
+<div class="tray">
+  <p class="hint" id="hint"><b>Hold any car</b> to tap its brakes. The well under the road keeps the last 90 seconds.</p>
+  <div class="ctl" id="ctl-ring">
+    <div class="stepper"><button type="button" id="minus" aria-label="Take a car off the ring">−</button><span><b id="n-cars">22</b> cars</span><button type="button" id="plus" aria-label="Put another car on the ring">+</button></div>
+    <button type="button" id="calm" aria-pressed="false">Calm driver</button>
+    <button type="button" id="even">Even out</button>
+    <button type="button" id="ff" aria-pressed="false">4× time</button>
+    <button type="button" id="play" aria-pressed="false">Play</button>
+  </div>
+  <div class="ctl" id="ctl-bridge" hidden>
+    <button type="button" id="open" aria-pressed="false">Open the bridge</button>
+    <label class="slide"><span><b id="n-drv">4,000</b> drivers</span><input type="range" id="drivers" min="1000" max="10000" step="500" value="4000" aria-label="Drivers each morning"></label>
+  </div>
+</div>
+
+<details class="what" id="what">
+  <summary>What is this?</summary>
+<h2>The ring</h2>
+<p>In 2008 Yuki Sugiyama and colleagues put 22 cars on a 230&nbsp;m circular track and asked the drivers to cruise at about 30&nbsp;km/h. Nothing blocked the road. Within minutes the even spacing broke: a cluster of about five stopped cars formed, the cars outside it moved at about 40&nbsp;km/h, and the cluster drifted backwards at roughly 20&nbsp;km/h, the same speed as jams on real highways.</p>
+<p>Here every car follows the Intelligent Driver Model (Treiber, Hennecke &amp; Helbing, 2000): it speeds up towards a desired speed and brakes to keep a safe time gap to the car in front, plus a small random wobble on the pedal (±0.1&nbsp;m/s², redrawn every second). From an even start with seed 7 the waves pass 1&nbsp;m/s spread after 252&nbsp;s and the first car stops after 335&nbsp;s. Once the jam settles, about 6.9 cars stand still at any moment, the fastest reach 43&nbsp;km/h, and the jam moves backwards at 19.4&nbsp;km/h.</p>
+<p>The model's even flow becomes unstable at 21 cars on this ring. With 20 cars small wobbles die out (no car stopped in 15 minutes on any of six seeds), yet a 1.5&nbsp;s brake tap still leaves 5 cars stopped five minutes later. With 19 or fewer, the same tap fades away.</p>
+<h2>The calm driver</h2>
+<p>Stern et al. (2018) drove 21–22 cars around a 260&nbsp;m track with one autonomous car among them. In their Experiment&nbsp;C a single controller, a PI controller with saturation, cut the spread of everyone's speed by 54.7% and fuel use by 28.1%. It does not copy the stop-and-go ahead of it. It aims for its own average speed over the last 38&nbsp;s (about one lap), goes up to 1&nbsp;m/s faster when the gap ahead opens past 7&nbsp;m, and only follows the car in front closely when the gap gets short. The open gap soaks up the waves.</p>
+<p>The calm driver here uses the same control law (the paper's equations 3–5 with its published gains), but in this model, not on a real track. Switched on in the jam, it gets every car moving again within 53&nbsp;s. Five to ten minutes later the spread of speeds is 0.06&nbsp;m/s instead of 4.44, and the average speed is 27.7&nbsp;km/h instead of 18.0. On the real track the spread only halved and throughput fell 2.5%, so the model is kinder than the road.</p>
+<h2>The bridge</h2>
+<p>Dietrich Braess showed in 1968 that adding a road can make every driver's trip longer. This is the textbook example: 4,000 drivers go from Home to Work. Each route has one narrow street (minutes = drivers on it ÷ 100) and one wide highway (always 45 minutes). Without the bridge, drivers split evenly and everyone takes 65 minutes. A free bridge joins the two streets. Each driver who switches to it saves time, so in the end all of them take both streets and everyone takes 80 minutes.</p>
+<p>No one can do better by switching alone. That is Wardrop's (1952) equilibrium. If drivers cooperated, 500 of them on the bridge would bring the average down to 64.6875 minutes. The paradox appears for any number of drivers between 3,000 and 9,000. Selfish routing is at most 4/3 as slow as the cooperative plan on roads like these (Roughgarden &amp; Tardos, 2002), reached at 4,500 drivers.</p>
+<p>Each day, drivers on a slower route move to a faster one in proportion to the gap in minutes (Smith's 1984 route-swapping rule: each day 3% of a route's drivers per minute of difference). After the bridge opens, the average passes 79.5 minutes on day 14.</p>
+<h2>What is computed and what is drawn</h2>
+<table>
+<tr><th>Computed</th><td>Every car's position and speed, 60 steps a second; brake taps; adding or removing a car; the calm driver's controller; the jam's speed; every route time, driver count and day-to-day switch; the equilibrium and the cooperative optimum. A separate Python implementation replays the same runs and must match the browser number for number.</td></tr>
+<tr><th>Drawn</th><td>The well under the ring: each car's last 90&nbsp;s as a trail sinking downwards, glowing red where it stood still. Lamps, glow, colours and the camera. On the bridge map each dot stands for 20 drivers, and dots move faster than real cars so the flow is visible.</td></tr>
+</table>
+<p class="src">Sources: Y. Sugiyama et al., “Traffic jams without bottlenecks,” <i>New J. Phys.</i> 10 (2008) 033001 · M. Treiber, A. Hennecke, D. Helbing, “Congested traffic states in empirical observations and microscopic simulations,” <i>Phys. Rev. E</i> 62 (2000) 1805 · R. E. Stern et al., “Dissipation of stop-and-go waves via control of autonomous vehicles: Field experiments,” <i>Transp. Res. C</i> 89 (2018) 205–221 · D. Braess, “Über ein Paradoxon aus der Verkehrsplanung,” <i>Unternehmensforschung</i> 12 (1968) 258–268 · J. G. Wardrop, “Some theoretical aspects of road traffic research,” <i>Proc. ICE</i> 1 (1952) 325–362 · M. J. Smith, “The stability of a dynamic model of traffic assignment,” <i>Transp. Sci.</i> 18 (1984) 245–252 · T. Roughgarden, É. Tardos, “How bad is selfish routing?” <i>J. ACM</i> 49 (2002) 236–259.</p>
+
+</details>
+
+<canvas id="gl" aria-label="A ring road at night seen from above, with a well of light trails below it"></canvas>
+<div id="labels"></div>
+<div id="veil"></div>
+<div class="nogl"><p>This exhibit needs WebGL. The numbers it would show are in “What is this?”.</p></div>
+
+<script type="module">
+import * as THREE from '../assets/vendor/three.module.min.js';
+import { EffectComposer, RenderPass, UnrealBloomPass, OutputPass } from '../assets/vendor/three-addons.js';
+// ===== Phantom Jam engine (no DOM). Mirrored operation-for-operation by ref.py =====
+// Ring: Intelligent Driver Model (Treiber, Hennecke & Helbing 2000) on Sugiyama et al.'s 2008 ring
+//   (230 m, 22 cars), ballistic update, small piecewise-constant pedal noise, tap-to-brake,
+//   one optional "calm driver" running Stern et al.'s 2018 PI-with-saturation controller (eqs 3-5).
+// Bridge: Braess's paradox network (4000 drivers, 45 min highways, T/100 streets), Wardrop
+//   equilibrium, social optimum, and a day-to-day proportional-switch route choice.
+const PJ = (() => {
+  const L = 230, LEN = 4.0, H = 1 / 60;
+  const P = { v0: 13.9, T: 0.6, a: 1.8, b: 3.5, s0: 1.5 };
+  const SAB = 2 * Math.sqrt(P.a * P.b);
+  const SIG = 0.1, NOISE_EVERY = 60;          // ±0.1 m/s², redrawn every second
+  const B_TAP = 5.0, MIN_TAP = 30;            // a tap brakes at 5 m/s² for at least 0.5 s
+  const NMIN = 12, NMAX = 30;
+  const AV = { gl: 7, gu: 30, vcatch: 1, gamma: 2, every: 3, win: 760, tauUp: 0.75, tauDn: 0.4, amax: 2.0, bmax: 5.0 };
+
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // uniform-flow speed for n cars on the ring: 1 - (v/v0)^4 - (s*(v)/s)^2 = 0 by bisection
+  function veq(n) {
+    const s = L / n - LEN;
+    let lo = 0, hi = P.v0;
+    for (let k = 0; k < 80; k++) {
+      const m = (lo + hi) / 2, ss = P.s0 + m * P.T, r = m / P.v0, q = ss / s;
+      if (1 - r * r * r * r - q * q > 0) lo = m; else hi = m;
+    }
+    return lo;
+  }
+
+  function idm(v, vl, gap) {
+    const ss = P.s0 + Math.max(0, v * P.T + v * (v - vl) / SAB);
+    const r = v / P.v0, q = ss / gap;
+    return P.a * (1 - r * r * r * r - q * q);
+  }
+
+  function ring(n, seed) {
+    const S = {
+      k: 0, rnd: mulberry32(seed), seed, nextId: 0,
+      id: [], x: [], v: [], xi: [], bFrom: [], bUntil: [], held: [],
+      calm: false, avId: 0, hist: [], vcmd: 0, events: [],
+    };
+    reset(S, n);
+    return S;
+  }
+
+  function reset(S, n) {
+    const ve = veq(n);
+    S.id = []; S.x = []; S.v = []; S.xi = []; S.bFrom = []; S.bUntil = []; S.held = [];
+    for (let i = 0; i < n; i++) {
+      S.id.push(i); S.x.push(i * L / n); S.v.push(ve); S.xi.push(0);
+      S.bFrom.push(-1); S.bUntil.push(-1); S.held.push(false);
+    }
+    S.nextId = n; S.avId = 0; S.hist = []; S.vcmd = ve;
+  }
+
+  function gapOf(S, i) {
+    const n = S.x.length;
+    return i < n - 1 ? S.x[i + 1] - S.x[i] - LEN : S.x[0] + L - S.x[i] - LEN;
+  }
+
+  function indexOf(S, id) { return S.id.indexOf(id); }
+
+  // events are applied at the start of step k (before accelerations are computed)
+  function apply(S, e) {
+    if (e.t === 'press') {
+      const i = indexOf(S, e.id); if (i < 0) return;
+      S.held[i] = true; S.bFrom[i] = S.k; S.bUntil[i] = -1;
+    } else if (e.t === 'release') {
+      const i = indexOf(S, e.id); if (i < 0 || !S.held[i]) return;
+      S.held[i] = false; S.bUntil[i] = Math.max(S.k, S.bFrom[i] + MIN_TAP);
+    } else if (e.t === 'calm') {
+      S.calm = !!e.on;
+      if (S.calm) { const i = indexOf(S, S.avId); S.vcmd = i < 0 ? 0 : S.v[i]; }
+    } else if (e.t === 'reset') {
+      reset(S, e.n);
+    } else if (e.t === 'add') {
+      const n = S.x.length; if (n >= NMAX) return;
+      let best = 0, bg = -1;
+      for (let i = 0; i < n; i++) { const g = gapOf(S, i); if (g > bg) { bg = g; best = i; } }
+      if (bg < LEN + 2 * P.s0) return;
+      const g2 = (bg - LEN) / 2;
+      const nx = S.x[best] + g2 + LEN;
+      const lead = best < n - 1 ? best + 1 : 0;
+      const nv = Math.min(S.v[best], S.v[lead]);
+      const at = best + 1;
+      S.id.splice(at, 0, S.nextId++); S.x.splice(at, 0, nx); S.v.splice(at, 0, nv); S.xi.splice(at, 0, 0);
+      S.bFrom.splice(at, 0, -1); S.bUntil.splice(at, 0, -1); S.held.splice(at, 0, false);
+    } else if (e.t === 'remove') {
+      const n = S.x.length; if (n <= NMIN) return;
+      let best = -1, bg = 1e9;
+      for (let i = 0; i < n; i++) {
+        if (S.id[i] === S.avId) continue;
+        const g = gapOf(S, i); if (g < bg) { bg = g; best = i; }
+      }
+      if (best < 0) return;
+      for (const arr of [S.id, S.x, S.v, S.xi, S.bFrom, S.bUntil, S.held]) arr.splice(best, 1);
+      if (best === 0) {           // keep x sorted with x[n-1] <= x[0] + L: the new first car is fine as is
+      }
+    }
+  }
+
+  function braking(S, i) { return S.held[i] || S.k < S.bUntil[i]; }
+
+  function avU(S) {
+    const m = S.hist.length;
+    if (!m) return 0;
+    let s = 0;
+    for (let j = 0; j < m; j++) s += S.hist[j];
+    return s / m;
+  }
+
+  function step(S) {
+    while (S.events.length && S.events[0].k <= S.k) apply(S, S.events.shift());
+    const n = S.x.length, k = S.k;
+    if (k % NOISE_EVERY === 0) for (let i = 0; i < n; i++) S.xi[i] = (S.rnd() * 2 - 1) * SIG;
+    const ia = indexOf(S, S.avId);
+    if (k % AV.every === 0 && ia >= 0) {
+      S.hist.push(S.v[ia]); if (S.hist.length > AV.win) S.hist.shift();
+      if (S.calm) {
+        const gap = gapOf(S, ia), vl = S.v[ia < n - 1 ? ia + 1 : 0], va = S.v[ia];
+        const U = avU(S);
+        const vt = U + AV.vcatch * Math.min(Math.max((gap - AV.gl) / (AV.gu - AV.gl), 0), 1);
+        const dxs = Math.max(2 * (vl - va), 4);
+        const al = Math.min(Math.max((gap - dxs) / AV.gamma, 0), 1), be = 1 - al / 2;
+        S.vcmd = be * (al * vt + (1 - al) * vl) + (1 - be) * S.vcmd;
+      }
+    }
+    const acc = new Array(n);
+    for (let i = 0; i < n; i++) {
+      const j = i < n - 1 ? i + 1 : 0;
+      const gap = gapOf(S, i);
+      const base = idm(S.v[i], S.v[j], gap);
+      if (braking(S, i)) acc[i] = -B_TAP;
+      else if (S.calm && i === ia) {
+        const e = S.vcmd - S.v[i];
+        const tau = e > -0.25 ? AV.tauUp : AV.tauDn;
+        const aa = Math.min(Math.max(e / tau, -AV.bmax), AV.amax);
+        acc[i] = base < -P.b ? Math.min(aa, base) : aa;
+      } else acc[i] = base + S.xi[i];
+    }
+    for (let i = 0; i < n; i++) {
+      const a = acc[i], v = S.v[i], nv = v + a * H;
+      if (nv < 0) { S.x[i] += -v * v / (2 * a); S.v[i] = 0; }
+      else { S.x[i] += v * H + 0.5 * a * H * H; S.v[i] = nv; }
+    }
+    S.k = k + 1;
+  }
+
+  function run(S, steps) { for (let s = 0; s < steps; s++) step(S); }
+
+  // speed field on 230 one-metre bins: each bin takes the speed of the nearest car behind it
+  function field(S, nb) {
+    nb = nb || 230;
+    const n = S.x.length, F = new Float64Array(nb);
+    const pos = S.x.map(x => x % L);
+    const ord = pos.map((p, i) => i).sort((a, b) => pos[a] - pos[b]);
+    let c = ord.length - 1;          // car behind bin 0 is the last car (wraps)
+    for (let b = 0, oi = 0; b < nb; b++) {
+      const p = b * L / nb;
+      while (oi < n && pos[ord[oi]] <= p) { c = oi; oi++; }
+      F[b] = S.v[ord[c]];
+    }
+    return F;
+  }
+
+  // jam drift speed (m/s, negative = backwards) from two speed fields dt seconds apart
+  function drift(F0, F1, dt) {
+    const nb = F0.length; let best = 0, be = Infinity;
+    for (let sh = -60; sh <= 60; sh++) {
+      let e = 0;
+      for (let b = 0; b < nb; b++) { const d = F0[b] - F1[(b + sh + nb) % nb]; e += d * d; }
+      if (e < be) { be = e; best = sh; }
+    }
+    return best * (L / nb) / dt;
+  }
+
+  function stats(S) {
+    const n = S.v.length; let m = 0, stop = 0, vmax = 0, vmin = Infinity;
+    for (const v of S.v) { m += v; if (v < 0.5) stop++; vmax = Math.max(vmax, v); vmin = Math.min(vmin, v); }
+    m /= n; let s2 = 0; for (const v of S.v) s2 += (v - m) * (v - m);
+    return { mean: m, sd: Math.sqrt(s2 / n), stopped: stop, vmax, vmin, n };
+  }
+
+  // ---------- Braess ----------
+  // routes: 0 = Home-North-Work, 1 = Home-South-Work, 2 = Home-North-bridge-South-Work
+  const BR = { lam: 0.03, hwy: 45, per: 100, nmin: 1000, nmax: 10000 };
+  function costs(f) {
+    const tN = (f[0] + f[2]) / BR.per, tS = (f[1] + f[2]) / BR.per;
+    return { tN, tS, c: [tN + BR.hwy, BR.hwy + tS, tN + tS] };
+  }
+  function avgCommute(f) {
+    const c = costs(f).c, N = f[0] + f[1] + f[2];
+    return (f[0] * c[0] + f[1] * c[1] + f[2] * c[2]) / N;
+  }
+  function bridge(N, open) {
+    return { N, open: !!open, day: 0, f: [N / 2, N / 2, 0], log: [] };
+  }
+  // one day of proportional switching (Smith 1984): r -> s at rate lam * f_r * (c_r - c_s)^+
+  function day(B) {
+    const c = costs(B.f).c, R = B.open ? 3 : 2;
+    const out = [0, 0, 0], inn = [0, 0, 0];
+    for (let r = 0; r < R; r++) {
+      let want = 0; const m = [0, 0, 0];
+      for (let s = 0; s < R; s++) if (s !== r && c[r] > c[s]) { m[s] = BR.lam * B.f[r] * (c[r] - c[s]); want += m[s]; }
+      const sc = want > B.f[r] ? B.f[r] / want : 1;
+      for (let s = 0; s < R; s++) if (m[s] > 0) { const q = m[s] * sc; out[r] += q; inn[s] += q; }
+    }
+    for (let r = 0; r < 3; r++) B.f[r] = B.f[r] - out[r] + inn[r];
+    B.day++;
+  }
+  function setOpen(B, open) {
+    B.open = !!open;
+    if (!B.open && B.f[2] > 0) { const h = B.f[2] / 2; B.f[0] += h; B.f[1] += h; B.f[2] = 0; }
+  }
+  function setN(B, N) {
+    const k = N / (B.f[0] + B.f[1] + B.f[2]);
+    B.f = [B.f[0] * k, B.f[1] * k, B.f[2] * k]; B.N = N;
+  }
+  // exact Wardrop equilibrium (symmetric network): returns flows and the common cost
+  function wardrop(N, open) {
+    if (!open) return { f: [N / 2, N / 2, 0], c: N / 2 / BR.per + BR.hwy };
+    const cap = BR.hwy * BR.per;                 // 4500: all on the bridge while 2N/100 <= N/100 + 45
+    if (N <= cap) return { f: [0, 0, N], c: 2 * N / BR.per };
+    if (N >= 2 * cap) return { f: [N / 2, N / 2, 0], c: N / 2 / BR.per + BR.hwy };
+    const g = N - cap;
+    return { f: [g, g, N - 2 * g], c: 2 * BR.hwy };
+  }
+  // social optimum with the bridge: symmetric g on each highway route, the rest on the bridge.
+  // total time = 90 g + 2 (N - g)^2 / 100 is minimised at N - g = 2250 (clamped to [0, N/2])
+  function optimum(N) {
+    const g = Math.min(Math.max(N - BR.hwy * BR.per / 2, 0), N / 2);
+    const f = [g, g, N - 2 * g];
+    return { f, c: avgCommute(f) };
+  }
+
+  return { L, LEN, H, P, SIG, B_TAP, MIN_TAP, NMIN, NMAX, AV, BR, mulberry32, veq, idm, ring, reset, apply, step, run,
+    gapOf, braking, field, drift, stats, costs, avgCommute, bridge, day, setOpen, setN, wardrop, optimum };
+})();
+if (typeof module !== 'undefined') module.exports = PJ;
+
+// ===== Phantom Jam app: three.js night scene, ring + bridge =====
+const Q = new URLSearchParams(location.search);
+const FIXED = Q.has('fixed');
+const OG = Q.get('og') === '1';
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SEED = +(Q.get('seed') || 7);
+const ROOT = document.documentElement;
+if (FIXED) ROOT.classList.add('fixed');
+if (OG) ROOT.classList.add('og');
+const STILL = REDUCED && !FIXED;
+if (STILL) ROOT.classList.add('still');
+
+const $ = id => document.getElementById(id);
+const fmt = n => Math.round(n).toLocaleString('en-US');
+let READY = false;
+const api = { state: () => (READY ? snapshot() : { ready: false }) };
+window.phantom = api;
+
+// ---------------- simulation state ----------------
+const R = PJ.L / (2 * Math.PI);           // 36.6 m ring radius
+const SPAN = 90;                          // seconds kept in the well
+const SAMPLE_EVERY = 6;                   // history sample every 0.1 s of sim time
+const PREWARM = 600 * 60;                 // open on a developed jam (10 simulated minutes)
+let S = PJ.ring(22, SEED);
+const ringEvents = [];                    // [k, type, arg] -- replayable by ref.py
+const userEvent = (t, arg) => {
+  const e = { k: S.k, t };
+  if (t === 'press' || t === 'release') e.id = arg;
+  else if (t === 'calm') e.on = !!arg;
+  else if (t === 'reset') e.n = arg;
+  S.events.push(e);
+  ringEvents.push(arg === undefined ? [S.k, t] : [S.k, t, t === 'calm' ? (arg ? 1 : 0) : arg]);
+};
+let B = PJ.bridge(4000, false);
+const bridgeActions = [];
+
+let scene = 'ring', paused = STILL, ff = false;
+let epoch = 0;                            // bumps on "Even out": the well does not join trails across a reset
+const fields = [];                        // speed fields once per simulated second, for the drift readout
+let lastDrift = null;
+
+// ---------------- renderer ----------------
+const canvas = $('gl');
+let renderer = null, webgl = true;
+try {
+  if (Q.has('nowebgl')) throw new Error('WebGL switched off for testing');
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: FIXED });
+} catch (e) { webgl = false; }
+if (!renderer || !renderer.getContext()) webgl = false;
+if (!webgl) { ROOT.classList.add('no-webgl'); }
+
+let DPR = Math.min(window.devicePixelRatio || 1, 2);
+let W = innerWidth, Hh = innerHeight;
+const camera = new THREE.PerspectiveCamera(30, W / Hh, 0.5, 3000);
+const view = { az: 0, el: 0.95, dist: 260, tx: 0, ty: -6, tz: 0, auto: !FIXED && !REDUCED };
+const bview = { az: 0, el: 1.08, dist: 300, tx: 0, ty: 0, tz: 4 };
+
+// ---------- textures ----------
+function canvasTex(w, h, draw, repeat) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; }
+  t.anisotropy = 4;
+  return t;
+}
+const noiseRnd = PJ.mulberry32(1234);
+const asphaltTex = canvasTex(1024, 128, (g, w, h) => {
+  g.fillStyle = '#2a2c31'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 9000; i++) {
+    const x = noiseRnd() * w, y = noiseRnd() * h, l = 30 + noiseRnd() * 40;
+    g.fillStyle = `rgba(${l},${l + 2},${l + 6},${0.25 + noiseRnd() * 0.4})`; g.fillRect(x, y, 1.6, 1.6);
+  }
+  // darker tyre tracks
+  g.fillStyle = 'rgba(10,11,14,.28)'; g.fillRect(0, h * 0.32, w, h * 0.1); g.fillRect(0, h * 0.58, w, h * 0.1);
+  // edge lines
+  g.fillStyle = 'rgba(200,198,190,.5)'; g.fillRect(0, h * 0.07, w, h * 0.03); g.fillRect(0, h * 0.9, w, h * 0.03);
+}, true);
+const groundTex = canvasTex(512, 512, (g, w, h) => {
+  g.fillStyle = '#0c0f15'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 6000; i++) {
+    const l = 14 + noiseRnd() * 18;
+    g.fillStyle = `rgba(${l},${l + 3},${l + 8},${0.3 + noiseRnd() * 0.5})`; g.fillRect(noiseRnd() * w, noiseRnd() * h, 2, 2);
+  }
+}, true);
+const glowTex = canvasTex(128, 128, (g, w) => {
+  const r = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
+  r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.35, 'rgba(255,255,255,.45)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = r; g.fillRect(0, 0, w, w);
+});
+glowTex.colorSpace = THREE.NoColorSpace;
+const beamTex = canvasTex(128, 64, (g, w, h) => {
+  // a cone opening to the right, fading with distance
+  const img = g.createImageData(w, h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const u = x / w, v = (y - h / 2) / (h / 2);
+    const spread = 0.18 + 0.82 * u;
+    const a = Math.max(0, 1 - Math.abs(v) / spread) * Math.pow(1 - u, 1.4) * Math.min(1, u * 8);
+    const i = (y * w + x) * 4; img.data[i] = img.data[i + 1] = img.data[i + 2] = 255; img.data[i + 3] = Math.round(a * 255);
+  }
+  g.putImageData(img, 0, 0);
+});
+beamTex.colorSpace = THREE.NoColorSpace;
+
+// ---------- shared car geometry ----------
+function mergeBoxes(parts) {
+  const pos = [], nor = [];
+  for (const [sx, sy, sz, ox, oy, oz] of parts) {
+    const g = new THREE.BoxGeometry(sx, sy, sz).toNonIndexed();
+    g.translate(ox, oy, oz);
+    pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  return g;
+}
+// x forward; car is 4.0 m long, centred so that x = 0 is the middle (engine x is the front bumper)
+const carGeo = mergeBoxes([[4.0, 0.62, 1.74, 0, 0.5, 0], [2.05, 0.5, 1.5, -0.25, 1.06, 0]]);
+const tailGeo = new THREE.BoxGeometry(0.08, 0.2, 1.52); tailGeo.translate(-2.02, 0.62, 0);
+const headGeo = mergeBoxes([[0.08, 0.16, 0.36, 2.02, 0.6, 0.62], [0.08, 0.16, 0.36, 2.02, 0.6, -0.62]]);
+const beamGeo = new THREE.PlaneGeometry(13, 4.6); beamGeo.rotateX(-Math.PI / 2); beamGeo.translate(2.0 + 6.5, 0.04, 0);
+const brakeGeo = new THREE.PlaneGeometry(6.5, 4.6); brakeGeo.rotateX(-Math.PI / 2); brakeGeo.translate(-3.4, 0.05, 0);
+const PAINT = ['#2c3038', '#8d929b', '#d8dade', '#33435f', '#5d1d1d', '#1e2b25', '#676b74', '#b7b0a1', '#1c2029', '#4a5563', '#a3a7ad'];
+
+function carFleet(max, scale) {
+  const body = new THREE.InstancedMesh(carGeo, new THREE.MeshStandardMaterial({ metalness: 0.55, roughness: 0.36 }), max);
+  const tail = new THREE.InstancedMesh(tailGeo, new THREE.MeshBasicMaterial({ color: 0xffffff }), max);
+  const head = new THREE.InstancedMesh(headGeo, new THREE.MeshBasicMaterial({ color: 0xffffff }), max);
+  const beam = new THREE.InstancedMesh(beamGeo, new THREE.MeshBasicMaterial({ map: beamTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, color: 0xffffff }), max);
+  const brake = new THREE.InstancedMesh(brakeGeo, new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, color: 0xffffff }), max);
+  const c = new THREE.Color();
+  for (let i = 0; i < max; i++) {
+    body.setColorAt(i, c.set(PAINT[(i * 7 + 3) % PAINT.length]));
+    tail.setColorAt(i, c.setRGB(2.4, 0.08, 0.04)); head.setColorAt(i, c.setRGB(4.0, 3.8, 3.3));
+    beam.setColorAt(i, c.setRGB(0.42, 0.4, 0.34)); brake.setColorAt(i, c.setRGB(0, 0, 0));
+  }
+  const g = new THREE.Group();
+  for (const m of [body, tail, head, beam, brake]) { m.count = 0; m.frustumCulled = false; g.add(m); }
+  g.scale.setScalar(scale || 1);
+  return { group: g, body, tail, head, beam, brake, max };
+}
+
+// ---------- scene: the ring ----------
+const sRing = new THREE.Scene();
+sRing.background = new THREE.Color(0x04060b);
+sRing.add(new THREE.HemisphereLight(0x9aaad0, 0x06070a, 0.9));
+const moon = new THREE.DirectionalLight(0xbfcaff, 1.6); moon.position.set(-60, 120, 40); sRing.add(moon);
+
+const RIN = R - 2.9, ROUT = R + 2.9;
+function polarRing(r0, r1, seg, mat, uRepeat, y) {
+  const pos = [], uv = [], idx = [];
+  for (let i = 0; i <= seg; i++) {
+    const a = i / seg * Math.PI * 2, c = Math.cos(a), s = -Math.sin(a);
+    pos.push(r0 * c, y || 0, r0 * s, r1 * c, y || 0, r1 * s);
+    uv.push(i / seg * (uRepeat || 1), 0, i / seg * (uRepeat || 1), 1);
+    if (i < seg) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  return new THREE.Mesh(g, mat);
+}
+const roadMesh = polarRing(RIN, ROUT, 360, new THREE.MeshBasicMaterial({ map: asphaltTex, side: THREE.DoubleSide }), 16, 0);
+sRing.add(roadMesh);
+sRing.add(polarRing(RIN - 0.45, RIN, 360, new THREE.MeshBasicMaterial({ color: 0x4a4d55, side: THREE.DoubleSide }), 1, 0.02));
+groundTex.repeat.set(14, 14);
+const groundGeo = new THREE.RingGeometry(ROUT, 460, 180, 6); groundGeo.rotateX(-Math.PI / 2); groundGeo.translate(0, -0.02, 0);
+sRing.add(new THREE.Mesh(groundGeo, new THREE.MeshBasicMaterial({ map: groundTex, side: THREE.DoubleSide })));
+
+// the well: a funnel of time under the infield
+const WELL = { r0: RIN - 0.6, r1: 7.5, d: 30 };
+const wellU = u => ({ r: WELL.r0 + (WELL.r1 - WELL.r0) * Math.pow(u, 0.85), y: -WELL.d * Math.pow(u, 0.9) });
+{
+  // dark inner surface
+  const seg = 180, rows = 24, pos = [], col = [], idx = [];
+  for (let j = 0; j <= rows; j++) {
+    const u = j / rows, { r, y } = wellU(u), sh = 0.05 * (1 - u) + 0.012;
+    for (let i = 0; i <= seg; i++) {
+      const a = i / seg * Math.PI * 2;
+      pos.push(r * Math.cos(a), y - 0.3, -r * Math.sin(a)); col.push(sh * 0.7, sh * 0.8, sh * 1.15);
+    }
+  }
+  for (let j = 0; j < rows; j++) for (let i = 0; i < seg; i++) {
+    const a = j * (seg + 1) + i, b = a + seg + 1;
+    idx.push(a, b, a + 1, b, b + 1, a + 1);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(idx);
+  sRing.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })));
+  // time ticks every 15 s
+  for (let s = 15; s <= SPAN; s += 15) {
+    const { r, y } = wellU(s / SPAN), pts = [];
+    for (let i = 0; i <= 200; i++) { const a = i / 200 * Math.PI * 2; pts.push(new THREE.Vector3(r * Math.cos(a), y, -r * Math.sin(a))); }
+    const lg = new THREE.BufferGeometry().setFromPoints(pts);
+    const k = s === SPAN ? 0.14 : 0.075;
+    sRing.add(new THREE.Line(lg, new THREE.LineBasicMaterial({ color: new THREE.Color(k, k * 1.05, k * 1.25), transparent: true, depthWrite: false })));
+  }
+}
+// trails: one segment per car per 0.1 s sample, positions computed in the shader from age
+const SEG_SLOTS = Math.ceil(SPAN * 10) + 4, SEG_CARS = PJ.NMAX;
+const NV = SEG_SLOTS * SEG_CARS * 2;
+const trailGeo = new THREE.BufferGeometry();
+const aTh = new Float32Array(NV), aT = new Float32Array(NV).fill(-1e9), aV = new Float32Array(NV), aB = new Float32Array(NV), aK = new Float32Array(NV);
+trailGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(NV * 3), 3));
+for (const [n, arr] of [['aTh', aTh], ['aT', aT], ['aV', aV], ['aB', aB], ['aK', aK]]) {
+  const at = new THREE.BufferAttribute(arr, 1); at.setUsage(THREE.DynamicDrawUsage); trailGeo.setAttribute(n, at);
+}
+const trailMat = new THREE.ShaderMaterial({
+  uniforms: { uNow: { value: 0 }, uSpan: { value: SPAN }, uR0: { value: WELL.r0 }, uR1: { value: WELL.r1 }, uD: { value: WELL.d }, uGain: { value: 1 } },
+  vertexShader: `
+    attribute float aTh; attribute float aT; attribute float aV; attribute float aB; attribute float aK;
+    uniform float uNow, uSpan, uR0, uR1, uD, uGain;
+    varying vec3 vCol;
+    void main() {
+      float u = (uNow - aT) / uSpan;
+      float fade = u > 1.0 || u < 0.0 ? 0.0 : pow(1.0 - u, 0.65);
+      u = clamp(u, 0.0, 1.0);
+      float r = uR0 + (uR1 - uR0) * pow(u, 0.85);
+      float y = -uD * pow(u, 0.9);
+      vec3 p = vec3(r * cos(aTh), y, -r * sin(aTh));
+      float slow = smoothstep(6.5, 0.8, aV);
+      vec3 cool = vec3(0.055, 0.07, 0.11);
+      vec3 hot = vec3(1.0, 0.09, 0.04) * 2.6;
+      vec3 c = mix(cool, hot, slow) + aB * vec3(2.6, 0.25, 0.1);
+      if (aK > 0.5) c = mix(vec3(0.9, 1.0, 1.0) * 1.6, hot, slow * 0.5);
+      vCol = c * fade * (1.0 - 0.55 * u) * uGain;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+    }`,
+  fragmentShader: `varying vec3 vCol; void main() { gl_FragColor = vec4(vCol, 1.0); }`,
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+});
+const trails = new THREE.LineSegments(trailGeo, trailMat);
+trails.frustumCulled = false;
+sRing.add(trails);
+// glow where cars stood still: the jam shows up as a smouldering band winding down the well
+const glowMat = new THREE.ShaderMaterial({
+  uniforms: { uNow: trailMat.uniforms.uNow, uSpan: trailMat.uniforms.uSpan, uR0: trailMat.uniforms.uR0, uR1: trailMat.uniforms.uR1, uD: trailMat.uniforms.uD,
+    uScale: { value: 800 }, uMap: { value: glowTex }, uGain: trailMat.uniforms.uGain },
+  vertexShader: `
+    attribute float aTh; attribute float aT; attribute float aV; attribute float aB;
+    uniform float uNow, uSpan, uR0, uR1, uD, uScale;
+    varying float vI;
+    void main() {
+      float u = (uNow - aT) / uSpan;
+      float slow = smoothstep(2.2, 0.2, aV);
+      vI = (u > 1.0 || u < 0.0) ? 0.0 : slow * pow(1.0 - u, 0.8) + aB * 0.6;
+      u = clamp(u, 0.0, 1.0);
+      float r = uR0 + (uR1 - uR0) * pow(u, 0.85);
+      float y = -uD * pow(u, 0.9);
+      vec4 mv = modelViewMatrix * vec4(r * cos(aTh), y, -r * sin(aTh), 1.0);
+      gl_Position = projectionMatrix * mv;
+      gl_PointSize = vI > 0.0 ? 2.8 * uScale / -mv.z : 0.0;
+    }`,
+  fragmentShader: `
+    uniform sampler2D uMap; uniform float uGain; varying float vI;
+    void main() { float a = texture2D(uMap, gl_PointCoord).r; gl_FragColor = vec4(vec3(1.0, 0.07, 0.03) * a * a * vI * 0.015 * uGain, 1.0); }`,
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+});
+const jamGlow = new THREE.Points(trailGeo, glowMat);
+jamGlow.frustumCulled = false;
+sRing.add(jamGlow);
+
+// street lamps around the ring
+const lampRnd = PJ.mulberry32(77);
+{
+  const postMat = new THREE.MeshStandardMaterial({ color: 0x30333a, metalness: 0.6, roughness: 0.5 });
+  const headMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 3.1, 2.9) });
+  const poolMat = new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, color: new THREE.Color(0.075, 0.075, 0.07) });
+  const NL = 12;
+  for (let i = 0; i < NL; i++) {
+    const a = (i + 0.5) / NL * Math.PI * 2, rr = ROUT + 5.5, x = rr * Math.cos(a), z = -rr * Math.sin(a);
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 7, 8), postMat); post.position.set(x, 3.5, z); sRing.add(post);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.12, 0.12), postMat);
+    arm.position.set(x - Math.cos(a) * 1.1, 7, z + Math.sin(a) * 1.1); arm.rotation.y = a; sRing.add(arm);
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.14, 0.4), headMat);
+    head.position.set(x - Math.cos(a) * 2.2, 6.92, z + Math.sin(a) * 2.2); head.rotation.y = a; sRing.add(head);
+    const pool = new THREE.Mesh(new THREE.PlaneGeometry(13, 13), poolMat);
+    pool.rotation.x = -Math.PI / 2; pool.position.set(x - Math.cos(a) * 3, 0.03, z + Math.sin(a) * 3); sRing.add(pool);
+  }
+}
+const ringFleet = carFleet(PJ.NMAX);
+sRing.add(ringFleet.group);
+// calm driver marker: roof light + halo
+const calmRoof = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.12, 1.2), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 3.2, 3.4) }));
+const calmHalo = new THREE.Mesh(new THREE.PlaneGeometry(9, 9), new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, color: new THREE.Color(0.28, 0.42, 0.46) }));
+calmHalo.rotation.x = -Math.PI / 2;
+calmRoof.visible = calmHalo.visible = false;
+sRing.add(calmRoof, calmHalo);
+
+// ---------- scene: the bridge (Braess) ----------
+const sBr = new THREE.Scene();
+sBr.background = new THREE.Color(0x04060b);
+sBr.add(new THREE.HemisphereLight(0x8a9ac0, 0x06070a, 0.55));
+const moon2 = new THREE.DirectionalLight(0xbfcaff, 0.9); moon2.position.set(-60, 120, 40); sBr.add(moon2);
+{
+  const g = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.MeshBasicMaterial({ map: groundTex }));
+  g.rotation.x = -Math.PI / 2; g.position.y = -0.05; sBr.add(g);
+}
+const NODES = { S: [-70, 0], A: [0, -32], B: [0, 32], E: [70, 0] };
+const quad = (p, c, q, n) => { const out = []; for (let i = 0; i <= n; i++) { const t = i / n, u = 1 - t; out.push([u * u * p[0] + 2 * u * t * c[0] + t * t * q[0], u * u * p[1] + 2 * u * t * c[1] + t * t * q[1]]); } return out; };
+const LINKS = {
+  SA: { pts: quad(NODES.S, [-40, -26], NODES.A, 60), w: 3.4, kind: 'street' },
+  AE: { pts: quad(NODES.A, [58, -70], NODES.E, 90), w: 7.6, kind: 'hwy' },
+  SB: { pts: quad(NODES.S, [-58, 70], NODES.B, 90), w: 7.6, kind: 'hwy' },
+  BE: { pts: quad(NODES.B, [40, 26], NODES.E, 60), w: 3.4, kind: 'street' },
+  AB: { pts: quad(NODES.A, [0, 0], NODES.B, 40), w: 4.4, kind: 'bridge' },
+};
+for (const l of Object.values(LINKS)) {
+  l.cum = [0];
+  for (let i = 1; i < l.pts.length; i++) l.cum.push(l.cum[i - 1] + Math.hypot(l.pts[i][0] - l.pts[i - 1][0], l.pts[i][1] - l.pts[i - 1][1]));
+  l.len = l.cum[l.cum.length - 1];
+}
+const ROUTES = [['SA', 'AE'], ['SB', 'BE'], ['SA', 'AB', 'BE']];
+function linkAt(l, s) {
+  s = Math.min(Math.max(s, 0), l.len);
+  let i = 1; while (i < l.cum.length - 1 && l.cum[i] < s) i++;
+  const t = (s - l.cum[i - 1]) / Math.max(1e-9, l.cum[i] - l.cum[i - 1]);
+  const a = l.pts[i - 1], b = l.pts[i];
+  return { x: a[0] + (b[0] - a[0]) * t, z: a[1] + (b[1] - a[1]) * t, ang: Math.atan2(-(b[1] - a[1]), b[0] - a[0]) };
+}
+function stripMesh(l, mat, y, wide) {
+  const pos = [], uv = [], idx = [], n = l.pts.length, w = (wide || l.w) / 2;
+  for (let i = 0; i < n; i++) {
+    const p = l.pts[i], q = l.pts[Math.min(i + 1, n - 1)], o = l.pts[Math.max(i - 1, 0)];
+    let dx = q[0] - o[0], dz = q[1] - o[1]; const m = Math.hypot(dx, dz) || 1; dx /= m; dz /= m;
+    pos.push(p[0] - dz * w, y, p[1] + dx * w, p[0] + dz * w, y, p[1] - dx * w);
+    uv.push(l.cum[i] / 24, 0, l.cum[i] / 24, 1);
+    if (i < n - 1) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  return new THREE.Mesh(g, mat);
+}
+const brAsph = asphaltTex.clone(); brAsph.needsUpdate = true;
+const bridgeDeck = new THREE.Group();
+for (const [name, l] of Object.entries(LINKS)) {
+  const y = l.kind === 'bridge' ? 1.6 : 0;
+  const mat = new THREE.MeshBasicMaterial({ map: brAsph, side: THREE.DoubleSide, color: l.kind === 'hwy' ? 0xffffff : 0xd8d8d8 });
+  const m = stripMesh(l, mat, y);
+  if (l.kind === 'bridge') {
+    m.material = new THREE.MeshBasicMaterial({ color: 0x3a3d45, side: THREE.DoubleSide });
+    bridgeDeck.add(m);
+    const rail = new THREE.MeshBasicMaterial({ color: 0x6c707a, side: THREE.DoubleSide });
+    bridgeDeck.add(stripMesh(l, rail, 1.45, l.w + 1.1));
+    // a row of deck lights on both railings
+    const dl = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 2.5, 2.3) });
+    for (let i = 1; i < 12; i++) {
+      const p = linkAt(l, l.len * i / 12);
+      for (const dx of [-(l.w / 2 + 0.45), l.w / 2 + 0.45]) {
+        const b = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), dl); b.position.set(p.x + dx, 1.9, p.z); bridgeDeck.add(b);
+      }
+    }
+    // piers
+    for (let i = 1; i < 4; i++) {
+      const p = linkAt(l, l.len * i / 4);
+      const pier = new THREE.Mesh(new THREE.BoxGeometry(5.6, 1.6, 1.2), new THREE.MeshStandardMaterial({ color: 0x2b2e35 }));
+      pier.position.set(p.x, 0.7, p.z); bridgeDeck.add(pier);
+    }
+  } else sBr.add(m);
+}
+sBr.add(bridgeDeck);
+// the city underneath: a faint grid of minor streets and a few street lights at the corners
+{
+  const wr = PJ.mulberry32(4242);
+  const pts = [];
+  for (let x = -182; x <= 182; x += 26) pts.push(new THREE.Vector3(x, 0.005, -140), new THREE.Vector3(x, 0.005, 140));
+  for (let z = -130; z <= 130; z += 26) pts.push(new THREE.Vector3(-190, 0.005, z), new THREE.Vector3(190, 0.005, z));
+  const grid = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: new THREE.Color(0.035, 0.04, 0.055) }));
+  sBr.add(grid);
+  const dots = [];
+  for (let x = -182; x <= 182; x += 26) for (let z = -130; z <= 130; z += 26) if (wr() < 0.55) dots.push([x, z, wr()]);
+  const dm = new THREE.InstancedMesh(new THREE.PlaneGeometry(7, 7).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), dots.length);
+  const mm = new THREE.Matrix4(), cc = new THREE.Color();
+  dots.forEach(([x, z, r], i) => { mm.makeTranslation(x, 0.02, z); dm.setMatrixAt(i, mm); dm.setColorAt(i, cc.setRGB(0.05 + r * 0.05, 0.05 + r * 0.045, 0.045 + r * 0.03)); });
+  sBr.add(dm);
+}
+// junction pads
+for (const [k, p] of Object.entries(NODES)) {
+  const r = k === 'S' || k === 'E' ? 9 : 6;
+  const pad = new THREE.Mesh(new THREE.CircleGeometry(r, 48), new THREE.MeshBasicMaterial({ color: 0x24262c }));
+  pad.rotation.x = -Math.PI / 2; pad.position.set(p[0], 0.01, p[1]); sBr.add(pad);
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(r * 4.4, r * 4.4), new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, color: new THREE.Color(0.16, 0.16, 0.15) }));
+  glow.rotation.x = -Math.PI / 2; glow.position.set(p[0], 0.03, p[1]); sBr.add(glow);
+}
+// barriers at both bridge ends (shown while closed)
+const barriers = new THREE.Group();
+const stripeTex = canvasTex(64, 8, (g, w, h) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#e8e4dc' : '#c8180e'; g.fillRect(i * 8, 0, 8, h); } });
+const blinkMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.5, 0.15, 0.05) });
+for (const s of [0.1, 0.9]) {
+  const p = linkAt(LINKS.AB, LINKS.AB.len * s);
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.5, 0.3), new THREE.MeshBasicMaterial({ map: stripeTex }));
+  bar.position.set(p.x, 2.6, p.z); barriers.add(bar);
+  for (const dx of [-2.4, 2.4]) {
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), blinkMat); b.position.set(p.x + dx, 3.05, p.z); barriers.add(b);
+  }
+}
+sBr.add(barriers);
+const BR_MAX = 520;
+const BRS = 0.5;
+const brFleet = carFleet(BR_MAX, BRS);
+{ const c = new THREE.Color(); for (let i = 0; i < BR_MAX; i++) { brFleet.brake.setColorAt(i, c.setRGB(0.5, 0.03, 0.012)); brFleet.tail.setColorAt(i, c.setRGB(4.5, 0.15, 0.06)); } }
+sBr.add(brFleet.group);
+// cars on the bridge network: each drawn car is 20 drivers
+const MIN_PER_SEC = 24, DAY_SECS = 1.6, PER_CAR = 20, BRIDGE_VIS_MIN = 1.2;
+let brCars = [];
+let dayClock = 0;
+function linkTimes() {
+  const c = PJ.costs(B.f);
+  return { SA: c.tN, AE: PJ.BR.hwy, SB: PJ.BR.hwy, BE: c.tS, AB: BRIDGE_VIS_MIN };
+}
+function routeTargets(M) {
+  const N = B.f[0] + B.f[1] + B.f[2];
+  const raw = B.f.map(f => f / N * M), t = raw.map(Math.floor);
+  let rem = M - t[0] - t[1] - t[2];
+  const order = [0, 1, 2].sort((a, b) => (raw[b] - t[b]) - (raw[a] - t[a]));
+  for (let i = 0; i < rem; i++) t[order[i % 3]]++;
+  return t;
+}
+function seedBridgeCars() {
+  const M = Math.round(B.N / PER_CAR), tgt = routeTargets(M), lt = linkTimes();
+  brCars = [];
+  for (let r = 0; r < 3; r++) {
+    const tot = ROUTES[r].reduce((s, k) => s + lt[k], 0);
+    for (let i = 0; i < tgt[r]; i++) brCars.push({ r, tau: (i + 0.5) / tgt[r] * tot });
+  }
+}
+function moveBridgeCars(dt) {
+  const lt = linkTimes(), M = brCars.length, tgt = routeTargets(M), have = [0, 0, 0];
+  for (const c of brCars) have[c.r]++;
+  for (const c of brCars) {
+    c.tau += dt * MIN_PER_SEC;
+    const tot = ROUTES[c.r].reduce((s, k) => s + lt[k], 0);
+    if (c.tau >= tot) {
+      c.tau -= tot;
+      if (have[c.r] > tgt[c.r]) {        // this driver re-chooses at the start of the next trip
+        let best = -1, gap = 0;
+        for (let r = 0; r < 3; r++) if (tgt[r] - have[r] > gap) { gap = tgt[r] - have[r]; best = r; }
+        if (best >= 0) { have[c.r]--; have[best]++; c.r = best; }
+      }
+      c.tau = Math.min(c.tau, 0.5);
+    }
+  }
+}
+function placeBridgeCars() {
+  const lt = linkTimes(), F = brFleet, m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
+  let i = 0;
+  for (const c of brCars) {
+    if (i >= F.max) break;
+    let t = c.tau, li = 0; const route = ROUTES[c.r];
+    while (li < route.length - 1 && t > lt[route[li]]) { t -= lt[route[li]]; li++; }
+    const L = LINKS[route[li]], frac = Math.min(1, t / Math.max(1e-6, lt[route[li]]));
+    const at = linkAt(L, frac * L.len);
+    // keep to the right-hand lane of wide roads
+    const off = L.kind === 'hwy' ? 1.7 : 0;
+    const y = L.kind === 'bridge' ? 1.6 / BRS : 0;
+    p.set((at.x + Math.sin(at.ang) * off) / BRS, y, (at.z + Math.cos(at.ang) * off) / BRS);
+    q.setFromEuler(e.set(0, at.ang, 0));
+    m4.compose(p, q, one);
+    for (const k of ['body', 'tail', 'head', 'beam', 'brake']) F[k].setMatrixAt(i, m4);
+    i++;
+  }
+  for (const k of ['body', 'tail', 'head', 'beam', 'brake']) { F[k].count = i; F[k].instanceMatrix.needsUpdate = true; }
+}
+
+// ---------- post ----------
+let composer = null, renderPass = null, bloom = null, lite = false;
+if (webgl) {
+  renderer.setPixelRatio(DPR);
+  renderer.setSize(W, Hh, false);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  composer = new EffectComposer(renderer);
+  renderPass = new RenderPass(sRing, camera);
+  bloom = new UnrealBloomPass(new THREE.Vector2(W * DPR, Hh * DPR), 0.95, 0.55, 0.62);
+  composer.addPass(renderPass); composer.addPass(bloom); composer.addPass(new OutputPass());
+}
+
+// ---------------- ring: advance, sample, draw ----------------
+const m4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), ee = new THREE.Euler(), pv = new THREE.Vector3(), sc1 = new THREE.Vector3(1, 1, 1);
+let lastSample = null;                    // { ids, th, v, b, epoch }
+let slot = 0;
+function sampleRing() {
+  const n = S.x.length, t = S.k * PJ.H;
+  const cur = { ids: S.id.slice(), th: new Array(n), v: S.v.slice(), b: new Array(n), epoch };
+  for (let i = 0; i < n; i++) { cur.th[i] = (S.x[i] % PJ.L) / PJ.L * Math.PI * 2; cur.b[i] = PJ.braking(S, i) ? 1 : 0; }
+  const base = slot * SEG_CARS * 2;
+  for (let j = 0; j < SEG_CARS * 2; j++) aT[base + j] = -1e9;
+  if (lastSample && lastSample.epoch === epoch) {
+    const prev = new Map(); lastSample.ids.forEach((id, i) => prev.set(id, i));
+    for (let i = 0, w = 0; i < n && w < SEG_CARS; i++) {
+      const pi = prev.get(cur.ids[i]); if (pi === undefined) continue;
+      const k = base + w * 2, kind = S.calm && cur.ids[i] === S.avId ? 1 : 0;
+      aTh[k] = lastSample.th[pi]; aT[k] = lastSample.t; aV[k] = lastSample.v[pi]; aB[k] = lastSample.b[pi]; aK[k] = kind;
+      aTh[k + 1] = cur.th[i]; aT[k + 1] = t; aV[k + 1] = cur.v[i]; aB[k + 1] = cur.b[i]; aK[k + 1] = kind;
+      w++;
+    }
+  }
+  cur.t = t; lastSample = cur;
+  for (const nm of ['aTh', 'aT', 'aV', 'aB', 'aK']) {
+    const at = trailGeo.attributes[nm];
+    at.addUpdateRange(base, SEG_CARS * 2); at.needsUpdate = true;
+  }
+  slot = (slot + 1) % SEG_SLOTS;
+}
+function advanceRing(steps) {
+  for (let s = 0; s < steps; s++) {
+    PJ.step(S);
+    if (S.k % SAMPLE_EVERY === 0) sampleRing();
+    if (S.k % 60 === 0) {
+      fields.push({ k: S.k, F: PJ.field(S) }); if (fields.length > 8) fields.shift();
+    }
+  }
+}
+function computeDrift() {
+  const st = PJ.stats(S);
+  if (st.sd < 1.0 || fields.length < 6) return null;
+  const a = fields[fields.length - 6], b = fields[fields.length - 1];
+  return PJ.drift(a.F, b.F, (b.k - a.k) * PJ.H);
+}
+function placeRingCars() {
+  const F = ringFleet, n = S.x.length, c = new THREE.Color();
+  const ia = S.id.indexOf(S.avId);
+  for (let i = 0; i < n; i++) {
+    const th = (S.x[i] % PJ.L) / PJ.L * Math.PI * 2;
+    const back = 2.0 / R;                         // engine x is the front bumper; mesh origin is the middle
+    const a = th - back;
+    pv.set(R * Math.cos(a), 0, -R * Math.sin(a));
+    qq.setFromEuler(ee.set(0, a + Math.PI / 2, 0));
+    m4.compose(pv, qq, sc1);
+    for (const k of ['body', 'tail', 'head', 'beam', 'brake']) F[k].setMatrixAt(i, m4);
+    const id = S.id[i];
+    F.body.setColorAt(i, c.set(PAINT[(id * 7 + 3) % PAINT.length]));
+    const br = PJ.braking(S, i), slow = Math.max(0, Math.min(1, (3 - S.v[i]) / 3));
+    const tl = br ? 7.0 : 2.2 + 2.4 * slow;
+    F.tail.setColorAt(i, c.setRGB(tl, tl * 0.035, tl * 0.02));
+    const g = br ? 1.2 : 0.45 * slow;
+    F.brake.setColorAt(i, c.setRGB(g * 0.9, g * 0.05, g * 0.02));
+    if (i === ia && S.calm) {
+      calmRoof.position.copy(pv).setY(1.42); calmRoof.quaternion.copy(qq);
+      calmHalo.position.copy(pv).setY(0.06);
+    }
+  }
+  calmRoof.visible = calmHalo.visible = S.calm && ia >= 0;
+  for (const k of ['body', 'tail', 'head', 'beam', 'brake']) {
+    F[k].count = n; F[k].instanceMatrix.needsUpdate = true;
+    if (F[k].instanceColor) F[k].instanceColor.needsUpdate = true;
+  }
+}
+
+// ---------------- camera fit ----------------
+function safeRect() {
+  const W0 = innerWidth, H0 = innerHeight;
+  if (W0 <= 760) {
+    const top = document.querySelector('.mast').getBoundingClientRect().bottom + 6;
+    const bottom = $('read').getBoundingClientRect().top - 6;
+    return { x0: 8, x1: W0 - 8, y0: top, y1: Math.max(top + 120, bottom) };
+  }
+  if (OG) return { x0: 470, x1: W0 - 330, y0: 30, y1: H0 - 30 };
+  const trayTop = document.querySelector('.tray').getBoundingClientRect().top;
+  return { x0: 380, x1: W0 - 300, y0: 70, y1: trayTop - 8 };
+}
+function fitCamera() {
+  const V = scene === 'ring' ? view : bview;
+  const r = safeRect(), sw = r.x1 - r.x0, sh = r.y1 - r.y0;
+  const vt = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2), ht = vt * W / Hh;
+  let need;
+  if (scene === 'ring') {
+    const rf = ROUT + 7, hh = rf * Math.sin(V.el) * 1.02 + WELL.d * Math.cos(V.el) * 0.25;
+    need = Math.max(rf / (ht * sw / W), hh / (vt * sh / Hh));
+  } else {
+    const fit = p => Math.max((p ? 74 : 92) / (ht * sw / W), ((p ? 96 : 66) * Math.sin(V.el) + 6) / (vt * sh / Hh));
+    const portrait = fit(true) < fit(false) * 0.97;
+    V.az = portrait ? Math.PI / 2 : 0;
+    need = fit(portrait);
+  }
+  V.dist = need;
+  const cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2;
+  camera.setViewOffset(W, Hh, W / 2 - cx, Hh / 2 - cy, W, Hh);
+}
+function placeCamera() {
+  const V = scene === 'ring' ? view : bview;
+  const ce = Math.cos(V.el), se = Math.sin(V.el);
+  camera.position.set(V.tx + V.dist * ce * Math.sin(V.az), V.ty + V.dist * se, V.tz + V.dist * ce * Math.cos(V.az));
+  camera.lookAt(V.tx, V.ty, V.tz);
+  camera.updateMatrixWorld();
+}
+function resize() {
+  W = innerWidth; Hh = innerHeight;
+  if (!webgl) return;
+  renderer.setPixelRatio(DPR); renderer.setSize(W, Hh, false);
+  composer.setPixelRatio(DPR); composer.setSize(W, Hh);
+  camera.aspect = W / Hh; camera.updateProjectionMatrix();
+  fitCamera(); camera.updateProjectionMatrix();
+  glowMat.uniforms.uScale.value = Hh * DPR / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
+}
+
+// ---------------- labels ----------------
+const labelsEl = $('labels');
+const mkLabel = (cls, html) => { const d = document.createElement('div'); d.className = 'lab ' + cls; d.innerHTML = html; labelsEl.appendChild(d); return d; };
+const tickLabels = [];
+for (let s = 30; s <= SPAN; s += 30) tickLabels.push({ s, el: mkLabel('tick', `−${s} s`) });
+const nowLabel = mkLabel('tick', '');
+const calmLabel = mkLabel('car', 'calm driver'); calmLabel.hidden = true;
+const placeLabels = { S: mkLabel('place', 'Home'), E: mkLabel('place', 'Work') };
+const roadLabels = {};
+for (const k of ['SA', 'AE', 'SB', 'BE', 'AB']) roadLabels[k] = mkLabel('road', '');
+const v3 = new THREE.Vector3();
+function toScreen(x, y, z) {
+  v3.set(x, y, z).project(camera);
+  return { x: (v3.x + 1) / 2 * W, y: (1 - v3.y) / 2 * Hh, vis: v3.z < 1 };
+}
+function setLabel(el, p, dy) { el.style.transform = `translate(${p.x.toFixed(1)}px, ${(p.y + (dy || 0)).toFixed(1)}px) translate(-50%, -50%)`; }
+function updateLabels() {
+  const ringOn = scene === 'ring';
+  for (const t of tickLabels) t.el.hidden = !ringOn;
+  nowLabel.hidden = !ringOn;
+  for (const el of Object.values(placeLabels)) el.hidden = ringOn;
+  for (const el of Object.values(roadLabels)) el.hidden = ringOn;
+  if (ringOn) {
+    // far side of each time ring, away from the camera
+    const dx = camera.position.x - view.tx, dz = camera.position.z - view.tz, m = Math.hypot(dx, dz) || 1;
+    for (const t of tickLabels) {
+      const { r, y } = wellU(t.s / SPAN);
+      setLabel(t.el, toScreen(-dx / m * r, y, -dz / m * r), 0);
+    }
+    setLabel(nowLabel, toScreen(-dx / m * (RIN - 1), 0.1, -dz / m * (RIN - 1)), 10);
+    const ia = S.id.indexOf(S.avId);
+    calmLabel.hidden = !(S.calm && ia >= 0);
+    if (!calmLabel.hidden) setLabel(calmLabel, toScreen(calmRoof.position.x, 3.2, calmRoof.position.z), -8);
+  } else {
+    calmLabel.hidden = true;
+    setLabel(placeLabels.S, toScreen(NODES.S[0] - 2, 0, NODES.S[1] + 15), 0);
+    setLabel(placeLabels.E, toScreen(NODES.E[0] + 2, 0, NODES.E[1] + 15), 0);
+    const c = PJ.costs(B.f), N = B.f[0] + B.f[1] + B.f[2];
+    const users = { SA: B.f[0] + B.f[2], BE: B.f[1] + B.f[2], AE: B.f[0], SB: B.f[1], AB: B.f[2] };
+    const txt = {
+      SA: [c.tN, 'narrow street'], BE: [c.tS, 'narrow street'], AE: [PJ.BR.hwy, 'wide highway'], SB: [PJ.BR.hwy, 'wide highway'],
+      AB: [0, B.open ? 'new bridge' : 'bridge closed'],
+    };
+    for (const [k, [mins, what]] of Object.entries(txt)) {
+      const L = LINKS[k], mid = linkAt(L, L.len / 2);
+      const el = roadLabels[k];
+      if (k === 'AB' && !B.open) el.innerHTML = `<b>closed</b><small>tap to open</small>`;
+      else el.innerHTML = `<b>${mins.toFixed(mins >= 10 || mins === 0 ? 0 : 1)} min</b><small>${what} · ${fmt(users[k])} drivers</small>`;
+      el.classList.toggle('hot', L.kind === 'street' && mins > 30);
+      const off = k === 'AE' ? [12, -10] : k === 'SB' ? [-12, 10] : k === 'SA' ? [-6, -9] : k === 'BE' ? [6, 9] : [17, 0];
+      setLabel(el, toScreen(mid.x + off[0], 2, mid.z + off[1]), 0);
+    }
+  }
+}
+
+// ---------------- readouts ----------------
+let readClock = 0;
+let dekN = 22;
+function ringDek(n) {
+  const head = `${n} cars on a 230 m ring. No lights, no crash, nobody in the way`;
+  if (n >= PJ_NCRIT) return head + ', and still a jam that crawls backwards.';
+  if (n === PJ_NCRIT - 1) return head + '. Small wobbles fade here, but one hard brake can still start a jam.';
+  return head + '. With this much room, waves fade on their own.';
+}
+const PJ_NCRIT = 21;
+function updateReadouts(force) {
+  if (scene === 'ring') {
+    const st = PJ.stats(S);
+    $('r-speed').textContent = Math.round(st.mean * 3.6);
+    $('r-stopped').textContent = st.stopped;
+    $('r-stopped').classList.toggle('hot', st.stopped > 0);
+    $('r-stopped-word').textContent = st.stopped === 1 ? 'car standing still' : 'cars standing still';
+    lastDrift = computeDrift();
+    const dr = $('r-drift-row');
+    if (lastDrift !== null && lastDrift < -0.5) { dr.innerHTML = `jam drifting backwards at <b id="r-drift">${Math.round(-lastDrift * 3.6)}</b> km/h`; }
+    else dr.innerHTML = st.sd < 0.5 ? 'traffic flowing evenly' : 'waves building';
+    $('n-cars').textContent = S.x.length;
+    if (S.x.length !== dekN) { dekN = S.x.length; $('dek').textContent = ringDek(dekN); }
+    $('minus').disabled = S.x.length <= PJ.NMIN;
+    $('plus').disabled = S.x.length >= PJ.NMAX;
+  } else {
+    const avg = PJ.avgCommute(B.f), N = B.N;
+    $('b-avg').textContent = avg.toFixed(1);
+    $('b-day').textContent = B.day;
+    const base = PJ.wardrop(N, false).c, d = avg - base;
+    $('b-delta').textContent = (d >= 0.05 ? '+' : d <= -0.05 ? '−' : '±') + Math.abs(d).toFixed(1);
+    $('b-delta').classList.toggle('hot', d >= 0.05);
+    $('b-delta-word').textContent = 'min vs. the same city without the bridge';
+    $('b-opt').textContent = PJ.optimum(N).c.toFixed(1);
+    $('n-drv').textContent = fmt(N);
+  }
+}
+
+// ---------------- interaction ----------------
+let pressId = null, dragging = null;
+function nearestCar(px, py) {
+  let best = -1, bd = 1e9;
+  const n = S.x.length;
+  for (let i = 0; i < n; i++) {
+    const th = (S.x[i] % PJ.L) / PJ.L * Math.PI * 2 - 2.0 / R;
+    const p = toScreen(R * Math.cos(th), 0.8, -R * Math.sin(th));
+    const d = Math.hypot(p.x - px, p.y - py);
+    if (d < bd) { bd = d; best = i; }
+  }
+  const lim = Math.max(26, Math.min(44, W / 18));
+  return bd <= lim ? S.id[best] : null;
+}
+function nearBridge(px, py) {
+  const a = toScreen(NODES.A[0], 1.6, NODES.A[1] + 6), b = toScreen(NODES.B[0], 1.6, NODES.B[1] - 6);
+  const vx = b.x - a.x, vy = b.y - a.y, t = Math.max(0, Math.min(1, ((px - a.x) * vx + (py - a.y) * vy) / (vx * vx + vy * vy)));
+  return Math.hypot(a.x + vx * t - px, a.y + vy * t - py) < 30;
+}
+canvas.addEventListener('pointerdown', e => {
+  if (!READY) return;
+  if (scene === 'ring') {
+    const id = nearestCar(e.clientX, e.clientY);
+    if (id !== null && !paused) {
+      pressId = id; userEvent('press', id);
+      try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+      return;
+    }
+  } else if (nearBridge(e.clientX, e.clientY)) { toggleBridge(); return; }
+  dragging = { x: e.clientX, y: e.clientY, az: (scene === 'ring' ? view : bview).az, el: (scene === 'ring' ? view : bview).el };
+  canvas.classList.add('dragging'); view.auto = false;
+  try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+});
+canvas.addEventListener('pointermove', e => {
+  if (dragging) {
+    const V = scene === 'ring' ? view : bview;
+    V.az = dragging.az - (e.clientX - dragging.x) * 0.006;
+    V.el = Math.max(0.5, Math.min(1.4, dragging.el + (e.clientY - dragging.y) * 0.004));
+    if (FIXED) frame(0);
+    return;
+  }
+  if (scene === 'ring') canvas.classList.toggle('on-car', nearestCar(e.clientX, e.clientY) !== null);
+  else canvas.classList.toggle('on-car', nearBridge(e.clientX, e.clientY));
+});
+const endPress = () => {
+  if (pressId !== null) { userEvent('release', pressId); pressId = null; }
+  if (dragging) { dragging = null; canvas.classList.remove('dragging'); }
+};
+canvas.addEventListener('pointerup', endPress);
+canvas.addEventListener('pointercancel', endPress);
+canvas.addEventListener('lostpointercapture', endPress);
+
+$('plus').onclick = () => { userEvent('add'); };
+$('minus').onclick = () => { userEvent('remove'); };
+$('calm').onclick = () => { const on = !S.calm && !pendingCalm(); userEvent('calm', on); $('calm').setAttribute('aria-pressed', on); };
+const pendingCalm = () => { for (let i = S.events.length - 1; i >= 0; i--) if (S.events[i].t === 'calm') return S.events[i].on; return false; };
+$('even').onclick = () => { userEvent('reset', S.x.length); epoch++; fields.length = 0; };
+$('ff').onclick = () => { ff = !ff; $('ff').setAttribute('aria-pressed', ff); };
+$('play').onclick = () => { paused = !paused; $('play').setAttribute('aria-pressed', !paused); $('play').textContent = paused ? 'Play' : 'Pause'; };
+function toggleBridge() {
+  PJ.setOpen(B, !B.open); bridgeActions.push(['open', B.open]);
+  $('open').setAttribute('aria-pressed', B.open);
+  $('open').textContent = B.open ? 'Close the bridge' : 'Open the bridge';
+  dayClock = 0; updateReadouts(true);
+}
+$('open').onclick = toggleBridge;
+$('drivers').oninput = e => {
+  const N = +e.target.value; PJ.setN(B, N); bridgeActions.push(['n', N]); seedBridgeCars(); updateReadouts(true);
+};
+for (const b of document.querySelectorAll('.scenes button')) b.onclick = () => setScene(b.dataset.scene);
+
+function setScene(sn, instant) {
+  if (sn === scene) return;
+  const go = () => {
+    scene = sn;
+    for (const b of document.querySelectorAll('.scenes button')) b.setAttribute('aria-selected', b.dataset.scene === sn);
+    $('read-ring').hidden = sn !== 'ring'; $('read-bridge').hidden = sn === 'ring';
+    $('ctl-ring').hidden = sn !== 'ring'; $('ctl-bridge').hidden = sn === 'ring';
+    $('hint').innerHTML = sn === 'ring'
+      ? '<b>Hold any car</b> to tap its brakes. The well under the road keeps the last 90 seconds.'
+      : '<b>Tap the bridge</b> to open it. It costs nothing to cross, and every driver picks the fastest way.';
+    $('dek').textContent = sn === 'ring'
+      ? ringDek(S.x.length)
+      : 'A free new road that nobody is forced to use, and everyone’s commute gets longer.';
+    if (renderPass) renderPass.scene = sn === 'ring' ? sRing : sBr;
+    if (sn === 'bridge' && !brCars.length) seedBridgeCars();
+    fitCamera(); camera.updateProjectionMatrix();
+    updateReadouts(true); frame(0);
+  };
+  if (instant || FIXED || REDUCED) { go(); return; }
+  $('veil').classList.add('on');
+  setTimeout(() => { go(); $('veil').classList.remove('on'); }, 260);
+}
+
+// ---------------- main loop ----------------
+let simAcc = 0, last = 0, frames = 0, slowFrames = 0, clock = 0;
+function frame(dt) {
+  if (!webgl) return;
+  clock += dt;
+  if (scene === 'ring') {
+    if (!paused && dt > 0) {
+      simAcc += dt * (ff ? 4 : 1);
+      const steps = Math.min(Math.floor(simAcc / PJ.H + 1e-9), ff ? 16 : 6);
+      simAcc -= steps * PJ.H; if (simAcc > PJ.H * 2) simAcc = 0;
+      advanceRing(steps);
+    }
+    if (view.auto && !paused && dt > 0) view.az += dt * 0.035;
+    trailMat.uniforms.uNow.value = S.k * PJ.H;
+    placeRingCars();
+  } else {
+    if (!paused && dt > 0) {
+      dayClock += dt;
+      if (dayClock >= DAY_SECS) { dayClock -= DAY_SECS; PJ.day(B); bridgeActions.push(['day']); }
+      moveBridgeCars(dt);
+    }
+    barriers.visible = !B.open;
+    blinkMat.color.setRGB(((clock * 2) | 0) % 2 || FIXED ? 3.5 : 0.6, 0.12, 0.05);
+    placeBridgeCars();
+  }
+  placeCamera();
+  updateLabels();
+  readClock += dt;
+  if (readClock > 0.25 || dt === 0) { readClock = 0; updateReadouts(); }
+  composer.render();
+}
+function loop(t) {
+  requestAnimationFrame(loop);
+  const dt = last ? Math.min(0.1, (t - last) / 1000) : 1 / 60; last = t;
+  if (document.hidden) return;
+  frame(dt);
+  frames++;
+  if (frames > 20 && frames < 140) { if (dt > 0.045) slowFrames++; if (frames === 139 && slowFrames > 60 && !lite) goLite(); }
+}
+function goLite() {
+  lite = true; DPR = 1; bloom.enabled = false; trailMat.uniforms.uGain.value = 1.5; resize();
+}
+
+// ---------------- state for tests ----------------
+function carScreens() {
+  return S.id.map((id, i) => {
+    const th = (S.x[i] % PJ.L) / PJ.L * Math.PI * 2 - 2.0 / R;
+    const p = toScreen(R * Math.cos(th), 0.8, -R * Math.sin(th));
+    return { id, x: p.x, y: p.y };
+  });
+}
+function snapshot() {
+  const st = PJ.stats(S);
+  const bridgeMid = toScreen(0, 1.6, 0);
+  return {
+    ready: true, webgl, lite, scene, paused, ff, fixed: FIXED, reduced: REDUCED, frame: window.__frame || 0,
+    ring: { k: S.k, n: S.x.length, id: S.id.slice(), x: S.x.slice(), v: S.v.slice(), calm: S.calm, avId: S.avId, stats: st, drift: lastDrift,
+      braking: S.id.filter((id, i) => PJ.braking(S, i)), epoch, cars: carScreens() },
+    bridge: { N: B.N, open: B.open, day: B.day, f: B.f.slice(), avg: PJ.avgCommute(B.f), costs: PJ.costs(B.f).c,
+      eqOpen: PJ.wardrop(B.N, true).c, eqClosed: PJ.wardrop(B.N, false).c, opt: PJ.optimum(B.N).c, cars: brCars.length, mid: bridgeMid },
+    view: { az: view.az, el: view.el, dist: view.dist },
+    log: {
+      rings: [{ label: 'session', n0: 22, seed: SEED, events: ringEvents.slice(), k: S.k, id: S.id.slice(), x: S.x.slice(), v: S.v.slice(), calm: S.calm }],
+      bridges: [{ label: 'session', N0: 4000, actions: bridgeActions.slice(), f: B.f.slice(), day: B.day }],
+    },
+  };
+}
+
+// ---------------- boot ----------------
+async function boot() {
+  try {
+    await Promise.all(['900 46px Overpass', '800 14px Overpass', '600 13px Overpass', '400 15px Overpass', '300 64px Overpass', '600 11px "Overpass Mono"'].map(f => document.fonts.load(f)));
+    await document.fonts.ready;
+  } catch (_) {}
+  // open on a developed jam: ten simulated minutes, keeping the last 90 seconds of trails
+  const keep = PREWARM - (SPAN + 1) * 60;
+  PJ.run(S, keep);
+  advanceRing(PREWARM - keep);
+  for (const nm of ['aTh', 'aT', 'aV', 'aB', 'aK']) { const at = trailGeo.attributes[nm]; at.clearUpdateRanges(); at.needsUpdate = true; }
+  if (webgl) { resize(); }
+  updateReadouts(true);
+  READY = true;
+  if (!webgl) return;
+  window.__frame = 0;
+  if (FIXED) {
+    view.auto = false;
+    frame(0);
+    window.step = n => {
+      for (let i = 0; i < n; i++) {
+        if (scene === 'ring') {
+          if (!paused) advanceRing(ff ? 4 : 1);
+        } else {
+          dayClock += 1 / 60;
+          if (dayClock >= DAY_SECS - 1e-9) { dayClock -= DAY_SECS; PJ.day(B); bridgeActions.push(['day']); }
+          moveBridgeCars(1 / 60);
+        }
+        window.__frame++;
+      }
+      frame(0);
+      window.__state = snapshot();
+      return window.__state;
+    };
+    window.__state = snapshot();
+  } else {
+    if (STILL) { $('play').setAttribute('aria-pressed', 'false'); }
+    frame(0);
+    requestAnimationFrame(loop);
+  }
+}
+addEventListener('resize', () => { resize(); if (FIXED) frame(0); });
+api.setScene = s => setScene(s, true);
+api.press = id => { userEvent('press', id); };
+api.release = id => { userEvent('release', id); };
+boot();
+
+</script>
+</body>
+</html>
