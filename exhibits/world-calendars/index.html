@@ -1,0 +1,853 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calendar Wheel · Curio</title>
+<meta name="description" content="One sun, five calendars: Gregorian, Julian, Chinese, Islamic and Maya on a single wheel. Drag the sun through the year and the centuries, and watch which calendars keep the seasons and which let them slip.">
+<meta property="og:title" content="Calendar Wheel · Curio">
+<meta property="og:description" content="Five calendars against one sun. Why ten days vanished in 1582, why Ramadan laps the seasons, and where a Chinese leap month comes from.">
+<meta property="og:image" content="https://blackman99.github.io/curio/world-calendars/og.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Calendar Wheel · Curio">
+<meta name="twitter:description" content="Five calendars against one sun: Gregorian, Julian, Chinese, Islamic and Maya on one wheel.">
+<meta name="twitter:image" content="https://blackman99.github.io/curio/world-calendars/og.png">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Gabarito:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper: #f6efdf; --ink: #191512; --pink: #ff3f97; --green: #00a36b; --violet: #6a3df0; --orange: #ff7a1a; --sun: #ffd12e;
+  --soft: #e9dfc9;
+  --below: 112px;
+  --wheel: min(50vw, calc(100vh - 52px - var(--below)));
+  --cjk: "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Microsoft YaHei";
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--paper); color: var(--ink); }
+body { font-family: "Gabarito", var(--cjk), system-ui, sans-serif; min-height: 100vh; overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; }
+.top { display: flex; justify-content: space-between; align-items: center; height: 40px; padding: 0 24px; font-weight: 800; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
+.top a { color: var(--ink); text-decoration: none; border-bottom: 2px solid var(--ink); padding-bottom: 1px; }
+.top a:hover { color: var(--pink); border-color: var(--pink); }
+.top .no { opacity: .8; }
+main { display: grid; grid-template-columns: var(--wheel) minmax(0, 1fr); column-gap: clamp(20px, 2.6vw, 40px);
+  grid-template-areas: "wheel title" "wheel dates" "wheel drift" "chips drift"; grid-template-rows: auto auto 1fr auto;
+  padding: 0 24px 12px; align-items: start; }
+.og { --below: 0px; }
+.og .chips { display: none; }
+.title { grid-area: title; padding-top: clamp(2px, 1vh, 14px); }
+h1 { font-family: "Bungee", "Gabarito", sans-serif; font-weight: 400; font-size: clamp(34px, 6.2vh, 64px); line-height: .92; margin: 0; letter-spacing: .01em;
+  text-shadow: .06em .06em 0 var(--pink); }
+.dek { margin: clamp(6px, 1.1vh, 12px) 0 0; font-size: clamp(14px, 1.9vh, 17px); line-height: 1.32; max-width: 34em; font-weight: 500; }
+.dek b { font-weight: 800; }
+.wheel-cell { grid-area: wheel; position: relative; width: var(--wheel); height: var(--wheel); }
+#wheel { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+#wheel:active { cursor: grabbing; }
+#wheel:focus-visible { outline: 3px solid var(--pink); outline-offset: -3px; border-radius: 50%; }
+.dates { grid-area: dates; margin-top: clamp(8px, 1.6vh, 18px); border-top: 3px solid var(--ink); }
+.row { display: grid; grid-template-columns: 16px 96px minmax(0, 1fr) auto; column-gap: 10px; align-items: baseline; width: 100%; text-align: left;
+  background: none; border: 0; border-bottom: 1.5px solid var(--ink); padding: clamp(4px, .8vh, 8px) 4px clamp(4px, .8vh, 8px) 0; cursor: pointer; }
+.row svg { width: 14px; height: 14px; align-self: center; }
+.row .nm { font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+.row .dt { font-size: clamp(17px, 2.85vh, 26px); font-weight: 800; letter-spacing: -.01em; line-height: 1.05; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .sub { grid-column: 3 / 5; font-size: clamp(11.5px, 1.6vh, 14px); font-weight: 500; line-height: 1.2; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .hold { font-size: 10.5px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; visibility: hidden; padding: 2px 6px; border: 1.5px solid var(--ink); border-radius: 99px; }
+.row:hover .hold { visibility: visible; }
+.row[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.row[aria-pressed="true"] .hold { visibility: visible; border-color: var(--paper); }
+.row:focus-visible { outline: 3px solid var(--pink); outline-offset: -3px; }
+.chips { grid-area: chips; display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; max-width: var(--wheel); }
+.chips button { border: 2px solid var(--ink); background: var(--paper); border-radius: 99px; padding: 4px 11px 5px; font-size: clamp(12px, 1.7vh, 14px); font-weight: 700; cursor: pointer; line-height: 1.15; }
+.chips button:hover { background: #fff7e4; }
+.chips button[aria-pressed="true"] { background: var(--pink); border-color: var(--pink); color: #fff; }
+.chips #play { background: var(--ink); color: var(--paper); }
+.chips #play[aria-pressed="true"] { background: var(--pink); border-color: var(--pink); color: #fff; }
+#caption { flex-basis: 100%; margin: 3px 0 0; font-size: 14px; line-height: 1.3; font-weight: 600; min-height: 2.6em; }
+.drift { grid-area: drift; margin: clamp(10px, 2vh, 22px) 0 0; position: relative; }
+.drift figcaption { font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; margin-bottom: 4px; display: flex; justify-content: space-between; gap: 8px; }
+.plot { position: relative; }
+#drift { width: 100%; height: auto; display: block; touch-action: pan-y; cursor: ew-resize; user-select: none; -webkit-user-select: none; will-change: transform; }
+#drift-cur { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+details.what { margin-left: auto; }
+details.what summary { list-style: none; cursor: pointer; font-size: 13px; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; padding: 4px 2px; }
+details.what summary::-webkit-details-marker { display: none; }
+details.what[open] summary { color: var(--pink); }
+.what-body { position: fixed; z-index: 20; right: 24px; bottom: 16px; width: min(560px, calc(100vw - 32px)); max-height: min(78vh, 720px); overflow: auto;
+  background: #fffaf0; border: 3px solid var(--ink); box-shadow: 8px 8px 0 var(--pink); padding: 18px 20px 16px; font-size: 14px; line-height: 1.45; }
+.what-body h2 { font-family: "Bungee", sans-serif; font-weight: 400; font-size: 20px; margin: 0 0 8px; }
+.what-body h3 { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; margin: 14px 0 4px; }
+.what-body p, .what-body ul { margin: 6px 0; }
+.what-body ul { padding-left: 18px; }
+.what-body code { font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; background: #f1e6cf; padding: 0 3px; }
+.what-body .x { position: sticky; top: -18px; float: right; border: 2px solid var(--ink); background: #fffaf0; border-radius: 99px; padding: 1px 9px; font-weight: 800; cursor: pointer; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.fixed * { transition: none !important; animation: none !important; }
+/* wheel text */
+#wheel text { font-family: "Gabarito", var(--cjk), sans-serif; }
+#wheel .cjk { font-family: var(--cjk), "Gabarito", sans-serif; }
+#wheel .yr { font-family: "Bungee", "Gabarito", sans-serif; }
+#drift text, #drift-cur text { font-family: "Gabarito", var(--cjk), sans-serif; }
+@media (min-width: 761px) and (max-height: 820px) {
+  :root { --below: 132px; }
+  .og { --below: 0px; }
+  .chips button { font-size: 12.5px; padding: 3px 10px 4px; }
+  #caption { font-size: 13px; }
+  .dek { font-size: 13.5px; margin-top: 6px; }
+  .dates { margin-top: 8px; }
+  .row { padding: 3px 4px 3px 0; }
+  .row .dt { font-size: 19px; }
+  .row .sub { font-size: 11.5px; }
+  .drift { margin-top: 8px; }
+  .drift figcaption { margin-bottom: 0; }
+}
+@media (max-width: 760px) {
+  :root { --wheel: calc(100vw - 16px); }
+  .top { padding: 0 12px; }
+  main { grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "wheel" "dates" "chips" "drift"; grid-template-rows: none; padding: 0 8px 24px; }
+  .chips { max-width: none; margin-top: 12px; }
+  .title { padding: 4px 4px 6px; }
+  h1 { font-size: 40px; }
+  .dek { font-size: 14.5px; }
+  .wheel-cell { margin: 2px auto 0; }
+  .row { grid-template-columns: 14px 78px minmax(0, 1fr) auto; column-gap: 8px; }
+  .row .dt { font-size: 19px; }
+  .row .hold { display: none; }
+  .row .sub { white-space: normal; text-overflow: clip; }
+  .chips { padding: 0 2px; }
+  .drift { padding: 0 2px; }
+  .what-body { right: 8px; left: 8px; bottom: 8px; width: auto; max-height: 80vh; }
+}
+</style>
+</head>
+<body>
+<nav class="top"><a href="../">← Curio</a><span class="no">Curio · No. 078 · Calendars</span></nav>
+<main>
+  <header class="title">
+    <h1>Calendar<br>Wheel</h1>
+    <p class="dek">One sun, five calendars. <b>Turn the wheel</b> to walk through a year; <b>drag the chart</b> to cross 22 centuries and see who keeps the seasons and who lets them slip.</p>
+  </header>
+  <section class="wheel-cell">
+    <svg id="wheel" viewBox="-400 -400 800 800" tabindex="0" role="img" aria-label="Calendar wheel: the Sun's yearly circle with five calendar rings"></svg>
+  </section>
+  <div class="dates" id="dates" role="group" aria-label="This day in five calendars">
+    <button class="row" data-cal="greg" aria-pressed="false"><svg viewBox="0 0 14 14" aria-hidden="true"><rect width="14" height="14" fill="#191512"/></svg><span class="nm">Gregorian</span><span class="dt" id="d-greg">&nbsp;</span><span class="hold">Hold still</span><span class="sub" id="s-greg">&nbsp;</span></button>
+    <button class="row" data-cal="jul" aria-pressed="false"><svg viewBox="0 0 14 14" aria-hidden="true"><rect width="14" height="14" fill="#6a3df0"/></svg><span class="nm">Julian</span><span class="dt" id="d-jul">&nbsp;</span><span class="hold">Hold still</span><span class="sub" id="s-jul">&nbsp;</span></button>
+    <button class="row" data-cal="chi" aria-pressed="false"><svg viewBox="0 0 14 14" aria-hidden="true"><rect width="14" height="14" fill="#ff3f97"/></svg><span class="nm">Chinese</span><span class="dt" id="d-chi">&nbsp;</span><span class="hold">Hold still</span><span class="sub" id="s-chi">&nbsp;</span></button>
+    <button class="row" data-cal="isl" aria-pressed="false"><svg viewBox="0 0 14 14" aria-hidden="true"><rect width="14" height="14" fill="#00a36b"/></svg><span class="nm">Islamic</span><span class="dt" id="d-isl">&nbsp;</span><span class="hold">Hold still</span><span class="sub" id="s-isl">&nbsp;</span></button>
+    <button class="row" data-cal="maya" aria-pressed="false"><svg viewBox="0 0 14 14" aria-hidden="true"><rect width="14" height="14" fill="#ff7a1a"/></svg><span class="nm">Maya</span><span class="dt" id="d-maya">&nbsp;</span><span class="hold">Hold still</span><span class="sub" id="s-maya">&nbsp;</span></button>
+  </div>
+  <div class="chips" id="chips">
+    <button id="play" aria-pressed="false">▶ Play the years</button>
+    <button data-story="nicaea" aria-pressed="false">325 · Nicaea</button>
+    <button data-story="reform" aria-pressed="false">1582 · Ten days</button>
+    <button data-story="ramadan" aria-pressed="false">Ramadan at midsummer</button>
+    <button data-story="leap" aria-pressed="false">A leap month</button>
+    <button data-story="maya" aria-pressed="false">13.0.0.0.0</button>
+    <button data-story="today" aria-pressed="false">Today</button>
+    <p id="caption" aria-live="polite"></p>
+  </div>
+  <figure class="drift">
+    <figcaption><span>Where the March equinox lands · AD 1–2200</span><details class="what"><summary>What is this?</summary><div class="what-body"><button class="x" type="button" aria-label="Close">×</button><h2>What is this?</h2>
+<p>The yellow outer ring is one turn of the Sun around the sky: its apparent ecliptic longitude, with the March equinox at the top and the 24 Chinese solar terms marked every 15°. The five rings inside are calendars. Every month is drawn from the day it begins to the day it ends, at the place the Sun has reached on those days. The wheel shows the days from 172 before to 172 after the selected one; the gap opposite the Sun, where each ring's name sits, is where that window closes.</p>
+<p>A calendar that keeps step with the Sun keeps its months in the same place year after year. Drag along the chart and the Gregorian and Chinese rings barely move, the Julian ring creeps, and the Islamic and Maya rings turn. <b>Hold still</b> (tap a calendar's name) turns the whole wheel so that calendar's new year sits at the top; then the sky does the moving.</p>
+<h3>The five rules</h3>
+<ul>
+<li><b>Julian</b> (45 BC): 365 days, one leap day every fourth year, so 365.25 days against a tropical year of about 365.2422. It gains a day on the Sun every 128 years: the March equinox goes from 23 March in AD 2 to 5 March by 2172.</li>
+<li><b>Gregorian</b> (Rome, 1582): the same, minus the leap day in century years not divisible by 400 (97 leap years in 400). From 1583 to 2200 the equinox stays on 19–21 March (UT). Before 15 October 1582 the ring is hatched: those dates are projected back, nobody used them. The Julian calendar is 13 days behind today and will be 14 days behind from March 2100.</li>
+<li><b>Chinese</b>: lunisolar. A month begins on the day of the new moon in Beijing; the month holding the December solstice is the 11th; when 13 new moons fall between two such months, the first month that contains no principal solar term (中气, the terms at multiples of 30°) is a leap month. That gives 7 leap months in about 19 years (73 in 1901–2100) and a New Year that falls from 21 January to 20 February (1900–2100). These are the modern rules (GB/T 33661-2017) with Beijing mean time (116°25′ E) until 1928 and UTC+8 from 1929; before the 1645 reform China used other methods, so earlier dates are back-computed.</li>
+<li><b>Islamic</b>: purely lunar, 12 months of 30 and 29 days, 354 or 355 days a year, no leap months. This is the tabular calendar (11 leap years in every 30, epoch Friday 16 July 622 Julian). Real months start with a sighted crescent or a national table such as Umm al-Qura and can differ by a day or two. Ramadan comes round the seasons in 32.6 years.</li>
+<li><b>Maya</b>: the Long Count of days (baktun.katun.tun.winal.kin), the 260-day Tzolk'in and the 365-day Haab (18 months of 20 days and 5 days of Wayeb'), with the GMT correlation 584283. The Haab never leaps and laps the Sun in about 1,507 years.</li>
+</ul>
+<h3>What is computed, and how it was checked</h3>
+<p>The Sun is VSOP87D (Bretagnon &amp; Francou 1988), truncated to its 130 largest longitude terms, plus the FK5 correction, nutation in longitude and aberration (Meeus, <i>Astronomical Algorithms</i>, ch. 25 and 32). New moons are Meeus ch. 49. Clock time uses ΔT from Espenak &amp; Meeus (2006). Solar terms and new moons are solved to the second and turned into Beijing dates. The Gregorian, Julian, Islamic and Maya dates are exact integer arithmetic.</p>
+<p>An independent Python reference re-derives every rule and compares 1,109,384 values with the page's own engine, with 0 differences. The Gregorian dates are checked against Python's <code>datetime</code>, the Julian, Islamic and Maya dates against <code>convertdate</code>, and the Sun and the Moon against PyEphem, which uses the full VSOP87 and its own lunar theory. The Sun agrees to within 1″. New moons agree to within a minute, and since 1500 to within 21 seconds. Every Chinese month from 1912 to 2099 (2,324) matches the Hong Kong Observatory tables. In 1900–1911 one month differs: April 1906, where the new moon fell eight minutes before Beijing midnight and the Qing almanac of the time put it after. Across AD 1–2201, 9 month starts differ from PyEphem. In each of them the new moon fell within a minute of midnight, which is inside the gap between the two programs' ΔT models. Breaking the engine on purpose in 17 different ways is caught every time.</p>
+<h3>What is only drawn</h3>
+<p>Colours, ring widths, the slot that marks the selected day, label placement and the rotation easing are design. Days are placed at the Sun's position at 00:00 UT. Islamic days really begin at sunset, and Chinese dates follow Beijing time, so for these two calendars a boundary can sit up to a day off from where the wheel draws it. In the chart, every dot is the day of that year's March equinox in that calendar. Pale dots are years before the calendar was in use.</p>
+<h3>Sources</h3>
+<ul>
+<li>J. Meeus, <i>Astronomical Algorithms</i>, 2nd ed. (1998); P. Bretagnon &amp; G. Francou, VSOP87 (1988), IMCCE.</li>
+<li>F. Espenak &amp; J. Meeus, <i>Five Millennium Canon of Solar Eclipses</i> (2006), ΔT polynomials.</li>
+<li>GB/T 33661-2017 《农历的编算和颁行》; H. Aslaksen, <i>The Mathematics of the Chinese Calendar</i>; Hong Kong Observatory, Gregorian–Lunar calendar conversion tables.</li>
+<li>E. M. Reingold &amp; N. Dershowitz, <i>Calendrical Calculations</i> (tabular Islamic, Maya); papal bull <i>Inter gravissimas</i> (1582).</li>
+</ul>
+</div></details></figcaption>
+    <div class="plot"><svg id="drift" viewBox="0 0 640 236" role="img" aria-label="Chart: the date of the March equinox in each calendar for every year from AD 1 to 2200; drag to change the year"></svg><svg id="drift-cur" viewBox="0 0 640 236" aria-hidden="true"></svg></div>
+  </figure>
+</main>
+<script>
+/* Calendar Wheel engine: five calendars against one sun. Pure functions, no DOM.
+   Day numbers are Julian Day Numbers (JDN) of civil days; instants are Julian Dates (JD, UT unless named TT). */
+const CalEngine = (() => {
+'use strict';
+const D2R = Math.PI / 180, R2D = 180 / Math.PI, fl = Math.floor;
+const mod = (a, n) => ((a % n) + n) % n;
+
+// ---------------------------------------------------------------- Gregorian & Julian (proleptic, astronomical years)
+function gregToJdn(y, m, d) {
+  const a = fl((14 - m) / 12), yy = y + 4800 - a, mm = m + 12 * a - 3;
+  return d + fl((153 * mm + 2) / 5) + 365 * yy + fl(yy / 4) - fl(yy / 100) + fl(yy / 400) - 32045;
+}
+function julToJdn(y, m, d) {
+  const a = fl((14 - m) / 12), yy = y + 4800 - a, mm = m + 12 * a - 3;
+  return d + fl((153 * mm + 2) / 5) + 365 * yy + fl(yy / 4) - 32083;
+}
+function jdnToGreg(J) {
+  const a = J + 32044, b = fl((4 * a + 3) / 146097), c = a - fl(146097 * b / 4);
+  const d = fl((4 * c + 3) / 1461), e = c - fl(1461 * d / 4), m = fl((5 * e + 2) / 153);
+  return { y: 100 * b + d - 4800 + fl(m / 10), m: m + 3 - 12 * fl(m / 10), d: e - fl((153 * m + 2) / 5) + 1 };
+}
+function jdnToJul(J) {
+  const c = J + 32082, d = fl((4 * c + 3) / 1461), e = c - fl(1461 * d / 4), m = fl((5 * e + 2) / 153);
+  return { y: d - 4800 + fl(m / 10), m: m + 3 - 12 * fl(m / 10), d: e - fl((153 * m + 2) / 5) + 1 };
+}
+const gregLeap = y => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+const julLeap = y => mod(y, 4) === 0;
+const weekday = J => mod(J + 1, 7);                    // 0 = Sunday
+const REFORM = 2299161;                                // Friday 15 October 1582, first Gregorian day (Rome)
+
+// ---------------------------------------------------------------- Islamic, tabular (civil epoch, Friday 16 July 622 Julian)
+const ISL_EPOCH = 1948440;
+const ISL_LEAP = [2, 5, 7, 10, 13, 16, 18, 21, 24, 26, 29];   // years of the 30-year cycle with a 355-day year
+const islLeap = y => ISL_LEAP.indexOf(mod(y - 1, 30) + 1) >= 0;
+const islMonthLen = (y, m) => (m % 2 === 1 || (m === 12 && islLeap(y))) ? 30 : 29;
+function islToJdn(y, m, d) {
+  const c = fl((y - 1) / 30); let n = c * 10631;
+  for (let i = 1; i <= mod(y - 1, 30); i++) n += ISL_LEAP.indexOf(i) >= 0 ? 355 : 354;
+  for (let i = 1; i < m; i++) n += islMonthLen(y, i);
+  return ISL_EPOCH + n + d - 1;
+}
+function jdnToIsl(J) {
+  let n = J - ISL_EPOCH; const c = fl(n / 10631); n -= c * 10631;
+  let y = c * 30 + 1;
+  for (let i = 1; i <= 30; i++) { const L = ISL_LEAP.indexOf(i) >= 0 ? 355 : 354; if (n < L) break; n -= L; y++; }
+  let m = 1; while (m < 12 && n >= islMonthLen(y, m)) { n -= islMonthLen(y, m); m++; }
+  return { y, m, d: n + 1 };
+}
+
+// ---------------------------------------------------------------- Maya (GMT correlation 584283: 13.0.0.0.0 4 Ajaw 8 Kumk'u)
+const MAYA_EPOCH = 584283;
+function maya(J) {
+  const n = J - MAYA_EPOCH; let r = n;
+  const b = fl(r / 144000); r -= b * 144000; const k = fl(r / 7200); r -= k * 7200;
+  const t = fl(r / 360); r -= t * 360; const u = fl(r / 20), ki = r - u * 20;
+  const h = mod(n + 348, 365);
+  return { n, lc: [b, k, t, u, ki], tzN: mod(n + 3, 13) + 1, tzD: mod(n + 19, 20), haab: h, hm: fl(h / 20), hd: h % 20 };
+}
+
+// ---------------------------------------------------------------- ΔT = TT − UT in seconds (Espenak & Meeus 2006 polynomials)
+function deltaT(y) {
+  let u, t;
+  if (y < 500) { u = y / 100; return 10583.6 - 1014.41 * u + 33.78311 * u * u - 5.952053 * u ** 3 - 0.1798452 * u ** 4 + 0.022174192 * u ** 5 + 0.0090316521 * u ** 6; }
+  if (y < 1600) { u = (y - 1000) / 100; return 1574.2 - 556.01 * u + 71.23472 * u * u + 0.319781 * u ** 3 - 0.8503463 * u ** 4 - 0.005050998 * u ** 5 + 0.0083572073 * u ** 6; }
+  if (y < 1700) { t = y - 1600; return 120 - 0.9808 * t - 0.01532 * t * t + t ** 3 / 7129; }
+  if (y < 1800) { t = y - 1700; return 8.83 + 0.1603 * t - 0.0059285 * t * t + 0.00013336 * t ** 3 - t ** 4 / 1174000; }
+  if (y < 1860) { t = y - 1800; return 13.72 - 0.332447 * t + 0.0068612 * t * t + 0.0041116 * t ** 3 - 0.00037436 * t ** 4 + 0.0000121272 * t ** 5 - 0.0000001699 * t ** 6 + 0.000000000875 * t ** 7; }
+  if (y < 1900) { t = y - 1860; return 7.62 + 0.5737 * t - 0.251754 * t * t + 0.01680668 * t ** 3 - 0.0004473624 * t ** 4 + t ** 5 / 233174; }
+  if (y < 1920) { t = y - 1900; return -2.79 + 1.494119 * t - 0.0598939 * t * t + 0.0061966 * t ** 3 - 0.000197 * t ** 4; }
+  if (y < 1941) { t = y - 1920; return 21.20 + 0.84493 * t - 0.076100 * t * t + 0.0020936 * t ** 3; }
+  if (y < 1961) { t = y - 1950; return 29.07 + 0.407 * t - t * t / 233 + t ** 3 / 2547; }
+  if (y < 1986) { t = y - 1975; return 45.45 + 1.067 * t - t * t / 260 - t ** 3 / 718; }
+  if (y < 2005) { t = y - 2000; return 63.86 + 0.3345 * t - 0.060374 * t * t + 0.0017275 * t ** 3 + 0.000651814 * t ** 4 + 0.00002373599 * t ** 5; }
+  if (y < 2050) { t = y - 2000; return 62.92 + 0.32217 * t + 0.005589 * t * t; }
+  u = (y - 1820) / 100;
+  if (y < 2150) return -20 + 32 * u * u - 0.5628 * (2150 - y);
+  return -20 + 32 * u * u;
+}
+const yearOfJd = jd => 2000 + (jd - 2451545) / 365.25;
+const ttOf = jd => jd + deltaT(yearOfJd(jd)) / 86400;
+
+// ---------------------------------------------------------------- the Sun (VSOP87D + FK5 + nutation in longitude + aberration)
+// BEGIN VSOP (VSOP87D Earth, Bretagnon & Francou 1988; L terms with A >= 1e-7 rad, R terms with A >= 1e-5 au)
+const VSOP_L = [[1.75347045673,0.0,0.0,0.03341656456,4.66925680417,6283.0758499914,0.00034894275,4.62610241759,12566.1516999828,3.417571e-05,2.82886579606,3.523118349,3.497056e-05,2.74411800971,5753.3848848968,3.135896e-05,3.62767041758,77713.7714681205,2.676218e-05,4.41808351397,7860.4193924392,2.342687e-05,6.13516237631,3930.2096962196,1.273166e-05,2.03709655772,529.6909650946,1.324292e-05,0.74246356352,11506.7697697936,9.01855e-06,2.04505443513,26.2983197998,1.199167e-05,1.10962944315,1577.3435424478,8.57223e-06,3.50849156957,398.1490034082,7.79786e-06,1.17882652114,5223.6939198022,9.9025e-06,5.23268129594,5884.9268465832,7.53141e-06,2.53339053818,5507.5532386674,5.05264e-06,4.58292563052,18849.2275499742,4.92379e-06,4.20506639861,775.522611324,3.56655e-06,2.91954116867,0.0673103028,2.84125e-06,1.89869034186,796.2980068164,2.4281e-06,0.34481140906,5486.777843175,3.17087e-06,5.84901952218,11790.6290886588,2.71039e-06,0.31488607649,10977.078804699,2.0616e-06,4.80646606059,2544.3144198834,2.05385e-06,1.86947813692,5573.1428014331,2.02261e-06,2.45767795458,6069.7767545534,1.26184e-06,1.0830263021,20.7753954924,1.55516e-06,0.83306073807,213.299095438,1.15132e-06,0.64544911683,0.9803210682,1.02851e-06,0.63599846727,4694.0029547076,1.01724e-06,4.26679821365,7.1135470008,9.9206e-07,6.20992940258,2146.1654164752,1.32212e-06,3.41118275555,2942.4634232916,9.7607e-07,0.6810127227,155.4203994342,8.5128e-07,1.29870743025,6275.9623029906,7.4651e-07,1.75508916159,5088.6288397668,1.01895e-06,0.97569221824,15720.8387848784,8.4711e-07,3.67080093025,71430.69561812909,7.3547e-07,4.67926565481,801.8209311238,7.3874e-07,3.50319443167,3154.6870848956,7.8756e-07,3.03698313141,12036.4607348882,7.9637e-07,1.807913307,17260.1546546904,8.5803e-07,5.98322631256,161000.6857376741,5.6963e-07,2.78430398043,6286.5989683404,6.1148e-07,1.81839811024,7084.8967811152,6.9627e-07,0.83297596966,9437.762934887,5.6116e-07,4.38694880779,14143.4952424306,6.2449e-07,3.97763880587,8827.3902698748,5.1145e-07,0.28306864501,5856.4776591154,5.5577e-07,3.47006009062,6279.5527316424,4.1036e-07,5.36817351402,8429.2412664666,5.1605e-07,1.33282746983,1748.016413067,5.1992e-07,0.18914945834,12139.5535091068,4.9e-07,0.48735065033,1194.4470102246,3.92e-07,6.16832995016,10447.3878396044,3.5566e-07,1.77597314691,6812.766815086,3.677e-07,6.04133859347,10213.285546211,3.6596e-07,2.56955238628,1059.3819301892,3.3291e-07,0.59309499459,17789.845619785,3.5954e-07,1.70876111898,2352.8661537718,4.0938e-07,2.39850881707,19651.048481098,3.0047e-07,2.73975123935,1349.8674096588,3.0412e-07,0.44294464135,83996.84731811189,2.3663e-07,0.48473567763,8031.0922630584,2.3574e-07,2.06527720049,3340.6124266998,2.1089e-07,4.14825464101,951.7184062506,2.4738e-07,0.21484762138,3.5904286518,2.5352e-07,3.16470953405,4690.4798363586,2.282e-07,5.22197888032,4705.7323075436,2.1419e-07,1.42563735525,16730.4636895958,2.1891e-07,5.55594302562,553.5694028424,1.7481e-07,4.56052900359,135.0650800354,1.9925e-07,5.22208471269,12168.0026965746,1.986e-07,5.77470167653,6309.3741697912,2.03e-07,0.37133792946,283.8593188652,1.4421e-07,4.19315332546,242.728603974,1.6225e-07,5.98837722564,11769.8536931664,1.5077e-07,4.19567181073,6256.7775301916,1.9124e-07,3.82219996949,23581.2581773176,1.8888e-07,5.38626880969,149854.4001348079,1.4346e-07,3.72355084422,38.0276726358,1.7898e-07,2.21490735647,13367.9726311066,1.2054e-07,2.62229588349,955.5997416086,1.1287e-07,0.17739328092,4164.311989613,1.3971e-07,4.40138139996,6681.2248533996,1.3621e-07,1.88934471407,7632.9432596502,1.2503e-07,1.13052412208,5.5229243074,1.0498e-07,5.35909518669,1592.5960136328,1.0327e-07,6.19982566125,6438.4962494256,1.2003e-07,1.003514567,632.7837393132,1.0827e-07,0.32734520222,103.0927742186,1.0005e-07,6.0291496328,5746.271337896,1.0523e-07,0.93871805506,11926.2544136688],
+[6283.31966747491,0.0,0.0,0.00206058863,2.67823455584,6283.0758499914,4.30343e-05,2.63512650414,12566.1516999828,4.25264e-06,1.59046980729,3.523118349,1.08977e-06,2.96618001993,1577.3435424478,9.3478e-07,2.59212835365,18849.2275499742,1.19261e-06,5.79557487799,26.2983197998,7.2122e-07,1.13846158196,529.6909650946,6.7768e-07,1.87472304791,398.1490034082,6.7327e-07,4.40918235168,5507.5532386674,5.9027e-07,2.8879703846,5223.6939198022,5.5976e-07,2.17471680261,155.4203994342,4.5407e-07,0.39803079805,796.2980068164,3.6369e-07,0.46624739835,775.522611324,2.8958e-07,2.64707383882,7.1135470008,1.9097e-07,1.84628332577,5486.777843175,2.0844e-07,5.34138275149,0.9803210682,1.8508e-07,4.96855124577,213.299095438,1.6233e-07,0.03216483047,2544.3144198834,1.7293e-07,2.99116864949,6275.9623029906,1.5832e-07,1.43049285325,2146.1654164752,1.4615e-07,1.20532366323,10977.078804699,1.1877e-07,3.25804815607,5088.6288397668,1.1514e-07,2.07502418155,4694.0029547076,1.2461e-07,2.83432285512,1748.016413067,1.1808e-07,5.2737979048,1194.4470102246,1.0641e-07,0.76614199202,553.5694028424],
+[0.0005291887,0.0,0.0,8.719837e-05,1.07209665242,6283.0758499914,3.09125e-06,0.86728818832,12566.1516999828,2.7339e-07,0.05297871691,3.523118349,1.6334e-07,5.18826691036,26.2983197998,1.5752e-07,3.6845788943,155.4203994342],
+[2.89226e-06,5.84384198723,6283.0758499914,3.4955e-07,0.0,0.0,1.6819e-07,5.48766912348,12566.1516999828],
+[1.14084e-06,3.14159265359,0.0]];
+const VSOP_R = [[1.00013988799,0.0,0.0,0.01670699626,3.09846350771,6283.0758499914,0.00013956023,3.0552460962,12566.1516999828,3.08372e-05,5.19846674381,77713.7714681205,1.628461e-05,1.17387749012,5753.3848848968,1.575568e-05,2.84685245825,7860.4193924392],
+[0.00103018608,1.10748969588,6283.0758499914,1.721238e-05,1.06442301418,12566.1516999828],
+[4.359385e-05,5.78455133738,6283.0758499914]];
+// END VSOP
+function series(S, tau) {
+  let tot = 0, tp = 1;
+  for (let p = 0; p < S.length; p++) {
+    const a = S[p]; let s = 0;
+    for (let i = 0; i < a.length; i += 3) s += a[i] * Math.cos(a[i + 1] + a[i + 2] * tau);
+    tot += s * tp; tp *= tau;
+  }
+  return tot;
+}
+// apparent geocentric ecliptic longitude of the Sun, degrees in [0, 360), at instant jde (TT)
+function sunLonTT(jde) {
+  const tau = (jde - 2451545) / 365250, T = tau * 10;
+  const L = series(VSOP_L, tau) * R2D, R = series(VSOP_R, tau);
+  let lam = L + 180 - 0.09033 / 3600;
+  const Om = (125.04452 - 1934.136261 * T + 0.0020708 * T * T + T ** 3 / 450000) * D2R;
+  const Ls = (280.4665 + 36000.7698 * T) * D2R, Lm = (218.3165 + 481267.8813 * T) * D2R;
+  const dpsi = -17.20 * Math.sin(Om) - 1.32 * Math.sin(2 * Ls) - 0.23 * Math.sin(2 * Lm) + 0.21 * Math.sin(2 * Om);
+  lam += (dpsi - 20.4898 / R) / 3600;
+  return mod(lam, 360);
+}
+const sunLon = jd => sunLonTT(ttOf(jd));
+// instant (JD UT) when the Sun's apparent longitude reaches `target` degrees, starting from a guess within ~±20 days
+function solveSunLon(target, guess) {
+  let t = guess;
+  for (let i = 0; i < 6; i++) t += (mod(target - sunLon(t) + 180, 360) - 180) / 0.98564736;
+  return t;
+}
+// guess for the instant the Sun reaches longitude `lam` in Gregorian year Y (counted from the March equinox of Y)
+const sunGuess = (lam, Y) => gregToJdn(Y, 3, 20) + mod(lam, 360) / 360 * 365.2422;
+const equinoxUT = Y => solveSunLon(0, gregToJdn(Y, 3, 20));
+
+// ---------------------------------------------------------------- new moons (Meeus, Astronomical Algorithms ch. 49)
+function newMoonTT(k) {
+  const T = k / 1236.85, T2 = T * T, T3 = T2 * T, T4 = T3 * T;
+  let jde = 2451550.09766 + 29.530588861 * k + 0.00015437 * T2 - 0.000000150 * T3 + 0.00000000073 * T4;
+  const E = 1 - 0.002516 * T - 0.0000074 * T2;
+  const M = (2.5534 + 29.10535670 * k - 0.0000014 * T2 - 0.00000011 * T3) * D2R;
+  const Mp = (201.5643 + 385.81693528 * k + 0.0107582 * T2 + 0.00001238 * T3 - 0.000000058 * T4) * D2R;
+  const F = (160.7108 + 390.67050284 * k - 0.0016118 * T2 - 0.00000227 * T3 + 0.000000011 * T4) * D2R;
+  const Om = (124.7746 - 1.56375588 * k + 0.0020672 * T2 + 0.00000215 * T3) * D2R;
+  const s = Math.sin;
+  jde += -0.40720 * s(Mp) + 0.17241 * E * s(M) + 0.01608 * s(2 * Mp) + 0.01039 * s(2 * F)
+    + 0.00739 * E * s(Mp - M) - 0.00514 * E * s(Mp + M) + 0.00208 * E * E * s(2 * M) - 0.00111 * s(Mp - 2 * F)
+    - 0.00057 * s(Mp + 2 * F) + 0.00056 * E * s(2 * Mp + M) - 0.00042 * s(3 * Mp) + 0.00042 * E * s(M + 2 * F)
+    + 0.00038 * E * s(M - 2 * F) - 0.00024 * E * s(2 * Mp - M) - 0.00017 * s(Om) - 0.00007 * s(Mp + 2 * M)
+    + 0.00004 * s(2 * Mp - 2 * F) + 0.00004 * s(3 * M) + 0.00003 * s(Mp + M - 2 * F) + 0.00003 * s(2 * Mp + 2 * F)
+    - 0.00003 * s(Mp + M + 2 * F) + 0.00003 * s(Mp - M + 2 * F) - 0.00002 * s(Mp - M - 2 * F) - 0.00002 * s(3 * Mp + M)
+    + 0.00002 * s(4 * Mp);
+  const A = [[299.77, 0.107408, -0.009173], [251.88, 0.016321], [251.83, 26.651886], [349.42, 36.412478], [84.66, 18.206239],
+    [141.74, 53.303771], [207.14, 2.453732], [154.84, 7.306860], [34.52, 27.261239], [207.19, 0.121824], [291.34, 1.844379],
+    [161.72, 24.198154], [239.56, 25.513099], [331.55, 3.592518]];
+  const W = [0.000325, 0.000165, 0.000164, 0.000126, 0.000110, 0.000062, 0.000060, 0.000056, 0.000047, 0.000042, 0.000040, 0.000037, 0.000035, 0.000023];
+  for (let i = 0; i < 14; i++) jde += W[i] * s((A[i][0] + A[i][1] * k + (A[i][2] || 0) * T2) * D2R);
+  return jde;
+}
+const newMoonUT = k => { const tt = newMoonTT(k); return tt - deltaT(yearOfJd(tt)) / 86400; };
+
+// ---------------------------------------------------------------- Chinese calendar (modern rules: true new moons, true solar terms, UTC+8)
+// civil date (JDN) in Beijing of a UT instant: Beijing mean time (116°25′ E, UTC+7:45:40) until 1928, UTC+8 from 1929
+const BJ = 8 / 24, BJ_OLD = (7 + 45 / 60 + 40 / 3600) / 24, BJ_SWITCH = 2425613 - 0.5 - 8 / 24;
+const bjDay = jd => fl(jd + 0.5 + (jd < BJ_SWITCH ? BJ_OLD : BJ));
+const cache = { ws: new Map(), nm: new Map(), sui: new Map() };
+function nmDay(k) { let v = cache.nm.get(k); if (v === undefined) { v = bjDay(newMoonUT(k)); cache.nm.set(k, v); } return v; }
+function wsDay(Y) {                                    // Beijing date of the December solstice of Gregorian year Y
+  let v = cache.ws.get(Y);
+  if (v === undefined) { v = bjDay(solveSunLon(270, gregToJdn(Y, 12, 21))); cache.ws.set(Y, v); }
+  return v;
+}
+function kOnOrBefore(J) {                              // index of the last new moon whose Beijing date is <= J
+  let k = fl((J - 2451550.1) / 29.530588861);
+  while (nmDay(k + 1) <= J) k++;
+  while (nmDay(k) > J) k--;
+  return k;
+}
+// one "sui": the months from month 11 (holding the December solstice of Y-1) up to the next month 11
+function sui(Y) {
+  let s = cache.sui.get(Y);
+  if (s) return s;
+  const k0 = kOnOrBefore(wsDay(Y - 1)), k1 = kOnOrBefore(wsDay(Y)), n = k1 - k0;
+  const starts = []; for (let i = 0; i <= n; i++) starts.push(nmDay(k0 + i));
+  let leapIdx = -1, zq = null;
+  if (n === 13) {
+    zq = []; for (let j = 0; j <= 12; j++) { const lam = mod(270 + 30 * j, 360); zq.push(bjDay(solveSunLon(lam, sunGuess(lam, j < 3 ? Y - 1 : Y)))); }
+    for (let i = 1; i < n && leapIdx < 0; i++) {
+      let has = false; for (const z of zq) if (z >= starts[i] && z < starts[i + 1]) { has = true; break; }
+      if (!has) leapIdx = i;
+    }
+  }
+  const months = []; let num = 11, firstOne = -1;
+  for (let i = 0; i < n; i++) {
+    let leap = false;
+    if (i > 0) { if (i === leapIdx) leap = true; else num = num % 12 + 1; }
+    if (num === 1 && !leap && firstOne < 0) firstOne = i;
+    months.push({ start: starts[i], len: starts[i + 1] - starts[i], num, leap, cy: firstOne >= 0 && i >= firstOne ? Y : Y - 1 });
+  }
+  s = { Y, k0, n, starts, leapIdx, months, newYear: starts[firstOne] };
+  cache.sui.set(Y, s);
+  return s;
+}
+function suiOf(J) {
+  let Y = jdnToGreg(J).y;
+  let s = sui(Y + 1); if (J >= s.starts[0]) return s;
+  s = sui(Y); return J >= s.starts[0] ? s : sui(Y - 1);
+}
+function chinese(J) {
+  const s = suiOf(J); let i = s.n - 1; while (s.starts[i] > J) i--;
+  const mo = s.months[i];
+  return { cy: mo.cy, m: mo.num, leap: mo.leap, d: J - mo.start + 1, start: mo.start, len: mo.len };
+}
+const chineseNewYear = cy => sui(cy).newYear;
+// sexagenary year: 0 = jiazi; 4 CE was a jiazi year
+const ganzhi = cy => mod(cy - 4, 60);
+
+// ---------------------------------------------------------------- months of each calendar inside a day window [J0, J1)
+const CALS = ['greg', 'jul', 'chi', 'isl', 'maya'];
+function monthsIn(cal, J0, J1) {
+  const out = [];
+  if (cal === 'greg' || cal === 'jul') {
+    const toJ = cal === 'greg' ? gregToJdn : julToJdn, from = cal === 'greg' ? jdnToGreg : jdnToJul;
+    let { y, m } = from(J0);
+    for (;;) {
+      const s = toJ(y, m, 1), ny = m === 12 ? y + 1 : y, nm = m === 12 ? 1 : m + 1, e = toJ(ny, nm, 1);
+      if (s >= J1) break;
+      out.push({ start: s, end: e, y, m, ny: m === 1 });
+      y = ny; m = nm;
+    }
+  } else if (cal === 'isl') {
+    if (J1 <= ISL_EPOCH) return out;
+    let { y, m } = jdnToIsl(Math.max(J0, ISL_EPOCH));
+    for (;;) {
+      const s = islToJdn(y, m, 1), e = s + islMonthLen(y, m);
+      if (s >= J1) break;
+      out.push({ start: s, end: e, y, m, ny: m === 1 });
+      if (m === 12) { y++; m = 1; } else m++;
+    }
+  } else if (cal === 'chi') {
+    let J = chinese(J0).start;
+    while (J < J1) { const c = chinese(J); out.push({ start: c.start, end: c.start + c.len, y: c.cy, m: c.m, leap: c.leap, ny: c.m === 1 && !c.leap }); J = c.start + c.len; }
+  } else if (cal === 'maya') {
+    const h = maya(J0); let s = J0 - (h.haab - h.hm * 20);
+    let hm = h.hm;
+    while (s < J1) { const len = hm === 18 ? 5 : 20; out.push({ start: s, end: s + len, m: hm, ny: hm === 0 }); s += len; hm = (hm + 1) % 19; }
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- one day in all five calendars
+function day(J) {
+  const g = jdnToGreg(J), j = jdnToJul(J), c = chinese(J), my = maya(J);
+  return { J, wd: weekday(J), greg: g, jul: j, chi: c, isl: J >= ISL_EPOCH ? jdnToIsl(J) : null, maya: my, julLag: gregToJdn(j.y, j.m, j.d) - J };
+}
+// where the March equinox of Gregorian year Y lands in each calendar (Chinese on the Beijing date, the rest on the UT date)
+function equinoxIn(Y) {
+  const t = equinoxUT(Y), J = fl(t + 0.5), Jb = bjDay(t);
+  const g = jdnToGreg(J), j = jdnToJul(J), c = chinese(Jb), my = maya(J);
+  return { t, J, greg: g, jul: j, chi: c, isl: J >= ISL_EPOCH ? jdnToIsl(J) : null, haab: my.haab };
+}
+
+return { mod, gregToJdn, julToJdn, jdnToGreg, jdnToJul, gregLeap, julLeap, weekday, REFORM,
+  ISL_EPOCH, ISL_LEAP, islLeap, islMonthLen, islToJdn, jdnToIsl, MAYA_EPOCH, maya,
+  deltaT, ttOf, sunLonTT, sunLon, solveSunLon, sunGuess, equinoxUT, newMoonTT, newMoonUT,
+  bjDay, wsDay, kOnOrBefore, sui, suiOf, chinese, chineseNewYear, ganzhi, CALS, monthsIn, day, equinoxIn, cache };
+})();
+if (typeof module !== 'undefined') module.exports = CalEngine;
+
+</script>
+<script>
+(() => {
+'use strict';
+const E = CalEngine, mod = E.mod, fl = Math.floor;
+const Q = new URLSearchParams(location.search);
+const FIXED = Q.has('fixed'), OG = Q.has('og');
+const RM = !FIXED && matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (FIXED) document.documentElement.classList.add('fixed');
+if (OG) document.documentElement.classList.add('og');
+const $ = s => document.querySelector(s);
+const W = $('#wheel'), CHART = $('#drift'), CUR = $('#drift-cur');   // the cursor has its own layer: the 11,000 dots are painted once
+
+// ------------------------------------------------------------------ palette, names
+const INK = '#191512', PAPER = '#f6efdf', SUN = '#ffd12e', PINK = '#ff3f97';
+const COL = { greg: INK, jul: '#6a3df0', chi: PINK, isl: '#00a36b', maya: '#ff7a1a' };
+const TINT = { greg: '#dcd0b8', jul: '#cfc2f7', chi: '#ffc6de', isl: '#a9e2c9', maya: '#ffd0a8' };
+const ON = { greg: '#fff', jul: '#fff', chi: INK, isl: '#fff', maya: INK };       // text on the solid ink
+const NAME = { greg: 'GREGORIAN', jul: 'JULIAN', chi: 'CHINESE', isl: 'ISLAMIC', maya: 'MAYA' };
+const RINGS = [['greg', 284, 326], ['jul', 238, 280], ['chi', 192, 234], ['isl', 146, 188], ['maya', 100, 142]];
+const SKY0 = 332, SKY1 = 394, HUB = 94, BACK = 172, AHEAD = 173;          // the wheel shows days [J-172, J+173)
+const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+const MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const WDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const CHI_M = ['正月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '冬月', '腊月'];
+const CHI_N = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
+const chiDay = d => d <= 10 ? '初' + CHI_N[d - 1] : d < 20 ? '十' + CHI_N[d - 11] : d === 20 ? '二十' : d < 30 ? '廿' + CHI_N[d - 21] : '三十';
+const STEM = '甲乙丙丁戊己庚辛壬癸', BRANCH = '子丑寅卯辰巳午未申酉戌亥';
+const ANIMAL = ['Rat', 'Ox', 'Tiger', 'Rabbit', 'Dragon', 'Snake', 'Horse', 'Goat', 'Monkey', 'Rooster', 'Dog', 'Pig'];
+const ISL = ['Muharram', 'Safar', 'Rabi I', 'Rabi II', 'Jumada I', 'Jumada II', 'Rajab', "Sha'ban", 'Ramadan', 'Shawwal', "Dhu'l-Qa'da", "Dhu'l-Hijja"];
+const ISL_S = ['MUHARRAM', 'SAFAR', 'RABI I', 'RABI II', 'JUMADA I', 'JUMADA II', 'RAJAB', "SHA'BAN", 'RAMADAN', 'SHAWWAL', "QA'DA", 'HIJJA'];
+const HAAB = ['Pop', "Wo'", 'Sip', "Sotz'", 'Sek', 'Xul', "Yaxk'in", 'Mol', "Ch'en", 'Yax', "Sak'", 'Keh', 'Mak', "K'ank'in", 'Muwan', 'Pax', "K'ayab", "Kumk'u", "Wayeb'"];
+const TZ = ['Imix', "Ik'", "Ak'bal", "K'an", 'Chikchan', 'Kimi', "Manik'", 'Lamat', 'Muluk', 'Ok', 'Chuwen', 'Eb', 'Ben', 'Ix', 'Men', 'Kib', 'Kaban', "Etz'nab", 'Kawak', 'Ajaw'];
+const TERMS = ['春分', '清明', '谷雨', '立夏', '小满', '芒种', '夏至', '小暑', '大暑', '立秋', '处暑', '白露', '秋分', '寒露', '霜降', '立冬', '小雪', '大雪', '冬至', '小寒', '大寒', '立春', '雨水', '惊蛰'];
+const CARD = [[0, 'MARCH EQUINOX'], [90, 'JUNE SOLSTICE'], [180, 'SEPTEMBER EQUINOX'], [270, 'DECEMBER SOLSTICE']];
+const JMIN = E.gregToJdn(1, 1, 1), JMAX = E.gregToJdn(2200, 12, 31), CHI_RULES = E.gregToJdn(1645, 1, 28);
+
+// ------------------------------------------------------------------ geometry
+const lamCache = new Map();
+function lamDay(J) {                                   // Sun's apparent longitude at 00:00 UT of civil day J
+  let v = lamCache.get(J);
+  if (v === undefined) { v = E.sunLon(J - 0.5); if (lamCache.size > 8000) lamCache.clear(); lamCache.set(J, v); }
+  return v;
+}
+const xy = (r, a) => { const t = a * Math.PI / 180; return [r * Math.sin(t), -r * Math.cos(t)]; };
+const n1 = v => (Math.round(v * 10) / 10).toString();
+function sector(r0, r1, a, b) {
+  const L = b - a > 180 ? 1 : 0, p = xy(r1, a), q = xy(r1, b), s = xy(r0, b), t = xy(r0, a);
+  return `M${n1(p[0])} ${n1(p[1])}A${r1} ${r1} 0 ${L} 1 ${n1(q[0])} ${n1(q[1])}L${n1(s[0])} ${n1(s[1])}A${r0} ${r0} 0 ${L} 0 ${n1(t[0])} ${n1(t[1])}Z`;
+}
+const radial = (r0, r1, a) => { const p = xy(r0, a), q = xy(r1, a); return `M${n1(p[0])} ${n1(p[1])}L${n1(q[0])} ${n1(q[1])}`; };
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+// ------------------------------------------------------------------ state
+const S = { ready: false, J: 0, hold: null, rot: 0, rotShown: 0, playing: false, playAcc: 0, intro: null, story: null, drag: null,
+  eq: [], eqDone: false, frame: 0, log: [], dirty: true, chartDirty: true, cursorDirty: true };
+
+function clampJ(J) { return Math.max(JMIN, Math.min(JMAX, J)); }
+function yearStart(cal, J) {                           // first day of the held calendar's year containing J
+  if (cal === 'greg') return E.gregToJdn(E.jdnToGreg(J).y, 1, 1);
+  if (cal === 'jul') return E.julToJdn(E.jdnToJul(J).y, 1, 1);
+  if (cal === 'chi') { const c = E.chinese(J); return E.chineseNewYear(c.cy); }
+  if (cal === 'isl') { if (J < E.ISL_EPOCH) return E.ISL_EPOCH; return E.islToJdn(E.jdnToIsl(J).y, 1, 1); }
+  const m = E.maya(J); return J - m.haab;
+}
+function rotFor(J, cal) { return cal ? -lamDay(yearStart(cal, J)) : 0; }
+
+function setJ(J, why) {
+  J = clampJ(J);
+  if (J !== S.J) { S.J = J; S.dirty = true; S.cursorDirty = true; }
+  S.rot = rotFor(S.J, S.hold);
+  if (why === 'user') { stopAuto(); markStory(null); }
+}
+function stopAuto() { if (S.intro) S.intro = null; if (S.playing) setPlay(false); }
+function setHold(cal) {
+  S.hold = cal; S.rot = rotFor(S.J, cal); S.dirty = true;
+  for (const b of document.querySelectorAll('.row')) b.setAttribute('aria-pressed', String(b.dataset.cal === cal));
+}
+
+// ------------------------------------------------------------------ the day in words
+function dayWords(J) {
+  const d = E.day(J), g = d.greg, j = d.jul, c = d.chi, m = d.maya;
+  const doy = J - E.gregToJdn(g.y, 1, 1) + 1, ylen = E.gregLeap(g.y) ? 366 : 365;
+  const out = {};
+  out.greg = [`${WDAY[d.wd]} ${g.d} ${MONTH[g.m - 1]} ${g.y}`,
+    (J < E.REFORM ? 'Not in use yet (from 15 Oct 1582), projected back · ' : '') + `day ${doy} of ${ylen} · leap 97 years in 400`];
+  const lag = -d.julLag;
+  out.jul = [`${j.d} ${MONTH[j.m - 1]} ${j.y}`,
+    (lag === 0 ? 'Same date as the Gregorian' : `${Math.abs(lag)} day${Math.abs(lag) === 1 ? '' : 's'} ${lag > 0 ? 'behind' : 'ahead of'} the Gregorian`) + ' · leap every 4th year'];
+  const gz = E.ganzhi(c.cy);
+  out.chi = [`${c.leap ? '闰' : ''}${CHI_M[c.m - 1]}${chiDay(c.d)} · ${STEM[gz % 10]}${BRANCH[gz % 12]}年`,
+    `${c.leap ? 'Leap ' : ''}month ${c.m}, day ${c.d} · year of the ${ANIMAL[gz % 12]}` + (J < CHI_RULES ? ' · modern rules, back-computed' : ' · new moons and solar terms, Beijing')];
+  out.isl = d.isl ? [`${d.isl.d} ${ISL[d.isl.m - 1]} ${d.isl.y} AH`, `Tabular · ${E.islLeap(d.isl.y) ? 355 : 354}-day year, no leap months`]
+    : ['—', 'Begins 16 July 622 (1 Muharram, year 1)'];
+  out.maya = [m.lc.join('.'), `${m.tzN} ${TZ[m.tzD]} · ${m.hd} ${HAAB[m.hm]} · the 365-day Haab never leaps`];
+  return out;
+}
+function dayData(J) {
+  const d = E.day(J);
+  return { J, wd: d.wd, greg: [d.greg.y, d.greg.m, d.greg.d], jul: [d.jul.y, d.jul.m, d.jul.d], chi: [d.chi.cy, d.chi.m, d.chi.leap ? 1 : 0, d.chi.d],
+    isl: d.isl ? [d.isl.y, d.isl.m, d.isl.d] : null, lc: d.maya.lc, tz: [d.maya.tzN, d.maya.tzD], haab: [d.maya.hm, d.maya.hd] };
+}
+
+// ------------------------------------------------------------------ wheel
+let LS = 1;                                            // labels grow when the wheel is drawn small (phones)
+function label(txt, r, a, rot, size, fill, extra = '') {
+  size = n1(size * LS);
+  const s = mod(a + rot, 360), flip = s > 90 && s < 270;
+  const tr = flip ? `rotate(${n1(a + 180)}) translate(0 ${r})` : `rotate(${n1(a)}) translate(0 ${-r})`;
+  return `<text transform="${tr}" font-size="${size}" fill="${fill}" text-anchor="middle" dominant-baseline="central" ${extra}>${esc(txt)}</text>`;
+}
+function monthName(cal, m) {
+  if (cal === 'greg' || cal === 'jul') return MON[m.m - 1];
+  if (cal === 'chi') return (m.leap ? '闰' : '') + CHI_M[m.m - 1];
+  if (cal === 'isl') return ISL_S[m.m - 1];
+  return HAAB[m.m].toUpperCase();
+}
+function wheelSVG() {
+  LS = Math.min(1.55, Math.max(1, 560 / (W.clientWidth || 560)));
+  const J = S.J, rot = S.rotShown, J0 = J - BACK, J1 = J + AHEAD;
+  const lt = lamDay(J);
+  const U = K => lt + (mod(lamDay(K) - lt + 180, 360) - 180);
+  let o = `<defs>
+    <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="${PAPER}"/><rect width="1.5" height="6" fill="#8d826d"/></pattern>
+    <pattern id="dots" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="${TINT.chi}"/><circle cx="4" cy="4" r="2.2" fill="${PINK}"/></pattern>
+    <pattern id="stripe" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)"><rect width="8" height="8" fill="${COL.isl}"/><rect width="3" height="8" fill="#0b7a50"/></pattern>
+  </defs>`;
+  o += `<circle r="${SKY1 + 3}" fill="${INK}"/>`;
+  o += `<g transform="rotate(${n1(rot)})">`;
+  // the sky: one turn of the Sun, 24 solar terms
+  o += `<circle r="${(SKY0 + SKY1) / 2}" fill="none" stroke="${SUN}" stroke-width="${SKY1 - SKY0}"/>`;
+  for (let k = 0; k < 24; k++) {
+    const a = k * 15;
+    o += `<path d="${radial(SKY0, k % 6 === 0 ? SKY0 + 36 : SKY0 + 14, a)}" stroke="${INK}" stroke-width="${k % 6 === 0 ? 3 : 1.6}"/>`;
+    o += label(TERMS[k], SKY0 + 25, a + 7.5, rot, 13, INK, 'class="cjk" font-weight="600"');
+  }
+  // a quarter-day name steps out of the way while the Sun stands on it; on small wheels it stays inside the rim
+  const sunA = U(J);
+  for (const [a, t] of CARD) if (Math.abs(mod(a - sunA + 180, 360) - 180) > 14) o += label(t, SKY0 + 49, a, rot, 13.5 * Math.min(1, 1.2 / LS), INK, 'font-weight="900" letter-spacing="1.6"');
+  // calendar rings
+  o += `<circle r="${SKY0 - 3}" fill="${PAPER}"/>`;
+  for (const [cal, r0, r1] of RINGS) {
+    const ms = E.monthsIn(cal, J0, J1), rm = (r0 + r1) / 2;
+    o += `<g data-ring="${cal}">`;
+    if (!ms.length) o += `<path d="${sector(r0, r1, U(J0), U(J1))}" fill="none" stroke="${INK}" stroke-width="1.2" stroke-dasharray="3 5"/>`;
+    for (const m of ms) {
+      const s = Math.max(m.start, J0), e = Math.min(m.end, J1);
+      if (e <= s) continue;
+      let parts = [[s, e, false]];
+      if (cal === 'greg' && s < E.REFORM && e > E.REFORM) parts = [[s, E.REFORM, true], [E.REFORM, e, false]];
+      else if (cal === 'greg' && e <= E.REFORM) parts = [[s, e, true]];
+      const alt = cal === 'maya' ? m.m % 2 === 0 : m.m % 2 === 1;
+      for (const [ps, pe, ghost] of parts) {
+        let fill = alt ? COL[cal] : TINT[cal];
+        if (cal === 'chi' && m.leap) fill = 'url(#dots)';
+        if (cal === 'isl' && m.m === 9) fill = 'url(#stripe)';
+        if (cal === 'maya' && m.m === 18) fill = INK;
+        if (ghost) fill = 'url(#hatch)';
+        o += `<path d="${sector(r0, r1, U(ps), U(pe))}" fill="${fill}" stroke="${PAPER}" stroke-width="1.6"/>`;
+      }
+      const a = U(s), b = U(e);
+      const txt0 = monthName(cal, m), cjk0 = cal === 'chi', sz0 = cjk0 ? 15 : cal === 'maya' ? 11 : cal === 'isl' ? 11.5 : 14;
+      const need = ((cjk0 ? txt0.length * sz0 * 1.02 : txt0.length * sz0 * 0.66 + txt0.length) + 8) * LS;
+      if ((b - a) * Math.PI / 180 * rm > need) {
+        const ghost = cal === 'greg' && (s + e) / 2 < E.REFORM;
+        const solid = !ghost && (alt || (cal === 'isl' && m.m === 9) || (cal === 'maya' && m.m === 18));
+        const fill = ghost ? INK : solid ? (cal === 'maya' && m.m === 18 ? '#fff' : ON[cal]) : INK;
+        const txt = txt0, cjk = cjk0, size = sz0;
+        o += label(txt, rm, (a + b) / 2, rot, size, fill, `font-weight="${cjk ? 600 : 800}" ${cjk ? 'class="cjk"' : 'letter-spacing="1"'}${ghost ? ` stroke="${PAPER}" stroke-width="3.5" paint-order="stroke"` : ''}`);
+      }
+      if (m.ny && m.start >= J0 && m.start < J1) {
+        o += `<path d="${radial(r0 - 3, r1 + 3, U(m.start))}" stroke="${INK}" stroke-width="4.5"/>`;
+      }
+    }
+    // the ring's name sits in the seam, opposite today
+    const gap0 = U(J1), gap1 = U(J0) + 360;
+    o += label(NAME[cal], rm, (gap0 + gap1) / 2, rot, cal === 'maya' ? 10 : 11, INK, 'font-weight="900" letter-spacing="1.4"');
+    o += `</g>`;
+  }
+  // the March equinox meridian (what the chart reads off)
+  o += `<path d="${radial(HUB + 2, SKY0, 0)}" stroke="${INK}" stroke-width="1.6" stroke-dasharray="5 4"/>`;
+  // today: a slot through every ring, then the hand and the Sun
+  const a0 = U(J), a1 = Math.max(U(J + 1), a0 + 1.4), am = (a0 + a1) / 2;
+  o += `<path d="${sector(HUB + 3, SKY0 - 3, a0, a1)}" fill="${PAPER}" stroke="${INK}" stroke-width="1.8"/>`;
+  o += `<path d="${radial(HUB + 3, SKY0 + 4, am)}" stroke="${INK}" stroke-width="2.4"/>`;
+  const [sx, sy] = xy((SKY0 + SKY1) / 2, am);
+  o += `<g transform="translate(${n1(sx)} ${n1(sy)}) rotate(${n1(am)})" id="sun">`;
+  for (let k = 0; k < 12; k++) { const t = k * 30; o += `<path d="${radial(31, 41, t)}" stroke="${INK}" stroke-width="3.2" stroke-linecap="round"/>`; }
+  o += `<circle cx="4" cy="4" r="25" fill="${PINK}"/><circle r="25" fill="${SUN}" stroke="${INK}" stroke-width="3.4"/></g>`;
+  o += `</g>`;
+  // hub (does not turn)
+  const d = E.day(J), g = d.greg;
+  o += `<circle r="${HUB}" fill="${PAPER}" stroke="${INK}" stroke-width="3.5"/>`;
+  o += `<text class="yr" y="-6" font-size="${g.y >= 1000 ? 50 : 56}" text-anchor="middle" dominant-baseline="central" fill="${INK}">${g.y}</text>`;
+  o += `<text y="33" font-size="15" font-weight="800" letter-spacing="1.4" text-anchor="middle" fill="${INK}">${g.d} ${MON[g.m - 1]} · ${WDAY[d.wd].slice(0, 3).toUpperCase()}</text>`;
+  o += `<text y="-50" font-size="11" font-weight="800" letter-spacing="1.6" text-anchor="middle" fill="${INK}">${S.hold ? 'HOLDING ' + NAME[S.hold] : 'SKY HELD STILL'}</text>`;
+  // the 1582 stamp
+  if (Math.abs(J - E.REFORM) <= 40) {
+    o += `<g transform="translate(-205 -248) rotate(-14)"><rect x="-74" y="-21" width="148" height="42" rx="6" fill="${PINK}" stroke="${INK}" stroke-width="3"/>` +
+      `<text y="1" font-size="22" font-weight="900" text-anchor="middle" dominant-baseline="central" fill="#fff" letter-spacing="1">−10 DAYS</text></g>`;
+  }
+  return o;
+}
+
+// ------------------------------------------------------------------ the drift chart: the March equinox, year by year
+const CX0 = 96, CX1 = 630, STRIP = [['greg', 20], ['jul', 59], ['chi', 98], ['isl', 137], ['maya', 176]], SH = 35, AX = 215;
+const cx = Y => CX0 + (Y - 1) / 2199 * (CX1 - CX0);
+const marchDay = (m, d) => m === 3 ? d : m === 2 ? d - 28 : m === 4 ? 31 + d : NaN;
+function eqValue(cal, q) {
+  if (cal === 'greg') return marchDay(q.greg.m, q.greg.d);
+  if (cal === 'jul') return marchDay(q.jul.m, q.jul.d);
+  if (cal === 'chi') return (q.chi.m - 2) * 30 + q.chi.d;
+  if (cal === 'isl') return q.isl ? (q.isl.m - 1) * 29.5 + q.isl.d : NaN;
+  return q.haab;
+}
+const RANGE = { greg: [18, 23], jul: [4, 24], chi: [0, 30], isl: [1, 354], maya: [0, 364] };
+const RANGE_TXT = { greg: '19–22 Mar', jul: '5–23 Mar', chi: 'month 2 (or 1)', isl: 'any month', maya: 'any month' };
+function cy(cal, v) { const [lo, hi] = RANGE[cal], top = STRIP.find(s => s[0] === cal)[1]; return top + 3 + (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * (SH - 6); }
+function computeEq(upTo) {
+  while (S.eq.length < 2200 && S.eq.length < upTo) S.eq.push(E.equinoxIn(S.eq.length + 1));
+  if (S.eq.length === 2200 && !S.eqDone) { S.eqDone = true; S.chartDirty = true; }   // the 11,000 dots are drawn once, when all are known
+}
+function chartSVG() {
+  let o = '';
+  for (const [cal, top] of STRIP) {
+    o += `<rect x="${CX0 - 2}" y="${top}" width="${CX1 - CX0 + 4}" height="${SH}" fill="${cal === 'greg' ? '#efe4cc' : '#efe4cc'}" opacity="${STRIP.findIndex(s => s[0] === cal) % 2 ? 0.55 : 1}"/>`;
+    o += `<text x="0" y="${top + 13}" font-size="11.5" font-weight="900" letter-spacing="1.2" fill="${cal === 'chi' ? '#d81b74' : cal === 'maya' ? '#d45b00' : COL[cal]}">${NAME[cal]}</text>`;
+    o += `<text x="0" y="${top + 27}" font-size="11" font-weight="600" fill="${INK}">${RANGE_TXT[cal]}</text>`;
+    let solid = '', ghost = '';
+    for (let i = 0; i < S.eq.length; i++) {
+      const Y = i + 1, q = S.eq[i], v = eqValue(cal, q);
+      if (!isFinite(v)) continue;
+      const g = (cal === 'greg' && Y < 1583) || (cal === 'chi' && Y < 1645);
+      const p = `M${n1(cx(Y) - 0.6)} ${n1(cy(cal, v) - 0.6)}h1.3v1.3h-1.3z`;
+      if (g) ghost += p; else solid += p;
+    }
+    if (ghost) o += `<path d="${ghost}" fill="${TINT[cal] === TINT.greg ? '#a89c86' : TINT[cal]}"/>`;
+    if (solid) o += `<path d="${solid}" fill="${COL[cal]}"/>`;
+  }
+  // axis
+  o += `<path d="M${CX0} ${AX + .5}H${CX1}" stroke="${INK}" stroke-width="1.5"/>`;
+  for (const Y of [1, 500, 1000, 1500, 2000, 2200]) {
+    o += `<path d="M${n1(cx(Y))} ${AX}V${AX + 5}" stroke="${INK}" stroke-width="1.5"/><text x="${n1(cx(Y))}" y="${AX + 17}" font-size="11" font-weight="700" text-anchor="${Y === 1 ? 'start' : Y === 2200 ? 'end' : 'middle'}" fill="${INK}">${Y === 1 ? 'AD 1' : Y}</text>`;
+  }
+  for (const [Y, t] of [[325, '325'], [622, '622'], [1582, '1582'], [1645, '1645']]) {
+    o += `<path d="M${n1(cx(Y))} ${AX}V${AX + 4}" stroke="${INK}" stroke-width="1"/>`;
+  }
+  if (!S.eqDone) o += `<text x="${CX1}" y="12" font-size="11" font-weight="700" text-anchor="end" fill="${INK}" opacity=".7">plotting 2,200 years…</text>`;
+  return o;
+}
+function cursorSVG() {
+  const g = E.jdnToGreg(S.J), yf = g.y + (S.J - E.gregToJdn(g.y, 1, 1)) / 365.25, x = cx(Math.max(1, Math.min(2200, yf)));
+  let o = `<path d="M${n1(x)} 15V${AX}" stroke="${PINK}" stroke-width="2.4"/>`;
+  const q = S.eq[g.y - 1];
+  if (q) for (const [cal] of STRIP) { const v = eqValue(cal, q); if (isFinite(v)) o += `<circle cx="${n1(cx(g.y))}" cy="${n1(cy(cal, v))}" r="4.2" fill="#fff" stroke="${INK}" stroke-width="2"/>`; }
+  const tx = Math.max(CX0 + 22, Math.min(CX1 - 22, x));
+  o += `<rect x="${n1(tx - 24)}" y="0" width="48" height="15" rx="3" fill="${PINK}"/><text x="${n1(tx)}" y="11.5" font-size="11.5" font-weight="900" text-anchor="middle" fill="#fff">${g.y}</text>`;
+  return o;
+}
+
+// ------------------------------------------------------------------ text rows, caption
+let lastWords = null;
+function renderRows() {
+  const w = dayWords(S.J), key = JSON.stringify(w);
+  if (key === lastWords) return; lastWords = key;
+  for (const c of E.CALS) { $('#d-' + c).textContent = w[c][0]; $('#s-' + c).textContent = w[c][1]; }
+}
+const STORIES = {
+  nicaea: { J: () => E.julToJdn(325, 3, 20), hold: null, text: 'AD 325, the Council of Nicaea: Easter is reckoned from the spring equinox, taken as 21 March. That year the Sun crossed it on 20 March (Julian). The Julian year runs 11 minutes long, so by 1582 the equinox had slid to 10 March.' },
+  reform: { J: () => E.REFORM, hold: null, text: 'Rome, 1582: Thursday 4 October was followed by Friday 15 October. Ten dates were skipped to bring the equinox back near 21 March, and from then on three leap days in every 400 years are dropped.' },
+  ramadan: { J: () => E.islToJdn(1436, 9, 1), hold: 'isl', text: '1 Ramadan 1436 fell on 18 June 2015, 3 days before the June solstice. Twelve lunar months make 354 or 355 days, so Ramadan comes about 11 days earlier each year and laps the seasons in 32.6 years. Press play: the Islamic ring stays put and the sky turns.' },
+  leap: { J: () => E.gregToJdn(2025, 7, 25), hold: 'chi', text: 'Chinese year 2025 had two sixth months. The second, 闰六月 (25 Jul – 22 Aug), holds no principal solar term: 大暑 came on 22 Jul, before it began, and 处暑 on 23 Aug, the day after it ended. That gap is what makes it the leap month.' },
+  maya: { J: () => E.gregToJdn(2012, 12, 21), hold: 'maya', text: '21 December 2012: the Long Count rolled over to 13.0.0.0.0, 4 Ajaw 3 K’ank’in, 1,872,000 days after its zero date in 3114 BC. The world went on. The 365-day Haab never leaps, so it slides a day every four years and laps the Sun in about 1,507 years.' },
+  today: { J: () => todayJ(), hold: null, text: 'Today. Turn the wheel, or tap a calendar’s name to hold it still and let the sky turn instead.' },
+};
+const DEFAULT_CAPTION = 'Turn the wheel to walk the Sun through the year. Tap a calendar’s name to hold it still and let the sky turn instead.';
+function todayJ() { const t = new Date(); return E.gregToJdn(t.getFullYear(), t.getMonth() + 1, t.getDate()); }
+function markStory(name) {
+  S.story = name;
+  for (const b of document.querySelectorAll('[data-story]')) b.setAttribute('aria-pressed', String(b.dataset.story === name));
+  $('#caption').textContent = name ? STORIES[name].text : DEFAULT_CAPTION;
+}
+function story(name) {
+  stopAuto(); const st = STORIES[name];
+  S.J = clampJ(st.J()); setHold(st.hold); markStory(name); S.dirty = true; S.cursorDirty = true;
+  logEv('story:' + name);
+}
+
+// ------------------------------------------------------------------ play / intro
+function setPlay(on) {
+  S.playing = on; S.playAcc = 0;
+  const b = $('#play'); b.setAttribute('aria-pressed', String(on)); b.textContent = on ? '❚❚ Pause' : '▶ Play the years';
+  if (on) { S.intro = null; markStory(S.story); }
+}
+function stepYears(n) {
+  const g = E.jdnToGreg(S.J); let y = g.y + n;
+  if (y > 2200) y = 1;
+  const d = Math.min(g.d, g.m === 2 && !E.gregLeap(y) ? 28 : 31);
+  S.J = E.gregToJdn(y, g.m, d); S.rot = rotFor(S.J, S.hold); S.dirty = true; S.cursorDirty = true;
+}
+function tick(dt) {
+  S.frame++;
+  if (!S.eqDone) computeEq(S.eq.length + (FIXED ? 2200 : 240));
+  if (S.intro) {
+    const it = S.intro; it.t += dt;
+    const u = Math.min(1, it.t / it.dur), e = u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+    const y = Math.round(it.y0 + (it.y1 - it.y0) * e), g = E.jdnToGreg(it.J1);
+    const J = u >= 1 ? it.J1 : E.gregToJdn(y, g.m, Math.min(g.d, 28));
+    if (J !== S.J) { S.J = J; S.rot = rotFor(J, S.hold); S.dirty = true; S.cursorDirty = true; }
+    if (u >= 1) { S.intro = null; logEv('intro-end'); }
+  } else if (S.playing) {
+    S.playAcc += dt * 12;                              // twelve years a second
+    if (S.playAcc >= 1) { const n = fl(S.playAcc); S.playAcc -= n; stepYears(n); }
+  }
+  // the wheel turns toward its target the short way round
+  const dr = mod(S.rot - S.rotShown + 180, 360) - 180;
+  if (Math.abs(dr) > 0.01) { S.rotShown = FIXED || RM ? S.rot : S.rotShown + dr * Math.min(1, dt * 9); if (Math.abs(mod(S.rot - S.rotShown + 180, 360) - 180) < 0.02) S.rotShown = S.rot; S.dirty = true; }
+}
+function render() {
+  if (S.dirty) { W.innerHTML = wheelSVG(); renderRows(); S.dirty = false; }
+  if (S.chartDirty) { CHART.innerHTML = chartSVG(); S.chartDirty = false; S.cursorDirty = true; }
+  if (S.cursorDirty) { CUR.innerHTML = cursorSVG(); S.cursorDirty = false; }
+}
+
+// ------------------------------------------------------------------ log for the offline replay
+function logEv(ev) {
+  const J0 = S.J - BACK, J1 = S.J + AHEAD, months = {};
+  for (const c of E.CALS) months[c] = E.monthsIn(c, J0, J1).map(m => [m.start, m.end, m.m, m.leap ? 1 : 0]);
+  S.log.push({ ev, J: S.J, hold: S.hold, rot: S.rot, sun: lamDay(S.J), day: dayData(S.J), words: dayWords(S.J), months,
+    eq: S.eq[E.jdnToGreg(S.J).y - 1] ? (q => [q.t, q.J, q.chi.m, q.chi.leap ? 1 : 0, q.chi.d])(S.eq[E.jdnToGreg(S.J).y - 1]) : null });
+  if (S.log.length > 300) S.log.shift();
+}
+
+// ------------------------------------------------------------------ input
+function svgPoint(svg, e) { const r = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal; return [vb.x + (e.clientX - r.left) / r.width * vb.width, vb.y + (e.clientY - r.top) / r.height * vb.height]; }
+const ang = (x, y) => Math.atan2(x, -y) * 180 / Math.PI;
+W.addEventListener('pointerdown', e => {
+  const [x, y] = svgPoint(W, e); if (Math.hypot(x, y) < HUB * 0.6) return;
+  stopAuto(); markStory(null);
+  S.drag = { id: e.pointerId, a: ang(x, y), acc: 0, J0: S.J };
+  try { W.setPointerCapture(e.pointerId); } catch (_) {}
+  e.preventDefault();
+});
+W.addEventListener('pointermove', e => {
+  const d = S.drag; if (!d || d.id !== e.pointerId) return;
+  const [x, y] = svgPoint(W, e), a = ang(x, y);
+  d.acc += mod(a - d.a + 180, 360) - 180; d.a = a;
+  setJ(d.J0 + Math.round(d.acc * 365.2422 / 360));
+});
+const endDrag = e => { if (S.drag && S.drag.id === e.pointerId) { S.drag = null; logEv('turn'); } };
+W.addEventListener('pointerup', endDrag); W.addEventListener('pointercancel', endDrag);
+W.addEventListener('keydown', e => {
+  const k = e.key, step = { ArrowRight: 1, ArrowLeft: -1, PageDown: 30, PageUp: -30 }[k];
+  if (step) { setJ(S.J + step, 'user'); logEv('key'); e.preventDefault(); }
+  else if (k === 'ArrowUp' || k === 'ArrowDown') { stopAuto(); markStory(null); stepYears(k === 'ArrowUp' ? 1 : -1); logEv('key'); e.preventDefault(); }
+  else if (k === 'Home') { setJ(todayJ(), 'user'); logEv('key'); e.preventDefault(); }
+});
+let chartDrag = null;
+function chartTo(e) {
+  const [x] = svgPoint(CHART, e), Y = Math.max(1, Math.min(2200, Math.round(1 + (x - CX0) / (CX1 - CX0) * 2199)));
+  const g = E.jdnToGreg(S.J), d = Math.min(g.d, g.m === 2 && !E.gregLeap(Y) ? 28 : 31);
+  setJ(E.gregToJdn(Y, g.m, d), 'user');
+}
+CHART.addEventListener('pointerdown', e => { chartDrag = e.pointerId; try { CHART.setPointerCapture(e.pointerId); } catch (_) {} chartTo(e); e.preventDefault(); });
+CHART.addEventListener('pointermove', e => { if (chartDrag === e.pointerId) chartTo(e); });
+const endChart = e => { if (chartDrag === e.pointerId) { chartDrag = null; logEv('scrub'); } };
+CHART.addEventListener('pointerup', endChart); CHART.addEventListener('pointercancel', endChart);
+for (const b of document.querySelectorAll('.row')) b.addEventListener('click', () => { stopAuto(); markStory(null); setHold(S.hold === b.dataset.cal ? null : b.dataset.cal); logEv('hold'); });
+for (const b of document.querySelectorAll('[data-story]')) b.addEventListener('click', () => story(b.dataset.story));
+$('#play').addEventListener('click', () => { setPlay(!S.playing); logEv(S.playing ? 'play' : 'pause'); });
+$('.what-body .x').addEventListener('click', () => { $('details.what').open = false; });
+
+// ------------------------------------------------------------------ boot
+function boot() {
+  const qd = Q.get('d'), hold = Q.get('hold');
+  let J = FIXED ? E.REFORM : todayJ();
+  if (qd && /^\d{1,4}-\d{1,2}-\d{1,2}$/.test(qd)) { const [y, m, d] = qd.split('-').map(Number); J = E.gregToJdn(y, m, d); }
+  S.J = clampJ(J);
+  if (hold && E.CALS.includes(hold)) setHold(hold);
+  S.rot = S.rotShown = rotFor(S.J, S.hold);
+  markStory(FIXED && !qd ? 'reform' : null);
+  if (FIXED || RM) computeEq(2200);
+  else if (!qd) { const g = E.jdnToGreg(S.J); S.intro = { t: 0, dur: 7.5, y0: g.y - 560, y1: g.y, J1: S.J }; S.J = E.gregToJdn(g.y - 560, g.m, Math.min(g.d, 28)); S.rot = S.rotShown = rotFor(S.J, S.hold); }
+  S.dirty = S.chartDirty = true;
+  render(); S.ready = true; logEv('boot');
+  window.__frame = 0; window.__state = api.state();
+}
+function loop() {
+  requestAnimationFrame(loop);
+  const now = performance.now(), dt = Math.min(0.1, (now - (loop.t || now)) / 1000); loop.t = now;
+  tick(dt); render();
+}
+const api = {
+  state() {
+    if (!S.ready) return { ready: false };
+    return { ready: true, J: S.J, greg: E.jdnToGreg(S.J), hold: S.hold, rot: S.rot, rotShown: S.rotShown, playing: S.playing, intro: !!S.intro,
+      story: S.story, eqYears: S.eq.length, eqDone: S.eqDone, sun: lamDay(S.J), window: [S.J - BACK, S.J + AHEAD], frame: S.frame,
+      day: dayData(S.J), words: dayWords(S.J), log: S.log.slice() };
+  },
+  setDate(y, m, d) { setJ(E.gregToJdn(y, m, d), 'user'); logEv('api'); render(); },
+  setJ(J) { setJ(J, 'user'); logEv('api'); render(); },
+  hold(cal) { setHold(cal || null); logEv('hold'); render(); },
+  story(n) { story(n); render(); },
+  play(on) { setPlay(!!on); render(); },
+  engine: E,
+};
+window.calwheel = api;
+window.step = n => { for (let i = 0; i < (n || 1); i++) tick(1 / 60); render(); window.__frame = S.frame; window.__state = api.state(); return S.frame; };
+const go = () => { boot(); if (!FIXED) requestAnimationFrame(loop); };
+if (FIXED) Promise.all(['900 20px Gabarito', '800 20px Gabarito', '600 20px Gabarito', '20px Bungee'].map(f => document.fonts.load(f))).then(() => document.fonts.ready).then(go, go);
+else go();
+})();
+
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+ "slug": "world-calendars",
+ "title": "Calendar Wheel",
+ "no": "078",
+ "date": "2026-12-16",
+ "kind": "Calendars · Sun, Moon, leap rules",
+ "blurb": "Five calendars on one turning wheel: Gregorian, Julian, Chinese, Islamic and Maya. Drag across 2,200 years and watch the Julian equinox slide from 23 March to 5 March, a Chinese leap month open where no solar term lands, and Ramadan lap the seasons every 32.6 years. Hold any ring still and let the sky turn.",
+ "color": "#ff3f97",
+ "exhibit": "calendarWheel",
+ "lane": "web"
+}
