@@ -31,6 +31,7 @@ body {
   color: var(--text); font: 400 15px/1.5 var(--sans); overflow: hidden; -webkit-font-smoothing: antialiased;
 }
 body.fixed *, body.fixed *::before, body.fixed *::after { transition: none !important; animation: none !important; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
 a { color: inherit; }
 button { font: inherit; color: inherit; cursor: pointer; }
 button:focus-visible, input:focus-visible, summary:focus-visible, canvas:focus-visible { outline: 2px solid var(--ph); outline-offset: 3px; }
