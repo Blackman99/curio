@@ -1,0 +1,1086 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Polyrhythm Scope · Curio</title>
+<meta name="description" content="Three players share one bar: 3, 4 and 5 beats. Speed the bar up past about thirty times a second and the taps stop being rhythm: they become a C major chord. Euclidean rhythms from Toussaint's 2005 table, synthesised live.">
+<meta property="og:title" content="Polyrhythm Scope · Curio">
+<meta property="og:description" content="3 against 4 against 5, sped up until the rhythm turns into a chord. A phosphor scope you can play.">
+<meta property="og:image" content="https://blackman99.github.io/curio/polyrhythm-pendulum/og.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Polyrhythm Scope · Curio">
+<meta name="twitter:description" content="3 against 4 against 5, sped up until the rhythm turns into a chord. A phosphor scope you can play.">
+<meta name="twitter:image" content="https://blackman99.github.io/curio/polyrhythm-pendulum/og.png">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Doto:wght@600;800;900&family=Rethink+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ground: #030604; --glass: #050b07; --ph: #90fcb4; --ph-mid: #55d98c; --ph-dim: #2c6646; --hot: #effff4;
+  --text: #cfe8d7; --muted: #7d9e89; --line: #173523;
+  --S: min(610px, calc(100vh - 292px), calc(100vw - 40px));
+  --dot: 'Doto', ui-monospace, monospace; --sans: 'Rethink Sans', system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: radial-gradient(ellipse 70% 60% at 50% 38%, #0a1a10 0%, #050c07 45%, var(--ground) 80%);
+  color: var(--text); font: 400 15px/1.5 var(--sans); overflow: hidden; -webkit-font-smoothing: antialiased;
+}
+body.fixed *, body.fixed *::before, body.fixed *::after { transition: none !important; animation: none !important; }
+a { color: inherit; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, input:focus-visible, summary:focus-visible, canvas:focus-visible { outline: 2px solid var(--ph); outline-offset: 3px; }
+
+.head { position: absolute; left: 36px; top: 26px; width: 330px; z-index: 2; }
+.back { display: inline-block; text-decoration: none; color: var(--muted); font-size: 14px; letter-spacing: .02em; padding: 4px 0; }
+.back:hover { color: var(--ph); }
+.kicker { margin: 14px 0 6px; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+h1 { margin: 0; font: 900 46px/0.98 var(--dot); color: var(--ph); letter-spacing: .01em; text-shadow: 0 0 18px rgba(144,252,180,.35); }
+.lede { margin: 14px 0 0; font-size: 15.5px; line-height: 1.5; color: var(--text); }
+.lede b { color: var(--hot); font-weight: 700; }
+
+.corner { position: absolute; right: 28px; top: 26px; z-index: 5; display: flex; gap: 10px; align-items: flex-start; }
+#sound { border: 1px solid var(--ph-dim); background: rgba(10, 28, 17, .75); border-radius: 999px; padding: 8px 16px 8px 14px;
+  font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 8px; color: var(--text); }
+#sound svg { width: 18px; height: 18px; }
+#sound[data-state="off"] { border-color: var(--ph); color: var(--hot); box-shadow: 0 0 0 0 rgba(144,252,180,.5); animation: beckon 2.4s ease-out infinite; }
+#sound[data-state="on"] { color: var(--ph); }
+#sound[disabled] { opacity: .5; cursor: default; animation: none; }
+@keyframes beckon { 0% { box-shadow: 0 0 0 0 rgba(144,252,180,.45); } 70% { box-shadow: 0 0 0 14px rgba(144,252,180,0); } 100% { box-shadow: 0 0 0 0 rgba(144,252,180,0); } }
+details.what > summary { list-style: none; border: 1px solid var(--line); border-radius: 999px; padding: 8px 15px; font-size: 14px; color: var(--muted); cursor: pointer; background: rgba(5, 12, 8, .7); }
+details.what > summary::-webkit-details-marker { display: none; }
+details.what[open] > summary { color: var(--ph); border-color: var(--ph-dim); }
+.what-body { position: fixed; right: 24px; top: 74px; width: min(470px, calc(100vw - 32px)); max-height: calc(100vh - 100px); overflow: auto;
+  background: #07110b; border: 1px solid var(--ph-dim); border-radius: 14px; padding: 18px 22px 20px; font-size: 14px; line-height: 1.55; color: var(--text);
+  box-shadow: 0 24px 60px rgba(0,0,0,.6); }
+.what-body h2 { font: 800 20px/1.1 var(--dot); color: var(--ph); margin: 2px 0 10px; }
+.what-body h3 { font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 16px 0 4px; }
+.what-body p { margin: 6px 0; }
+.what-body ul { margin: 6px 0; padding-left: 18px; }
+.what-body li { margin: 3px 0; }
+.what-body .x { position: absolute; right: 10px; top: 8px; border: 0; background: none; font-size: 22px; color: var(--muted); padding: 2px 8px; }
+
+.device { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); width: var(--S); display: flex; flex-direction: column; align-items: center; }
+.dial { position: relative; width: var(--S); height: var(--S); }
+#wheel { width: 100%; height: 100%; display: block; border-radius: 50%; touch-action: manipulation; cursor: pointer; }
+#hint { position: absolute; left: 0; right: 0; bottom: -2px; margin: 0; text-align: center; font-size: 12.5px; color: var(--muted); pointer-events: none; opacity: 0; transition: opacity .6s; }
+#hint.on { opacity: 1; }
+.scope { margin-top: 12px; width: max(var(--S), 600px); height: 92px; display: flex; border: 1px solid var(--line); border-radius: 12px; overflow: hidden;
+  background: linear-gradient(#040a06, #020503); box-shadow: inset 0 0 24px rgba(0,0,0,.8), 0 0 0 4px rgba(10, 20, 14, .6); }
+.read { flex: 0 0 224px; padding: 9px 14px 8px; border-right: 1px solid var(--line); display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+#reg { margin: 0; font-size: 11.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+#chord { margin: 1px 0 1px; font: 900 25px/1.05 var(--dot); font-size: var(--cfs, 25px); color: var(--ph); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 0 12px rgba(144,252,180,.35); }
+#detail { margin: 0; font-size: 12.5px; line-height: 1.3; color: var(--text); }
+.wavebox { position: relative; flex: 1 1 auto; min-width: 0; }
+#wave { width: 100%; height: 100%; display: block; }
+#span { position: absolute; right: 6px; top: 5px; margin: 0; font-size: 11px; color: var(--muted); letter-spacing: .04em; background: rgba(2,5,3,.88); padding: 1px 6px; border-radius: 4px; }
+
+.tray { margin-top: 12px; width: max(var(--S), 600px); display: flex; align-items: center; gap: 14px; }
+.chips { display: flex; gap: 6px; flex: 0 0 auto; }
+.chip { display: flex; align-items: center; border: 1px solid var(--line); border-radius: 10px; background: rgba(6, 16, 10, .8); height: 44px; }
+.chip button { border: 0; background: none; width: 20px; height: 42px; font-size: 16px; color: var(--muted); padding: 0; }
+.chip button:hover { color: var(--ph); }
+.chip .val { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 28px; line-height: 1; }
+.chip svg { width: 18px; height: 18px; display: block; }
+.chip .num { font: 800 16px/1 var(--dot); color: var(--hot); margin-top: 2px; white-space: nowrap; }
+.lever { position: relative; flex: 1 1 auto; min-width: 140px; padding-top: 14px; }
+#tempo { -webkit-appearance: none; appearance: none; width: 100%; height: 22px; background: transparent; margin: 0; cursor: pointer; }
+#tempo::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, #1b3a28 0 var(--z1, 30%), #2f7a52 var(--z1, 30%) var(--z2, 55%), var(--ph-mid) var(--z2, 55%) 100%); }
+#tempo::-moz-range-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, #1b3a28 0 var(--z1, 30%), #2f7a52 var(--z1, 30%) var(--z2, 55%), var(--ph-mid) var(--z2, 55%) 100%); }
+#tempo::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; margin-top: -8px; border-radius: 50%; background: var(--hot); border: 3px solid var(--ph-mid); box-shadow: 0 0 12px rgba(144,252,180,.7); }
+#tempo::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: var(--hot); border: 3px solid var(--ph-mid); box-shadow: 0 0 12px rgba(144,252,180,.7); }
+#rate { position: absolute; left: 0; top: -4px; margin: 0; font-size: 12px; color: var(--hot); white-space: nowrap; transform: translateX(-50%); pointer-events: none; font-variant-numeric: tabular-nums; }
+.zones { position: relative; height: 16px; font-size: 11px; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
+.zones span { position: absolute; top: 1px; white-space: nowrap; }
+#z0 { left: 0; } #z1 { transform: translateX(-50%); } #z2 { right: 0; color: var(--ph); }
+#speed { flex: 0 0 auto; height: 44px; border-radius: 10px; border: 1px solid var(--ph); background: rgba(144,252,180,.12); color: var(--hot); padding: 0 16px; font-weight: 700; font-size: 14.5px; white-space: nowrap; }
+#speed:hover { background: rgba(144,252,180,.2); }
+#speed[aria-pressed="true"] { background: var(--ph); color: #03170b; }
+.presets { margin-top: 10px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: center; }
+.presets .lab { font-size: 12px; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; margin-right: 4px; }
+.presets button { border: 1px solid var(--line); background: none; border-radius: 999px; padding: 5px 13px; font-size: 13.5px; color: var(--text); }
+.presets button:hover { border-color: var(--ph-dim); color: var(--ph); }
+.presets button[aria-pressed="true"] { border-color: var(--ph); color: var(--ph); background: rgba(144,252,180,.08); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+body.og .corner, body.og .tray, body.og .presets, body.og #hint { display: none; }
+body.og { --S: 610px; }
+body.og .device { left: 61%; top: 22px; }
+body.og .head { left: 48px; top: 40px; width: 400px; }
+body.og h1 { font-size: 64px; } body.og .kicker { font-size: 14px; } body.og .lede { font-size: 18px; }
+@media (max-width: 1080px) and (min-width: 761px) {
+  .head { width: 260px; left: 24px; } h1 { font-size: 36px; } .lede { font-size: 14px; }
+}
+@media (max-width: 760px) {
+  :root { --S: min(calc(100vw - 24px), 440px); }
+  body { overflow-x: hidden; overflow-y: auto; }
+  .head { position: static; width: auto; padding: 14px 16px 0; }
+  .kicker { margin-top: 8px; }
+  h1 { font-size: 34px; } h1 br { display: none; }
+  .lede { font-size: 14.5px; margin-top: 8px; }
+  .corner { position: static; padding: 12px 16px 0; }
+  details.what > summary { padding: 6px 12px; font-size: 13px; }
+  #sound { padding: 6px 12px 6px 10px; font-size: 13px; }
+  .what-body { right: 12px; top: 56px; }
+  .device { position: static; transform: none; margin: 12px auto 24px; }
+  .scope, .tray { width: var(--S); }
+  .scope { height: auto; flex-direction: column; }
+  .read { flex: none; border-right: 0; border-bottom: 1px solid var(--line); }
+  .wavebox { height: 78px; }
+  .tray { flex-wrap: wrap; gap: 10px; }
+  .lever { order: -1; flex: 1 1 100%; }
+  .chips { flex: 1 1 auto; }
+  .chips { flex: 1 1 100%; }
+  .chip { flex: 1 1 0; justify-content: space-between; }
+  .chip { min-width: 0; }
+  .chip button { width: 30px; flex: 0 0 30px; font-size: 18px; }
+  .chip .val { min-width: 22px; }
+  #speed { flex: 1 1 100%; }
+}
+</style>
+</head>
+<body>
+<header class="head">
+  <a class="back" href="../">← Curio</a>
+  <p class="kicker">Curio · No. 079 · Rhythm into pitch</p>
+  <h1>Polyrhythm <br>Scope</h1>
+  <p class="lede">Three players share one bar: <b>3</b> beats, <b>4</b> beats, <b>5</b> beats. Speed the bar up until it turns over thirty times a second and the taps stop being a rhythm. <b>They become a chord.</b></p>
+</header>
+<div class="corner">
+  <button id="sound" data-state="off" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.5h3l4-3.5v12l-4-3.5H3z" fill="currentColor"/><path id="sw" d="M13 7c1 .8 1.5 1.8 1.5 3s-.5 2.2-1.5 3M15.2 4.8c1.7 1.4 2.6 3.2 2.6 5.2s-.9 3.8-2.6 5.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span id="soundtxt">Tap anywhere to hear it</span></button>
+  <details class="what"><summary>What is this?</summary><div class="what-body"><button class="x" aria-label="Close">×</button><h2>Rhythm is slow pitch</h2>
+<p>Each ring is a player striking a tuned bar a whole number of times per bar of music: 3, 4 and 5. On a common grid of 60 ticks the three strike together only on the first. Speed the bar up and past about ten strokes a second you stop counting and hear a flutter. Past about thirty a second each ring is a buzz with a pitch, and the pitch is its stroke rate. "Speed up" ends at 130.81 bars a second, where the rings strike 392.4, 523.3 and 654.1 times a second: G4, C5 and E5, a C major chord in second inversion.</p>
+<p>That isn't luck in the tuning. A ratio of tempos is a ratio of frequencies, and 3 : 4 : 5 is the ratio of the 3rd, 4th and 5th harmonics of one note. The third you get is a pure 5 : 4 (386.3 cents, not a piano's 400), so the E is −14 cents off a piano's. Try 4 : 5 : 6 : 7: a C dominant seventh, whose 7th harmonic sits 31 cents below a piano's B♭. Henry Cowell made this argument in <i>New Musical Resources</i> (1930) and had Léon Theremin build the Rhythmicon to play the overtone series as rhythms.</p>
+<h3>Euclidean rhythms</h3>
+<p>Tap a dot on a ring to drop that stroke, or an empty step to add one; − and + take a beat away or add one. When a ring has fewer beats than steps they are spread as evenly as the steps allow by Bjorklund's algorithm, which Godfried Toussaint showed is Euclid's algorithm in disguise and generates traditional rhythms: E(3,8) is the Cuban tresillo, E(5,8) the cinquillo, E(7,12) = [x · x x · x · x x · x ·] a West African bell pattern. "12/8 bell" plays that bell over 3 and 4. A ring that isn't evenly spaced repeats only once a bar, so at speed its note is the bar rate itself, a C under the others (C power chord).</p>
+<h3>What is computed, what is drawn</h3>
+<ul>
+<li>The sound is made in an AudioWorklet that runs this page's own engine script. Each stroke starts three decaying modes: a short wooden click, the tuned bar, and the bar's 4th partial at 3.98× (a marimba bar is cut for about 4×). The bars are tuned to harmonics of C3 (130.81 Hz), so even at walking pace the 3, 4 and 5 rings ring G, C and E.</li>
+<li>Strokes are placed between samples: the exact moment each beat is crossed is worked out from the bar's phase and the ringing starts that fraction of a sample early, so the pitch at speed is exact rather than rounded to the sample grid.</li>
+<li>As strokes speed up, each bar is damped harder (at least 1.3 × the stroke rate) and struck lighter, so the bars don't pile up into a drone. That is a choice of sound, not a law of physics.</li>
+<li>The window under the wheel is one bar of the settled sound, worked out in closed form (all earlier bars summed as a geometric series): the envelope while it's a rhythm, the waveform once it's a note.</li>
+<li>Note names use A4 = 440 Hz and the nearest piano note; the chord is named from the whole-number ratios.</li>
+<li>Without AudioWorklet the same synth runs on the page's main thread; without Web Audio the scope still runs silently.</li>
+</ul>
+<h3>Checked offline</h3>
+<p>An independent Python reference, 64,846 checks with 0 differences: all 26 rhythms printed in Toussaint's paper come out letter for letter (§4 prints E(5,16) with one dot too many; the interval vector in §5 settles it), every E(k,n) up to n = 32 against Bjorklund's original recursion and Bresenham's maximally even sets, the synth's samples against a plain sum of every stroke's ringing, the window against summing earlier bars one by one, and the chord names against a hand-made table. Twenty-six deliberate bugs planted in the engine were all caught.</p>
+<h3>Sources</h3>
+<ul>
+<li>G. T. Toussaint, "The Euclidean algorithm generates traditional musical rhythms", Bridges 2005 (Banff).</li>
+<li>E. Bjorklund, "The theory of rep-rate pattern generation in the SNS timing system", SNS-NOTE-CNTRL-99, Los Alamos National Laboratory, 2003.</li>
+<li>K. Krumbholz, R. D. Patterson and D. Pressnitzer, "The lower limit of pitch as determined by rate discrimination", J. Acoust. Soc. Am. 108 (2000) 1170–1180: pitch gives out below about 30 Hz.</li>
+<li>H. Cowell, <i>New Musical Resources</i> (1930).</li>
+</ul>
+</div></details>
+</div>
+<main class="device">
+  <div class="dial">
+    <canvas id="wheel" tabindex="-1" role="img" aria-label="A round scope: three rings of beats, 3, 4 and 5 to the bar, with a hand sweeping round once a bar"></canvas>
+    <p id="hint">Tap a dot on a ring to drop a beat · tap an empty step to add one</p>
+  </div>
+  <section class="scope" aria-label="What one bar sounds like">
+    <div class="read" aria-live="polite"><p id="reg">Rhythm</p><p id="chord">3 : 4 : 5</p><p id="detail">all three land together once a bar</p></div>
+    <div class="wavebox"><canvas id="wave" aria-hidden="true"></canvas><p id="span">one bar · 2.00 s</p></div>
+  </section>
+  <div class="tray">
+    <div class="chips" id="chips"></div>
+    <div class="lever">
+      <p id="rate">2.00 s a bar</p>
+      <input id="tempo" type="range" min="0" max="1000" step="1" value="300" aria-label="Speed: how many bars a second">
+      <div class="zones"><span id="z0">rhythm</span><span id="z1">flutter</span><span id="z2">pitch</span></div>
+    </div>
+    <button id="speed" aria-pressed="false">Speed up ▸▸</button>
+  </div>
+  <div class="presets" id="presets"><span class="lab">Try</span></div>
+</main>
+<script id="engine">
+// PolyEngine — Polyrhythm Scope. One file, run three ways: as a page script, inside the AudioWorklet
+// (the page hands this very text to audioWorklet.addModule) and under node for the offline checks.
+// Everything here is plain float64 arithmetic, no randomness: the same rings and tempo give the same samples.
+(function (G) {
+'use strict';
+const TAU = 2 * Math.PI;
+const F_REF = 440 * Math.pow(2, -21 / 12);   // C3, 130.81 Hz: every bar on the wheel is a harmonic of it
+const C2 = F_REF / 2;
+const BLOCK = 32;                             // the synth refreshes its decays and levels every 32 samples
+const KAPPA = 1.3;                            // a struck bar is damped at least KAPPA x the stroke rate
+const R0 = 4, R1 = 72;                        // strokes get lighter above R0 a second, and level off again by R1
+const LP_HZ = 5000;                           // one-pole tone filter on the mix
+const GLIDE_S = 0.06;                         // tempo glides to its target with this time constant
+// each stroke rings three modes: a short wooden click, the tuned bar and its 4th partial (marimba-like)
+const MODES = [
+  { mul: 0, hz: 3150, tau: 0.0009, amp: 0.30 },
+  { mul: 1, hz: 0, tau: 0.30, amp: 1.0 },
+  { mul: 3.98, hz: 0, tau: 0.06, amp: 0.22 },
+];
+
+// Bjorklund's algorithm in the form Toussaint (2005) uses: E(k, n) = [x . . x . . x .] for (3, 8)
+function euclid(k, n) {
+  n = Math.max(0, n | 0); k = Math.max(0, Math.min(k | 0, n));
+  if (n === 0) return [];
+  if (k === 0) return new Array(n).fill(0);
+  if (k === n) return new Array(n).fill(1);
+  let a = [], b = [];
+  for (let i = 0; i < k; i++) a.push([1]);
+  for (let i = 0; i < n - k; i++) b.push([0]);
+  do {   // pair at least once: E(5,6) = [x . x x x x], not [x x x x x .]
+    const m = Math.min(a.length, b.length), na = [];
+    for (let i = 0; i < m; i++) na.push(a[i].concat(b[i]));
+    const rest = a.length > m ? a.slice(m) : b.slice(m);
+    a = na; b = rest;
+  } while (b.length > 1);
+  const out = [];
+  for (const s of a) for (const v of s) out.push(v);
+  for (const s of b) for (const v of s) out.push(v);
+  return out;
+}
+// rotate right by r steps: the pattern starts r steps later
+function rotate(bits, r) {
+  const n = bits.length, out = new Array(n).fill(0);
+  if (!n) return out;
+  r = ((r % n) + n) % n;
+  for (let i = 0; i < n; i++) out[(i + r) % n] = bits[i];
+  return out;
+}
+// how many times the pattern repeats inside one cycle (0 if it is silent)
+function period(bits) {
+  const n = bits.length;
+  if (!bits.some(Boolean)) return 0;
+  for (let p = 1; p <= n; p++) {
+    if (n % p) continue;
+    let ok = true;
+    for (let i = 0; i < n && ok; i++) if (bits[i] !== bits[(i + p) % n]) ok = false;
+    if (ok) return n / p;
+  }
+  return 1;
+}
+// the bar a ring strikes: its harmonic of C3 (a silent or one-per-cycle ring strikes C4)
+function barHz(h) {
+  let f = Math.max(1, h) * F_REF;
+  while (f < 260) f *= 2;
+  while (f >= 2100) f /= 2;
+  return f;
+}
+function ringFrom(spec) {
+  let bits;
+  if (spec.bits) bits = spec.bits.map(v => (v ? 1 : 0));
+  else if (spec.even) bits = spec.k > 0 ? new Array(spec.k).fill(1) : [0];
+  else bits = rotate(euclid(spec.k, spec.n), spec.rot || 0);
+  const n = bits.length, on = [];
+  for (let i = 0; i < n; i++) if (bits[i]) on.push(i);
+  const k = on.length;
+  let gmin = n;
+  for (let j = 0; j < k; j++) {
+    const g = j + 1 < k ? on[j + 1] - on[j] : on[0] + n - on[j];
+    if (g < gmin) gmin = g;
+  }
+  const h = period(bits);
+  const even = k > 0 && k === n;
+  return { k, n, bits, on, gmin: k ? gmin : n, h, even, bar: barHz(h) };
+}
+// decay rates, angular frequencies and stroke levels for one ring at cycle rate f
+function modeParams(r, f) {
+  const rate = f * r.n / r.gmin, v = Math.sqrt((1 + rate / R1) / (1 + rate / R0));
+  const alpha = [], omega = [], amp = [];
+  for (const m of MODES) {
+    alpha.push(Math.max(1 / m.tau, KAPPA * rate));
+    omega.push(TAU * (m.mul ? m.mul * r.bar : m.hz));
+    amp.push(m.amp * v);
+  }
+  return { rate, v, alpha, omega, amp };
+}
+
+// ---- names
+const PC = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+function noteOf(f) {
+  const m = 69 + 12 * Math.log2(f / 440), r = Math.round(m), pc = ((r % 12) + 12) % 12;
+  return { hz: f, midi: r, pc, name: PC[pc] + (Math.floor(r / 12) - 1), letter: PC[pc], cents: Math.round((m - r) * 100) };
+}
+const INTERVALS = {
+  '1:1': 'unison', '2:1': 'octave', '3:2': 'perfect fifth', '4:3': 'perfect fourth', '5:4': 'major third', '6:5': 'minor third',
+  '5:3': 'major sixth', '8:5': 'minor sixth', '7:4': 'harmonic seventh', '9:8': 'whole tone', '10:9': 'small whole tone',
+  '7:6': 'septimal minor third', '7:5': 'septimal tritone', '9:5': 'minor seventh', '15:8': 'major seventh', '16:15': 'semitone',
+  '3:1': 'octave and a fifth', '4:1': 'two octaves', '5:2': 'major tenth', '8:3': 'octave and a fourth', '9:4': 'major ninth',
+  '9:7': 'septimal major third', '8:7': 'septimal whole tone', '11:8': 'eleventh harmonic', '12:7': 'septimal sixth',
+};
+const CHORDS = [
+  ['major', [0, 4, 7]], ['minor', [0, 3, 7]], ['dominant seventh', [0, 4, 7, 10]], ['major seventh', [0, 4, 7, 11]],
+  ['minor seventh', [0, 3, 7, 10]], ['diminished', [0, 3, 6]], ['augmented', [0, 4, 8]], ['half-diminished', [0, 3, 6, 10]],
+  ['diminished seventh', [0, 3, 6, 9]], ['dominant ninth', [0, 2, 4, 7, 10]], ['major ninth', [0, 2, 4, 7, 11]],
+  ['add nine', [0, 2, 4, 7]], ['sus4', [0, 5, 7]], ['sus2', [0, 2, 7]], ['seventh, no fifth', [0, 4, 10]],
+  ['power chord', [0, 7]], ['major, no fifth', [0, 4]], ['minor, no fifth', [0, 3]],
+];
+const INV = { 0: 'root position', 3: '1st inversion', 4: '1st inversion', 6: '2nd inversion', 7: '2nd inversion', 8: '2nd inversion', 9: '3rd inversion', 10: '3rd inversion', 11: '3rd inversion' };
+function gcd(a, b) { while (b) [a, b] = [b, a % b]; return a; }
+function lcm(a, b) { return a / gcd(a, b) * b; }
+// the chord that harmonic numbers hs make (as frequencies h * f0)
+// note names spelled from one reference note by interval, so a chord never reads "A♭ major: E♭ A♭ B"
+// when its pure third lands nearer the next key down
+function spell(u, f0, href) {
+  const b = noteOf(href * f0).midi;
+  return u.map(h => { const m = b + Math.round(12 * Math.log2(h / href)), pc = ((m % 12) + 12) % 12; return PC[pc] + (Math.floor(m / 12) - 1); });
+}
+function chordOf(hs, f0) {
+  const u = [...new Set(hs.filter(h => h > 0))].sort((a, b) => a - b);
+  if (!u.length) return null;
+  const notes = u.map(h => noteOf(h * f0));
+  if (u.length === 1) return { name: notes[0].letter, kind: 'one note', detail: '', ratio: String(u[0]), notes, spelled: [notes[0].name] };
+  const ratio = u.map(h => h / u.reduce(gcd)).join(':');
+  if (u.length === 2) {
+    const g = gcd(u[0], u[1]), key = (u[1] / g) + ':' + (u[0] / g);
+    const cents = 1200 * Math.log2(u[1] / u[0]), sp = spell(u, f0, u[0]);
+    return { name: INTERVALS[key] || Math.round(cents) + '¢ interval', kind: 'interval', detail: notes[0].letter + '–' + sp[1].replace(/-?\d+$/, ''), ratio, cents, notes, spelled: sp };
+  }
+  const rel = u.map(h => ((Math.round(12 * Math.log2(h / u[0])) % 12) + 12) % 12);
+  const pcs = [...new Set(rel)];
+  if (pcs.length === 1) return { name: notes[0].letter + ' octaves', kind: 'octaves', detail: '', ratio, notes, spelled: spell(u, f0, u[0]) };
+  const roots = [rel[0], ...pcs.filter(p => p !== rel[0]).sort((a, b) => a - b)];
+  for (const [kind, tpl] of CHORDS) {
+    if (tpl.length !== pcs.length) continue;
+    for (const root of roots) {
+      const set = pcs.map(p => (p - root + 12) % 12).sort((a, b) => a - b);
+      if (set.every((v, i) => v === tpl[i])) {
+        const hr = u[rel.indexOf(root)], letter = noteOf(hr * f0).letter;
+        const inv = INV[(rel[0] - root + 12) % 12] || 'inverted';
+        return { name: letter + ' ' + kind, kind, detail: inv, ratio, notes, root: hr, spelled: spell(u, f0, hr) };
+      }
+    }
+  }
+  return { name: 'cluster', kind: 'cluster', detail: '', ratio, notes, spelled: spell(u, f0, u[0]) };
+}
+function lcmAll(rings) {
+  let L = 1;
+  for (const r of rings) if (r.k > 0) L = lcm(L, r.n);
+  return L;
+}
+// where on the common grid two or more rings strike together
+function meets(rings) {
+  const L = lcmAll(rings), out = [];
+  if (L > 2520) return { L, at: out };
+  for (let i = 0; i < L; i++) {
+    let c = 0;
+    for (const r of rings) if (r.k > 0 && (i * r.n) % L === 0 && r.bits[(i * r.n) / L]) c++;
+    if (c >= 2) out.push([i, c]);
+  }
+  return { L, at: out };
+}
+// rhythm, flutter or pitch: judged by the slowest ring's repetition rate (h x f0)
+function regime(rings, f0) {
+  let lo = Infinity;
+  for (const r of rings) if (r.k > 0) lo = Math.min(lo, r.h * f0);
+  if (!isFinite(lo)) return { name: 'silence', lo: 0 };
+  return { name: lo < 8 ? 'rhythm' : lo < 30 ? 'flutter' : 'pitch', lo };
+}
+function describe(rings, f0) {
+  const act = rings.filter(r => r.k > 0);
+  const chord = chordOf(act.map(r => r.h), f0);
+  const m = meets(rings);
+  const all = act.length >= 2 ? m.at.filter(a => a[1] === act.length).length : 0;
+  return { chord, reg: regime(rings, f0), L: m.L, meets: m.at.length, allMeet: all,
+           notes: rings.map(r => (r.k > 0 ? noteOf(r.h * f0) : null)) };
+}
+
+// ---- the steady state: what one cycle sounds like once the rings have been going for a while
+// (sum over every earlier cycle in closed form: e^{s d} / (1 - e^{s P})). Returns the mix before the
+// tone filter, sampled at t = i P / N, each ring's envelope (sum over its modes of |analytic signal|)
+// and their total.
+function steadyWave(rings, f, N) {
+  const P = 1 / f, dt = P / N, y = new Float64Array(N), env = new Float64Array(N), lanes = [];
+  const re = new Float64Array(N), im = new Float64Array(N);
+  for (const r of rings) {
+    const lane = new Float64Array(N); lanes.push(lane);
+    if (r.k === 0) continue;
+    const mp = modeParams(r, f);
+    for (let m = 0; m < MODES.length; m++) {
+      re.fill(0); im.fill(0);
+      const sr = -mp.alpha[m], si = mp.omega[m];
+      // 1 / (1 - e^{sP})
+      const eP = Math.exp(sr * P), dr = 1 - eP * Math.cos(si * P), di = -eP * Math.sin(si * P), dd = dr * dr + di * di;
+      const gr = dr / dd, gi = -di / dd;
+      const ew = Math.exp(sr * dt), wr = ew * Math.cos(si * dt), wi = ew * Math.sin(si * dt);
+      for (const j of r.on) {
+        const tj = j / r.n * P;
+        let i0 = Math.ceil(tj / dt - 1e-9);
+        const d0 = i0 * dt - tj, e0 = mp.amp[m] * Math.exp(sr * d0);
+        const c0r = e0 * Math.cos(si * d0), c0i = e0 * Math.sin(si * d0);
+        let cr = c0r * gr - c0i * gi, ci = c0r * gi + c0i * gr;
+        for (let q = 0; q < N; q++) {
+          const i = (i0 + q) % N;
+          re[i] += cr; im[i] += ci;
+          const t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t;
+        }
+      }
+      for (let i = 0; i < N; i++) { y[i] += im[i]; const a = Math.hypot(re[i], im[i]); lane[i] += a; env[i] += a; }
+    }
+  }
+  return { y, env, lanes };
+}
+
+// ---- the synthesiser: a cycle phase, rings of struck modes, hits placed to the sub-sample
+class Synth {
+  constructor(fs, opt) {
+    opt = opt || {};
+    this.fs = fs; this.phase = 0; this.frame = 0; this.down = true; this.block = 0;
+    this.logf = Math.log(opt.f0 || 0.5); this.logT = this.logf;
+    this.glide = 1 - Math.exp(-1 / (GLIDE_S * fs));
+    this.lpc = 1 - Math.exp(-TAU * LP_HZ / fs); this.lp = 0;
+    this.gain = opt.gain == null ? 0.3 : opt.gain;
+    this.rs = [];
+  }
+  setRings(rings) {
+    const M = MODES.length, old = this.rs;
+    this.rs = rings.map((r, q) => ({
+      r, zr: old[q] ? old[q].zr : new Float64Array(M), zi: old[q] ? old[q].zi : new Float64Array(M),
+      pr: new Float64Array(M), pi: new Float64Array(M), sr: new Float64Array(M), si: new Float64Array(M), a: new Float64Array(M) }));
+    this.block = 0;
+  }
+  setTarget(f) { this.logT = Math.log(f); }
+  setTempo(f) { this.logf = this.logT = Math.log(f); this.block = 0; }
+  params(f) {
+    const fs = this.fs;
+    for (const v of this.rs) {
+      if (v.r.k === 0) continue;
+      const mp = modeParams(v.r, f);
+      for (let m = 0; m < MODES.length; m++) {
+        const al = mp.alpha[m], om = mp.omega[m], e = Math.exp(-al / fs);
+        v.sr[m] = -al; v.si[m] = om; v.a[m] = mp.amp[m];
+        v.pr[m] = e * Math.cos(om / fs); v.pi[m] = e * Math.sin(om / fs);
+      }
+    }
+  }
+  strike(v, dt) {   // a stroke dt seconds before the sample being made
+    for (let m = 0; m < MODES.length; m++) {
+      const e = v.a[m] * Math.exp(v.sr[m] * dt);
+      v.zr[m] += e * Math.cos(v.si[m] * dt); v.zi[m] += e * Math.sin(v.si[m] * dt);
+    }
+  }
+  // out[i] is the sound at time (frame + i + 1) / fs. pre (optional) gets the mix before the filter,
+  // hits (optional) gets [time in frames, ring, step] for every stroke.
+  render(out, N, pre, hits) {
+    const fs = this.fs, M = MODES.length, rs = this.rs;
+    for (let i = 0; i < N; i++) {
+      if (this.block === 0) { this.params(Math.exp(this.logf)); this.block = BLOCK; }
+      this.block--;
+      const ph = this.phase, dph = Math.exp(this.logf) / fs;
+      let y = 0;
+      for (let q = 0; q < rs.length; q++) {
+        const v = rs[q], r = v.r;
+        for (let m = 0; m < M; m++) {
+          const zr = v.zr[m], zi = v.zi[m];
+          v.zr[m] = zr * v.pr[m] - zi * v.pi[m]; v.zi[m] = zr * v.pi[m] + zi * v.pr[m];
+        }
+        if (r.k > 0) {
+          if (this.down) {
+            if (r.bits[0]) { this.strike(v, 1 / fs); if (hits) hits.push(this.frame, q, 0); }
+          } else {
+            const j = Math.floor((ph + dph) * r.n);
+            if (j > Math.floor(ph * r.n)) {
+              const s = j % r.n;
+              if (r.bits[s]) { const d = (j / r.n - ph) / dph; this.strike(v, (1 - d) / fs); if (hits) hits.push(this.frame + d, q, s); }
+            }
+          }
+        }
+        for (let m = 0; m < M; m++) y += v.zi[m];
+      }
+      this.down = false;
+      let p = ph + dph; if (p >= 1) p -= 1; this.phase = p;
+      this.logf += (this.logT - this.logf) * this.glide;
+      if (pre) pre[i] = y;
+      this.lp += this.lpc * (y - this.lp);
+      out[i] = this.lp * this.gain;
+      this.frame++;
+    }
+  }
+}
+
+const PRESETS = {
+  '345': { label: '3 : 4 : 5', rings: [{ k: 3, even: true }, { k: 4, even: true }, { k: 5, even: true }], fEnd: F_REF },
+  '23': { label: '2 : 3', rings: [{ k: 2, even: true }, { k: 3, even: true }], fEnd: F_REF },
+  '4567': { label: '4 : 5 : 6 : 7', rings: [{ k: 4, even: true }, { k: 5, even: true }, { k: 6, even: true }, { k: 7, even: true }], fEnd: F_REF },
+  'bell': { label: '12/8 bell', rings: [{ k: 3, n: 12 }, { k: 4, n: 12 }, { k: 7, n: 12 }], fEnd: F_REF },
+};
+
+const API = { TAU, F_REF, C2, BLOCK, KAPPA, R0, R1, LP_HZ, GLIDE_S, MODES, PRESETS, euclid, rotate, period, barHz, ringFrom,
+  modeParams, noteOf, spell, chordOf, gcd, lcm, lcmAll, meets, regime, describe, steadyWave, Synth };
+G.PolyEngine = API;
+if (typeof module !== 'undefined' && module.exports) module.exports = API;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script>
+<script>
+(function () {
+'use strict';
+const E = window.PolyEngine;
+const Q = new URLSearchParams(location.search);
+const FIXED = Q.has('fixed'), OG = Q.get('og') === '1';
+const RM = !FIXED && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const NOWORKLET = Q.has('noworklet');
+if (FIXED) document.body.classList.add('fixed');
+if (OG) document.body.classList.add('og');
+window.polyscope = { state: () => ({ ready: false }) };
+
+const F_MIN = 0.25, F_MAX = E.F_REF, TAIL = 0.28, FLASH = 0.16;
+const HUES = ['144,252,180', '186,255,206', '126,240,206', '200,255,160'];
+const $ = id => document.getElementById(id);
+const wheel = $('wheel'), wave = $('wave');
+const S = {
+  preset: '345', specs: [], rings: [], f: 0.5, logT: Math.log(0.5), phase: 0, t: 0, frame: 0, ramp: null,
+  audio: 'off', mode: null, log: [], hover: null, waveKey: '', ws: null, paused: RM, lastEv: null,
+};
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const fmod = (x, m) => ((x % m) + m) % m;
+const lever = v => F_MIN * Math.pow(F_MAX / F_MIN, v / 1000);
+const unlever = f => 1000 * Math.log(f / F_MIN) / Math.log(F_MAX / F_MIN);
+const fEnd = () => (E.PRESETS[S.preset] || E.PRESETS['345']).fEnd;
+
+// ---------- rings
+function setSpecs(specs, why) {
+  S.specs = specs.map(s => ({ ...s }));
+  S.rings = S.specs.map(E.ringFrom);
+  S.waveKey = ''; layoutStatic = null;
+  AUD.send({ rings: S.rings.map(r => r.bits) });
+  buildChips(); readout(true);
+  if (why) note(why);
+}
+function preset(id, quiet) {
+  if (!E.PRESETS[id]) id = '345';
+  S.preset = id;
+  for (const b of document.querySelectorAll('#presets button')) b.setAttribute('aria-pressed', String(b.dataset.p === id));
+  setSpecs(E.PRESETS[id].rings, quiet ? null : 'preset');
+}
+function bump(q, d) {
+  const sp = S.specs[q], r = S.rings[q];
+  if (sp.even || r.even) {
+    const k = clamp(r.k + d, 0, 12);
+    S.specs[q] = { k, even: true };
+  } else {
+    const n = r.n, k = clamp(r.k + d, 0, n);
+    S.specs[q] = { k, n };
+  }
+  S.preset = 'custom';
+  for (const b of document.querySelectorAll('#presets button')) b.setAttribute('aria-pressed', 'false');
+  setSpecs(S.specs, 'chip');
+}
+function tapStep(q, step) {
+  const r = S.rings[q], bits = r.bits.slice();
+  if (r.k === 0 && r.n === 1) return;
+  bits[step] = bits[step] ? 0 : 1;
+  S.specs[q] = { bits };
+  S.preset = 'custom';
+  for (const b of document.querySelectorAll('#presets button')) b.setAttribute('aria-pressed', 'false');
+  setSpecs(S.specs, 'tap');
+  AUD.send({ poke: q });
+}
+
+// ---------- tempo
+function setTarget(f, why) {
+  f = clamp(f, F_MIN, F_MAX);
+  S.logT = Math.log(f);
+  AUD.send({ target: f });
+  if (why) note(why);
+}
+function speed() {
+  if (S.ramp) { S.ramp = null; syncSpeed(); note('ramp-stop'); return; }
+  const up = S.logT < Math.log(fEnd()) - 0.05;
+  S.ramp = { a: S.logT, b: Math.log(up ? fEnd() : 0.5), t0: S.t, dur: up ? 9 : 5, up };
+  syncSpeed(); note(up ? 'speed-up' : 'slow-down');
+}
+function syncSpeed() {
+  const b = $('speed'), up = S.ramp ? S.ramp.up : S.logT < Math.log(fEnd()) - 0.05;
+  b.setAttribute('aria-pressed', String(!!S.ramp));
+  b.textContent = S.ramp ? (S.ramp.up ? 'Speeding up… ▮▮' : 'Slowing… ▮▮') : up ? 'Speed up ▸▸' : 'Slow down ◂◂';
+}
+function advance(dt) {
+  S.t += dt; S.frame++;
+  if (S.ramp) {
+    const u = clamp((S.t - S.ramp.t0) / S.ramp.dur, 0, 1), e = u * u * (3 - 2 * u);
+    S.logT = S.ramp.a + (S.ramp.b - S.ramp.a) * e;
+    AUD.send({ target: Math.exp(S.logT) });
+    if (u >= 1) { S.ramp = null; syncSpeed(); note('ramp-end'); }
+  }
+  const live = AUD.clock();
+  if (live) { S.phase = live.phase; S.f = live.f; return; }
+  const f0 = S.f;
+  S.f = Math.exp(Math.log(f0) + (S.logT - Math.log(f0)) * (1 - Math.exp(-dt / E.GLIDE_S)));
+  if (!S.paused) S.phase = fmod(S.phase + 0.5 * (f0 + S.f) * dt, 1);
+}
+
+// ---------- audio (the worklet runs this page's own engine script)
+const PROC = `
+class PolyProc extends AudioWorkletProcessor {
+  constructor(o) {
+    super(); const p = o.processorOptions, E = globalThis.PolyEngine;
+    this.sy = new E.Synth(sampleRate, { f0: p.f0 }); this.sy.phase = p.phase; this.sy.down = false;
+    this.sy.setRings(p.rings.map(b => E.ringFrom({ bits: b }))); this.sy.setTarget(p.target);
+    this.buf = new Float64Array(128); this.n = 0;
+    this.port.onmessage = e => { const d = e.data;
+      if (d.rings) this.sy.setRings(d.rings.map(b => E.ringFrom({ bits: b })));
+      if (d.target) this.sy.setTarget(d.target);
+      if (d.poke != null && this.sy.rs[d.poke] && this.sy.rs[d.poke].r.k) { this.sy.params(Math.exp(this.sy.logf)); this.sy.strike(this.sy.rs[d.poke], 0); } };
+  }
+  process(_, outs) {
+    const o = outs[0], N = o[0].length;
+    if (this.buf.length < N) this.buf = new Float64Array(N);
+    this.sy.render(this.buf, N);
+    for (const ch of o) for (let i = 0; i < N; i++) ch[i] = this.buf[i];
+    if ((++this.n & 3) === 0) this.port.postMessage({ t: (currentFrame + N) / sampleRate, phase: this.sy.phase, logf: this.sy.logf });
+    return true;
+  }
+}
+registerProcessor('polyscope', PolyProc);
+`;
+const AUD = {
+  ac: null, node: null, rep: null, starting: false,
+  send(m) {
+    if (!this.node) return;
+    if (this.node.port) this.node.port.postMessage(m); else this.local(m);
+  },
+  local(d) {   // ScriptProcessor fallback: same synth on the main thread
+    const sy = this.sy;
+    if (d.rings) sy.setRings(d.rings.map(b => E.ringFrom({ bits: b })));
+    if (d.target) sy.setTarget(d.target);
+    if (d.poke != null && sy.rs[d.poke] && sy.rs[d.poke].r.k) { sy.params(Math.exp(sy.logf)); sy.strike(sy.rs[d.poke], 0); }
+  },
+  now() {
+    const ac = this.ac;
+    if (ac.getOutputTimestamp) {
+      const ts = ac.getOutputTimestamp();
+      if (ts && ts.contextTime > 0 && ts.performanceTime > 0) return ts.contextTime + (performance.now() - ts.performanceTime) / 1000;
+    }
+    return ac.currentTime - (ac.outputLatency || 0) - (ac.baseLatency || 0);
+  },
+  clock() {
+    if (FIXED || S.audio !== 'on' || !this.rep || !this.ac || this.ac.state !== 'running') return null;
+    const f = Math.exp(this.rep.logf), dt = clamp(this.now() - this.rep.t, -0.5, 0.5);
+    return { f, phase: fmod(this.rep.phase + f * dt, 1) };
+  },
+  async start() {
+    if (this.starting || this.ac) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) { S.audio = 'none'; soundUI(); return; }
+    this.starting = true;
+    try {
+      const ac = new AC({ latencyHint: 'interactive' }); this.ac = ac;
+      const gain = ac.createGain(); gain.gain.value = 0.9;
+      const comp = ac.createDynamicsCompressor();
+      comp.threshold.value = -10; comp.knee.value = 8; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.2;
+      gain.connect(comp); comp.connect(ac.destination); this.out = gain;
+      const opts = { f0: S.f, phase: S.phase, target: Math.exp(S.logT), rings: S.rings.map(r => r.bits) };
+      if (!NOWORKLET && ac.audioWorklet && window.AudioWorkletNode) {
+        const url = URL.createObjectURL(new Blob([$('engine').textContent + PROC], { type: 'application/javascript' }));
+        try { await ac.audioWorklet.addModule(url); } finally { URL.revokeObjectURL(url); }
+        this.node = new AudioWorkletNode(ac, 'polyscope', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2], processorOptions: opts });
+        this.node.port.onmessage = e => { this.rep = e.data; };
+        S.mode = 'worklet';
+      } else {
+        const sy = new E.Synth(ac.sampleRate, { f0: opts.f0 }); sy.phase = opts.phase; sy.down = false;
+        sy.setRings(S.rings.map(r => E.ringFrom({ bits: r.bits }))); sy.setTarget(opts.target); this.sy = sy;
+        const sp = ac.createScriptProcessor(2048, 0, 2), buf = new Float64Array(2048);
+        sp.onaudioprocess = e => {
+          const o = e.outputBuffer, N = o.length; sy.render(buf, N);
+          for (let c = 0; c < o.numberOfChannels; c++) { const ch = o.getChannelData(c); for (let i = 0; i < N; i++) ch[i] = buf[i]; }
+          this.rep = { t: e.playbackTime + N / ac.sampleRate, phase: sy.phase, logf: sy.logf };
+        };
+        this.node = sp; S.mode = 'script';
+      }
+      this.node.connect(gain);
+      await ac.resume();
+      S.audio = 'on'; S.paused = false;
+    } catch (err) {
+      console.warn('audio unavailable', err); S.audio = 'none';
+    }
+    this.starting = false; soundUI(); note('sound');
+  },
+  toggle() {
+    if (!this.ac) return this.start();
+    if (S.audio === 'on') { this.out.gain.setTargetAtTime(0, this.ac.currentTime, 0.02); S.audio = 'muted'; }
+    else if (S.audio === 'muted') { this.out.gain.setTargetAtTime(0.9, this.ac.currentTime, 0.02); S.audio = 'on'; this.ac.resume(); }
+    soundUI(); note('sound');
+  },
+};
+function soundUI() {
+  const b = $('sound'), t = $('soundtxt');
+  b.dataset.state = S.audio === 'on' ? 'on' : S.audio === 'muted' ? 'muted' : S.audio === 'none' ? 'none' : 'off';
+  b.setAttribute('aria-pressed', String(S.audio === 'on'));
+  b.disabled = S.audio === 'none';
+  $('sw').style.display = S.audio === 'on' ? '' : 'none';
+  t.textContent = S.audio === 'on' ? 'Sound on' : S.audio === 'muted' ? 'Sound off' : S.audio === 'none' ? 'No sound in this browser' : 'Tap anywhere to hear it';
+  if (S.audio === 'on') $('hint').classList.add('on');
+}
+document.addEventListener('visibilitychange', () => {
+  if (!AUD.ac) return;
+  if (document.hidden) AUD.ac.suspend(); else if (S.audio === 'on') AUD.ac.resume();
+});
+
+// ---------- geometry
+let SZ = 0, DPR = 1, layoutStatic = null;
+const stat = document.createElement('canvas');
+const glow = (() => {
+  const g = document.createElement('canvas'); g.width = g.height = 128;
+  const c = g.getContext('2d'), gr = c.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(239,255,244,1)'); gr.addColorStop(0.18, 'rgba(200,255,220,.75)'); gr.addColorStop(0.45, 'rgba(144,252,180,.22)'); gr.addColorStop(1, 'rgba(144,252,180,0)');
+  c.fillStyle = gr; c.fillRect(0, 0, 128, 128); return g;
+})();
+function size() {
+  const r = wheel.getBoundingClientRect();
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  SZ = Math.round(r.width);
+  wheel.width = stat.width = Math.round(SZ * DPR); wheel.height = stat.height = Math.round(SZ * DPR);
+  const w = wave.getBoundingClientRect();
+  wave.width = Math.max(1, Math.round(w.width * DPR)); wave.height = Math.max(1, Math.round(w.height * DPR));
+  layoutStatic = null; S.waveKey = '';
+}
+function geo() {
+  const R = SZ * 0.46, N = S.rings.length;
+  const radii = S.rings.map((_, i) => R * (N === 1 ? 0.6 : 0.3 + 0.56 * i / (N - 1)));
+  return { cx: SZ / 2, cy: SZ / 2, R, radii };
+}
+const ang = p => p * E.TAU - Math.PI / 2;
+function vtx(g, q, s) { const a = ang(s), r = g.radii[q]; return [g.cx + r * Math.cos(a), g.cy + r * Math.sin(a)]; }
+// where ring q's runner is at phase p (it walks the polygon edge from one stroke to the next)
+function runner(g, q, p) {
+  const r = S.rings[q], k = r.k, on = r.on.map(i => i / r.n);
+  p = fmod(p, 1);
+  if (k === 1) return vtx(g, q, p);
+  let j = k - 1;
+  for (let i = 0; i < k; i++) if (on[i] <= p) j = i;
+  const a = on[j], b = j + 1 < k ? on[j + 1] : on[0] + 1;
+  const u = fmod(p - a, 1) / (b - a);
+  const A = vtx(g, q, a), B = vtx(g, q, b % 1);
+  return [A[0] + (B[0] - A[0]) * u, A[1] + (B[1] - A[1]) * u];
+}
+// the polyline the runner traces between phases pa < pb
+function trace(g, q, pa, pb) {
+  const r = S.rings[q], pts = [runner(g, q, pa)];
+  if (r.k === 1) { const n = Math.max(2, Math.ceil((pb - pa) * 96)); for (let i = 1; i < n; i++) pts.push(vtx(g, q, pa + (pb - pa) * i / n)); }
+  else {
+    const on = r.on.map(i => i / r.n), list = [];
+    for (let c = Math.floor(pa) - 1; c <= Math.ceil(pb); c++) for (const s of on) { const x = s + c; if (x > pa && x < pb) list.push(x); }
+    list.sort((a, b) => a - b);
+    for (const x of list) pts.push(vtx(g, q, fmod(x, 1)));
+  }
+  pts.push(runner(g, q, pb));
+  return pts;
+}
+function strokeLine(c, pts, rgb, a, w) {
+  if (a <= 0.003 || pts.length < 2) return;
+  c.beginPath(); c.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]);
+  c.strokeStyle = `rgba(${rgb},${(a * 0.13).toFixed(4)})`; c.lineWidth = w * 4.2; c.stroke();
+  c.strokeStyle = `rgba(${rgb},${a.toFixed(4)})`; c.lineWidth = w; c.stroke();
+}
+
+// ---------- the static layer: bezel, glass, rings, steps, the common grid
+function drawStatic(g) {
+  const c = stat.getContext('2d'); c.setTransform(DPR, 0, 0, DPR, 0, 0); c.clearRect(0, 0, SZ, SZ);
+  const { cx, cy, R } = g;
+  let gr = c.createRadialGradient(cx - R * 0.35, cy - R * 0.45, R * 0.1, cx, cy, R * 1.09);
+  gr.addColorStop(0, '#1a2a20'); gr.addColorStop(0.6, '#0b140f'); gr.addColorStop(1, '#020403');
+  c.fillStyle = gr; c.beginPath(); c.arc(cx, cy, R * 1.085, 0, E.TAU); c.fill();
+  gr = c.createRadialGradient(cx, cy - R * 0.1, R * 0.05, cx, cy, R * 1.02);
+  gr.addColorStop(0, '#0a1a10'); gr.addColorStop(0.7, '#050c08'); gr.addColorStop(1, '#010302');
+  c.fillStyle = gr; c.beginPath(); c.arc(cx, cy, R * 1.02, 0, E.TAU); c.fill();
+  c.strokeStyle = 'rgba(144,252,180,.08)'; c.lineWidth = 1;
+  for (let i = 0; i < 24; i++) { const a = i / 24 * E.TAU; c.beginPath(); c.moveTo(cx + Math.cos(a) * R * 0.08, cy + Math.sin(a) * R * 0.08); c.lineTo(cx + Math.cos(a) * R * 0.94, cy + Math.sin(a) * R * 0.94); c.stroke(); }
+  c.strokeStyle = 'rgba(144,252,180,.16)'; c.beginPath(); c.arc(cx, cy, R * 0.965, 0, E.TAU); c.stroke();
+  // the common grid: L ticks, and longer ones where two or more rings strike together
+  const m = E.meets(S.rings);
+  if (m.L <= 240) {
+    c.strokeStyle = 'rgba(144,252,180,.22)'; c.lineWidth = 1;
+    for (let i = 0; i < m.L; i++) { const a = ang(i / m.L); c.beginPath(); c.moveTo(cx + Math.cos(a) * R * 0.95, cy + Math.sin(a) * R * 0.95); c.lineTo(cx + Math.cos(a) * R * 0.98, cy + Math.sin(a) * R * 0.98); c.stroke(); }
+  }
+  for (const [i, n] of m.at) {
+    const a = ang(i / m.L); c.strokeStyle = `rgba(186,255,206,${0.35 + 0.15 * n})`; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(cx + Math.cos(a) * R * 0.925, cy + Math.sin(a) * R * 0.925); c.lineTo(cx + Math.cos(a) * R * 1.0, cy + Math.sin(a) * R * 1.0); c.stroke();
+  }
+  S.rings.forEach((r, q) => {
+    const rad = g.radii[q], rgb = HUES[q % 4];
+    c.strokeStyle = `rgba(${rgb},.13)`; c.lineWidth = 1; c.beginPath(); c.arc(cx, cy, rad, 0, E.TAU); c.stroke();
+    for (let i = 0; i < r.n; i++) {
+      const [x, y] = vtx(g, q, i / r.n);
+      c.fillStyle = r.bits[i] ? `rgba(${rgb},.55)` : `rgba(${rgb},.22)`;
+      c.beginPath(); c.arc(x, y, r.bits[i] ? 3.4 : 2, 0, E.TAU); c.fill();
+    }
+  });
+  c.fillStyle = '#0c1a12'; c.beginPath(); c.arc(cx, cy, R * 0.045, 0, E.TAU); c.fill();
+  c.strokeStyle = 'rgba(144,252,180,.35)'; c.lineWidth = 1.2; c.stroke();
+  layoutStatic = g;
+}
+
+// ---------- one frame of the scope
+function draw() {
+  if (!SZ) return;
+  const g = geo();
+  if (!layoutStatic) drawStatic(g);
+  const c = wheel.getContext('2d');
+  c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over';
+  c.fillStyle = '#030604'; c.fillRect(0, 0, wheel.width, wheel.height);
+  c.drawImage(stat, 0, 0);
+  c.setTransform(DPR, 0, 0, DPR, 0, 0); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round'; c.lineJoin = 'round';
+  const f = S.f, p = S.phase, span = f * TAIL, full = clamp(span, 0, 1), smear = f / 60;
+  const { cx, cy, R } = g;
+  // the hand and its trail on the grid track
+  const ha = clamp(1 - f / 5, 0, 1);
+  if (ha > 0) {
+    const a = ang(p);
+    strokeLine(c, [[cx + Math.cos(a) * R * 0.07, cy + Math.sin(a) * R * 0.07], [cx + Math.cos(a) * R * 0.985, cy + Math.sin(a) * R * 0.985]], '144,252,180', 0.34 * ha, 1.4);
+  }
+  const tr = Math.min(1, f * 0.45);
+  for (let i = 0; i < 18; i++) {
+    const a0 = ang(p - tr * (i + 1) / 18), a1 = ang(p - tr * i / 18), al = (tr >= 1 ? 0.2 : 0.5 * (1 - i / 18)) * (0.4 + 0.6 * ha);
+    c.strokeStyle = `rgba(144,252,180,${al.toFixed(3)})`; c.lineWidth = 2.4; c.beginPath(); c.arc(cx, cy, R * 0.965, a0, a1); c.stroke();
+  }
+  // coincidences light up as the hand passes
+  const m = E.meets(S.rings);
+  for (const [i, n] of m.at) {
+    const age = fmod(p - i / m.L, 1) / f, gl = Math.exp(-age / 0.22);
+    if (gl < 0.02) continue;
+    const a = ang(i / m.L), x = cx + Math.cos(a) * R * 0.965, y = cy + Math.sin(a) * R * 0.965, s = 10 + 26 * gl * (n / 3);
+    c.globalAlpha = Math.min(1, gl * 0.8); c.drawImage(glow, x - s, y - s, 2 * s, 2 * s); c.globalAlpha = 1;
+  }
+  S.rings.forEach((r, q) => {
+    if (r.k === 0) return;
+    const rgb = HUES[q % 4], on = r.on.map(i => i / r.n);
+    // the polygon, brighter the faster it goes; the comet tail behind the runner
+    if (r.k >= 2) strokeLine(c, on.concat([on[0] + 1]).map(s => vtx(g, q, fmod(s, 1))), rgb, 0.16 + 0.62 * full, 1.3);
+    if (span < 1) {
+      const M = 14;
+      for (let i = 0; i < M; i++) strokeLine(c, trace(g, q, p - span * (i + 1) / M, p - span * i / M), rgb, 0.85 * Math.pow(1 - i / M, 1.6), 2.4);
+    }
+    if (smear > 0.015) strokeLine(c, trace(g, q, p - Math.min(1, smear), p), '239,255,244', 0.5, 2.6);
+    // strokes flash and ripple where they land
+    for (const s of on) {
+      const [x, y] = vtx(g, q, s), age = fmod(p - s, 1) / f, gl = Math.exp(-age / FLASH);
+      if (gl > 0.02) { const z = 5 + 15 * gl; c.globalAlpha = Math.min(1, 0.25 + gl); c.drawImage(glow, x - z, y - z, 2 * z, 2 * z); c.globalAlpha = 1; }
+      if (f < 2.5 && age < 0.5) { c.strokeStyle = `rgba(${rgb},${(0.5 * (1 - age / 0.5)).toFixed(3)})`; c.lineWidth = 1.4; c.beginPath(); c.arc(x, y, 5 + 70 * age, 0, E.TAU); c.stroke(); }
+    }
+    const [rx, ry] = runner(g, q, p), z = 9;
+    c.drawImage(glow, rx - z, ry - z, 2 * z, 2 * z);
+  });
+  if (S.hover) {
+    const [q, s] = S.hover, [x, y] = vtx(g, q, s / S.rings[q].n);
+    c.strokeStyle = 'rgba(239,255,244,.7)'; c.lineWidth = 1.5; c.beginPath(); c.arc(x, y, 9, 0, E.TAU); c.stroke();
+  }
+  c.globalCompositeOperation = 'source-over';
+  drawWave();
+  readout(false);
+}
+
+// ---------- the waveform window: one bar, as it sounds once the rings have been going a while
+function drawWave() {
+  const W = wave.width, H = wave.height, c = wave.getContext('2d'), f = S.f;
+  const key = S.rings.map(r => r.bits.join('')).join('|') + '@' + (Math.round(Math.log(f) * 600));
+  if (key !== S.waveKey) { S.ws = E.steadyWave(S.rings, f, 480); S.waveKey = key; S.wsF = f; }
+  c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over';
+  c.fillStyle = '#020503'; c.fillRect(0, 0, W, H);
+  c.strokeStyle = 'rgba(144,252,180,.07)'; c.lineWidth = 1;
+  for (let i = 1; i < 10; i++) { c.beginPath(); c.moveTo(i * W / 10, 0); c.lineTo(i * W / 10, H); c.stroke(); }
+  for (let i = 1; i < 4; i++) { c.beginPath(); c.moveTo(0, i * H / 4); c.lineTo(W, i * H / 4); c.stroke(); }
+  const { y, lanes } = S.ws, N = y.length, act = S.rings.map((r, q) => q).filter(q => S.rings[q].k > 0);
+  let my = 1e-12;
+  for (let i = 0; i < N; i++) my = Math.max(my, Math.abs(y[i]));
+  const mix = clamp((Math.log2(f) - Math.log2(12)) / (Math.log2(40) - Math.log2(12)), 0, 1), mid = H / 2, amp = H * 0.42;
+  c.globalCompositeOperation = 'lighter'; c.lineJoin = 'round';
+  if (mix < 1 && act.length) {
+    // one lane per ring: every stroke a spike that rings down
+    const k = 1 - mix, lh = H / act.length;
+    act.forEach((q, row) => {
+      const L = lanes[q], rgb = HUES[q % 4], base = (row + 1) * lh - 3 * DPR, hh = lh - 8 * DPR;
+      let ml = 1e-12; for (let i = 0; i < N; i++) ml = Math.max(ml, L[i]);
+      c.beginPath(); c.moveTo(0, base);
+      for (let i = 0; i < N; i++) c.lineTo(i / (N - 1) * W, base - L[i] / ml * hh);
+      c.lineTo(W, base); c.closePath();
+      c.fillStyle = `rgba(${rgb},${(0.14 * k).toFixed(3)})`; c.fill();
+      c.strokeStyle = `rgba(${rgb},${(0.85 * k).toFixed(3)})`; c.lineWidth = 1.2 * DPR; c.stroke();
+    });
+  }
+  if (mix > 0) {
+    c.beginPath();
+    for (let i = 0; i < N; i++) c.lineTo(i / (N - 1) * W, mid - y[i] / my * amp);
+    c.strokeStyle = `rgba(144,252,180,${(0.16 * mix).toFixed(3)})`; c.lineWidth = 5 * DPR; c.stroke();
+    c.strokeStyle = `rgba(200,255,220,${(0.95 * mix).toFixed(3)})`; c.lineWidth = 1.4 * DPR; c.stroke();
+  }
+  const pa = clamp(1 - f / 6, 0, 1);
+  if (pa > 0) { const x = S.phase * W; c.fillStyle = `rgba(239,255,244,${(0.6 * pa).toFixed(3)})`; c.fillRect(x - DPR, 0, 2 * DPR, H); }
+  c.globalCompositeOperation = 'source-over';
+}
+
+// ---------- words
+const fmtRate = f => (f < 1 ? (1 / f).toFixed(2) + ' s a bar' : f < 10 ? f.toFixed(2) + ' bars a second' : f.toFixed(1) + ' bars a second');
+const fmtShort = f => (f < 1 ? (1 / f).toFixed(2) + ' s a bar' : f.toFixed(f < 10 ? 2 : 1) + ' bars/s');
+let lastRead = '', lastLever = '';
+function readout(force) {
+  const d = E.describe(S.rings, S.f), act = S.rings.filter(r => r.k > 0);
+  const sameN = act.length && act.every(r => !r.even && r.n === act[0].n);
+  const ratio = !act.length ? '—' : sameN ? act.map(r => r.k).join(' : ') + ' /' + act[0].n : act.map(r => (r.even ? String(r.k) : r.k + '/' + r.n)).join(' : ');
+  let reg, chord, detail;
+  if (!act.length) { reg = 'Silence'; chord = '—'; detail = 'every ring is empty'; }
+  else if (d.reg.name === 'pitch' && d.chord) {
+    reg = 'Pitch · ' + fmtShort(S.f); chord = d.chord.name;
+    const ns = d.chord.spelled.join(' ');
+    detail = (d.chord.detail ? d.chord.detail + ' · ' : '') + ns;
+  } else if (d.reg.name === 'flutter') {
+    reg = 'Flutter · ' + fmtShort(S.f); chord = ratio; detail = 'too fast to count, too slow to be a note';
+  } else {
+    reg = 'Rhythm · ' + fmtShort(S.f); chord = ratio;
+    detail = act.length < 2 ? 'one ring playing' : d.allMeet === 1 && d.meets === 1 ? `all ${act.length} land together only on the one, every ${d.L} ticks`
+      : `${d.meets} shared strokes in ${d.L} ticks`;
+  }
+  const txt = reg + '|' + chord + '|' + detail;
+  if (txt !== lastRead || force) {
+    lastRead = txt; $('reg').textContent = reg; $('chord').textContent = chord; $('detail').textContent = detail;
+    $('chord').style.setProperty('--cfs', chord.length > 16 ? '17px' : chord.length > 12 ? '20px' : '25px');
+    wheel.setAttribute('aria-label', `Scope: rings of ${ratio} beats. ${reg}. ${chord}. ${detail}.`);
+  }
+  const sp = 'one bar · ' + (S.f < 1 ? (1 / S.f).toFixed(2) + ' s' : (1000 / S.f).toFixed(S.f > 100 ? 2 : 1) + ' ms');
+  if ($('span').textContent !== sp) $('span').textContent = sp;
+  // the lever, its label and where flutter and pitch begin for these rings
+  const lk = S.logT.toFixed(4) + '|' + S.rings.map(r => r.h).join(',') + '|' + !!S.dragging + '|' + SZ;
+  if (lk === lastLever && !force) return;
+  lastLever = lk;
+  const hmin = act.length ? Math.min(...act.map(r => r.h)) : 1;
+  const z1 = clamp(unlever(8 / hmin) / 10, 0, 100), z2 = clamp(unlever(30 / hmin) / 10, 0, 100);
+  const tempo = $('tempo');
+  if (!S.dragging) tempo.value = String(Math.round(unlever(Math.exp(S.logT))));
+  tempo.style.setProperty('--z1', z1 + '%'); tempo.style.setProperty('--z2', z2 + '%');
+  const v = Number(tempo.value) / 1000, rate = $('rate'), lw = tempo.getBoundingClientRect().width, zc = (z1 + z2) / 2 / 100 * lw;
+  $('z1').style.left = ((z1 + z2) / 2) + '%';
+  $('z1').style.display = zc > 82 && lw - zc > 70 ? '' : 'none';
+  rate.textContent = fmtRate(Math.exp(S.logT));
+  rate.style.left = clamp(v * lw, 60, lw - 60) + 'px';
+  tempo.setAttribute('aria-valuetext', fmtRate(Math.exp(S.logT)));
+}
+
+// ---------- the log ref.py replays
+function note(ev) {
+  const d = E.describe(S.rings, S.f), w = E.steadyWave(S.rings, S.f, 480);
+  let sabs = 0, emax = 0;
+  for (let i = 0; i < 480; i++) { sabs += Math.abs(w.y[i]); emax = Math.max(emax, w.env[i]); }
+  S.log.push({ ev, t: +S.t.toFixed(3), preset: S.preset, f0: S.f, target: Math.exp(S.logT), rings: S.rings.map(r => r.bits.slice()), h: S.rings.map(r => r.h),
+    chord: d.chord ? d.chord.name : null, detail: d.chord ? d.chord.detail : null, reg: d.reg.name, L: d.L, meets: d.meets,
+    notes: d.notes.map(n => (n ? n.name : null)), wave: { N: 480, sabs, emax } });
+  if (S.log.length > 400) S.log.splice(0, S.log.length - 400);
+  S.lastEv = ev;
+}
+
+// ---------- controls
+const POLY = k => {
+  if (k <= 0) return '<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-dasharray="2 3"/></svg>';
+  if (k === 1) return '<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor"/><circle cx="10" cy="3" r="2" fill="currentColor"/></svg>';
+  const pts = []; for (let i = 0; i < k; i++) { const a = i / k * Math.PI * 2 - Math.PI / 2; pts.push((10 + 8 * Math.cos(a)).toFixed(1) + ',' + (10 + 8 * Math.sin(a)).toFixed(1)); }
+  return `<svg viewBox="0 0 20 20"><polygon points="${pts.join(' ')}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
+};
+function buildChips() {
+  const box = $('chips'); box.innerHTML = '';
+  S.rings.forEach((r, q) => {
+    const d = document.createElement('div'); d.className = 'chip'; d.style.color = `rgb(${HUES[q % 4]})`;
+    const lab = r.even || r.k === 0 && r.n === 1 ? String(r.k) : r.k + '/' + r.n;
+    const ring = S.rings.length === 3 ? ['inner', 'middle', 'outer'][q] + ' ring' : 'ring ' + (q + 1);
+    d.innerHTML = `<button data-q="${q}" data-d="-1" aria-label="${ring}: one beat fewer">−</button><span class="val">${POLY(r.k)}<span class="num">${lab}</span></span><button data-q="${q}" data-d="1" aria-label="${ring}: one beat more">+</button>`;
+    d.title = `${ring}: ${r.k} beat${r.k === 1 ? '' : 's'}${r.even ? '' : ' in ' + r.n + ' steps'}`;
+    box.appendChild(d);
+  });
+}
+$('chips').addEventListener('click', e => { const b = e.target.closest('button'); if (b) bump(+b.dataset.q, +b.dataset.d); });
+for (const id of ['345', '23', '4567', 'bell']) {
+  const b = document.createElement('button'); b.dataset.p = id; b.textContent = E.PRESETS[id].label;
+  b.addEventListener('click', () => preset(id)); $('presets').appendChild(b);
+}
+$('speed').addEventListener('click', speed);
+$('sound').addEventListener('click', e => { e.stopPropagation(); AUD.toggle(); });
+const tempo = $('tempo');
+tempo.addEventListener('input', () => { S.dragging = true; S.ramp = null; syncSpeed(); setTarget(lever(+tempo.value)); });
+tempo.addEventListener('change', () => { S.dragging = false; note('lever'); syncSpeed(); });
+tempo.addEventListener('pointerup', () => { S.dragging = false; });
+document.querySelector('.what-body .x').addEventListener('click', () => { document.querySelector('details.what').open = false; });
+// the first touch anywhere starts the sound (browsers need a gesture); that touch does nothing else
+let firstTouch = true;
+document.addEventListener('pointerdown', e => {
+  if (!firstTouch || FIXED) return;
+  firstTouch = false;
+  if (e.target.closest('#sound')) return;
+  AUD.start();
+  if (e.target === wheel) wheel.dataset.swallow = '1';
+}, true);
+function hitTest(ev) {
+  const r = wheel.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top, g = geo();
+  const d = Math.hypot(x - g.cx, y - g.cy);
+  let best = null;
+  const gap = S.rings.length > 1 ? (g.radii[1] - g.radii[0]) / 2 : 30;
+  S.rings.forEach((ring, q) => {
+    const dd = Math.abs(d - g.radii[q]);
+    if (dd < Math.min(gap, 24) && (!best || dd < best[2])) {
+      const a = fmod(Math.atan2(y - g.cy, x - g.cx) + Math.PI / 2, E.TAU) / E.TAU;
+      best = [q, fmod(Math.round(a * ring.n), ring.n), dd];
+    }
+  });
+  return best;
+}
+wheel.addEventListener('click', ev => {
+  if (wheel.dataset.swallow) { delete wheel.dataset.swallow; return; }
+  const h = hitTest(ev); if (h) tapStep(h[0], h[1]);
+});
+wheel.addEventListener('pointermove', ev => { if (ev.pointerType === 'mouse') { const h = hitTest(ev); S.hover = h ? [h[0], h[1]] : null; } });
+wheel.addEventListener('pointerleave', () => { S.hover = null; });
+window.addEventListener('resize', () => { size(); draw(); });
+
+// ---------- start
+const q0 = Q.get('preset');
+preset(q0 && E.PRESETS[q0] ? q0 : '345', true);
+if (FIXED) { S.f = 2.2; S.phase = 0.015; }
+if (OG) { S.f = E.F_REF; S.phase = 0.2; }
+if (Q.has('f')) S.f = clamp(+Q.get('f') || 0.5, F_MIN, F_MAX);
+if (Q.has('ph')) S.phase = fmod(+Q.get('ph') || 0, 1);
+if (RM) S.phase = 0.04;
+S.logT = Math.log(S.f);
+size(); syncSpeed(); soundUI(); note('open');
+draw();
+window.polyscope = {
+  state: () => ({ ready: true, preset: S.preset, f: S.f, target: Math.exp(S.logT), phase: S.phase, t: S.t, ramp: !!S.ramp, paused: S.paused,
+    rings: S.rings.map(r => ({ k: r.k, n: r.n, bits: r.bits.slice(), h: r.h, even: r.even })), audio: S.audio, mode: S.mode, frame: S.frame,
+    read: [$('reg').textContent, $('chord').textContent, $('detail').textContent], log: S.log.slice(), lastEv: S.lastEv,
+    rep: AUD.rep ? { ...AUD.rep } : null }),
+  preset, setTarget: f => setTarget(f, 'api'), speed, tap: tapStep, bump,
+  tempo: f => { S.f = clamp(f, F_MIN, F_MAX); S.logT = Math.log(S.f); AUD.send({ target: S.f }); note('api-tempo'); draw(); },
+  // test hook: render a few seconds through the real AudioWorklet in an OfflineAudioContext and the same
+  // engine directly; the two must agree sample for sample
+  offline: async (sec, fs, f0, target, specs) => {
+    const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext, N = Math.round(sec * fs);
+    const rings = specs.map(E.ringFrom), bits = rings.map(r => r.bits);
+    const sy = new E.Synth(fs, { f0 }); sy.phase = 0.1; sy.down = false; sy.setRings(rings.map(r => E.ringFrom({ bits: r.bits }))); sy.setTarget(target);
+    const ref = new Float64Array(N); for (let i = 0; i < N; i += 128) sy.render(ref.subarray(i), Math.min(128, N - i));
+    const oac = new OAC(1, N, fs);
+    const url = URL.createObjectURL(new Blob([$('engine').textContent + PROC], { type: 'application/javascript' }));
+    await oac.audioWorklet.addModule(url); URL.revokeObjectURL(url);
+    const node = new AudioWorkletNode(oac, 'polyscope', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [1], processorOptions: { f0, phase: 0.1, target, rings: bits } });
+    node.connect(oac.destination);
+    const buf = await oac.startRendering(), got = buf.getChannelData(0);
+    let maxd = 0, peak = 0, same = 0;
+    for (let i = 0; i < N; i++) { const d = Math.abs(got[i] - Math.fround(ref[i])); maxd = Math.max(maxd, d); peak = Math.max(peak, Math.abs(got[i])); if (got[i] === Math.fround(ref[i])) same++; }
+    return { N, maxd, peak, same };
+  },
+  geo: () => { const g = geo(), r = wheel.getBoundingClientRect(); return { left: r.left, top: r.top, cx: g.cx, cy: g.cy, R: g.R, radii: g.radii }; },
+  draw,
+};
+if (FIXED) {
+  window.__frame = 0;
+  window.step = n => { for (let i = 0; i < n; i++) advance(1 / 60); window.__frame = S.frame; draw(); window.__state = window.polyscope.state(); return S.frame; };
+  window.step(0);
+} else {
+  let last = performance.now();
+  const loop = now => {
+    requestAnimationFrame(loop);
+    const dt = clamp((now - last) / 1000, 0, 0.1); last = now;
+    advance(dt); draw();
+  };
+  requestAnimationFrame(loop);
+}
+})();
+
+</script>
+</body>
+</html>

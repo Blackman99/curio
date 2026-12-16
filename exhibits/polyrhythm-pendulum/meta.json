@@ -1,0 +1,11 @@
+{
+ "slug": "polyrhythm-pendulum",
+ "title": "Polyrhythm Scope",
+ "no": "079",
+ "date": "2026-12-17",
+ "kind": "Polyrhythms that turn into chords",
+ "blurb": "Three players strike 3, 4 and 5 times a bar on a glowing phosphor scope. Push the speed lever and the taps blur into a flutter, then fuse into a C major chord: a ratio of tempos is a ratio of pitches. Tap the dots to build Euclidean rhythms from Toussaint's table, from the Cuban tresillo to a West African bell.",
+ "color": "#90fcb4",
+ "exhibit": "polyrhythmScope",
+ "lane": "science"
+}
