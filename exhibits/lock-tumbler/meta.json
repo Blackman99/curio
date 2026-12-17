@@ -1,0 +1,11 @@
+{
+ "slug": "lock-tumbler",
+ "title": "Pin Tumbler",
+ "no": "080",
+ "date": "2026-12-18",
+ "kind": "Pin tumbler lock · lock picking",
+ "blurb": "A five-pin lock cut in half on a blueprint. The right key lifts every gap to the shear line. Without one, hold light tension, find the pin that binds and lift it until it clicks. Real Schlage pin sizes, and a perfectly machined lock that one hook can't pick.",
+ "color": "#2f6fb8",
+ "exhibit": "pinTumbler",
+ "lane": "3d"
+}

@@ -1,0 +1,1145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pin Tumbler · Curio</title>
+<meta name="description" content="A five-pin lock cut in half on a blueprint. A key lifts every pin gap to the same shear line; without one, you can still open it one pin at a time, because no lock is drilled perfectly straight. Real Schlage pin sizes.">
+<meta property="og:title" content="Pin Tumbler · Curio">
+<meta property="og:description" content="Pick a five-pin lock on a blueprint: tension, find the binding pin, lift it to the shear line. A perfectly machined lock can't be picked this way.">
+<meta property="og:image" content="https://blackman99.github.io/curio/lock-tumbler/og.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Pin Tumbler · Curio">
+<meta name="twitter:description" content="Pick a five-pin lock on a blueprint: tension, find the binding pin, lift it to the shear line. A perfectly machined lock can't be picked this way.">
+<meta name="twitter:image" content="https://blackman99.github.io/curio/lock-tumbler/og.png">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Antonio:wght@500;700&family=Architects+Daughter&family=Atkinson+Hyperlegible+Next:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper: #2f6fb8; --paper-hi: #3a7cc4; --paper-lo: #285fa3;
+  --ink: #f4f8ff; --ink-2: rgba(244, 248, 255, .78); --ink-3: rgba(244, 248, 255, .5);
+  --red: #ff5a36; --red-ink: #ffd9cf; --deep: #17457e; --deep-2: #1c4f8f;
+  --title: 'Antonio', 'Arial Narrow', sans-serif; --hand: 'Architects Daughter', cursive; --sans: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  color: var(--ink); font: 400 15px/1.45 var(--sans); overflow: hidden; -webkit-font-smoothing: antialiased;
+  background-color: var(--paper);
+  background-image:
+    radial-gradient(ellipse 75% 70% at 56% 46%, rgba(255,255,255,.07), rgba(0,0,0,0) 70%),
+    linear-gradient(rgba(255,255,255,.12) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.12) 1px, transparent 1px),
+    linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px);
+  background-size: 100% 100%, 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+  background-position: 0 0, -1px -1px, -1px -1px, -1px -1px, -1px -1px;
+}
+body.fixed *, body.fixed *::before, body.fixed *::after { transition: none !important; animation: none !important; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+a { color: inherit; }
+button, input, summary { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
+
+#gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; cursor: grab; }
+#gl.lifting { cursor: grabbing; }
+#ov { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+#ov text { font-family: var(--hand); fill: var(--ink); }
+
+.head { position: absolute; left: 34px; top: 24px; width: 372px; z-index: 3; pointer-events: none; }
+.head a, .head p { pointer-events: auto; }
+.back { display: inline-block; text-decoration: none; color: var(--ink-2); font-size: 14px; padding: 3px 0; letter-spacing: .02em; }
+.back:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.kicker { margin: 12px 0 2px; font: 400 15px/1.2 var(--hand); color: var(--ink-2); letter-spacing: .03em; }
+h1 { margin: 0; font: 700 64px/.95 var(--title); letter-spacing: .01em; text-transform: uppercase; color: var(--ink); }
+h1 span { color: var(--red); }
+.lede { margin: 12px 0 0; font-size: 15.5px; line-height: 1.5; color: var(--ink); max-width: 360px; }
+
+.corner { position: absolute; right: 26px; top: 24px; z-index: 6; display: flex; gap: 10px; align-items: flex-start; }
+.pill { border: 1.5px solid rgba(244,248,255,.55); background: rgba(23, 69, 126, .55); border-radius: 999px; padding: 7px 15px; font-size: 14px; font-weight: 500; color: var(--ink); display: inline-flex; align-items: center; gap: 7px; }
+.pill:hover { border-color: var(--ink); }
+#snd svg { width: 17px; height: 17px; }
+#snd[aria-pressed="false"] .on, #snd[aria-pressed="true"] .off { display: none; }
+details.what > summary { list-style: none; cursor: pointer; }
+details.what > summary::-webkit-details-marker { display: none; }
+details.what[open] > summary { background: var(--ink); color: var(--deep); border-color: var(--ink); }
+.what-body { position: fixed; right: 24px; top: 72px; width: min(480px, calc(100vw - 32px)); max-height: calc(100vh - 96px); overflow: auto;
+  background: #f6f9fe; color: #14365f; border-radius: 4px; padding: 18px 22px 20px; font-size: 14px; line-height: 1.55;
+  box-shadow: 0 18px 50px rgba(8, 28, 60, .45); border-top: 6px solid var(--red); }
+.what-body h2 { margin: 0 0 8px; font: 700 26px/1 var(--title); text-transform: uppercase; letter-spacing: .02em; color: #10305a; }
+.what-body h3 { margin: 16px 0 4px; font: 700 15px/1.2 var(--sans); color: #10305a; }
+.what-body p { margin: 0 0 9px; }
+.what-body ul { margin: 0 0 9px; padding-left: 18px; }
+.what-body li { margin: 3px 0; }
+.what-body table { border-collapse: collapse; font-size: 13px; margin: 4px 0 10px; }
+.what-body td, .what-body th { border: 1px solid #b9cbe4; padding: 2px 7px; text-align: right; }
+.what-body th { background: #e3ecf8; font-weight: 700; }
+.what-body a { color: #1f5aa6; }
+.what-body .src { font-size: 12.5px; color: #3c5a80; }
+
+#say { position: absolute; left: 50%; bottom: 112px; transform: translateX(-50%); z-index: 4; width: min(760px, calc(100vw - 40px));
+  text-align: center; font: 400 19px/1.35 var(--hand); color: var(--ink); text-shadow: 0 1px 0 rgba(20, 60, 110, .5); min-height: 26px; pointer-events: none; }
+#say b { color: #fff; font-weight: 400; background: rgba(255, 90, 54, .9); padding: 0 6px; border-radius: 2px; }
+
+#tray { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); z-index: 5; width: max-content; max-width: calc(100vw - 40px); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center;
+  background: rgba(23, 69, 126, .82); border: 1.5px solid rgba(244,248,255,.6); border-radius: 999px; padding: 9px 12px 9px 20px; box-shadow: 0 10px 30px rgba(10, 35, 70, .28); }
+.tens { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 500; }
+.tens label { letter-spacing: .02em; }
+.tens .scale { display: flex; flex-direction: column; gap: 1px; }
+.tens .ends { display: flex; justify-content: space-between; font: 400 11.5px/1 var(--hand); color: var(--ink-3); }
+input[type=range] { -webkit-appearance: none; appearance: none; width: 170px; height: 26px; background: transparent; margin: 0; cursor: pointer; }
+input[type=range]::-webkit-slider-runnable-track { height: 4px; background: linear-gradient(90deg, var(--ink) var(--v, 25%), rgba(244,248,255,.3) var(--v, 25%)); border-radius: 2px; }
+input[type=range]::-moz-range-track { height: 4px; background: rgba(244,248,255,.3); border-radius: 2px; }
+input[type=range]::-moz-range-progress { height: 4px; background: var(--ink); border-radius: 2px; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -8px; border-radius: 50%; background: var(--red); border: 3px solid var(--ink); }
+input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--red); border: 3px solid var(--ink); }
+.seg { display: inline-flex; border: 1.5px solid rgba(244,248,255,.6); border-radius: 999px; overflow: hidden; }
+.seg button { border: 0; background: transparent; padding: 6px 12px; font-size: 14px; font-weight: 500; color: var(--ink-2); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--deep); }
+.btn { border: 1.5px solid rgba(244,248,255,.6); background: transparent; border-radius: 999px; padding: 6px 14px; font-size: 14px; font-weight: 500; color: var(--ink); }
+.btn:hover, .seg button:hover { color: var(--ink); background: rgba(244,248,255,.12); }
+.seg button[aria-pressed="true"]:hover { background: var(--ink); color: var(--deep); }
+.btn.key { background: var(--ink); color: var(--deep); border-color: var(--ink); }
+.btn.key:hover { background: #fff; color: var(--deep); }
+.sep { width: 1px; height: 26px; background: rgba(244,248,255,.35); }
+
+#tblock { position: absolute; right: 26px; bottom: 26px; z-index: 3; border: 1.5px solid rgba(244,248,255,.75); font: 400 11.5px/1.25 var(--hand); color: var(--ink-2);
+  display: grid; grid-template-columns: auto auto; pointer-events: none; }
+#tblock div { padding: 3px 8px; border-right: 1px solid rgba(244,248,255,.45); border-bottom: 1px solid rgba(244,248,255,.45); }
+#tblock div:nth-child(2n) { border-right: 0; }
+#tblock div:nth-last-child(-n+2) { border-bottom: 0; }
+#tblock .big { font: 700 15px/1.1 var(--title); letter-spacing: .04em; color: var(--ink); text-transform: uppercase; }
+
+#stamp { position: absolute; z-index: 4; left: 0; top: 0; transform-origin: 50% 50%; pointer-events: none; opacity: 0;
+  border: 4px solid var(--red); color: var(--red); padding: 8px 16px 10px; text-align: center; border-radius: 6px;
+  font: 700 46px/1 var(--title); letter-spacing: .08em; text-transform: uppercase; background: rgba(255, 90, 54, .07);
+  transition: opacity .25s ease, transform .35s cubic-bezier(.2, 1.6, .4, 1); }
+#stamp small { display: block; margin-top: 6px; font: 400 15px/1.2 var(--hand); letter-spacing: .02em; text-transform: none; }
+#stamp.on { opacity: .95; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media (max-width: 1100px) { #tblock { display: none; } }
+#nogl { display: none; position: absolute; left: 34px; right: 34px; top: 46%; max-width: 520px; margin: 0; font: 400 20px/1.45 var(--hand); color: var(--ink); }
+.nogl #nogl { display: block; } .nogl #gl, .nogl #ov, .nogl #tray, .nogl #say, .nogl #tblock { display: none; }
+body.og .corner, body.og #tray, body.og #say, body.og .back, body.og #stamp { display: none !important; }
+body.og .head { top: 46px; left: 52px; width: 400px; } body.og h1 { font-size: 84px; } body.og .lede { font-size: 18px; max-width: 380px; } body.og .kicker { font-size: 17px; }
+@media (min-width: 761px) and (max-height: 760px) {
+  h1 { font-size: 50px; } .lede { font-size: 14px; max-width: 330px; } .head { width: 340px; top: 18px; }
+  #say { bottom: 92px; font-size: 17px; } #tray { bottom: 16px; padding: 6px 10px 6px 16px; }
+}
+@media (max-width: 760px) {
+  .head { left: 16px; top: 12px; right: 16px; width: auto; }
+  h1 { font-size: 40px; }
+  .kicker { margin-top: 6px; font-size: 13.5px; }
+  .lede { font-size: 13.5px; margin-top: 6px; max-width: none; }
+  .corner { right: 12px; top: 12px; gap: 6px; }
+  .pill { padding: 6px 11px; font-size: 13px; }
+  #snd .lbl { display: none; }
+  #say { bottom: 146px; font-size: 16px; width: calc(100vw - 24px); }
+  #tray { left: 12px; right: 12px; width: auto; max-width: none; transform: none; bottom: 12px; border-radius: 22px; gap: 8px 8px; padding: 10px 10px; }
+  .tens { width: 100%; justify-content: center; }
+  input[type=range] { width: 200px; }
+  .sep { display: none; }
+  .what-body { right: 12px; top: 58px; }
+}
+</style>
+</head>
+<body>
+<canvas id="gl" tabindex="0" aria-label="Cut-away pin tumbler lock. Drag a pin upward to lift it with the pick; left and right arrows choose a pin, hold the up arrow to lift."></canvas>
+<svg id="ov" aria-hidden="true"></svg>
+<header class="head">
+  <a class="back" href="../">← Curio</a>
+  <p class="kicker">Curio · No. 080 · Lock picking</p>
+  <h1>Pin <span>Tumbler</span></h1>
+  <p class="lede">A key lifts all five gaps to one line. Without a key you can still find that line, one pin at a time, because no lock is drilled perfectly straight.</p>
+</header>
+<div class="corner">
+  <button id="snd" class="pill" aria-pressed="true" title="Sound"><svg class="on" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 8h3l4-3v10l-4-3H3z"/><path d="M13 7.5a3.5 3.5 0 0 1 0 5M15.4 5a7 7 0 0 1 0 10"/></svg><svg class="off" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 8h3l4-3v10l-4-3H3z"/><path d="M13.5 8l4 4M17.5 8l-4 4"/></svg><span class="lbl">Sound</span></button>
+  <details class="what"><summary class="pill">What is this?</summary><div class="what-body"><h2>How a pin tumbler opens</h2>
+<p>The plug (the part a key turns) sits inside the shell. Each of the five chambers holds a <b>key pin</b> below, a <b>driver pin</b> above it and a spring on top. The lock stays shut while any pin crosses the <b>shear line</b>, the seam between plug and shell. A correct key lifts all five gaps to that seam, and the plug turns.</p>
+<p>Picking gets there one pin at a time. No lock is drilled perfectly straight, so when you turn the plug lightly, one chamber's wall reaches its pin first. That pin <b>binds</b>: friction holds it, while the other pins stay springy. Lift the binding pin until its gap reaches the line and the plug turns a few ten-thousandths of an inch further. Its driver now rests on the edge of the plug. That pin is <b>set</b>, and the next one starts to bind. Each pin needs at most about ten heights tried, while trying keys could take up to 79,666.</p>
+
+<h3>Real numbers: the Schlage Classic spec</h3>
+<table>
+<tr><th>cut</th><th>root depth</th><th>key pin</th><th>sum</th><th>top pin</th></tr>
+<tr><td>0</td><td>.335</td><td>.165</td><td>.500</td><td>#1 .235</td></tr>
+<tr><td>1</td><td>.320</td><td>.180</td><td>.500</td><td>#1 .235</td></tr>
+<tr><td>2</td><td>.305</td><td>.195</td><td>.500</td><td>#1 .235</td></tr>
+<tr><td>3</td><td>.290</td><td>.210</td><td>.500</td><td>#1 .235</td></tr>
+<tr><td>4</td><td>.275</td><td>.225</td><td>.500</td><td>#2 .200</td></tr>
+<tr><td>5</td><td>.260</td><td>.240</td><td>.500</td><td>#2 .200</td></tr>
+<tr><td>6</td><td>.245</td><td>.255</td><td>.500</td><td>#2 .200</td></tr>
+<tr><td>7</td><td>.230</td><td>.270</td><td>.500</td><td>#3 .165</td></tr>
+<tr><td>8</td><td>.215</td><td>.285</td><td>.500</td><td>#3 .165</td></tr>
+<tr><td>9</td><td>.200</td><td>.300</td><td>.500</td><td>#3 .165</td></tr>
+</table>
+<ul>
+<li>Cut depth plus key-pin length is always .500 in, so every correct gap meets the same line. That is the whole trick of the key.</li>
+<li>Pins sit .156 in apart, with the first .231 in from the key's shoulder. Adjacent cuts may differ by at most 7 steps (MACS 7). Of the 100,000 five-digit codes, 79,666 are allowed. Trying them at random takes 39,834 keys on average.</li>
+<li>Top pins come in three lengths chosen by the key pin below them (#1 .235, #2 .200, #3 .165), so the springs see about the same stack height.</li>
+</ul>
+
+<h3>What is modelled, and what is drawn</h3>
+<ul>
+<li><b>Real lock</b>: each chamber is off line by up to ±0.8 thousandths of an inch. The order in which they touch is the binding order. <b>Perfect lock</b>: all five are exactly in line. All five bind at once, so lifting one never lets the plug turn, and no pin ever stays set. One hook cannot pick it.</li>
+<li>Forces are relative to the spring push (1). Friction on the binding pins is 3 × tension, shared among them. The hook can push 2.6, so above 53% tension the binding pin will not move. Below 33% tension, a binding pin you let go of slides back down. The gap must be within ±.006 in of the line, and a driver needs 0.15 thou of extra turn to catch on the plug. These are model choices for play, not measurements.</li>
+<li>Drawn, not measured: the plug's turn while picking is shown 8× larger. Cuts are drawn as 100° Vs with a .031 in flat. The keyway is a plain slot with no wards, and the shell outline is generic.</li>
+</ul>
+
+<h3>How it was checked</h3>
+<p>An independent Python reference re-implements the rules from the spec tables and matches the page's own engine on 162,678 values: 3,000 lock generations, key profiles, and 104 scripted picking runs compared frame by frame. 25 deliberately broken copies of the engine were all caught. Picking sessions recorded in four browsers (Chrome on GPU and in software, Firefox, WebKit) replay in Python with no difference. Over 400 × 1,500 steps random attempts on perfect locks, none opened.</p>
+
+<p class="src">Sources: Schlage LFIC service manual 015806 (Allegion), p.12 “Key bitting specifications” (root depths, bottom and top pins, MACS 7, depth increment .015). Framon “Depth and Space” manual (Schlage .231 to the first cut, .156 spacing). Ted the Tool, <i>MIT Guide to Lock Picking</i> (1991), on why binding order exists. Pick only locks you own.</p>
+</div></details>
+</div>
+<p id="say" aria-live="polite"></p>
+<p id="nogl">This drawing needs WebGL, and this browser has it switched off. The notes under <i>What is this?</i> still explain how the lock works.</p>
+<div id="tray">
+  <div class="tens"><label for="tension">Tension</label><span class="scale"><input id="tension" type="range" min="0" max="100" step="1" value="0" aria-describedby="tens-ends"><span class="ends" id="tens-ends"><span>light</span><span>heavy</span></span></span></div>
+  <span class="sep"></span>
+  <div class="seg" role="group" aria-label="Machining"><button id="m-real" aria-pressed="true" title="Holes drilled with real-world error">Real lock</button><button id="m-perfect" aria-pressed="false" title="Every hole exactly in line">Perfect lock</button></div>
+  <button id="newlock" class="btn">New lock</button>
+  <button id="usekey" class="btn key">Use the key</button>
+</div>
+<div id="tblock" aria-hidden="true"><div class="big">Pin tumbler, 5-pin</div><div>DWG 080</div><div>Section A–A · enlarged</div><div>inch</div><div id="tb-code">Schlage Classic spec</div><div id="tb-seed">lock 1</div></div>
+<div id="stamp" aria-hidden="true">Opened<small></small></div>
+<p class="sr" id="sr" aria-live="polite"></p>
+<script>
+// ===== Pin Tumbler engine: Schlage Classic geometry + a quasi-static binding model =====
+// Pure: no DOM, no globals. Same file runs in the page, in node (dumpcases.js) and is mirrored in ref.py.
+function makeTumbler() {
+  'use strict';
+  // Schlage Classic key bitting spec, inches (Schlage LFIC service manual p.12; Framon depth & space manual).
+  const SPEC = { first: 0.231, spacing: 0.156, root0: 0.335, inc: 0.015, pin0: 0.165, blade: 0.343, macs: 7 };
+  const S = 0.5;          // shear line above the blade bottom: root(b) + bottom(b) = .335 + .165 for every b
+  const W = 0.006;        // the gap only has to be within ±W of the shear line (pin chamfers + cut tolerance)
+  const REST = 0.17;      // key-pin tip height with nothing in the keyway (drawing choice)
+  const TOPMAX = 0.70;    // the hook cannot push a key-pin top higher than this
+  const C0 = 0.0015;      // plug travel (at the shear line) before any chamber wall touches a pin
+  const EPS = 0.00015;    // extra travel a driver needs before it can sit on the plug's ledge
+  const FS = 1, FMAX = 2.6, KN = 3, TMIN = 0.06; // spring push, strongest hook push, friction per unit torque, torque that holds the plug
+  const V0 = 0.0045, VF = 0.02;                  // per-step travel: a binding pin at zero torque / a free pin
+  const TOLS = { real: 0.0008, perfect: 0 };     // half-range of the drilling error that sets the binding order
+  const FLAT = 0.0155, FLANK = 0.8391;           // drawn cut shape: 0.031 flat root, flanks rising 0.8391 per unit (100° V)
+  const TIPRAMP = 0.09, TIPLOW = 0.12;
+  const TIPSLOPE = (SPEC.blade - TIPLOW) / TIPRAMP;
+
+  const rootH = b => SPEC.root0 - SPEC.inc * b;          // blade height left under cut b
+  const bottomL = b => SPEC.pin0 + SPEC.inc * b;         // key (bottom) pin length for cut b
+  const topL = b => (b <= 3 ? 0.235 : b <= 6 ? 0.2 : 0.165); // Schlage top pin #1/#2/#3 by plug total
+  const chamberX = i => SPEC.first + SPEC.spacing * i;   // chamber centre from the plug face (= key shoulder)
+
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      let t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  // How many 5-pin (or n-pin) Schlage codes obey MACS: adjacent cuts differ by at most `macs`.
+  function keySpace(n, macs) {
+    let row = new Array(10).fill(1);
+    for (let k = 1; k < n; k++) {
+      const nx = new Array(10).fill(0);
+      for (let a = 0; a < 10; a++) for (let b = 0; b < 10; b++) if (Math.abs(a - b) <= macs) nx[b] += row[a];
+      row = nx;
+    }
+    return row.reduce((p, q) => p + q, 0);
+  }
+
+  function newLock(seed, kind, n) {
+    n = n || 5; kind = kind in TOLS ? kind : 'real';
+    const r = mulberry32(seed >>> 0);
+    let b;
+    do {
+      b = [];
+      for (let i = 0; i < n; i++) {
+        let d;
+        do { d = Math.floor(r() * 10); } while (i > 0 && Math.abs(d - b[i - 1]) > SPEC.macs);
+        b.push(d);
+      }
+    } while (Math.max(...b) - Math.min(...b) < 3);
+    // Binding arrangement: rank k binds k-th. Evenly spaced with ±0.2 jitter, so neighbours are ≥0.6 steps apart.
+    const perm = [];
+    for (let i = 0; i < n; i++) perm.push(i);
+    for (let i = n - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const t = perm[i]; perm[i] = perm[j]; perm[j] = t; }
+    const v = new Array(n);
+    for (let k = 0; k < n; k++) { const jit = (r() - 0.5) * 0.4; v[perm[k]] = -1 + 2 * (k + jit) / (n - 1); }
+    const tol = TOLS[kind];
+    const th = v.map(x => C0 + tol * x);
+    return { seed: seed >>> 0, kind, n, b, L: b.map(bottomL), D: b.map(topL), v, th, order: perm.slice(), tol };
+  }
+
+  function newState(lock) {
+    const n = lock.n;
+    return {
+      lock, yk: new Array(n).fill(REST), caught: new Array(n).fill(false), over: new Array(n).fill(false),
+      s: 0, tau: 0, open: false, frame: 0, lifts: 0, sets: 0, jams: 0, drops: 0, resets: 0,
+      lastPress: false, lastHook: -1, key: null
+    };
+  }
+
+  // Blade top height at key-local u (inches from the shoulder toward the tip).
+  function profile(bits, u) {
+    let h = SPEC.blade;
+    for (let j = 0; j < bits.length; j++) {
+      const d = Math.abs(u - chamberX(j)) - FLAT;
+      const hj = rootH(bits[j]) + (d > 0 ? d * FLANK : 0);
+      if (hj < h) h = hj;
+    }
+    const tipU = keyTip(bits.length);
+    const t0 = tipU - TIPRAMP;
+    if (u > t0) { const ht = SPEC.blade - (u - t0) * TIPSLOPE; if (ht < h) h = ht; }
+    return h;
+  }
+  const keyTip = n => chamberX(n - 1) + 0.2;
+
+  function keyPinTip(bits, i, d) {
+    const u = chamberX(i) + d;           // key pulled out by d: chamber i sits over key-local u
+    if (u > keyTip(bits.length)) return REST;
+    const h = profile(bits, u);
+    return h > REST ? h : REST;
+  }
+
+  function blocking(st, i) {
+    const kt = st.yk[i] + st.lock.L[i];                 // key-pin top
+    const yd = st.caught[i] ? (kt > S ? kt : S) : kt;   // driver bottom
+    return (yd < S - W) || (kt > S + W);
+  }
+  function status(st, i) {                              // 0 driver across the line, 1 clear, 2 key pin across
+    const kt = st.yk[i] + st.lock.L[i];
+    if (kt > S + W) return 2;
+    const yd = st.caught[i] ? (kt > S ? kt : S) : kt;
+    return yd < S - W ? 0 : 1;
+  }
+
+  function settle(st, ev) {
+    const n = st.lock.n, th = st.lock.th;
+    if (st.tau < TMIN) {
+      st.s = 0; st.open = false;
+      let any = false;
+      for (let i = 0; i < n; i++) if (st.caught[i]) { st.caught[i] = false; any = true; }
+      if (any) { st.resets++; ev.push({ t: 'reset' }); }
+      return;
+    }
+    for (let it = 0; it < 2 * n + 2; it++) {
+      let s = Infinity;
+      for (let i = 0; i < n; i++) if (blocking(st, i) && th[i] < s) s = th[i];
+      st.s = s;
+      if (st.key) break;
+      let changed = false;
+      for (let i = 0; i < n; i++) {
+        const blk = blocking(st, i);
+        if (st.caught[i]) {
+          if (blk) { st.caught[i] = false; st.jams++; ev.push({ t: 'jam', i }); changed = true; }
+          else if (s < th[i] + EPS) { st.caught[i] = false; st.drops++; ev.push({ t: 'drop', i }); changed = true; }
+        } else if (!blk && s >= th[i] + EPS) {
+          st.caught[i] = true; st.sets++; ev.push({ t: 'set', i }); changed = true;
+        }
+      }
+      if (!changed) break;
+    }
+    st.open = st.s === Infinity;
+  }
+
+  // inp: { tau, hook (chamber or -1), t (hook tip target height), press (bool), keyD (key travel, key mode only) }
+  function step(st, inp) {
+    const ev = [];
+    const n = st.lock.n, L = st.lock.L, th = st.lock.th;
+    st.frame++;
+    if (st.open) return ev;
+    st.tau = inp.tau;
+    if (st.key) {
+      st.key.d = inp.keyD;
+      for (let i = 0; i < n; i++) st.yk[i] = keyPinTip(st.key.bits, i, st.key.d);
+    } else {
+      const press = !!inp.press && inp.hook >= 0 && inp.hook < n;
+      if (press && (!st.lastPress || st.lastHook !== inp.hook)) st.lifts++;
+      st.lastPress = press; st.lastHook = press ? inp.hook : -1;
+      const bind = new Array(n).fill(false);
+      let nb = 0;
+      if (st.tau >= TMIN) for (let i = 0; i < n; i++) if (th[i] <= st.s && blocking(st, i)) { bind[i] = true; nb++; }
+      const f = nb > 0 ? KN * st.tau / nb : 0;
+      for (let i = 0; i < n; i++) {
+        let tgt = REST;
+        if (press && inp.hook === i) {
+          tgt = inp.t;
+          const hi = TOPMAX - L[i];
+          if (tgt > hi) tgt = hi;
+          if (tgt < REST) tgt = REST;
+        }
+        const cur = st.yk[i];
+        let y = cur;
+        if (bind[i]) {
+          if (tgt > cur) {
+            const can = FMAX - FS - f;
+            if (can > 0) { const up = cur + V0 * can / (FMAX - FS); y = up < tgt ? up : tgt; }
+          } else if (tgt < cur && FS > f) {
+            const dn = cur - VF; y = dn > tgt ? dn : tgt;
+          }
+        } else if (tgt > cur) {
+          const up = cur + VF; y = up < tgt ? up : tgt;
+        } else {
+          const dn = cur - VF; y = dn > tgt ? dn : tgt;
+        }
+        st.yk[i] = y;
+      }
+    }
+    settle(st, ev);
+    for (let i = 0; i < n; i++) {
+      const over = st.yk[i] + L[i] > S + W;
+      if (over && !st.over[i] && !st.key && st.tau >= TMIN && th[i] <= st.s && !ev.some(e => e.t === 'jam' && e.i === i)) { st.jams++; ev.push({ t: 'jam', i }); }
+      st.over[i] = over;
+    }
+    if (st.open) ev.push({ t: 'open' });
+    return ev;
+  }
+
+  // Which chambers bind right now (the ones whose wall the plug is pressing on).
+  function binding(st) {
+    const out = [];
+    if (st.tau < TMIN || st.open) return out;
+    for (let i = 0; i < st.lock.n; i++) if (st.lock.th[i] <= st.s && blocking(st, i)) out.push(i);
+    return out;
+  }
+
+  function insertKey(st, bits, d) { st.key = { bits: bits.slice(), d }; for (let i = 0; i < st.lock.n; i++) st.yk[i] = keyPinTip(bits, i, d); st.caught.fill(false); }
+  function removeKey(st) { st.key = null; }
+  function reopen(st) { st.open = false; st.s = 0; st.tau = 0; st.caught.fill(false); st.over.fill(false); st.yk.fill(REST); st.key = null; st.lastPress = false; st.lastHook = -1; }
+
+  // Height the hook must bring key-pin i's tip to so its top meets the shear line.
+  const setHeight = (lock, i) => S - lock.L[i];
+
+  return {
+    SPEC, S, W, REST, TOPMAX, C0, EPS, FS, FMAX, KN, TMIN, V0, VF, TOLS, FLAT, FLANK, TIPRAMP, TIPLOW,
+    rootH, bottomL, topL, chamberX, mulberry32, keySpace, newLock, newState, profile, keyTip, keyPinTip,
+    blocking, status, settle, step, binding, insertKey, removeKey, reopen, setHeight
+  };
+}
+if (typeof module !== 'undefined') module.exports = { makeTumbler };
+
+</script>
+<script type="module">
+// ===== Pin Tumbler app: blueprint cut-away in three.js, SVG drafting overlay, pick + tension =====
+import * as THREE from '../assets/vendor/three.module.min.js';
+
+const E = window.makeTumbler();
+const Q = new URLSearchParams(location.search);
+const FIXED = Q.has('fixed');
+const OG = Q.get('og') === '1';
+const REDUCED = !FIXED && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SCENE = Q.get('scene') || 'pick';
+if (FIXED) document.body.classList.add('fixed');
+if (OG) document.body.classList.add('og');
+// no WebGL: say so and stop here (a pending top-level await halts the module without an error)
+const GL_OK = !Q.has('nowebgl') && (() => {
+  try { const c = document.createElement('canvas'); const g = c.getContext('webgl2') || c.getContext('webgl'); if (g) { const x = g.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } return !!g; } catch (e) { return false; }
+})();
+if (!GL_OK) {
+  document.body.classList.add('nogl');
+  window.tumbler = { state: () => ({ ready: true, webgl: false }) };
+  await new Promise(() => {});
+}
+
+const $ = id => document.getElementById(id);
+const canvas = $('gl'), ov = $('ov'), sayEl = $('say'), srEl = $('sr');
+const DT = 1 / 60;
+const N = 5;
+const AXY = 0.25, RP = 0.25, RS = 0.40, TW = 0.16, TTOP = 0.95, CAP = 0.90, RC = 0.0605, RPIN = 0.0575;
+const KWT = 0.36, KWZ = 0.04, LEN = 1.12, PLX0 = -0.02, KWEND = 1.08;
+const EXAG = 8;                          // the plug's turn while picking is drawn 8x larger than it is
+const XS = [0, 1, 2, 3, 4].map(E.chamberX);
+
+// ---------------------------------------------------------------- engine state + log
+let seed = (Q.get('seed') | 0) || 250, kind = 'real';
+let lock = E.newLock(seed, kind), st = E.newState(lock);
+const LOG = [];
+let sess = null;
+function newSession() { sess = { seed: lock.seed, kind: lock.kind, n: lock.n, b: lock.b.slice(), steps: [], snaps: {} }; LOG.push(sess); if (LOG.length > 40) LOG.shift(); }
+newSession();
+function snapOf(ev) {
+  return [st.yk.slice(), st.caught.map(x => x ? 1 : 0), st.s === Infinity ? -1 : st.s, st.open ? 1 : 0, st.lifts, st.sets, st.jams, st.drops, st.resets,
+    ev.map(e => e.t + (e.i === undefined ? '' : e.i)).join(','), E.binding(st).join('')];
+}
+
+// inputs the engine sees each step
+const inp = { tau: 0, hook: 2, t: E.REST, press: false, keyD: 0 };
+let mode = 'intro';             // intro | pick | open | key
+let lastEvents = [];
+
+function engineStep() {
+  const row = [inp.tau, inp.press ? inp.hook : -1, inp.t, inp.press ? 1 : 0, st.key ? inp.keyD : 0, st.key ? st.key.bits.slice() : null];
+  const ev = E.step(st, { tau: inp.tau, hook: inp.press ? inp.hook : -1, t: inp.t, press: inp.press, keyD: inp.keyD });
+  sess.steps.push(row);
+  if (ev.length || st.frame % 30 === 0) sess.snaps[st.frame] = snapOf(ev);
+  return ev;
+}
+function reopen() { E.reopen(st); sess.steps.push([0, -1, 0, 2, 0, null]); }
+
+// ---------------------------------------------------------------- renderer, camera
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: FIXED });
+renderer.setClearColor(0x000000, 0);
+let DPR = Math.min(window.devicePixelRatio || 1, 2);
+renderer.setPixelRatio(DPR);
+const scene = new THREE.Scene();
+const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 20);
+const TARGET = new THREE.Vector3(0.48, 0.42, 0);
+const YAW = 17 * Math.PI / 180, PITCH = 12 * Math.PI / 180;
+camera.position.set(TARGET.x - 6 * Math.sin(YAW) * Math.cos(PITCH), TARGET.y + 6 * Math.sin(PITCH), 6 * Math.cos(YAW) * Math.cos(PITCH));
+camera.up.set(0, 1, 0);
+camera.lookAt(TARGET);
+scene.add(new THREE.AmbientLight(0xffffff, 1.35));
+const sun = new THREE.DirectionalLight(0xffffff, 1.35); sun.position.set(-0.5, 1.2, 1.0); scene.add(sun);
+
+let WPX = 0.002;                         // world inches per CSS pixel (set by fit())
+const hulls = [];
+function hullMat(color, px) {
+  const m = new THREE.ShaderMaterial({
+    uniforms: { uColor: { value: new THREE.Color(color) }, uW: { value: px * WPX }, uPx: { value: px } },
+    vertexShader: 'uniform float uW;\nvoid main(){ vec3 p = position + normal * uW; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }',
+    fragmentShader: 'uniform vec3 uColor;\nvoid main(){ gl_FragColor = vec4(uColor, 1.0);\n#include <colorspace_fragment>\n}',
+    side: THREE.BackSide
+  });
+  hulls.push(m); return m;
+}
+const hatches = [];
+function hatchMat(base, sign, sp) {
+  const m = new THREE.ShaderMaterial({
+    uniforms: { uBase: { value: new THREE.Color(base) }, uLine: { value: new THREE.Color(0xf4f8ff) }, uSp: { value: sp * DPR }, uSign: { value: sign }, uW: { value: 1.1 * DPR } },
+    vertexShader: 'void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'uniform vec3 uBase; uniform vec3 uLine; uniform float uSp; uniform float uSign; uniform float uW;\nvoid main(){ float d = mod(gl_FragCoord.x + uSign * gl_FragCoord.y, uSp); float e = min(d, uSp - d); float a = 1.0 - smoothstep(uW * 0.5, uW * 0.5 + 1.0, e); gl_FragColor = vec4(mix(uBase, uLine, a * 0.62), 1.0);\n#include <colorspace_fragment>\n}',
+    side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1
+  });
+  m.userData.sp = sp; hatches.push(m); return m;
+}
+const lam = (c, extra) => new THREE.MeshLambertMaterial(Object.assign({ color: c, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }, extra || {}));
+const LINE_W = new THREE.LineBasicMaterial({ color: 0xf4f8ff, transparent: true, opacity: 0.92 });
+const LINE_INK = new THREE.LineBasicMaterial({ color: 0x123a69, transparent: true, opacity: 0.95 });
+const LINE_RED = new THREE.LineBasicMaterial({ color: 0x8e2410 });
+function edges(mesh, mat, thr) { const l = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry, thr || 25), mat || LINE_W); mesh.add(l); return l; }
+
+// cylinder along x, back half (z <= 0) between angles a0..a1 (see notes: angle th maps to y = -r sin th, z = r cos th)
+function arcX(r, len, a0, a1, segs) {
+  const g = new THREE.CylinderGeometry(r, r, len, segs, 1, true, a0, a1 - a0);
+  g.rotateZ(-Math.PI / 2); return g;
+}
+function shapeFrom(pts, holes) {
+  const s = new THREE.Shape(pts.map(p => new THREE.Vector2(p[0], p[1])));
+  for (const h of holes || []) s.holes.push(new THREE.Path(h.map(p => new THREE.Vector2(p[0], p[1]))));
+  return s;
+}
+function faceXY(pts, z) { const g = new THREE.ShapeGeometry(shapeFrom(pts)); g.translate(0, 0, z || 0); return g; }
+function faceYZ(pts, x) { const g = new THREE.ShapeGeometry(shapeFrom(pts)); g.rotateY(-Math.PI / 2); g.translate(x, 0, 0); return g; } // shape (z, y) -> plane x, normal -x
+function arcPts(r, cy, a0, a1, n) { const out = []; for (let k = 0; k <= n; k++) { const a = a0 + (a1 - a0) * k / n; out.push([r * Math.cos(a), cy - r * Math.sin(a)]); } return out; } // [z, y]
+
+// ---------------------------------------------------------------- the shell (fixed), back half
+const shell = new THREE.Group(); scene.add(shell);
+{
+  const COL = 0x4b8bd0, IN = 0x2d63a6;
+  const alpha = Math.acos(TW / RS), aEnd = Math.PI + alpha;
+  const body = new THREE.Mesh(arcX(RS, LEN, Math.PI / 2, aEnd, 64), lam(COL)); body.position.set(LEN / 2, AXY, 0); shell.add(body);
+  const yWall = AXY + RS * Math.sin(alpha);
+  const top = new THREE.Mesh(new THREE.PlaneGeometry(LEN, TW), lam(COL)); top.rotation.x = -Math.PI / 2; top.position.set(LEN / 2, TTOP, -TW / 2); shell.add(top); edges(top);
+  const bore = new THREE.Mesh(arcX(RP + 0.001, LEN, Math.PI / 2, 1.5 * Math.PI, 48), lam(IN, { side: THREE.BackSide })); bore.position.set(LEN / 2, AXY, 0); shell.add(bore);
+  // front face x = 0
+  const outer = arcPts(RS, AXY, Math.PI / 2, aEnd, 40);
+  const bo = arcPts(RP, AXY, 1.5 * Math.PI, Math.PI / 2, 36);
+  const front = new THREE.Mesh(faceYZ([...outer, [-TW, TTOP], [0, TTOP], [0, AXY + RP], ...bo.slice(1, -1), [0, AXY - RP], [0, AXY - RS]], 0), lam(COL, { side: THREE.DoubleSide }));
+  shell.add(front); edges(front, LINE_W, 40);
+  // section z = 0: bottom band + tower with chamber notches
+  const notch = [];
+  notch.push([0, AXY + RP]);
+  for (const x of XS) notch.push([x - RC, AXY + RP], [x - RC, CAP], [x + RC, CAP], [x + RC, AXY + RP]);
+  notch.push([LEN, AXY + RP], [LEN, TTOP], [0, TTOP]);
+  const secTop = new THREE.Mesh(faceXY(notch, 0), hatchMat(0x3a78bf, 1, 11)); shell.add(secTop); edges(secTop);
+  const secBot = new THREE.Mesh(faceXY([[0, AXY - RS], [LEN, AXY - RS], [LEN, AXY - RP], [0, AXY - RP]], 0), hatchMat(0x3a78bf, 1, 11)); shell.add(secBot); edges(secBot);
+  for (const x of XS) {
+    const h = CAP - (AXY + RP);
+    const wall = new THREE.Mesh(new THREE.CylinderGeometry(RC, RC, h, 28, 1, true, Math.PI / 2, Math.PI), lam(IN, { side: THREE.BackSide }));
+    wall.position.set(x, AXY + RP + h / 2, 0); shell.add(wall);
+  }
+  shell.userData.yWall = yWall;
+}
+
+// ---------------------------------------------------------------- the plug (turns), back half; pivot on the axis
+const plug = new THREE.Group(); plug.position.set(0, AXY, 0); scene.add(plug);
+{
+  const COL = 0x67a1df, IN = 0x3c74b8;
+  const b = Math.asin(KWZ / RP), a0 = Math.PI / 2 + b;
+  const len = LEN - PLX0;
+  const outer = new THREE.Mesh(arcX(RP, len, a0, 1.5 * Math.PI, 56), lam(COL)); outer.position.set(PLX0 + len / 2, 0, 0); plug.add(outer);
+  const yk0 = -RP * Math.cos(b);
+  const kw = new THREE.Mesh(new THREE.PlaneGeometry(KWEND - PLX0, KWT - AXY - yk0), lam(IN)); kw.position.set((KWEND + PLX0) / 2, (KWT - AXY + yk0) / 2, -KWZ); plug.add(kw); edges(kw);
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(KWEND - PLX0, KWZ), lam(IN, { side: THREE.DoubleSide })); ceil.rotation.x = Math.PI / 2; ceil.position.set((KWEND + PLX0) / 2, KWT - AXY, -KWZ / 2); plug.add(ceil);
+  const endw = new THREE.Mesh(new THREE.PlaneGeometry(KWZ, KWT - AXY - yk0), lam(IN, { side: THREE.DoubleSide })); endw.rotation.y = Math.PI / 2; endw.position.set(KWEND, (KWT - AXY + yk0) / 2, -KWZ / 2); plug.add(endw);
+  // front face (x = PLX0): half disc minus the keyway
+  const arc = arcPts(RP, 0, 1.5 * Math.PI, a0, 44);
+  const front = new THREE.Mesh(faceYZ([...arc, [-KWZ, KWT - AXY], [0, KWT - AXY]], PLX0), lam(COL, { side: THREE.DoubleSide })); plug.add(front); edges(front, LINE_W, 40);
+  // section z = 0
+  const yT = RP, yB = KWT - AXY;
+  const band = [[PLX0, yB]];
+  for (const x of XS) band.push([x - RC, yB], [x - RC, yT], [x + RC, yT], [x + RC, yB]);
+  band.push([LEN, yB], [LEN, yT], [PLX0, yT]);
+  // band is a comb: draw as separate rectangles for clean triangulation
+  const xsEdge = [PLX0, ...XS.flatMap(x => [x - RC, x + RC]), LEN];
+  for (let k = 0; k < xsEdge.length; k += 2) {
+    const m = new THREE.Mesh(faceXY([[xsEdge[k], yB], [xsEdge[k + 1], yB], [xsEdge[k + 1], yT], [xsEdge[k], yT]], 0.0005), hatchMat(0x5d98d8, -1, 9)); plug.add(m); edges(m);
+  }
+  const back = new THREE.Mesh(faceXY([[KWEND, -RP], [LEN, -RP], [LEN, yB], [KWEND, yB]], 0.0005), hatchMat(0x5d98d8, -1, 9)); plug.add(back); edges(back);
+  for (const x of XS) {
+    const h = yT - yB;
+    const wall = new THREE.Mesh(new THREE.CylinderGeometry(RC, RC, h, 28, 1, true, Math.PI / 2, Math.PI), lam(IN, { side: THREE.BackSide }));
+    wall.position.set(x, yB + h / 2, 0); plug.add(wall);
+  }
+}
+
+// ---------------------------------------------------------------- pins and springs
+function lathe(pts) { const g = new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), 36); g.rotateY(Math.PI); return g; } // seam to the back
+const keyPins = [], drivers = [], springs = [];
+const PIN_W = 0xfafcff, DRV = 0xcfe0f6;
+function buildPins() {
+  for (const m of keyPins) plug.remove(m);
+  for (const m of drivers) scene.remove(m);
+  keyPins.length = 0; drivers.length = 0;
+  for (let i = 0; i < N; i++) {
+    const L = lock.L[i], D = lock.D[i];
+    const kp = new THREE.Mesh(lathe([[0, 0], [0.013, 0], [RPIN, 0.036], [RPIN, L - 0.006], [RPIN - 0.006, L], [0, L]]), lam(PIN_W, { emissive: 0x1a2a40, emissiveIntensity: 0.05 }));
+    kp.add(new THREE.Mesh(kp.geometry, hullMat(0x123a69, 1.5))); edges(kp, LINE_INK, 20);
+    plug.add(kp); keyPins.push(kp);
+    const dv = new THREE.Mesh(lathe([[0, 0], [RPIN - 0.007, 0], [RPIN, 0.007], [RPIN, D - 0.007], [RPIN - 0.007, D], [0, D]]), lam(DRV));
+    dv.add(new THREE.Mesh(dv.geometry, hullMat(0x123a69, 1.5))); edges(dv, LINE_INK, 20);
+    scene.add(dv); drivers.push(dv);
+  }
+}
+const SPN = 180;
+for (let i = 0; i < N; i++) {
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(SPN * 3), 3));
+  const l = new THREE.Line(g, LINE_W); scene.add(l); springs.push(l);
+}
+function setSpring(i, y0) {
+  const a = springs[i].geometry.attributes.position, x = XS[i], r = 0.043, turns = 7.5;
+  for (let k = 0; k < SPN; k++) { const u = k / (SPN - 1), ang = u * turns * 2 * Math.PI; a.setXYZ(k, x + r * Math.sin(ang), y0 + (CAP - y0) * u, r * Math.cos(ang)); }
+  a.needsUpdate = true;
+}
+buildPins();
+
+// ---------------------------------------------------------------- the key
+let keyMesh = null, keyBitsBuilt = null;
+function buildKey(bits) {
+  if (keyMesh) { plug.remove(keyMesh); keyMesh.geometry.dispose(); }
+  const tip = E.keyTip(bits.length);
+  const pts = [[0, 0], [tip - 0.03, 0], [tip, 0.03], [tip, E.TIPLOW]];
+  const us = new Set();
+  for (let k = 0; k <= 520; k++) us.add(+(tip - k * tip / 520).toFixed(5));
+  XS.forEach(c => { us.add(c - E.FLAT); us.add(c + E.FLAT); });
+  us.add(tip - E.TIPRAMP);
+  [...us].filter(u => u >= 0 && u <= tip).sort((a, b) => b - a).forEach(u => pts.push([u, E.profile(bits, u)]));
+  pts.push([0, 0.43], [-0.05, 0.43]);
+  for (let k = 0; k <= 48; k++) { const a = (50 + 260 * k / 48) * Math.PI / 180; pts.push([-0.36 + 0.3 * Math.cos(a), 0.2 + 0.3 * Math.sin(a)]); }
+  pts.push([-0.05, -0.03], [0, -0.03]);
+  const hole = []; for (let k = 0; k < 28; k++) { const a = k / 28 * 2 * Math.PI; hole.push([-0.47 + 0.06 * Math.cos(a), 0.2 + 0.06 * Math.sin(a)]); }
+  const g = new THREE.ExtrudeGeometry(shapeFrom(pts, [hole.reverse()]), { depth: 0.07, bevelEnabled: false, curveSegments: 4 });
+  g.translate(0, -AXY, -0.035);
+  keyMesh = new THREE.Mesh(g, lam(0xe8f0fa)); edges(keyMesh, LINE_INK, 30);
+  plug.add(keyMesh); keyBitsBuilt = bits.join('');
+  keyMesh.visible = false;
+}
+
+// ---------------------------------------------------------------- tools: tension wrench + hook (vermilion)
+const TOOL = 0xff5a36;
+const wrench = new THREE.Group(); plug.add(wrench);
+{
+  const m = lam(TOOL, { emissive: 0x4a1000, emissiveIntensity: 0.25 });
+  const leg = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.036, 0.024), m); leg.position.set(0.055, 0.03 - AXY, 0); wrench.add(leg); edges(leg, LINE_RED);
+  const arm = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.04, 0.024), m); arm.geometry.translate(-0.31, 0, 0);
+  arm.position.set(-0.03, 0.03 - AXY, 0); arm.rotation.z = 0.42; wrench.add(arm); edges(arm, LINE_RED);
+  const bend = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.024, 16), m); bend.rotation.x = Math.PI / 2; bend.position.set(-0.03, 0.03 - AXY, 0); wrench.add(bend);
+}
+const hook = new THREE.Group(); scene.add(hook);
+const hookShaft = new THREE.Group(); hook.add(hookShaft);
+{
+  const m = lam(TOOL, { emissive: 0x4a1000, emissiveIntensity: 0.25 });
+  const shaft = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.024, 0.018), m); shaft.geometry.translate(-0.675, 0, 0); hookShaft.add(shaft); edges(shaft, LINE_RED);
+  const s = new THREE.Shape();
+  s.moveTo(-0.03, -0.012); s.quadraticCurveTo(0.012, -0.014, 0.012, 0.03); s.lineTo(0.012, 0.052); s.quadraticCurveTo(0.004, 0.058, -0.004, 0.052);
+  s.lineTo(-0.004, 0.032); s.quadraticCurveTo(-0.006, 0.012, -0.03, 0.012); s.closePath();
+  const tg = new THREE.ExtrudeGeometry(s, { depth: 0.018, bevelEnabled: false, curveSegments: 8 }); tg.translate(0, 0, -0.009);
+  const tipM = new THREE.Mesh(tg, m); edges(tipM, LINE_RED, 35);
+  hook.userData.tip = tipM; hook.add(tipM);
+}
+const FUL = new THREE.Vector2(-0.07, 0.205);     // where the pick rests on the bottom of the keyway mouth
+let hookX = XS[2], hookShow = 0, wrenchShow = 0;
+
+// ---------------------------------------------------------------- overlay (SVG drafting marks)
+const SVGNS = 'http://www.w3.org/2000/svg';
+const mk = (tag, attrs, parent) => { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); (parent || ov).appendChild(e); return e; };
+const OVG = { center: [], balloons: [], blabels: [] };
+OVG.defs = mk('defs', {});
+const arrowM = mk('marker', { id: 'ar', viewBox: '0 0 10 10', refX: 9.5, refY: 5, markerWidth: 9, markerHeight: 9, orient: 'auto-start-reverse' }, OVG.defs);
+mk('path', { d: 'M0 1.5 L10 5 L0 8.5 z', fill: '#f4f8ff' }, arrowM);
+for (let i = 0; i < N; i++) OVG.center.push(mk('line', { stroke: '#f4f8ff', 'stroke-opacity': 0.42, 'stroke-width': 1, 'stroke-dasharray': '16 4 3 4' }));
+OVG.shear = mk('line', { stroke: '#ff5a36', 'stroke-width': 2.2, 'stroke-dasharray': '18 5 4 5' });
+OVG.shearT = mk('text', { 'font-size': 15, fill: '#ff5a36', style: 'fill:#ffb7a5' });
+OVG.shearT.textContent = 'SHEAR LINE  .500';
+for (let i = 0; i < N; i++) {
+  const l = mk('line', { stroke: '#f4f8ff', 'stroke-width': 1, 'stroke-opacity': .8 });
+  const c = mk('circle', { r: 13, fill: 'none', stroke: '#f4f8ff', 'stroke-width': 1.5 });
+  const t = mk('text', { 'font-size': 15, 'text-anchor': 'middle', 'dominant-baseline': 'central' }); t.textContent = String(i + 1);
+  OVG.balloons.push({ l, c, t });
+}
+function dim(label) {
+  const g = mk('g', {});
+  const a = mk('line', { stroke: '#f4f8ff', 'stroke-width': 1, 'marker-start': 'url(#ar)', 'marker-end': 'url(#ar)' }, g);
+  const e1 = mk('line', { stroke: '#f4f8ff', 'stroke-width': .8, 'stroke-opacity': .7 }, g), e2 = mk('line', { stroke: '#f4f8ff', 'stroke-width': .8, 'stroke-opacity': .7 }, g);
+  const t = mk('text', { 'font-size': 14, 'text-anchor': 'middle' }, g); t.textContent = label;
+  return { g, a, e1, e2, t };
+}
+OVG.dSp = dim('.156'); OVG.dFirst = dim('.231');
+OVG.parts = ['spring', 'driver pin', 'key pin', 'plug', 'shell'].map(s => { const l = mk('line', { stroke: '#f4f8ff', 'stroke-width': .9, 'stroke-opacity': .75 }); const t = mk('text', { 'font-size': 14 }); t.textContent = s; return { l, t }; });
+OVG.sec = mk('text', { 'font-size': 15, 'text-anchor': 'end', style: 'letter-spacing:.12em' }); OVG.sec.textContent = 'SECTION  A–A';
+OVG.code = mk('text', { 'font-size': 15, 'text-anchor': 'middle', style: 'fill:#ffd9cf' });
+
+const V = new THREE.Vector3();
+let W = innerWidth, H = innerHeight;
+function proj(x, y, z) { V.set(x, y, z).project(camera); return [(V.x + 1) / 2 * W, (1 - V.y) / 2 * H]; }
+const setL = (el, a, b) => { el.setAttribute('x1', a[0].toFixed(1)); el.setAttribute('y1', a[1].toFixed(1)); el.setAttribute('x2', b[0].toFixed(1)); el.setAttribute('y2', b[1].toFixed(1)); };
+const setT = (el, p, dx, dy) => { el.setAttribute('x', (p[0] + (dx || 0)).toFixed(1)); el.setAttribute('y', (p[1] + (dy || 0)).toFixed(1)); };
+let phone = false;
+function drawOverlay() {
+  ov.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const small = phone;
+  for (let i = 0; i < N; i++) setL(OVG.center[i], proj(XS[i], -0.06, 0), proj(XS[i], TTOP + 0.06, 0));
+  const s0 = proj(-0.22, E.S, 0.0), s1 = proj(LEN + 0.24, E.S, 0.0);
+  setL(OVG.shear, s0, s1);
+  setT(OVG.shearT, s1, small ? -6 : 6, small ? -9 : 5); OVG.shearT.setAttribute('font-size', small ? 12 : 15); OVG.shearT.setAttribute('text-anchor', small ? 'end' : 'start'); OVG.shearT.textContent = small ? 'SHEAR LINE' : 'SHEAR LINE  .500';
+  for (let i = 0; i < N; i++) {
+    const B = OVG.balloons[i], c = proj(XS[i], TTOP + 0.2, 0), e = proj(XS[i], TTOP + 0.01, -0.0);
+    const r = small ? 10 : 13;
+    B.c.setAttribute('cx', c[0].toFixed(1)); B.c.setAttribute('cy', c[1].toFixed(1)); B.c.setAttribute('r', r);
+    setT(B.t, c); B.t.setAttribute('font-size', small ? 12 : 15);
+    setL(B.l, [c[0], c[1] + r], e);
+  }
+  // .156 spacing and .231 first cut, under the lock
+  const yd = AXY - RS - 0.1, yd2 = AXY - RS - 0.2;
+  const dset = (D, x0, x1, y, ys, lift) => {
+    const a = proj(x0, y, 0), b = proj(x1, y, 0);
+    setL(D.a, a, b); setL(D.e1, proj(x0, ys, 0), proj(x0, y - 0.03, 0)); setL(D.e2, proj(x1, ys, 0), proj(x1, y - 0.03, 0));
+    setT(D.t, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], 0, lift || -7);
+    D.g.style.display = small && D !== OVG.dSp ? 'none' : '';
+  };
+  dset(OVG.dSp, XS[0], XS[1], yd, AXY - RS - 0.02);
+  dset(OVG.dFirst, 0, XS[0], yd2, AXY - RS - 0.02);
+  OVG.dFirst.t.textContent = '.231 to the first pin';
+  OVG.dSp.t.textContent = '.156';
+  // part labels on the right, leaders to chamber 5
+  const x5 = XS[4];
+  const tgt = [[x5 + 0.035, 0.80, 0.86], [x5 + RPIN, 0.60, 0.67], [x5 + RPIN, 0.38, 0.33], [LEN - 0.03, 0.27, 0.17], [LEN - 0.02, -0.07, -0.03]];
+  OVG.parts.forEach((P, k) => {
+    const [tx, ty, ly] = tgt[k];
+    const a = proj(LEN + 0.27, ly, 0), b = proj(tx, ty, 0);
+    setL(P.l, [a[0] - 4, a[1] - 4], b); setT(P.t, a, 0, 0);
+    P.l.style.display = P.t.style.display = small ? 'none' : '';
+  });
+  setT(OVG.sec, proj(LEN, AXY - RS - 0.2, 0), 0, -7);
+  OVG.sec.style.display = small ? 'none' : '';
+  OVG.code.style.display = 'none';
+  updateBalloons();
+}
+function updateBalloons() {
+  for (let i = 0; i < N; i++) {
+    const B = OVG.balloons[i], on = st.caught[i] || (st.open && !st.key);
+    B.c.setAttribute('fill', on ? '#f4f8ff' : 'rgba(23,69,126,.35)');
+    B.t.style.fill = on ? '#17457e' : '#f4f8ff';
+  }
+}
+
+// ---------------------------------------------------------------- layout: fit the drawing into the free part of the screen
+function fit() {
+  W = innerWidth; H = innerHeight; phone = W <= 760;
+  renderer.setSize(W, H, false);
+  const short = !phone && H <= 760;
+  const safe = phone ? { l: 6, r: W - 6, t: 205, b: H - 236 } : { l: W * 0.2, r: W - 30, t: short ? 60 : 70, b: H - (short ? 146 : 180) };
+  if (!phone && W < 1000) safe.l = W * 0.08, safe.t = 220;
+  if (OG) { safe.l = W * 0.36; safe.r = W - 24; safe.t = 34; safe.b = H - 30; }
+  // content box in camera space
+  camera.left = -1; camera.right = 1; camera.top = 1; camera.bottom = -1; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+  const pts = [];
+  const xs = phone ? [-0.16, LEN + 0.12] : [-0.12, LEN + 0.58], ys = [AXY - RS - (phone ? 0.24 : 0.26), TTOP + 0.31];
+  for (const x of xs) for (const y of ys) for (const z of [0, -RS]) pts.push(new THREE.Vector3(x, y, z));
+  const inv = camera.matrixWorldInverse;
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (const p of pts) { p.applyMatrix4(inv); x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
+  const sw = safe.r - safe.l, sh = safe.b - safe.t;
+  WPX = Math.max((x1 - x0) / sw, (y1 - y0) / sh);
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, scx = (safe.l + safe.r) / 2, scy = (safe.t + safe.b) / 2;
+  camera.left = cx - scx * WPX; camera.right = camera.left + W * WPX;
+  camera.top = cy + scy * WPX; camera.bottom = camera.top - H * WPX;
+  camera.updateProjectionMatrix();
+  for (const m of hulls) m.uniforms.uW.value = m.uniforms.uPx.value * WPX;
+  DPR = Math.min(window.devicePixelRatio || 1, 2); renderer.setPixelRatio(DPR); renderer.setSize(W, H, false);
+  for (const m of hatches) { m.uniforms.uSp.value = m.userData.sp * DPR; m.uniforms.uW.value = 1.1 * DPR; }
+  drawOverlay(); placeStamp(); dirty = true;
+}
+
+// ---------------------------------------------------------------- audio (procedural; starts on first gesture)
+let ac = null, master = null, noiseBuf = null, scratch = null, soundOn = true;
+function audioInit() {
+  if (ac || FIXED) return;
+  try {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    master = ac.createGain(); master.gain.value = soundOn ? 0.9 : 0; master.connect(ac.destination);
+    noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+    const d = noiseBuf.getChannelData(0); const r = E.mulberry32(12345); for (let i = 0; i < d.length; i++) d[i] = r() * 2 - 1;
+    const src = ac.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+    const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2600; bp.Q.value = 1.6;
+    const g = ac.createGain(); g.gain.value = 0; src.connect(bp); bp.connect(g); g.connect(master); src.start();
+    scratch = g;
+  } catch (e) { ac = null; }
+}
+function noise(t0, dur, f, q, gain, type) {
+  const s = ac.createBufferSource(); s.buffer = noiseBuf;
+  const b = ac.createBiquadFilter(); b.type = type || 'bandpass'; b.frequency.value = f; b.Q.value = q;
+  const g = ac.createGain(); g.gain.setValueAtTime(gain, t0); g.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
+  s.connect(b); b.connect(g); g.connect(master); s.start(t0, Math.random() * 0.5); s.stop(t0 + dur + 0.02);
+}
+function tone(t0, dur, f, gain, f2) {
+  const o = ac.createOscillator(); o.frequency.setValueAtTime(f, t0); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
+  const g = ac.createGain(); g.gain.setValueAtTime(gain, t0); g.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
+  o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + dur + 0.02);
+}
+function sfx(kind) {
+  if (!ac || !soundOn) return;
+  const t = ac.currentTime + 0.005;
+  if (kind === 'set') { noise(t, 0.035, 4300, 7, 0.9); tone(t, 0.05, 2900, 0.18, 2400); }
+  else if (kind === 'tick') { tone(t, 0.03, 1700, 0.06, 1300); }
+  else if (kind === 'jam') { tone(t, 0.16, 170, 0.5, 120); noise(t, 0.08, 700, 1, 0.5, 'lowpass'); }
+  else if (kind === 'reset') { for (let k = 0; k < 5; k++) { noise(t + k * 0.045 + (k % 2) * 0.012, 0.03, 3000 + k * 300, 6, 0.35); } }
+  else if (kind === 'open') { noise(t, 0.06, 1900, 3, 1.0); tone(t + 0.02, 0.28, 120, 0.55, 80); noise(t + 0.18, 0.05, 3200, 5, 0.6); }
+}
+
+// ---------------------------------------------------------------- status text
+let sayKey = '', sayHold = 0;
+function say(key, html, hold) {
+  if (key === sayKey) return;
+  sayKey = key; sayHold = hold || 0;
+  sayEl.innerHTML = html;
+  srEl.textContent = sayEl.textContent;
+}
+const code = () => lock.b.join(' ');
+const nSet = () => st.caught.filter(Boolean).length;
+function hint() {
+  if (sayHold > 0) return;
+  if (mode === 'intro') return say('intro', 'The right key lifts every gap to the <b>shear line</b>. Then the plug can turn.');
+  if (mode === 'key') return say('key' + st.open, st.open ? 'Every gap sits on the shear line, so the key turns. Cut ' + code() + '.' : 'A key is a row of heights: ' + code() + '.');
+  if (mode === 'open') return;
+  if (st.tau < E.TMIN) return say('notau', 'Slide <b>tension</b> a little to the right: the plug has to be pushed to bind a pin.');
+  const bind = E.binding(st);
+  if (inp.press) {
+    const i = inp.hook;
+    if (st.caught[i]) return say('setp' + i, `Pin ${i + 1} is already set. Leave it.`);
+    if (bind.includes(i)) {
+      const f = E.KN * st.tau / bind.length;
+      if (E.FMAX - E.FS - f <= 0) return say('stuck' + i, `Too much tension: pin ${i + 1} is pinned by friction and won't move. Ease off.`);
+      return say('bind' + i, `Pin ${i + 1} drags: it's <b>binding</b>. Keep lifting, slowly.`);
+    }
+    return say('loose' + i, `Pin ${i + 1} is loose. It springs back, so it isn't the one. Try another.`);
+  }
+  if (kind === 'perfect' && st.lifts >= 6 && st.sets === 0) return say('perfect', 'Here all five pins bind at once. Lift one to the line and the plug still can\'t turn, so nothing stays up. A perfect lock can\'t be picked one pin at a time.');
+  if (nSet() > 0) return say('prog' + nSet(), `${nSet()} of 5 set. Find the next pin that drags.`);
+  return say('start', 'Drag a pin up with the pick. The one that drags instead of springing back is <b>binding</b>.');
+}
+
+// ---------------------------------------------------------------- interaction
+let gesture = null;     // { i, py0, t0 }
+let hoverI = 2, kbLift = false;
+function chamberAt(px, py) {
+  let best = -1, bd = 1e9;
+  const sp = Math.abs(proj(XS[1], 0.4, 0)[0] - proj(XS[0], 0.4, 0)[0]);
+  for (let i = 0; i < N; i++) { const p = proj(XS[i], 0.4, 0); const d = Math.abs(px - p[0]); if (d < bd) { bd = d; best = i; } }
+  const top = proj(XS[0], TTOP + 0.3, 0)[1], bot = proj(XS[0], AXY - RS - 0.1, 0)[1];
+  return bd < sp * 0.62 && py > top - 30 && py < bot + 30 ? best : -1;
+}
+const RATE = () => 0.42 * WPX;
+function startPick() {
+  if (mode === 'intro') endIntro();
+}
+canvas.addEventListener('pointerdown', e => {
+  audioInit(); if (ac && ac.state === 'suspended') ac.resume();
+  if (mode === 'intro') { endIntro(); }
+  if (mode !== 'pick') return;
+  const i = chamberAt(e.clientX, e.clientY);
+  if (i < 0) return;
+  if (st.tau < E.TMIN && !tensionTouched) setTension(0.25);
+  gesture = { i, py0: e.clientY, t0: st.yk[i] }; sayHold = 0;
+  inp.hook = i; inp.t = st.yk[i]; inp.press = true; hoverI = i;
+  canvas.setPointerCapture(e.pointerId); canvas.classList.add('lifting');
+  e.preventDefault();
+});
+canvas.addEventListener('pointermove', e => {
+  if (gesture) { inp.t = gesture.t0 + (gesture.py0 - e.clientY) * RATE(); gesture.py = e.clientY; return; }
+  if (mode === 'pick' && e.pointerType === 'mouse') { const i = chamberAt(e.clientX, e.clientY); if (i >= 0) { hoverI = i; if (!inp.press) inp.hook = i; } }
+});
+const endG = () => { if (!gesture) return; gesture = null; inp.press = false; canvas.classList.remove('lifting'); };
+canvas.addEventListener('pointerup', endG); canvas.addEventListener('pointercancel', endG); canvas.addEventListener('lostpointercapture', endG);
+canvas.addEventListener('keydown', e => {
+  audioInit();
+  if (mode === 'intro') endIntro();
+  if (mode !== 'pick') return;
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { inp.hook = hoverI = Math.max(0, Math.min(N - 1, hoverI + (e.key === 'ArrowLeft' ? -1 : 1))); e.preventDefault(); }
+  else if (e.key === 'ArrowUp') { if (!inp.press) { sayHold = 0; inp.press = true; inp.hook = hoverI; inp.t = st.yk[hoverI]; if (st.tau < E.TMIN && !tensionTouched) setTension(0.25); } kbLift = true; e.preventDefault(); }
+  else if (e.key === 'ArrowDown') { inp.press = false; kbLift = false; e.preventDefault(); }
+});
+canvas.addEventListener('keyup', e => { if (e.key === 'ArrowUp') { kbLift = false; inp.press = false; } });
+
+const tens = $('tension');
+let tensionTouched = false;
+function setTension(v, fromUser) {
+  inp.tau = v; tens.value = Math.round(v * 100); tens.style.setProperty('--v', tens.value + '%');
+  if (fromUser) tensionTouched = true;
+}
+tens.addEventListener('input', () => { audioInit(); if (mode === 'intro') endIntro(); setTension(tens.value / 100, true); });
+
+function setKind(k) {
+  kind = k; $('m-real').setAttribute('aria-pressed', k === 'real'); $('m-perfect').setAttribute('aria-pressed', k === 'perfect');
+  freshLock();
+}
+$('m-real').addEventListener('click', () => { audioInit(); setKind('real'); });
+$('m-perfect').addEventListener('click', () => { audioInit(); setKind('perfect'); });
+$('newlock').addEventListener('click', () => { audioInit(); seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; freshLock(); });
+$('usekey').addEventListener('click', () => { audioInit(); if (mode === 'key') { freshLock(true); } else useKey(); });
+$('snd').addEventListener('click', () => { audioInit(); soundOn = !soundOn; $('snd').setAttribute('aria-pressed', soundOn); if (master) master.gain.value = soundOn ? 0.9 : 0; });
+
+let lockNo = 1, openAt = 0, pickT = 0;
+function freshLock(sameLock) {
+  if (mode === 'intro') endIntro(true);
+  if (!sameLock) { lock = E.newLock(seed, kind); lockNo++; }
+  st = E.newState(lock); newSession(); buildPins();
+  mode = 'pick'; inp.press = false; gesture = null; kbLift = false; inp.hook = hoverI;
+  if (keyMesh) keyMesh.visible = false;
+  plugAng = 0; stampOff(); pickT = 0;
+  $('usekey').textContent = 'Use the key';
+  $('tb-seed').textContent = 'lock ' + lockNo + (kind === 'perfect' ? ' · perfect' : '');
+  sayKey = ''; sayHold = 0;
+  if (!tensionTouched) setTension(0.25);
+  updateBalloons(); dirty = true;
+}
+
+// key sequence (intro and "Use the key")
+let keyAnim = null;
+const D0 = () => E.keyTip(N) + 0.32;
+function useKey() {
+  if (mode === 'intro') endIntro(true);
+  reopen(); stampOff();
+  mode = 'key'; inp.press = false; gesture = null;
+  if (keyBitsBuilt !== lock.b.join('')) buildKey(lock.b);
+  E.insertKey(st, lock.b, D0()); keyMesh.visible = true;
+  keyAnim = { t: 0, intro: false };
+  $('usekey').textContent = 'Pick it instead';
+  sayKey = ''; sayHold = 0; updateBalloons();
+}
+let intro = null;
+function startIntro() {
+  if (keyBitsBuilt !== lock.b.join('')) buildKey(lock.b);
+  E.insertKey(st, lock.b, D0()); keyMesh.visible = true;
+  keyAnim = { t: 0, intro: true }; mode = 'intro';
+}
+function endIntro(silent) {
+  if (mode !== 'intro') return;
+  keyAnim = null; reopen(); if (keyMesh) keyMesh.visible = false;
+  mode = 'pick'; plugAng = 0; inp.press = false;
+  if (!tensionTouched) setTension(0.25);
+  sayKey = ''; updateBalloons();
+}
+const ease = t => t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t);
+function keyTick() {
+  const k = keyAnim; k.t += DT;
+  const tIn = 1.6, tTurn = tIn + 0.35;
+  inp.keyD = D0() * (1 - ease(k.t / tIn));
+  inp.tau = k.t > tTurn ? 0.3 : 0;
+  if (k.intro) {
+    if (k.t > 3.7) inp.tau = 0;
+    if (k.t > 4.2 && !k.back) { k.back = true; reopen(); E.insertKey(st, lock.b, 0); }
+    if (k.t > 4.2) { const u = ease((k.t - 4.2) / 0.9); inp.keyD = D0() * u; inp.tau = 0; }
+    if (k.t > 5.4) { endIntro(); }
+  }
+}
+
+// ---------------------------------------------------------------- stamp
+const stamp = $('stamp');
+function placeStamp() { const c = proj(LEN * 0.5, 0.42, 0); stamp.style.left = (c[0]).toFixed(0) + 'px'; stamp.style.top = (c[1] - (phone ? 10 : 30)).toFixed(0) + 'px'; stamp.style.transform = `translate(-50%,-50%) rotate(-9deg) scale(${stamp.classList.contains('on') ? 1 : 1.35})`; stamp.style.fontSize = phone ? '30px' : ''; }
+function stampOn(sub) { stamp.querySelector('small').textContent = sub; stamp.classList.add('on'); placeStamp(); }
+function stampOff() { stamp.classList.remove('on'); placeStamp(); }
+
+// ---------------------------------------------------------------- per-step update
+let plugAng = 0, plugTarget = 0, dirty = true, scratchLvl = 0, simT = 0;
+function onEvents(ev) {
+  for (const e of ev) {
+    if (e.t === 'set') {
+      sfx('set');
+      if (gesture && gesture.i === e.i) { gesture.t0 = st.yk[e.i]; gesture.py0 = gesture.py == null ? gesture.py0 : gesture.py; inp.t = st.yk[e.i]; }
+      if (kbLift && inp.hook === e.i) { inp.t = st.yk[e.i]; kbLift = false; inp.press = false; }
+      if (mode === 'pick') say('set' + st.sets, `<b>Click.</b> Pin ${e.i + 1} set, and the plug turned a hair. ${nSet()} of 5.`, 70);
+    } else if (e.t === 'jam') { sfx('jam'); if (mode === 'pick') say('jam' + st.jams, `Too far: pin ${e.i + 1}'s key pin crossed the line and jammed the plug. Let go and it may drop back; if not, take the tension to zero.`, 200); }
+    else if (e.t === 'reset') { sfx('reset'); if (mode === 'pick') say('reset' + st.resets, 'Tension off: the plug sprang back and every driver fell.', 110); }
+    else if (e.t === 'open') {
+      sfx('open');
+      if (mode === 'pick') {
+        mode = 'open'; openAt = simT;
+        const secs = Math.round(pickT);
+        stampOn(`${st.lifts} lifts · binding order ${lock.order.map(i => i + 1).join('-')}`);
+        say('open', `Open in ${st.lifts} lifts and ${secs} s. Brute force would mean trying up to ${E.keySpace(5, 7).toLocaleString('en-US')} keys. The pins also read out the key: <b>${code()}</b>.`, 1e9);
+      }
+    }
+  }
+  if (ev.length) updateBalloons();
+}
+function tick() {
+  simT += DT;
+  if (sayHold > 0) sayHold--;
+  if (mode === 'pick') pickT += DT;
+  if (keyAnim) { keyTick(); }
+  if (kbLift && inp.press) inp.t = Math.min(inp.t + 0.0025, E.TOPMAX);
+  const before = st.yk.slice();
+  const ev = engineStep();
+  lastEvents = ev;
+  onEvents(ev);
+  // scratch sound while a binding pin moves
+  const bind = E.binding(st);
+  let mv = 0; for (const i of bind) mv += Math.abs(st.yk[i] - before[i]);
+  scratchLvl += ((inp.press && bind.includes(inp.hook) ? Math.min(1, mv / 0.002) * 0.5 + 0.08 : 0) - scratchLvl) * 0.3;
+  if (scratch && ac) scratch.gain.setTargetAtTime(soundOn ? scratchLvl * 0.35 : 0, ac.currentTime, 0.02);
+  // plug angle: s drawn EXAG x; open turns it a quarter
+  if (keyAnim && keyAnim.intro && keyAnim.t > 3.7) plugTarget = 0;
+  else plugTarget = st.open ? -Math.PI / 2 : -(st.s === Infinity ? 0 : st.s) / RP * EXAG;
+  plugAng += (plugTarget - plugAng) * (REDUCED ? 1 : (st.open ? 0.12 : 0.35));
+  // tools
+  const showTools = mode === 'pick' || mode === 'open';
+  hookShow += ((showTools ? 1 : 0) - hookShow) * (REDUCED ? 1 : 0.12);
+  wrenchShow = hookShow;
+  const hx = (inp.press ? XS[inp.hook] : XS[hoverI]);
+  hookX += (hx - hookX) * (REDUCED ? 1 : 0.25);
+  hint();
+  dirty = true;
+}
+
+function applyVisuals() {
+  plug.rotation.x = plugAng;
+  for (let i = 0; i < N; i++) {
+    keyPins[i].position.set(XS[i], st.yk[i] - AXY, 0);
+    const kt = st.yk[i] + lock.L[i];
+    const yd = st.caught[i] ? Math.max(E.S, kt) : (st.open ? E.S : kt);
+    drivers[i].position.set(XS[i], yd, 0);
+    setSpring(i, yd + lock.D[i]);
+  }
+  if (keyMesh && keyMesh.visible) keyMesh.position.x = -(st.key ? st.key.d : 0);
+  // wrench: sits in the bottom of the keyway, turns with the plug and flexes with the tension
+  wrench.visible = wrenchShow > 0.02;
+  wrench.position.set(-0.6 * (1 - wrenchShow), 0, 0);
+  wrench.rotation.x = 0;
+  wrench.children.forEach(c => c.rotation.y = 0);
+  wrench.rotation.z = 0;
+  wrench.userData.flex = st.tau;
+  wrench.children[1].rotation.z = 0.42 - st.tau * 0.22;
+  // hook: tip under the chosen key pin, shaft over the fulcrum at the keyway mouth
+  hook.visible = hookShow > 0.02;
+  const iH = inp.press ? inp.hook : hoverI;
+  const tipY = (inp.press ? st.yk[iH] : st.yk[iH] - 0.012) - 0.003;
+  const bx = hookX - 0.004 - 0.9 * (1 - hookShow), by = tipY - 0.05;
+  const ang = Math.atan2(by - FUL.y, bx - FUL.x);
+  hook.position.set(bx, by, 0);
+  hookShaft.rotation.z = ang;
+  hook.userData.tip.rotation.z = 0;
+}
+
+// ---------------------------------------------------------------- loop
+let lastT = 0, acc = 0, frames = 0, fpsT = 0, fps = 0, slow = 0;
+function render() { applyVisuals(); renderer.render(scene, camera); dirty = false; }
+function loop(t) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(0.1, (t - lastT) / 1000 || DT); lastT = t;
+  acc += dt;
+  let n = 0;
+  while (acc >= DT && n < 6) { tick(); acc -= DT; n++; }
+  if (n === 6) acc = 0;
+  frames++; if (t - fpsT > 1000) { fps = frames * 1000 / (t - fpsT); frames = 0; fpsT = t; if (fps < 22 && DPR > 1) { slow++; if (slow >= 2) { DPR = 1; renderer.setPixelRatio(1); renderer.setSize(W, H, false); for (const m of hatches) { m.uniforms.uSp.value = m.userData.sp; m.uniforms.uW.value = 1.1; } } } }
+  if (dirty) render();
+}
+
+// ---------------------------------------------------------------- scenes for ?fixed / reduced motion / og
+function autoPick(k, partial) {
+  setTension(0.25);
+  for (let f = 0; f < 4000 && st.sets < k && !st.open; f++) {
+    const b = E.binding(st);
+    if (b.length) { inp.press = true; inp.hook = b[0]; inp.t = E.setHeight(lock, b[0]); } else inp.press = false;
+    tick();
+  }
+  inp.press = false; for (let f = 0; f < 12; f++) tick();
+  if (partial) {
+    const b = E.binding(st);
+    if (b.length) { const i = b[0]; inp.press = true; inp.hook = hoverI = i; inp.t = E.setHeight(lock, i) - partial; for (let f = 0; f < 200 && Math.abs(st.yk[i] - inp.t) > 1e-9; f++) tick(); }
+  }
+}
+function setupScene() {
+  buildKey(lock.b);
+  if (SCENE === 'key') { useKey(); for (let f = 0; f < 100; f++) tick(); keyAnim = null; plugAng = plugTarget; }
+  else if (SCENE === 'keyturn') { useKey(); for (let f = 0; f < 200; f++) tick(); keyAnim = null; plugAng = plugTarget; }
+  else if (SCENE === 'open') { mode = 'pick'; autoPick(5); for (let f = 0; f < 60; f++) tick(); plugAng = plugTarget; }
+  else if (SCENE === 'start') { mode = 'pick'; setTension(0.25); for (let f = 0; f < 30; f++) tick(); }
+  else { mode = 'pick'; autoPick(3, 0.035); plugAng = plugTarget; hookShow = 1; hookX = XS[inp.hook]; }
+  hookShow = mode === 'pick' || mode === 'open' ? 1 : 0; wrenchShow = hookShow;
+  if (mode === 'pick' || mode === 'open') hookX = XS[inp.press ? inp.hook : hoverI];
+}
+
+// ---------------------------------------------------------------- test / reference API
+function stateOut() {
+  return {
+    ready: true, webgl: true, mode, scene: FIXED ? SCENE : null, fixed: FIXED, reduced: REDUCED, og: OG,
+    seed: lock.seed, kind: lock.kind, bits: lock.b.slice(), order: lock.order.slice(), th: lock.th.slice(),
+    yk: st.yk.slice(), caught: st.caught.slice(), status: lock.b.map((_, i) => E.status(st, i)), binding: E.binding(st),
+    s: st.s === Infinity ? null : st.s, tau: st.tau, open: st.open, frame: st.frame, lifts: st.lifts, sets: st.sets, jams: st.jams, drops: st.drops, resets: st.resets,
+    key: st.key ? { bits: st.key.bits.slice(), d: st.key.d } : null, hook: inp.hook, press: inp.press, target: inp.t,
+    plugAngle: plugAng, say: sayEl.textContent, stamp: stamp.classList.contains('on') ? stamp.textContent : '', dpr: DPR, fps, wpx: WPX,
+    sessions: LOG.length, steps: LOG.reduce((a, s) => a + s.steps.length, 0)
+  };
+}
+window.tumbler = {
+  state: () => (ready ? stateOut() : { ready: false }),
+  log: () => LOG,
+  project: (x, y, z) => proj(x, y, z || 0),
+  chamberScreen: i => proj(XS[i], st.yk[i] + lock.L[i] * 0.5, 0.0),
+  api: {
+    tension: v => setTension(v, true), press: (i, t) => { inp.press = true; inp.hook = i; inp.t = t; }, release: () => { inp.press = false; },
+    kind: k => setKind(k), newLock: s => { seed = s >>> 0; freshLock(); }, useKey: () => useKey(), endIntro: () => endIntro(),
+    autoPick: (k, p) => autoPick(k, p), setHeight: i => E.setHeight(lock, i), render: () => render(), fit: () => fit()
+  },
+  engine: E
+};
+let ready = false;
+
+// ---------------------------------------------------------------- boot
+async function boot() {
+  try { await Promise.race([Promise.all([document.fonts.load('700 40px Antonio'), document.fonts.load('15px "Architects Daughter"'), document.fonts.load('15px "Atkinson Hyperlegible Next"')]), new Promise(r => setTimeout(r, 2500))]); } catch (e) { }
+  fit();
+  addEventListener('resize', fit);
+  if (FIXED) {
+    setupScene(); fit(); render();
+    window.step = n => { for (let k = 0; k < (n | 0); k++) tick(); render(); window.__frame = st.frame; window.__state = stateOut(); return window.__state; };
+    window.__frame = st.frame; window.__state = stateOut();
+    ready = true; return;
+  }
+  if (REDUCED) { buildKey(lock.b); mode = 'pick'; setTension(0.25); hookShow = wrenchShow = 1; hookX = XS[hoverI]; for (let f = 0; f < 3; f++) tick(); render(); }
+  else { startIntro(); }
+  ready = true;
+  requestAnimationFrame(t => { lastT = t; fpsT = t; loop(t); });
+}
+boot();
+
+</script>
+</body>
+</html>
