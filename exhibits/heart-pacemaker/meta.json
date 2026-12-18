@@ -1,0 +1,11 @@
+{
+ "slug": "heart-pacemaker",
+ "title": "Pacemaker Wave",
+ "no": "081",
+ "date": "2026-12-19",
+ "kind": "Heart rhythm · spiral waves",
+ "blurb": "A sheet of heart muscle on ECG paper, beating to a pacemaker. Tap just behind a passing wave and it breaks into a spiral that runs the sheet at 140 a minute: ventricular tachycardia on the strip below. Then shock it back. Aliev–Panfilov heart model.",
+ "color": "#9b1b30",
+ "exhibit": "pacemakerWave",
+ "lane": "science"
+}
