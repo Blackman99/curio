@@ -1,0 +1,11 @@
+{
+ "slug": "sky-scatter",
+ "title": "Sunset Spectrum",
+ "no": "082",
+ "date": "2026-12-20",
+ "kind": "Sky colour · Earth vs Mars",
+ "blurb": "One sun, two skies: Earth on the left, Mars on the right. Drag the sun down and Earth's horizon turns orange while Mars's butterscotch sky grows a blue glow round the sun. Every colour is computed from spectra: air, ozone and Martian dust, light scattered once or many times, checked against a Monte Carlo simulation.",
+ "color": "#b8500c",
+ "exhibit": "skyScatter",
+ "lane": "science"
+}

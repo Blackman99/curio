@@ -1,0 +1,1601 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sunset Spectrum · Curio</title>
+<meta name="description" content="One sun, two skies. Earth on the left, Mars on the right, both computed band by band from real air, dust and ozone. Earth's sunset glows orange; on Mars the glow around the setting sun turns blue.">
+<meta property="og:title" content="Sunset Spectrum · Curio">
+<meta property="og:description" content="The same sunset on Earth and on Mars, computed from real air, dust and ozone: Earth's glow is orange, Mars's is blue. Drag the sun, drag the seam, tap the sky to read its spectrum.">
+<meta property="og:image" content="https://blackman99.github.io/curio/sky-scatter/og.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Sunset Spectrum · Curio">
+<meta name="twitter:description" content="The same sunset on Earth and on Mars, computed from real air, dust and ozone: Earth's glow is orange, Mars's is blue.">
+<meta name="twitter:image" content="https://blackman99.github.io/curio/sky-scatter/og.png">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hedvig+Letters+Serif:opsz@12..24&family=Host+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink: #18202a; --ink-2: #47505c; --ink-3: #6d7682;
+  --chip: rgba(255, 252, 246, .86); --chip-line: rgba(24, 32, 42, .14);
+  --sun: #b8500c; --sun-soft: #f6dcc6;
+  --serif: 'Hedvig Letters Serif', Georgia, serif; --sans: 'Host Grotesk', system-ui, sans-serif;
+  --lift: 0 1px 2px rgba(10, 14, 20, .18), 0 6px 18px rgba(10, 14, 20, .16);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+html { background: #2a3544; }
+body { font: 400 15px/1.45 var(--sans); color: var(--ink); -webkit-font-smoothing: antialiased; overflow: hidden; }
+#stage { position: fixed; inset: 0; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+#stage:active { cursor: grabbing; }
+#sky { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.cpu #sky { image-rendering: auto; }
+
+/* seam */
+#seam { position: absolute; top: 0; bottom: 0; left: 0; width: 0; will-change: transform; }
+#seam .line { position: absolute; top: var(--seamtop, 0px); bottom: var(--seambot, 0px); left: -1px; width: 2px; background: rgba(255, 255, 255, .78);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .12), 0 0 12px rgba(0, 0, 0, .18); }
+#seam .hit { position: absolute; top: var(--seamtop, 0px); bottom: var(--seambot, 0px); left: -12px; width: 24px; cursor: ew-resize; }
+#seamgrip { position: absolute; left: -19px; top: calc(var(--hz, 70vh) + 34px); width: 38px; height: 38px; border-radius: 50%;
+  border: 1.5px solid rgba(24, 32, 42, .2); background: var(--chip); color: var(--ink); font: 600 15px/1 var(--sans);
+  box-shadow: var(--lift); cursor: ew-resize; padding: 0; letter-spacing: -.05em; }
+#seamgrip:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+#seam .tag { position: absolute; top: calc(var(--hz, 70vh) + 41px); font: 700 12px/24px var(--sans); letter-spacing: .16em;
+  text-transform: uppercase; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .55), 0 0 10px rgba(0, 0, 0, .3); white-space: nowrap; }
+#seam .tag.l { right: 30px; }
+#seam .tag.r { left: 30px; }
+
+/* sun handle */
+#sunring { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; will-change: transform; outline: none; }
+#sunring i { position: absolute; left: -17px; top: -17px; width: 34px; height: 34px; border-radius: 50%;
+  border: 1.5px dashed rgba(255, 255, 255, .7); box-shadow: 0 0 0 1px rgba(0, 0, 0, .08); }
+#sunring:focus-visible i { border: 2.5px solid #fff; box-shadow: 0 0 0 3px var(--sun); }
+#sunlab { position: absolute; left: 20px; top: -34px; font: 600 12.5px/1 var(--sans); color: #fff; letter-spacing: .02em;
+  padding: 4px 7px; border-radius: 99px; background: rgba(24, 16, 10, .62); font-variant-numeric: tabular-nums; white-space: nowrap; }
+#sunring.below i { border-style: dotted; opacity: .75; }
+#pmark { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+#pmark::before { content: ''; position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border-radius: 50%;
+  border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .35), 0 0 8px rgba(0, 0, 0, .3); }
+
+/* masthead */
+.mast { position: fixed; left: 26px; top: 20px; max-width: 470px; color: #fff; pointer-events: none;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .45), 0 0 18px rgba(0, 0, 0, .22); }
+.mast a, .mast * { pointer-events: auto; }
+.back { display: inline-block; color: #fff; text-decoration: none; font: 600 13px/1 var(--sans); letter-spacing: .02em;
+  padding: 7px 11px 7px 9px; margin: 0 0 14px -9px; border-radius: 99px; }
+.back:hover, .back:focus-visible { background: rgba(255, 255, 255, .18); outline: none; }
+.kicker { margin: 0 0 4px; font: 600 12px/1.2 var(--sans); letter-spacing: .14em; text-transform: uppercase; opacity: .92; }
+h1 { margin: 0; font: 400 52px/1 var(--serif); letter-spacing: -.01em; }
+.lede { margin: 10px 0 0; font: 400 16px/1.42 var(--sans); max-width: 30em; }
+
+/* tray */
+.tray { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px);
+  display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; align-items: center; }
+.grp { display: flex; align-items: center; gap: 3px; padding: 4px; border-radius: 99px; background: var(--chip);
+  border: 1px solid var(--chip-line); box-shadow: var(--lift); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.gl { font: 700 11px/1 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); padding: 0 7px 0 10px; }
+.tray button { font: 600 14px/1 var(--sans); color: var(--ink); background: transparent; border: 0; border-radius: 99px;
+  padding: 9px 13px; cursor: pointer; white-space: nowrap; min-height: 36px; }
+.tray button:hover { background: rgba(24, 32, 42, .07); }
+.tray button:focus-visible { outline: 2.5px solid var(--sun); outline-offset: 1px; }
+.tray button[aria-pressed="true"] { background: var(--sun); color: #fff; }
+[data-g="ozone"]::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px;
+  border: 1.5px solid currentColor; vertical-align: 1px; }
+[data-g="ozone"][aria-pressed="true"]::before { background: currentColor; }
+#play b { font-size: 11px; margin-right: 7px; vertical-align: 1px; }
+#play[aria-pressed="true"] b { letter-spacing: -.1em; }
+#whatbtn { color: var(--ink-2); }
+
+#hint { margin: 12px 0 0; max-width: 30em; min-height: 2.8em; font: 500 14px/1.4 var(--sans); opacity: .96; }
+#hint::before { content: ''; display: inline-block; width: 18px; height: 2px; background: #fff; vertical-align: 4px; margin-right: 8px; opacity: .8; }
+
+/* probe card */
+#probe { position: fixed; left: 26px; bottom: 76px; width: 336px; padding: 12px 14px 12px; border-radius: 14px; background: rgba(255, 252, 246, .93);
+  border: 1px solid var(--chip-line); box-shadow: var(--lift); color: var(--ink); }
+#probe header { display: flex; align-items: baseline; gap: 6px; font: 500 13px/1.3 var(--sans); color: var(--ink-2); padding-right: 26px; }
+#probe header b { color: var(--ink); font-weight: 700; }
+#pclose { position: absolute; right: 6px; top: 4px; width: 32px; height: 32px; border: 0; border-radius: 50%; background: transparent;
+  font: 400 20px/1 var(--sans); color: var(--ink-2); cursor: pointer; }
+#pclose:hover { background: rgba(24, 32, 42, .08); }
+#pchart { margin: 10px 0 6px; }
+#pchart svg { display: block; width: 100%; height: auto; overflow: visible; }
+#pchart .eye { fill: none; stroke: var(--ink); stroke-width: 1.2; stroke-dasharray: 3 3; opacity: .55; }
+#pchart .eyel, #pchart .ax { font: 500 10px var(--sans); fill: var(--ink-3); }
+#probe p { margin: 0; display: flex; gap: 10px; align-items: flex-start; font: 400 13.5px/1.4 var(--sans); }
+#pswatch { flex: none; width: 30px; height: 30px; border-radius: 8px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .18); margin-top: 2px; }
+
+/* what is this */
+#what { position: fixed; right: 18px; top: 18px; bottom: 18px; width: min(520px, calc(100vw - 36px)); overflow: auto; padding: 22px 26px 26px;
+  border-radius: 16px; background: rgba(255, 252, 246, .97); box-shadow: 0 10px 40px rgba(0, 0, 0, .3); font: 400 14.5px/1.55 var(--sans); }
+#what h2 { font: 400 28px/1.1 var(--serif); margin: 0 0 12px; }
+#what h3 { font: 700 12px/1.3 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--sun); margin: 20px 0 6px; }
+#what p, #what li { color: var(--ink); }
+#what ul { padding-left: 18px; margin: 6px 0; }
+#what a { color: #8a3b08; }
+#whatclose { position: sticky; top: 0; float: right; margin: -6px -10px 0 0; font: 600 13px/1 var(--sans); padding: 9px 12px;
+  border-radius: 99px; border: 1px solid var(--chip-line); background: #fff; cursor: pointer; }
+.sr { position: absolute; top: 0; left: 0; margin: 0; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.ogmode .mast .lede, .ogmode .tray, .ogmode #hint, .ogmode #seamgrip, .ogmode #sunlab, .ogmode .back { display: none; }
+.ogmode h1 { font-size: 64px; }
+
+@media (max-width: 760px) {
+  .mast { left: 16px; top: 10px; right: 16px; max-width: none; }
+  .back { margin-bottom: 6px; }
+  h1 { font-size: 36px; }
+  .lede { font-size: 14px; margin-top: 6px; }
+  .tray { bottom: 10px; gap: 6px; width: auto; left: 10px; right: 10px; transform: none; max-width: none; }
+  .grp { flex: 1 1 auto; justify-content: center; }
+  .tray button { padding: 9px 10px; font-size: 13.5px; }
+  .gl { padding: 0 4px 0 6px; }
+  #hint { font-size: 13px; margin-top: 6px; }
+  #probe { left: 10px; right: 10px; width: auto; bottom: 128px; }
+  #what { right: 8px; left: 8px; top: 8px; bottom: 8px; width: auto; padding: 18px 18px 22px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<main id="stage" aria-label="Sky panorama. Earth on the left of the seam, Mars on the right.">
+  <canvas id="sky"></canvas>
+  <div id="seam"><div class="hit"></div><div class="line"></div>
+    <span class="tag l">Earth</span><span class="tag r">Mars</span>
+    <button id="seamgrip" aria-label="Seam between Earth and Mars. Left and right arrows move it.">‹›</button></div>
+  <div id="sunring" tabindex="0" role="slider" aria-label="Sun. Arrow keys move it." aria-valuetext="1.4 degrees above the horizon"><i></i><span id="sunlab">1.4°</span></div>
+  <div id="pmark" hidden></div>
+</main>
+<header class="mast">
+  <a class="back" href="../">← Curio</a>
+  <p class="kicker">Curio · No. 082 · Sky light</p>
+  <h1>Sunset Spectrum</h1>
+  <p class="lede">One sun, two skies: Earth on the left, Mars on the right. Drag the sun or the seam. Tap the sky to see its spectrum.</p>
+  <p id="hint" aria-live="polite"></p>
+</header>
+<nav class="tray" aria-label="Controls">
+  <div class="grp" role="group" aria-label="Earth air"><span class="gl">Earth</span>
+    <button data-g="earth" data-v="clear" aria-pressed="true">Clear</button><button data-g="earth" data-v="hazy" aria-pressed="false">Hazy</button><button data-g="ozone" aria-pressed="true">Ozone</button></div>
+  <div class="grp" role="group" aria-label="Mars dust"><span class="gl">Mars dust</span>
+    <button data-g="mars" data-v="calm" aria-pressed="true">Calm</button><button data-g="mars" data-v="dusty" aria-pressed="false">Dusty</button><button data-g="mars" data-v="storm" aria-pressed="false">Storm</button></div>
+  <div class="grp"><button id="play" aria-pressed="false"><b>▶</b><span>Play sunset</span></button><button id="whatbtn" aria-expanded="false" aria-controls="what">What is this?</button></div>
+</nav>
+<aside id="probe" hidden aria-live="polite"><header><b id="pworld">Earth</b><span>·</span><span id="pwhere"></span></header>
+  <button id="pclose" aria-label="Close the spectrum">×</button>
+  <div id="pchart"></div><p><i id="pswatch"></i><span id="ptext"></span></p></aside>
+<section id="what" hidden aria-label="What is this?"><button id="whatclose">Close</button>
+<h2>Why the sunset is orange here and blue on Mars</h2>
+<p>Both halves show the same sun at the same height, computed in 36 colour bands from 380 to 740 nm. Only the air is different.</p>
+<p><b>Earth.</b> Nitrogen and oxygen molecules are far smaller than a wavelength of light, so they scatter short waves much more than long ones: blue light at 445 nm is scattered 4.6 times as strongly as red at 645 nm. That scattered blue is the daytime sky. At sunset the light crosses about 34 times as much air as when the sun is overhead, the blue is scattered away on the way in, and what is left near the sun is orange and red.</p>
+<p><b>Mars.</b> The air is carbon dioxide at under 1% of Earth's pressure: its own scattering is only 0.0025 of optical depth, against 0.093 for Earth. The colour comes from dust held up in the air, grains about 3 µm across. They absorb some blue (each grain scatters 0.79 of the blue light that hits it and 0.97 of the red), which gives the butterscotch sky. They also throw light forward, and grains that size diffract blue light into a tighter cone around the sun than red. Near the setting sun the sky turns blue: at 1° from the sun it has 2.7 times as much blue as red, while the open sky has 0.6.</p>
+<p><b>Ozone.</b> Ozone absorbs yellow and orange light weakly (the Chappuis band). In daylight that hardly shows. After sunset, the light that reaches the sky overhead has skimmed along the ozone layer for hundreds of kilometres, and that is what keeps the twilight zenith blue (Hulburt, 1953). Turn ozone off at 3° below the horizon: the zenith's blue-to-red ratio falls from 3.1 to 1.2.</p>
+<p><b>Twilight.</b> At 7° below the horizon, Earth's zenith is 1/7,900 as bright as with the sun 40° up; on Mars it is still 1/210. The dust reaches tens of kilometres up, and the shadow of a smaller planet climbs more slowly.</p>
+
+<h3>What is computed</h3>
+<ul>
+<li><b>Sunlight</b> above the air: the ASTM G-173 extraterrestrial spectrum in 10-nm bins (as tabulated by Bruneton, 2017); 43% as strong at Mars.</li>
+<li><b>Earth's air</b>: Rayleigh cross sections from Bodhaine et al. (1999) for 360 ppm CO₂, 8.4 km scale height. Ozone: 300 Dobson units in a layer peaking at 25 km, cross sections of Serdyuchenko et al. (2014). Haze: optical depth 0.06 (clear) or 0.45 (hazy) at 550 nm, Ångström exponent 1.3, 90% scattering, Henyey–Greenstein g = 0.8, 1.2 km scale height.</li>
+<li><b>Mars's air</b>: CO₂ at 610 Pa and 210 K, Rayleigh cross sections from the refractive index and King factor of He et al. (2021).</li>
+<li><b>Mars dust</b>: optical depth at 880 nm of 0.4 (calm: the clearest season at Gale crater, Chen-Chen et al., 2019b), 1.0 (dusty) or 4.0 (a dust storm), almost the same at every wavelength (Ångström exponent −0.09) and with a 13 km scale height (Lemmon et al., 2024, measured 13.9 ± 1.3 km). Grain optics from Mie theory, computed in your browser from the Wolff et al. (2009) refractive index for spheres with effective radius 1.5 µm and variance 0.3. That gives an asymmetry g of 0.80 at 445 nm and 0.73 at 645 nm; Chen-Chen et al. (2019a) measured 0.69 ± 0.08 at 650 nm from sky brightness at Gale.</li>
+<li><b>Light paths</b>: a round planet (Earth 6371 km, Mars 3390 km). Light scattered once is integrated along each line of sight (40 steps), with a table of the optical depth to the top of the air (Bruneton, 2017). The light that dust and haze scatter only a little keeps travelling with the sunbeam; it is split off in three parts (within 4°, the rest of the forward lobe, and diffuse light). The diffuse light comes from a pseudo-spherical delta-Eddington two-stream calculation (Joseph et al., 1976) with 120 layers and the Eddington coefficients of Meador &amp; Weaver (1980), tabulated at 137 sun heights, 0.1° apart through twilight.</li>
+<li><b>Colour</b>: each spectrum is weighted with the CIE 1931 2° colour-matching functions, then turned into sRGB with a white balance that makes sunlight above the air white. Both halves use the same white balance, so their colours can be compared directly.</li>
+</ul>
+
+<h3>What is drawn, not measured</h3>
+<ul>
+<li><b>Brightness.</b> Each half is exposed on its own, like a camera on automatic. The glow 5° above the sun may reach a set level, and so may the open sky 20° up and 35° round. Whichever would come out brighter sets the exposure. So compare the two halves for colour, not for brightness; the sun itself is only 43% as strong at Mars. Highlights are compressed with a tone curve that keeps their hue.</li>
+<li>The sun's disc is drawn dimmed so its colour shows. The hills, the ground's texture and Mars's ground colour (a reddish reflectance, rising from 8% to 33%) are scenery. There is no refraction and no cloud.</li>
+<li>The probe chart shows the computed spectrum at that point, scaled to its own peak. The dashed curve is the eye's sensitivity (the CIE ȳ function).</li>
+</ul>
+
+<h3>How it was checked</h3>
+<p>An independent Python reference (181 checks, 0 failures) re-derives every table from its source files. Cross sections agree with Bodhaine's fit formula to 0.01% and with He et al.'s Table 2 to 0.2%. The page's Mie code matches the miepython library to better than 1e-11 for single spheres. Its dust averages are within 0.001 (albedo) and 0.002 (asymmetry) of a finer integral done with miepython. Single scattering agrees with a brute-force integration of the same physics: median 0.2% and worst 3.0% in brightness over 198 lines of sight.</p>
+<p>The whole model was also written a second time in Python, with 8 times finer layers, a different way of solving the two-stream equations and sun heights 0.1° apart. Over 273 lines of sight the page differs from it by a median 0.4%, worst 11.4% (hazy Earth, sun 9° below the horizon%, where 40 steps along the line of sight are too few: with 400 steps the worst anywhere is 2.7%). This check found the page's first diffuse-light table too coarse in twilight: at 7° below the horizon it made the sky up to 2.5 times too bright.</p>
+<p>The whole result, light scattered any number of times, was compared with a Monte Carlo simulation that follows photons through the same round atmospheres: 29 directions × 3 colours. Typical differences are 12% for Earth and 16% for calm Mars, worst 30% and 42%. Within one scene, the brightest-to-dimmest error is at most 52%, and the blue-to-red ratio at most 24%. The split of the forward-scattered light (4°, a cap at 15° faded in over 12–18°, 5–30° blend) was tuned against this Monte Carlo, so treat it as a calibrated approximation, not an exact solution. The dust storm is the roughest case (worst 39%). Mutating the page's engine in 47 ways makes the checks fail every time.</p>
+
+<h3>Sources</h3>
+<p class="src">B. A. Bodhaine, N. B. Wood, E. G. Dutton, J. R. Slusser, “On Rayleigh optical depth calculations”, <i>J. Atmos. Oceanic Technol.</i> 16 (1999). Q. He et al., “Scattering and absorption cross sections of atmospheric gases in the ultraviolet–visible wavelength range”, <i>Atmos. Chem. Phys.</i> 21 (2021). M. J. Wolff et al., “Wavelength dependence of dust aerosol single scattering albedo as observed by CRISM”, <i>JGR</i> 114 (2009), via the table of S. Ranjan, R. Wordsworth &amp; D. Sasselov, <i>Astrobiology</i> 17 (2017). M. T. Lemmon et al., “The Mars Science Laboratory record of optical depth measurements via solar imaging”, <i>Icarus</i> 408 (2024). H. Chen-Chen, S. Pérez-Hoyos, A. Sánchez-Lavega, “Characterisation of Martian dust aerosol phase function from sky radiance measurements by MSL engineering cameras”, <i>Icarus</i> 330 (2019a), and “Dust particle size and optical depth on Mars retrieved by the MSL navigation cameras”, <i>Icarus</i> 319 (2019b). E. Bruneton, “A qualitative and quantitative evaluation of 8 clear sky models”, <i>IEEE TVCG</i> (2017) and its open-source demo (solar and ozone tables). A. Serdyuchenko et al., <i>Atmos. Meas. Tech.</i> 7 (2014). W. E. Meador, W. R. Weaver, “Two-stream approximations to radiative transfer in planetary atmospheres: a unified description of existing methods and a new improvement”, <i>J. Atmos. Sci.</i> 37 (1980). J. H. Joseph, W. J. Wiscombe, J. A. Weinman, “The delta-Eddington approximation for radiative flux transfer”, <i>J. Atmos. Sci.</i> 33 (1976). E. O. Hulburt, “Explanation of the brightness and color of the sky, particularly the twilight sky”, <i>JOSA</i> 43 (1953). CIE 1931 2° standard observer (CIE 018:2019 data). Mars twilight and the blue sunset: K. Ehlers et al., “Blue moons and Martian sunsets”, <i>Applied Optics</i> 53 (2014).</p>
+
+</section>
+<script>
+// Sunset Spectrum (curio 082) - spectral sky engine.
+// 36 bands of 10 nm (380-740 nm). Single scattering is integrated along each ray;
+// multiple scattering uses Hillaire's (2020) isotropic multi-scattering table.
+// Distances in km, scattering coefficients in 1/km, irradiance in W m^-2 nm^-1.
+const SkyEngine = (() => {
+'use strict';
+const NB = 36, L0 = 380, DL = 10, PI = Math.PI;
+const LAM = new Float64Array(NB);
+for (let i = 0; i < NB; i++) LAM[i] = L0 + DL * i + DL / 2;   // band centres, nm
+
+// ASTM G-173 extraterrestrial spectrum, mean of each 10-nm bin (table of Bruneton 2017), W m^-2 nm^-1 at 1 AU
+const SOLAR = [1.01249,1.14716,1.72765,1.73054,1.6887,1.61253,1.91198,2.03474,2.02042,2.02212,1.93377,1.95809,
+  1.91686,1.8298,1.8685,1.8931,1.85149,1.8504,1.8341,1.8345,1.8147,1.78158,1.7533,1.6965,1.68194,1.64654,1.6048,
+  1.52143,1.55622,1.5113,1.474,1.4482,1.41018,1.36775,1.34188,1.31429];
+// Ozone absorption cross section, Serdyuchenko et al. 2014 at 233 K, mean of each bin (Bruneton 2017), m^2
+const O3XS = [2.818e-28,6.636e-28,1.527e-27,2.763e-27,5.52e-27,8.451e-27,1.582e-26,2.316e-26,3.669e-26,4.924e-26,
+  7.752e-26,9.016e-26,1.48e-25,1.602e-25,2.139e-25,2.755e-25,3.091e-25,3.5e-25,4.266e-25,4.672e-25,4.398e-25,
+  4.701e-25,5.019e-25,4.305e-25,3.74e-25,3.215e-25,2.662e-25,2.238e-25,1.852e-25,1.473e-25,1.209e-25,9.423e-26,
+  7.455e-26,6.566e-26,5.105e-26,4.15e-26];
+// CIE 1931 2-degree colour-matching functions, 1-nm values averaged over each 10-nm bin (x, y, z)
+const CMF = [0.002302857,6.55708e-05,0.0108684261,0.0077776229,0.0002189433,0.036821035,0.02382201,0.0006593933,
+  0.113246731,0.076939733,0.0021801534,0.3681475,0.20501497,0.0070808337,0.99230494,0.32104853,0.016433466,1.5855027,
+  0.34669259,0.029295601,1.77357583,0.31911187,0.047247934,1.74090097,0.25278494,0.072891466,1.52830407,0.14822936,
+  0.111044739,1.0683313,0.063220369,0.1673138,0.64161804,0.0173344336,0.255092,0.36813323,0.0037602666,0.40006474,
+  0.2186901,0.028885432,0.59733066,0.117988371,0.106166766,0.783306,0.060004568,0.22026638,0.90795351,0.031417266,
+  0.35328984,0.97624816,0.0143622996,0.5046685,0.99830049,0.0061884998,0.67000716,0.97903582,0.0029249999,
+  0.83369466,0.918024,0.0018495,0.97060234,0.820998,0.0014155001,1.05049334,0.70087866,0.0009903,1.04392916,
+  0.57324668,0.0006074333,0.94248984,0.447596,0.0002552,0.76096049,0.32747466,0.0001155333,0.5526515,0.222488,
+  3.30667e-05,0.370683,0.14255468,1.08333e-05,0.22648034,0.084707865,0,0.126745915,0.046676266,0,0.066834766,
+  0.024398032,0,0.0347549,0.0126027598,0,0.01681485,0.00607675,0,0.0085499403,0.0030875398,0,0.0043336309,
+  0.0015649534,0,0.0021625636,0.0007809413,0,0.0010596454,0.0003826573,0];
+// Martian dust refractive index, Wolff et al. 2009 (as tabulated by Ranjan, Wordsworth & Sasselov 2017): um, n, k
+const WOLFF = [[0.321,1.49413,0.0127],[0.44,1.49915,0.00767169],[0.46,1.49948,0.00714722],[0.5,1.5,0.00548876],
+  [0.6,1.49905,0.00168097],[0.63,1.49813,0.00125609],[0.7,1.4967,0.000936538],[0.8,1.49532,0.00106115]];
+
+const NS288 = 2.546899e25;            // molecules m^-3 at 288.15 K, 1013.25 hPa
+const KB = 1.380649e-23;
+
+// Rayleigh cross section of dry air, m^2 (Bodhaine et al. 1999: Peck & Reeder index, 360 ppm CO2, Bates King factors)
+function sigmaAir(lnm) {
+  const lu = lnm / 1000, s2 = 1 / (lu * lu);
+  const n300 = (8060.51 + 2480990 / (132.274 - s2) + 17455.7 / (39.32957 - s2)) * 1e-8;
+  const n = 1 + n300 * (1 + 0.54 * (0.00036 - 0.0003));
+  const fN2 = 1.034 + 3.17e-4 * s2, fO2 = 1.096 + 1.385e-3 * s2 + 1.448e-4 * s2 * s2;
+  const fAir = (78.084 * fN2 + 20.946 * fO2 + 0.934 * 1.0 + 0.036 * 1.15) / (78.084 + 20.946 + 0.934 + 0.036);
+  const lm = lnm * 1e-9, q = (n * n - 1) / (n * n + 2);
+  return 24 * PI * PI * PI / (lm * lm * lm * lm * NS288 * NS288) * q * q * fAir;
+}
+// Rayleigh cross section of CO2, m^2 (He et al. 2021, Table 1: Bideau-Mehu index, King factor 1.1364 + 2.53e-11 nu^2)
+function sigmaCO2(lnm) {
+  const nu = 1e7 / lnm, v2 = nu * nu;
+  const nm1 = 1.1427e11 * (5799.25 / (128908.9 * 128908.9 - v2) + 120.05 / (89223.8 * 89223.8 - v2)
+    + 5.3334 / (75037.5 * 75037.5 - v2) + 4.3244 / (67837.7 * 67837.7 - v2)
+    + 1.218145e-5 / (2418.136 * 2418.136 - v2)) * 1e-8;
+  const n = 1 + nm1, fk = 1.1364 + 2.53e-11 * v2;
+  const lm = lnm * 1e-9, q = (n * n - 1) / (n * n + 2);
+  return 24 * PI * PI * PI / (lm * lm * lm * lm * NS288 * NS288) * q * q * fk;
+}
+
+// ---------------------------------------------------------------- Mie theory (Bohren & Huffman BHMIE)
+// m = mr + i mi (absorbing: mi > 0). mu: cos(theta) samples. acc[j] += w * (|S1|^2 + |S2|^2) / 2.
+// Returns [Qext, Qsca].
+function mie(x, mr, mi, mu, acc, w) {
+  const nstop = Math.floor(x + 4.05 * Math.cbrt(x) + 2);
+  const yr = mr * x, yi = mi * x, ymod = Math.hypot(yr, yi);
+  const nmx = Math.max(nstop, Math.ceil(ymod)) + 50;   // BHMIE's +15 is too few for weakly absorbing x > 50
+  const Dr = new Float64Array(nmx + 1), Di = new Float64Array(nmx + 1);
+  for (let n = nmx; n >= 2; n--) {         // D[n-1] = n/y - 1/(D[n] + n/y)
+    const d2 = yr * yr + yi * yi, ar = n * yr / d2, ai = -n * yi / d2;   // n / y
+    const br = Dr[n] + ar, bi = Di[n] + ai, bb = br * br + bi * bi;
+    Dr[n - 1] = ar - br / bb; Di[n - 1] = ai + bi / bb;
+  }
+  const NA = mu.length;
+  const s1r = new Float64Array(NA), s1i = new Float64Array(NA), s2r = new Float64Array(NA), s2i = new Float64Array(NA);
+  const pi0 = new Float64Array(NA), pi1 = new Float64Array(NA).fill(1);
+  let psi0 = Math.cos(x), psi1 = Math.sin(x), chi0 = -Math.sin(x), chi1 = Math.cos(x);
+  let xi1r = psi1, xi1i = -chi1;
+  let qsca = 0, qext = 0;
+  const mm = mr * mr + mi * mi;
+  for (let n = 1; n <= nstop; n++) {
+    const en = (2 * n + 1) / (n * (n + 1));
+    const psi = (2 * n - 1) * psi1 / x - psi0, chi = (2 * n - 1) * chi1 / x - chi0;
+    const xir = psi, xii = -chi;
+    // a_n: (D/m + n/x)
+    let tr = (Dr[n] * mr + Di[n] * mi) / mm + n / x, ti = (Di[n] * mr - Dr[n] * mi) / mm;
+    let numr = tr * psi - psi1, numi = ti * psi;
+    let denr = tr * xir - ti * xii - xi1r, deni = tr * xii + ti * xir - xi1i;
+    let dd = denr * denr + deni * deni;
+    const ar = (numr * denr + numi * deni) / dd, ai = (numi * denr - numr * deni) / dd;
+    // b_n: (m D + n/x)
+    tr = mr * Dr[n] - mi * Di[n] + n / x; ti = mr * Di[n] + mi * Dr[n];
+    numr = tr * psi - psi1; numi = ti * psi;
+    denr = tr * xir - ti * xii - xi1r; deni = tr * xii + ti * xir - xi1i;
+    dd = denr * denr + deni * deni;
+    const br = (numr * denr + numi * deni) / dd, bi = (numi * denr - numr * deni) / dd;
+    qsca += (2 * n + 1) * (ar * ar + ai * ai + br * br + bi * bi);
+    qext += (2 * n + 1) * (ar + br);
+    for (let j = 0; j < NA; j++) {
+      const p = pi1[j], q = pi0[j], t = n * mu[j] * p - (n + 1) * q;
+      s1r[j] += en * (ar * p + br * t); s1i[j] += en * (ai * p + bi * t);
+      s2r[j] += en * (ar * t + br * p); s2i[j] += en * (ai * t + bi * p);
+      pi1[j] = ((2 * n + 1) * mu[j] * p - (n + 1) * q) / n; pi0[j] = p;
+    }
+    psi0 = psi1; psi1 = psi; chi0 = chi1; chi1 = chi; xi1r = psi1; xi1i = -chi1;
+  }
+  for (let j = 0; j < NA; j++) acc[j] += w * 0.5 * (s1r[j] * s1r[j] + s1i[j] * s1i[j] + s2r[j] * s2r[j] + s2i[j] * s2i[j]);
+  return [2 * qext / (x * x), 2 * qsca / (x * x)];
+}
+
+// phase-function angle grid: theta_j = pi (j/(NP-1))^2 (fine near the forward peak)
+const NP = 128;
+const THETA = new Float64Array(NP), MU = new Float64Array(NP);
+for (let j = 0; j < NP; j++) { const u = j / (NP - 1); THETA[j] = PI * u * u; MU[j] = Math.cos(THETA[j]); }
+// trapezoid weights for integrals over the sphere: int f dOmega = 2 pi sum f_j W_j
+const QW = new Float64Array(NP);
+for (let j = 0; j < NP - 1; j++) {
+  const a = THETA[j], b = THETA[j + 1], h = (b - a) / 2;
+  QW[j] += h * Math.sin(a); QW[j + 1] += h * Math.sin(b);
+}
+function normalisePhase(P, off) {
+  let s = 0, g = 0;
+  for (let j = 0; j < NP; j++) { s += P[off + j] * QW[j]; g += P[off + j] * MU[j] * QW[j]; }
+  const k = 1 / (2 * PI * s);
+  for (let j = 0; j < NP; j++) P[off + j] *= k;
+  return g / s;
+}
+
+// Wolff index at wavelength lnm: n linear, k log-linear in wavelength
+function dustIndex(lnm) {
+  const l = lnm / 1000;
+  let i = 0;
+  while (i < WOLFF.length - 2 && l > WOLFF[i + 1][0]) i++;
+  const a = WOLFF[i], b = WOLFF[i + 1], f = (l - a[0]) / (b[0] - a[0]);
+  return [a[1] + (b[1] - a[1]) * f, Math.exp(Math.log(a[2]) + (Math.log(b[2]) - Math.log(a[2])) * f)];
+}
+// Modified gamma size distribution (Hansen & Travis 1974), reff 1.5 um, veff 0.3 (Wolff et al. 2009)
+const DUST = { reff: 1.5, veff: 0.3, rmin: 0.02, rmax: 9, nr: 192 };
+function dustRadii() {
+  const { reff: a, veff: b, rmin, rmax, nr } = DUST;
+  const r = new Float64Array(nr), w = new Float64Array(nr);
+  const s0 = Math.sqrt(rmin), s1 = Math.sqrt(rmax);
+  for (let k = 0; k < nr; k++) {                  // midpoints in sqrt(r)
+    const s = s0 + (s1 - s0) * (k + 0.5) / nr, rr = s * s;
+    r[k] = rr;
+    w[k] = Math.pow(rr, (1 - 3 * b) / b) * Math.exp(-rr / (a * b)) * 2 * s * (s1 - s0) / nr;
+  }
+  return { r, w };
+}
+// Per-band dust optics: single-scattering albedo, asymmetry, extinction (relative), phase table
+function dustOptics() {
+  const { r, w } = dustRadii();
+  const P = new Float64Array(NB * NP), omega = new Float64Array(NB), g = new Float64Array(NB), cext = new Float64Array(NB);
+  const acc = new Float64Array(NP);
+  for (let i = 0; i < NB; i++) {
+    const [nr, nk] = dustIndex(LAM[i]);
+    const kw = 2 * PI / (LAM[i] / 1000);          // 1/um
+    acc.fill(0);
+    let ce = 0, cs = 0;
+    for (let k = 0; k < r.length; k++) {
+      const x = kw * r[k];
+      const area = PI * r[k] * r[k];
+      const [qe, qs] = mie(x, nr, nk, MU, acc, w[k] / (kw * kw));
+      ce += w[k] * area * qe; cs += w[k] * area * qs;
+    }
+    for (let j = 0; j < NP; j++) P[i * NP + j] = acc[j];
+    g[i] = normalisePhase(P, i * NP);
+    omega[i] = cs / ce; cext[i] = ce;
+  }
+  return { P, omega, g, cext };
+}
+function hgTable(gg) {
+  const P = new Float64Array(NB * NP);
+  for (let i = 0; i < NB; i++) for (let j = 0; j < NP; j++)
+    P[i * NP + j] = (1 - gg * gg) / (4 * PI * Math.pow(1 + gg * gg - 2 * gg * MU[j], 1.5));
+  for (let i = 0; i < NB; i++) normalisePhase(P, i * NP);
+  return P;
+}
+function phaseAt(P, band, nu) {      // linear interpolation in u = sqrt(theta/pi)
+  const th = Math.acos(Math.max(-1, Math.min(1, nu)));
+  const f = Math.sqrt(th / PI) * (NP - 1);
+  const j = Math.min(NP - 2, Math.floor(f)), t = f - j, o = band * NP + j;
+  return P[o] + (P[o + 1] - P[o]) * t;
+}
+
+// ---------------------------------------------------------------- worlds
+const EARTH = { kind: 'earth', R: 6371, top: 100, h0: 0.002, HR: 8.436, HM: 1.2, au: 1, sunR: 4.6524e-3,
+  ozone: true, albedo: 0.1 };
+const MARS = { kind: 'mars', R: 3389.5, top: 90, h0: 0.002, HR: 10.8, HM: 13, au: 1.5237, sunR: 4.6524e-3 / 1.5237,
+  ozone: false, albedo: 0.25 };
+const PRESETS = {
+  earth: { clear: { tau550: 0.06 }, hazy: { tau550: 0.45 } },
+  mars: { calm: { tau880: 0.4 }, dusty: { tau880: 1.0 }, storm: { tau880: 4.0 } },
+};
+let DUSTCACHE = null;
+function dust() { return DUSTCACHE || (DUSTCACHE = dustOptics()); }
+
+function ozoneDensity(h) { return Math.max(0, 1 - Math.abs(h - 25) / 15); }
+const O3MAX = 300 * 2.687e20 / 15000;   // molecules m^-3 at the peak (300 DU, profile integral 15 km)
+
+// --- transmittance table: optical lengths (km) of the three profiles from (r, mu) to the top
+const TW = 256, TH = 64;
+function tlutCoord(W, r, mu) {
+  const Rt = W.R + W.top, H = Math.sqrt(Rt * Rt - W.R * W.R);
+  const rho = Math.sqrt(Math.max(0, (r - W.R) * (r + W.R)));
+  const disc = r * r * (mu * mu - 1) + Rt * Rt;
+  const d = Math.max(0, -r * mu + Math.sqrt(Math.max(0, disc)));
+  const dmin = Rt - r, dmax = rho + H;
+  return [(d - dmin) / (dmax - dmin), rho / H];
+}
+function buildTLUT(W, steps) {
+  const n = steps || 256;
+  const Rt = W.R + W.top, H = Math.sqrt(Rt * Rt - W.R * W.R);
+  const T = new Float64Array(TW * TH * 3);
+  for (let jr = 0; jr < TH; jr++) {
+    const xr = jr / (TH - 1), rho = H * xr, r = Math.sqrt(rho * rho + W.R * W.R);
+    const dmin = Rt - r, dmax = rho + H;
+    for (let im = 0; im < TW; im++) {
+      const xm = im / (TW - 1), d = dmin + xm * (dmax - dmin);
+      const mu = d === 0 ? 1 : Math.max(-1, Math.min(1, (H * H - rho * rho - d * d) / (2 * r * d)));
+      let a = 0, b = 0, c = 0;
+      const dt = d / n;
+      for (let k = 0; k < n; k++) {          // midpoint rule
+        const t = (k + 0.5) * dt;
+        const rr2 = rho * rho + t * t + 2 * r * mu * t;          // r(t)^2 - R^2
+        const h = rr2 / (Math.sqrt(rr2 + W.R * W.R) + W.R);
+        a += Math.exp(-h / W.HR); b += Math.exp(-h / W.HM); c += ozoneDensity(h);
+      }
+      const o = (jr * TW + im) * 3;
+      T[o] = a * dt; T[o + 1] = b * dt; T[o + 2] = c * dt;
+    }
+  }
+  return T;
+}
+function opticalToTop(W, r, mu, out) {
+  const [xm, xr] = tlutCoord(W, r, mu);
+  const fx = Math.min(1, Math.max(0, xm)) * (TW - 1), fy = Math.min(1, Math.max(0, xr)) * (TH - 1);
+  const ix = Math.min(TW - 2, Math.floor(fx)), iy = Math.min(TH - 2, Math.floor(fy));
+  const tx = fx - ix, ty = fy - iy, T = W.tlut;
+  for (let c = 0; c < 3; c++) {
+    const a = T[(iy * TW + ix) * 3 + c], b = T[(iy * TW + ix + 1) * 3 + c];
+    const e = T[((iy + 1) * TW + ix) * 3 + c], f = T[((iy + 1) * TW + ix + 1) * 3 + c];
+    out[c] = (a + (b - a) * tx) * (1 - ty) + (e + (f - e) * tx) * ty;
+  }
+}
+// fraction of the sun's disc above the local horizon at radius r (Bruneton 2017)
+function sunVisible(W, r, mus) {
+  const sinH = W.R / r, cosH = -Math.sqrt(Math.max(0, 1 - sinH * sinH));
+  const a = sinH * W.sunR, x = mus - cosH;
+  if (x <= -a) return 0;
+  if (x >= a) return 1;
+  const t = (x + a) / (2 * a);
+  return t * t * (3 - 2 * t);
+}
+
+// --- per-preset coefficients
+function configure(base, presetName) {
+  const W = Object.assign({}, base);
+  W.preset = presetName;
+  W.bR = new Float64Array(NB); W.bMe = new Float64Array(NB); W.bMs = new Float64Array(NB); W.bO = new Float64Array(NB);
+  W.E = new Float64Array(NB); W.alb = new Float64Array(NB);
+  const p = PRESETS[base.kind][presetName.split('+')[0]];
+  const colM = W.HM * (1 - Math.exp(-W.top / W.HM));
+  if (base.kind === 'earth') {
+    for (let i = 0; i < NB; i++) {
+      W.bR[i] = sigmaAir(LAM[i]) * NS288 * 1000;
+      W.bMe[i] = p.tau550 * Math.pow(LAM[i] / 550, -1.3) / colM;
+      W.bMs[i] = 0.9 * W.bMe[i];
+      W.bO[i] = presetName.indexOf('noozone') >= 0 ? 0 : O3XS[i] * O3MAX * 1000;
+    }
+    W.phase = W.hg || hgTable(0.8);
+    forwardParts(W, new Float64Array(NB).fill(0.8));
+  } else {
+    const d = dust(), N = 610 / (KB * 210);
+    for (let i = 0; i < NB; i++) {
+      W.bR[i] = sigmaCO2(LAM[i]) * N * 1000;
+      W.bMe[i] = p.tau880 * Math.pow(LAM[i] / 880, 0.09) / colM;
+      W.bMs[i] = d.omega[i] * W.bMe[i];
+      W.bO[i] = 0;
+    }
+    W.phase = d.P;
+    forwardParts(W, d.g);
+  }
+  const s = 1 / (base.au * base.au);
+  for (let i = 0; i < NB; i++) { W.E[i] = SOLAR[i] * s; W.alb[i] = groundAlbedo(base.kind, LAM[i]); }
+  return W;
+}
+// Forward-peaked particles (Mie dust, aerosol). Three parts of the sunbeam reach each point:
+//  - light scattered by less than CONE_DEG is still counted as sunbeam (extinction bMeA = bMe - fA bMs,
+//    fA = share of the phase function inside the cone): it keeps the sharp glow around the sun;
+//  - light scattered forward by more (delta-Eddington, f = g^2; Joseph, Wiscombe & Weinman 1976) travels on
+//    nearly with the beam but spread over the forward lobe: it is scattered to the eye with the phase
+//    function capped at its CAP_DEG value (no sharp peak);
+//  - everything else is diffuse light, from the two-stream table below (scaled extinction bMeS, scattering
+//    bMsS = (1 - f) bMs, asymmetry gS = (g - f) / (1 - f)).
+// Along the line of sight, light scattered forward out of it is replaced by light scattered into it where the
+// sky is smooth (more than VIEW_DEG[1] from the sun); near the sun it is not. CONE_DEG, CAP_DEG and VIEW_DEG
+// were chosen against a Monte Carlo reference (ref.py mc).
+const CONE_DEG = 4, CAP_DEG = 15, CAP_W = 3, VIEW_DEG = [5, 30];      // the cap fades in over CAP_DEG +- CAP_W: a hard cap drew a bright ring
+function coneFraction(P, i, deg) {          // share of scattered light within deg of straight on
+  const lim = deg * PI / 180; let s = 0;
+  for (let j = 0; j < NP - 1; j++) {
+    const a = THETA[j], b = Math.min(THETA[j + 1], lim); if (a >= lim) break;
+    const pa = P[i * NP + j], pb = phaseAt(P, i, Math.cos(b));
+    s += (pa * Math.sin(a) + pb * Math.sin(b)) / 2 * (b - a);
+  }
+  return 2 * PI * s;
+}
+function forwardParts(W, g) {               // g: asymmetry per band
+  W.bMeA = new Float64Array(NB); W.bMeS = new Float64Array(NB); W.bMsS = new Float64Array(NB);
+  W.gS = new Float64Array(NB); W.pcap = new Float64Array(NB); W.fA = new Float64Array(NB);
+  for (let i = 0; i < NB; i++) {
+    const fd = g[i] * g[i];
+    W.fA[i] = coneFraction(W.phase, i, CONE_DEG);
+    W.bMeA[i] = W.bMe[i] - W.fA[i] * W.bMs[i];
+    W.bMeS[i] = W.bMe[i] - fd * W.bMs[i];
+    W.bMsS[i] = (1 - fd) * W.bMs[i];
+    W.gS[i] = (g[i] - fd) / (1 - fd);
+    W.pcap[i] = phaseAt(W.phase, i, Math.cos(CAP_DEG * PI / 180));
+  }
+}
+function smooth(a, b, x) { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
+// Ground reflectance: grey 0.1 grassland/soil for Earth; for Mars a bright-dust spectrum rising
+// from 0.08 at 400 nm to 0.33 at 750 nm (shape of telescopic Mars bright-region spectra; approximate).
+function groundAlbedo(kind, l) {
+  if (kind === 'earth') return 0.1;
+  const t = Math.min(1, Math.max(0, (l - 400) / 350));
+  return 0.08 + 0.25 * (t * t * (3 - 2 * t));
+}
+
+// --- diffuse light: pseudo-spherical delta-Eddington two-stream, solved per band and sun height
+// on NL thin layers above the viewer. Stores the mean diffuse radiance I0 and its first moment I1
+// (L(mu) = I0 + I1 mu, mu = cosine from the local vertical, + up) at MSH heights x MSM sun heights,
+// per unit solar irradiance. Sun heights (deg): every 0.1 from -15 to -6, where the top of the column passes into
+// the planet's shadow; every 0.5 from -6 to +8; every 5.1 up to the zenith. In twilight the diffuse light changes
+// by about 2x per degree: a plain grid in sqrt(sin) put the -7 deg sky 2.5x too bright against ref.py's fine table.
+const MSH = 24, NL = 120, MSE = [-90, -15, -6, 8, 90], MSN = [2, 90, 28, 16];
+const MSM = 1 + MSN.reduce((a, b) => a + b, 0);
+function msMus(im) {
+  let k = 0, i0 = 0;
+  while (k < MSN.length - 1 && im > i0 + MSN[k]) { i0 += MSN[k]; k++; }
+  return Math.sin((MSE[k] + (im - i0) * (MSE[k + 1] - MSE[k]) / MSN[k]) * PI / 180);
+}
+function msIndex(mus) {                       // fractional table index of a sun height
+  const e = Math.asin(Math.max(-1, Math.min(1, mus))) * 180 / PI;
+  let k = 0, i0 = 0;
+  while (k < MSN.length - 1 && e >= MSE[k + 1]) { i0 += MSN[k]; k++; }
+  return i0 + (e - MSE[k]) / (MSE[k + 1] - MSE[k]) * MSN[k];
+}
+function buildMS(W) {
+  const out = new Float64Array(MSH * MSM * NB * 2);
+  const hl = new Float64Array(NL + 1);
+  for (let j = 0; j <= NL; j++) hl[j] = W.top * (1 - j / NL) * (1 - j / NL);          // level 0 = top, NL = ground
+  hl[NL] = W.h0;
+  const opt = new Float64Array(3), N2 = 2 * (NL + 1);
+  const dR = new Float64Array(NL), dM = new Float64Array(NL), dO = new Float64Array(NL), dz = new Float64Array(NL);
+  for (let j = 0; j < NL; j++) {
+    const h = (hl[j] + hl[j + 1]) / 2; dz[j] = hl[j] - hl[j + 1];
+    dR[j] = Math.exp(-h / W.HR); dM[j] = Math.exp(-h / W.HM); dO[j] = ozoneDensity(h);
+  }
+  const Lmid = new Float64Array(NL * 3), visM = new Float64Array(NL), Lg = new Float64Array(3);
+  const A = new Float64Array(N2 * BW), rhs = new Float64Array(N2), x = new Float64Array(N2);
+  const I0 = new Float64Array(NL + 1), I1 = new Float64Array(NL + 1);
+  for (let im = 0; im < MSM; im++) {
+    const mus = msMus(im);
+    for (let j = 0; j < NL; j++) {
+      const r = W.R + (hl[j] + hl[j + 1]) / 2;
+      opticalToTop(W, r, mus, opt); Lmid[3 * j] = opt[0]; Lmid[3 * j + 1] = opt[1]; Lmid[3 * j + 2] = opt[2];
+      visM[j] = sunVisible(W, r, mus);
+    }
+    opticalToTop(W, W.R + W.h0, mus, Lg); const visG = sunVisible(W, W.R + W.h0, mus) * Math.max(0, mus);
+    for (let i = 0; i < NB; i++) {
+      // banded system, rows: top BC, 2 per layer, ground BC; unknowns x[2j] = Fup_j, x[2j+1] = Fdn_j
+      A.fill(0); rhs.fill(0);
+      const set = (row, col, v) => { A[row * BW + (col - row + KL)] = v; };
+      set(0, 1, 1); rhs[0] = 0;
+      for (let j = 0; j < NL; j++) {
+        const se = W.bR[i] * dR[j], sm = W.bMsS[i] * dM[j];
+        const ext = W.bR[i] * dR[j] + W.bMeS[i] * dM[j] + W.bO[i] * dO[j];
+        const sca = se + sm, w = Math.min(sca / ext, 0.999999), g = sca > 0 ? sm * W.gS[i] / sca : 0;
+        const dt = ext * dz[j];
+        const g1 = (7 - w * (4 + 3 * g)) / 4, g2 = -(1 - w * (4 - 3 * g)) / 4, g3 = (2 - 3 * g * mus) / 4;
+        const Ed = visM[j] * Math.exp(-(W.bR[i] * Lmid[3 * j] + W.bMeS[i] * Lmid[3 * j + 1] + W.bO[i] * Lmid[3 * j + 2]));
+        const su = g3 * w * Ed, sd = (1 - g3) * w * Ed;
+        // trapezoid: (Fu1 - Fu0)/dt = g1 (Fu0+Fu1)/2 - g2 (Fd0+Fd1)/2 - su ; (Fd1 - Fd0)/dt = g2 (Fu0+Fu1)/2 - g1 (Fd0+Fd1)/2 + sd
+        const r1 = 1 + 2 * j, r2 = 2 + 2 * j, c = 2 * j, h2 = dt / 2;
+        set(r1, c, -1 - g1 * h2); set(r1, c + 1, g2 * h2); set(r1, c + 2, 1 - g1 * h2); set(r1, c + 3, g2 * h2); rhs[r1] = -su * dt;
+        set(r2, c, -g2 * h2); set(r2, c + 1, -1 + g1 * h2); set(r2, c + 2, -g2 * h2); set(r2, c + 3, 1 + g1 * h2); rhs[r2] = sd * dt;
+      }
+      const rl = N2 - 1, cg = 2 * NL;
+      const Edg = visG * Math.exp(-(W.bR[i] * Lg[0] + W.bMeS[i] * Lg[1] + W.bO[i] * Lg[2]));
+      set(rl, cg, 1); set(rl, cg + 1, -W.alb[i]); rhs[rl] = W.alb[i] * Edg;
+      bandSolve(A, rhs, x, N2);
+      for (let j = 0; j <= NL; j++) { I0[j] = (x[2 * j] + x[2 * j + 1]) / (2 * PI); I1[j] = 3 * (x[2 * j] - x[2 * j + 1]) / (4 * PI); }
+      for (let ih = 0; ih < MSH; ih++) {
+        const xh = ih / (MSH - 1), h = Math.max(W.h0, W.top * xh * xh);
+        // level index: h = top (1 - j/NL)^2
+        const fj = (1 - Math.sqrt(Math.min(1, h / W.top))) * NL, j0 = Math.min(NL - 1, Math.floor(fj)), t = fj - j0;
+        const o = ((ih * MSM + im) * NB + i) * 2;
+        out[o] = I0[j0] + (I0[j0 + 1] - I0[j0]) * t; out[o + 1] = I1[j0] + (I1[j0 + 1] - I1[j0]) * t;
+      }
+    }
+  }
+  return out;
+}
+// Banded Gaussian elimination with partial pivoting (kl = ku = 2). Row r stores columns r-2 .. r+4
+// (the upper band grows by kl through row swaps): M[r * 7 + (col - r + 2)].
+const KL = 2, KU = 2, BW = 2 * KL + KU + 1;
+function bandSolve(M, b, x, n) {
+  const at = (r, c) => r * BW + (c - r + KL);
+  for (let c = 0; c < n; c++) {
+    let p = c, best = Math.abs(M[at(c, c)]);
+    for (let r = c + 1; r <= Math.min(n - 1, c + KL); r++) { const v = Math.abs(M[at(r, c)]); if (v > best) { best = v; p = r; } }
+    const cend = Math.min(n - 1, c + KL + KU);
+    if (p !== c) {
+      for (let cc = c; cc <= cend; cc++) { const t = M[at(c, cc)]; M[at(c, cc)] = M[at(p, cc)]; M[at(p, cc)] = t; }
+      const t = b[c]; b[c] = b[p]; b[p] = t;
+    }
+    const piv = M[at(c, c)];
+    for (let r = c + 1; r <= Math.min(n - 1, c + KL); r++) {
+      const m = M[at(r, c)] / piv;
+      if (m === 0) continue;
+      for (let cc = c; cc <= cend; cc++) M[at(r, cc)] -= m * M[at(c, cc)];
+      b[r] -= m * b[c];
+    }
+  }
+  for (let r = n - 1; r >= 0; r--) {
+    let s = b[r];
+    for (let cc = r + 1; cc <= Math.min(n - 1, r + KL + KU); cc++) s -= M[at(r, cc)] * x[cc];
+    x[r] = s / M[at(r, r)];
+  }
+}
+function msNode(W, ih, im, i) { const o = ((ih * MSM + im) * NB + i) * 2; return [W.ms[o], W.ms[o + 1]]; }
+function msLookup(W, r, mus, out0, out1) {       // bilinear in (sqrt(h/top), sun-height index)
+  const h = r - W.R, xh = Math.sqrt(Math.max(0, Math.min(1, h / W.top))) * (MSH - 1);
+  const xm = msIndex(mus);
+  const ih = Math.min(MSH - 2, Math.floor(xh)), im = Math.min(MSM - 2, Math.floor(xm));
+  const th = xh - ih, tm = xm - im, M = W.ms;
+  const o00 = (ih * MSM + im) * NB * 2, o01 = o00 + NB * 2, o10 = o00 + MSM * NB * 2, o11 = o10 + NB * 2;
+  for (let i = 0; i < NB; i++) {
+    const k = 2 * i;
+    out0[i] = (M[o00 + k] * (1 - tm) + M[o01 + k] * tm) * (1 - th) + (M[o10 + k] * (1 - tm) + M[o11 + k] * tm) * th;
+    out1[i] = (M[o00 + k + 1] * (1 - tm) + M[o01 + k + 1] * tm) * (1 - th) + (M[o10 + k + 1] * (1 - tm) + M[o11 + k + 1] * tm) * th;
+  }
+}
+
+// --- radiance along one ray from the viewer (spectral, W m^-2 sr^-1 nm^-1) into out[NB]
+// mu = sin(view elevation), mus0 = sin(sun elevation), nu = cos(view, sun). opts: steps, ms, groundL (NB array), maxDist
+const SCR = { m0: new Float64Array(NB), m1: new Float64Array(NB), opt: new Float64Array(3) };
+function radiance(W, mu, mus0, nu, steps, out, groundL, maxDist, noMS) {
+  out.fill(0);
+  const R = W.R, Rt = R + W.top, r0 = R + W.h0, hh = W.h0 * (2 * R + W.h0);
+  const discG = r0 * r0 * mu * mu - hh;
+  const hitG = mu < 0 && discG >= 0;
+  const tG = hitG ? -r0 * mu - Math.sqrt(discG) : 0;
+  const tT = -r0 * mu + Math.sqrt(r0 * r0 * mu * mu + (Rt - r0) * (Rt + r0));
+  let tmax = hitG ? tG : tT, endsOnSurface = hitG;
+  if (maxDist && maxDist < tmax) { tmax = maxDist; endsOnSurface = true; }
+  const ph = W.phase, pr = 3 / (16 * PI) * (1 + nu * nu);
+  // aerosol phase for this nu, per band (linear in u = sqrt(theta/pi))
+  const th = Math.acos(Math.max(-1, Math.min(1, nu))), fu = Math.sqrt(th / PI) * (NP - 1);
+  const jp = Math.min(NP - 2, Math.floor(fu)), tp = fu - jp;
+  const m0 = SCR.m0, m1 = SCR.m1, sopt = SCR.opt;
+  const wv = 1 - smooth(Math.cos(VIEW_DEG[1] * PI / 180), Math.cos(VIEW_DEG[0] * PI / 180), nu);
+  const wc = smooth(Math.cos((CAP_DEG + CAP_W) * PI / 180), Math.cos((CAP_DEG - CAP_W) * PI / 180), nu);
+  const bA = noMS ? W.bMe : W.bMeA;          // noMS: plain single scattering (for the reference check)
+  let oR = 0, oM = 0, oO = 0;
+  for (let k = 0; k < steps; k++) {
+    const u0 = k / steps, u1 = (k + 1) / steps, um = (k + 0.5) / steps;
+    const t = tmax * um * um, dt = tmax * (u1 * u1 - u0 * u0);
+    const rr2 = hh + t * (t + 2 * r0 * mu), r = Math.sqrt(rr2 + R * R), h = rr2 / (r + R);
+    const dR = Math.exp(-h / W.HR), dM = Math.exp(-h / W.HM), dO = ozoneDensity(h);
+    const mR = oR + dR * dt * 0.5, mM = oM + dM * dt * 0.5, mO = oO + dO * dt * 0.5;
+    const mus = (r0 * mus0 + t * nu) / r;
+    const vis = sunVisible(W, r, mus);
+    opticalToTop(W, r, mus, sopt);
+    if (!noMS) msLookup(W, r, mus, m0, m1);
+    const muOut = -(r0 * mu + t) / r;            // diffuse light leaves this point towards the viewer
+    for (let i = 0; i < NB; i++) {
+      const tvA = Math.exp(-(W.bR[i] * mR + bA[i] * mM + W.bO[i] * mO));
+      const pm = ph[i * NP + jp] + (ph[i * NP + jp + 1] - ph[i * NP + jp]) * tp;
+      let s = 0;
+      if (noMS) {
+        if (vis > 0) s = tvA * vis * Math.exp(-(W.bR[i] * sopt[0] + bA[i] * sopt[1] + W.bO[i] * sopt[2])) * (W.bR[i] * dR * pr + W.bMs[i] * dM * pm);
+      } else {
+        const tvS = Math.exp(-(W.bR[i] * mR + W.bMeS[i] * mM + W.bO[i] * mO));
+        if (vis > 0) {
+          const tsA = vis * Math.exp(-(W.bR[i] * sopt[0] + W.bMeA[i] * sopt[1] + W.bO[i] * sopt[2]));   // sunbeam
+          const tsS = vis * Math.exp(-(W.bR[i] * sopt[0] + W.bMeS[i] * sopt[1] + W.bO[i] * sopt[2]));   // + forward lobe
+          s = (tvA + (tvS - tvA) * wv) * tsA * (W.bR[i] * dR * pr + W.bMs[i] * dM * pm)
+            + tvS * (tsS - tsA) * (W.bR[i] * dR * pr + W.bMs[i] * dM * (pm + (W.pcap[i] - pm) * wc));
+        }
+        s += tvS * ((W.bR[i] * dR + W.bMsS[i] * dM) * m0[i] + W.bMsS[i] * dM * W.gS[i] * m1[i] * muOut);
+      }
+      out[i] += W.E[i] * s * dt;
+    }
+    oR += dR * dt; oM += dM * dt; oO += dO * dt;
+  }
+  if (endsOnSurface && groundL) {
+    for (let i = 0; i < NB; i++) out[i] += Math.exp(-(W.bR[i] * oR + W.bMeS[i] * oM + W.bO[i] * oO)) * groundL[i];
+  }
+  return out;
+}
+// transmittance of direct sunlight to the viewer (per band, includes the horizon cut)
+function sunTransmittance(W, mus0, out) {
+  const r0 = W.R + W.h0, o = SCR.opt;
+  opticalToTop(W, r0, mus0, o);
+  const vis = sunVisible(W, r0, mus0);
+  for (let i = 0; i < NB; i++) out[i] = vis * Math.exp(-(W.bR[i] * o[0] + W.bMe[i] * o[1] + W.bO[i] * o[2]));
+  return out;
+}
+// sky irradiance on a horizontal surface at the viewer (upper hemisphere), per band
+const EK = 6, EA = 8;
+function skyIrradiance(W, mus0, steps, out) {
+  out.fill(0);
+  const tmp = new Float64Array(NB), cs = Math.sqrt(1 - mus0 * mus0);
+  for (let a = 0; a < EK; a++) {           // midpoint in mu = sin(elevation) over (0,1]
+    const mu = (a + 0.5) / EK, ce = Math.sqrt(1 - mu * mu);
+    for (let b = 0; b < EA; b++) {          // azimuth relative to the sun over [0, pi], doubled
+      const dphi = PI * (b + 0.5) / EA, nu = ce * cs * Math.cos(dphi) + mu * mus0;
+      radiance(W, mu, mus0, nu, steps, tmp, null, 0, false);
+      const w = (1 / EK) * (PI / EA) * 2 * mu;   // dOmega = dmu dphi, weight cos = mu
+      for (let i = 0; i < NB; i++) out[i] += tmp[i] * w;
+    }
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- colour
+function toXYZ(spec) {
+  let X = 0, Y = 0, Z = 0;
+  for (let i = 0; i < NB; i++) { X += spec[i] * CMF[3 * i]; Y += spec[i] * CMF[3 * i + 1]; Z += spec[i] * CMF[3 * i + 2]; }
+  return [X * DL, Y * DL, Z * DL];
+}
+// XYZ -> linear sRGB, with a Bradford adaptation that maps the sunlight spectrum to D65 white
+const MSRGB = [3.2404542, -1.5371385, -0.4985314, -0.969266, 1.8760108, 0.041556, 0.0556434, -0.2040259, 1.0572252];
+const BRAD = [0.8951, 0.2664, -0.1614, -0.7502, 1.7135, 0.0367, 0.0389, -0.0685, 1.0296];
+function mat3mul(A, B) {
+  const C = new Array(9);
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) C[3 * i + j] = A[3 * i] * B[j] + A[3 * i + 1] * B[3 + j] + A[3 * i + 2] * B[6 + j];
+  return C;
+}
+function mat3inv(m) {
+  const [a, b, c, d, e, f, g, h, i] = m, A = e * i - f * h, B = -(d * i - f * g), C = d * h - e * g;
+  const det = a * A + b * B + c * C;
+  return [A / det, -(b * i - c * h) / det, (b * f - c * e) / det, B / det, (a * i - c * g) / det, -(a * f - c * d) / det,
+    C / det, -(a * h - b * g) / det, (a * e - b * d) / det];
+}
+const XYZ2RGB = (() => {
+  const sw = toXYZ(SOLAR), w = [sw[0] / sw[1], 1, sw[2] / sw[1]], d65 = [0.95047, 1, 1.08883];
+  const ls = [0, 1, 2].map(k => BRAD[3 * k] * w[0] + BRAD[3 * k + 1] * w[1] + BRAD[3 * k + 2] * w[2]);
+  const ld = [0, 1, 2].map(k => BRAD[3 * k] * d65[0] + BRAD[3 * k + 1] * d65[1] + BRAD[3 * k + 2] * d65[2]);
+  const D = [ld[0] / ls[0], 0, 0, 0, ld[1] / ls[1], 0, 0, 0, ld[2] / ls[2]];
+  return mat3mul(MSRGB, mat3mul(mat3inv(BRAD), mat3mul(D, BRAD)));
+})();
+function toRGB(spec) {
+  const [X, Y, Z] = toXYZ(spec), M = XYZ2RGB;
+  return [M[0] * X + M[1] * Y + M[2] * Z, M[3] * X + M[4] * Y + M[5] * Z, M[6] * X + M[7] * Y + M[8] * Z];
+}
+// spectrum -> RGB weights per band (so a GPU can fold 36 bands straight into linear sRGB)
+const BAND_RGB = (() => {
+  const out = new Float64Array(NB * 3), M = XYZ2RGB;
+  for (let i = 0; i < NB; i++) {
+    const X = CMF[3 * i] * DL, Y = CMF[3 * i + 1] * DL, Z = CMF[3 * i + 2] * DL;
+    out[3 * i] = M[0] * X + M[1] * Y + M[2] * Z; out[3 * i + 1] = M[3] * X + M[4] * Y + M[5] * Z; out[3 * i + 2] = M[6] * X + M[7] * Y + M[8] * Z;
+  }
+  return out;
+})();
+
+// ---------------------------------------------------------------- world setup
+function buildWorld(base) {
+  const W = Object.assign({}, base);
+  W.tlut = buildTLUT(W);
+  return W;
+}
+const cacheMS = {};
+function preset(Wgeo, name) {
+  const W = configure(Wgeo, name);
+  W.tlut = Wgeo.tlut;
+  const key = Wgeo.kind + ':' + name;
+  W.ms = cacheMS[key] || (cacheMS[key] = buildMS(W));
+  return W;
+}
+
+return { NB, L0, DL, LAM, SOLAR, O3XS, CMF, WOLFF, NP, THETA, MU, TW, TH, MSH, MSM, EARTH, MARS, PRESETS,
+  sigmaAir, sigmaCO2, mie, dustIndex, dustRadii, dustOptics, dust, hgTable, phaseAt, normalisePhase, ozoneDensity,
+  tlutCoord, buildTLUT, opticalToTop, sunVisible, configure, groundAlbedo, buildMS, bandSolve, msLookup, msNode, msMus, msIndex, MSE, MSN, radiance,
+  sunTransmittance, skyIrradiance, CONE_DEG, CAP_DEG, CAP_W, VIEW_DEG, toXYZ, toRGB, XYZ2RGB, BAND_RGB, buildWorld, preset, O3MAX, DUST };
+})();
+if (typeof module !== 'undefined') module.exports = SkyEngine;
+
+</script>
+<script>
+if (new URLSearchParams(location.search).has('og')) document.documentElement.classList.add('ogmode');
+// Sunset Spectrum (curio 082) - renderers and interface.
+(() => {
+'use strict';
+const S = SkyEngine, NB = S.NB, D2R = Math.PI / 180, PI = Math.PI;
+const Q = new URLSearchParams(location.search);
+const FIXED = Q.has('fixed'), OG = Q.has('og'), NOGPU = Q.has('nowebgpu');
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const START_EL = 9, END_EL = 1.4, EL_MIN = -9;
+// exposure, like a camera: the glow 5 deg above the sun may reach GLOW, open sky (20 deg up, 35 deg round) SKY; never more than 1/(FLOOR*TOA)
+const GLOW = +(Q.get('glow') || 4), SKY = +(Q.get('skyk') || 0.35), FLOOR = 1.11e-3;
+const KNEE = 0.75;                 // tone curve: the brightest channel rolls off smoothly above this
+const $ = id => document.getElementById(id);
+let api = { ready: false };
+window.skyscatter = { state: () => api.ready ? api.state() : { ready: false } };
+
+// ------------------------------------------------------------------ worlds
+const GEO = { earth: S.buildWorld(S.EARTH), mars: S.buildWorld(S.MARS) };
+const WCACHE = {};
+function world(kind, st) {
+  const name = kind === 'earth' ? st.earth + (st.ozone ? '' : '+noozone') : st.mars;
+  const key = kind + ':' + name;
+  return WCACHE[key] || (WCACHE[key] = S.preset(GEO[kind], name));
+}
+
+// camera-like metering for one world: exposure, spectral ground radiance, sun-disc colour
+const TS = new Float64Array(NB), ESKY = new Float64Array(NB), SP = new Float64Array(NB);
+function meter(W, sunEl) {
+  const mus0 = Math.sin(sunEl * D2R);
+  S.sunTransmittance(W, mus0, TS);
+  S.skyIrradiance(W, mus0, 20, ESKY);
+  const groundL = new Float64Array(NB), Eh = new Float64Array(NB), Ed = new Float64Array(NB);
+  for (let i = 0; i < NB; i++) {
+    Ed[i] = W.E[i] * TS[i];
+    Eh[i] = Ed[i] * Math.max(mus0, 0) + ESKY[i];
+    groundL[i] = W.alb[i] / PI * Eh[i];
+  }
+  const ref = Math.max(sunEl + 5, 1) * D2R;
+  S.radiance(W, Math.sin(ref), mus0, Math.cos(ref - sunEl * D2R), 40, SP, null, 0, false);
+  const Yref = S.toXYZ(SP)[1], Ytoa = S.toXYZ(W.E)[1];
+  const mu20 = Math.sin(20 * D2R), c20 = Math.cos(20 * D2R);
+  S.radiance(W, mu20, mus0, mu20 * mus0 + c20 * Math.cos(sunEl * D2R) * Math.cos(35 * D2R), 40, SP, null, 0, false);
+  const Ysky = S.toXYZ(SP)[1];
+  const k = Math.min(GLOW / Yref, SKY / Ysky, 1 / (FLOOR * Ytoa));
+  const sd = S.toRGB(Ed), m = Math.max(sd[0], sd[1], sd[2], 1e-30);
+  const Ydisc = S.toXYZ(Ed)[1] / (PI * W.sunR * W.sunR);
+  const bright = Math.min(1, k * Ydisc / 2000);
+  const sun = sd.map(v => Math.max(0, v / m) * bright);
+  return { k, groundL, sun, Yref, Eh_Y: S.toXYZ(Eh)[1], ts550: TS[17] };
+}
+
+// ------------------------------------------------------------------ view geometry
+function viewOf(w, h) {
+  const portrait = w < h * 0.9;
+  const horizonY = Math.round(h * (portrait ? 0.71 : 0.79));
+  const sky = portrait ? 46 : 42;                 // degrees of sky above the horizon
+  const s = horizonY / (sky * D2R);              // CSS px per radian
+  return { w, h, horizonY, s, sky, half: w / 2 / s };
+}
+
+// hills on the horizon (radians above the horizon, by world azimuth); kept low near the centre
+function fract(x) { return x - Math.floor(x); }
+function hillEl(kind, az) {
+  const c = Math.min(1, Math.abs(az) / 0.35);
+  if (kind === 'earth') {
+    const a = 0.5 + 0.5 * Math.sin(2.7 * az + 1.3), b = 0.5 + 0.5 * Math.sin(9.1 * az + 0.4), e = Math.sin(31 * az + 2.0);
+    return (0.0030 + 0.0105 * a * (0.55 + 0.45 * b) + 0.0007 * e) * (0.3 + 0.7 * c);
+  }
+  const x = fract(az * 0.62 + 0.37);
+  const mesa = smooth(0.18, 0.21, x) * (1 - smooth(0.47, 0.5, x)) + 0.6 * smooth(0.66, 0.7, x) * (1 - smooth(0.8, 0.86, x));
+  return (0.0024 + 0.016 * mesa + 0.0009 * Math.sin(23 * az + 1.1) + 0.0004 * Math.sin(57 * az)) * (0.25 + 0.75 * c);
+}
+function smooth(a, b, x) { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
+
+// ------------------------------------------------------------------ WebGPU renderer
+const LW = 256, LH = 192, HILLW = 256, STEPS = 40;
+const HDR = 16, OFF = { bR: HDR, bMeA: HDR + 36, bMs: HDR + 72, bO: HDR + 108, E: HDR + 144, G: HDR + 180,
+  bMeS: HDR + 216, bMsS: HDR + 252, gS: HDR + 288, pcap: HDR + 324, PH: HDR + 360 };
+OFF.TL = OFF.PH + NB * S.NP; OFF.MS = OFF.TL + S.TW * S.TH * 3; const WSTRIDE = OFF.MS + S.MSH * S.MSM * NB * 2;
+const BANDS = ['bR', 'bMeA', 'bMs', 'bO', 'E', 'bMeS', 'bMsS', 'gS', 'pcap'];
+const OFF_RGB = 2 * WSTRIDE, ATM_LEN = OFF_RGB + NB * 3;
+
+// the diffuse table's sun-height index (piecewise linear in elevation, as S.msIndex)
+function msIndexWGSL() {
+  const f = x => (Number.isInteger(x) ? x.toFixed(1) : String(x));
+  let s = 'fn msIndex(mus: f32) -> f32 {\n  let e = asin(clamp(mus, -1.0, 1.0)) * ' + f(180 / Math.PI) + ';\n', i0 = 0;
+  for (let k = 0; k < S.MSN.length; k++) {
+    const body = 'return ' + f(i0) + ' + (e - (' + f(S.MSE[k]) + ')) * ' + f(S.MSN[k] / (S.MSE[k + 1] - S.MSE[k])) + ';';
+    s += k < S.MSN.length - 1 ? '  if (e < ' + f(S.MSE[k + 1]) + ') { ' + body + ' }\n' : '  ' + body + '\n}';
+    i0 += S.MSN[k];
+  }
+  return s;
+}
+const WGSL_COMMON = `
+const PI = 3.14159265358979;
+const NB = 36u; const NP = 128u; const TW = ${S.TW}u; const TH = ${S.TH}u; const MSH = ${S.MSH}u; const MSM = ${S.MSM}u;
+const LW = ${LW}u; const LH = ${LH}u; const HILLW = ${HILLW}u; const STEPS = ${STEPS}u;
+const WSTRIDE = ${WSTRIDE}u; const OBR = ${OFF.bR}u; const OBMA = ${OFF.bMeA}u; const OBMS = ${OFF.bMs}u;
+const OBO = ${OFF.bO}u; const OE = ${OFF.E}u; const OG = ${OFF.G}u; const OPH = ${OFF.PH}u; const OTL = ${OFF.TL}u;
+const OBMES = ${OFF.bMeS}u; const OBMSS = ${OFF.bMsS}u; const OGS = ${OFF.gS}u; const OPC = ${OFF.pcap}u;
+const OMS = ${OFF.MS}u; const ORGB = ${OFF_RGB}u;
+const VIEWC0 = ${Math.cos(S.VIEW_DEG[0] * D2R)}; const VIEWC1 = ${Math.cos(S.VIEW_DEG[1] * D2R)};
+const KNEE = ${KNEE.toFixed(4)};
+const CAPC0 = ${Math.cos((S.CAP_DEG + S.CAP_W) * D2R)}; const CAPC1 = ${Math.cos((S.CAP_DEG - S.CAP_W) * D2R)};
+struct U { sun: vec4f, view: vec4f, size: vec4f, expo: vec4f, sunE: vec4f, sunM: vec4f, misc: vec4f };
+@group(0) @binding(0) var<uniform> u: U;
+@group(0) @binding(1) var<storage, read> A: array<f32>;
+fn hd(w: u32, k: u32) -> f32 { return A[w * WSTRIDE + k]; }
+`;
+const WGSL_SKY = WGSL_COMMON + `
+@group(0) @binding(2) var lut: texture_storage_2d_array<rgba16float, write>;
+@group(0) @binding(3) var hills: texture_storage_2d<rgba16float, write>;
+fn tlut(w: u32, r: f32, rr2: f32, mu: f32) -> vec3f {
+  let R = hd(w, 0u); let Rt = hd(w, 7u); let H = sqrt((Rt - R) * (Rt + R));
+  let rho = sqrt(max(rr2, 0.0));
+  let disc = (Rt - r) * (Rt + r) + r * r * mu * mu;
+  let d = max(0.0, -r * mu + sqrt(max(disc, 0.0)));
+  let dmin = Rt - r; let dmax = rho + H;
+  let xm = clamp((d - dmin) / max(dmax - dmin, 1e-6), 0.0, 1.0); let xr = clamp(rho / H, 0.0, 1.0);
+  let fx = xm * f32(TW - 1u); let fy = xr * f32(TH - 1u);
+  let ix = min(TW - 2u, u32(fx)); let iy = min(TH - 2u, u32(fy));
+  let tx = fx - f32(ix); let ty = fy - f32(iy);
+  let o0 = w * WSTRIDE + OTL + (iy * TW + ix) * 3u; let o1 = o0 + TW * 3u;
+  let a = vec3f(A[o0], A[o0 + 1u], A[o0 + 2u]); let b = vec3f(A[o0 + 3u], A[o0 + 4u], A[o0 + 5u]);
+  let c = vec3f(A[o1], A[o1 + 1u], A[o1 + 2u]); let e = vec3f(A[o1 + 3u], A[o1 + 4u], A[o1 + 5u]);
+  return mix(mix(a, b, tx), mix(c, e, tx), ty);
+}
+fn sunVis(w: u32, r: f32, rr2: f32, mus: f32) -> f32 {
+  let R = hd(w, 0u);
+  let a = (R / r) * hd(w, 5u);
+  let x = mus + sqrt(max(rr2, 0.0)) / r;
+  return smoothstep(-a, a, x);
+}
+${msIndexWGSL()}
+fn march(w: u32, mu: f32, mus0: f32, nu: f32, maxDist: f32, steps: u32) -> vec3f {
+  let R = hd(w, 0u); let Rt = hd(w, 7u); let h0 = hd(w, 2u); let r0 = R + h0; let hh = hd(w, 6u);
+  let HR = hd(w, 3u); let HM = hd(w, 4u);
+  let discG = r0 * r0 * mu * mu - hh;
+  let hitG = mu < 0.0 && discG >= 0.0;
+  let tG = select(0.0, -r0 * mu - sqrt(max(discG, 0.0)), hitG);
+  let tT = -r0 * mu + sqrt(r0 * r0 * mu * mu + (Rt - r0) * (Rt + r0));
+  var tmax = select(tT, tG, hitG); var surf = hitG;
+  if (maxDist > 0.0 && maxDist < tmax) { tmax = maxDist; surf = true; }
+  let pr = 3.0 / (16.0 * PI) * (1.0 + nu * nu);
+  let th = acos(clamp(nu, -1.0, 1.0)); let fu = sqrt(th / PI) * f32(NP - 1u);
+  let jp = min(NP - 2u, u32(fu)); let tp = fu - f32(jp);
+  let wv = 1.0 - smoothstep(VIEWC1, VIEWC0, nu);
+  let wc = smoothstep(CAPC0, CAPC1, nu);
+  var spec: array<f32, 36>;
+  var oR = 0.0; var oM = 0.0; var oO = 0.0;
+  let base = w * WSTRIDE;
+  for (var k = 0u; k < steps; k++) {
+    let u0 = f32(k) / f32(steps); let u1 = f32(k + 1u) / f32(steps); let um = (f32(k) + 0.5) / f32(steps);
+    let t = tmax * um * um; let dt = tmax * (u1 * u1 - u0 * u0);
+    let rr2 = hh + t * (t + 2.0 * r0 * mu); let r = sqrt(rr2 + R * R); let h = rr2 / (r + R);
+    let dR = exp(-h / HR); let dM = exp(-h / HM); let dO = max(0.0, 1.0 - abs(h - 25.0) / 15.0);
+    let mR = oR + dR * dt * 0.5; let mM = oM + dM * dt * 0.5; let mO = oO + dO * dt * 0.5;
+    let mus = (r0 * mus0 + t * nu) / r;
+    let vis = sunVis(w, r, rr2, mus);
+    let so = tlut(w, r, rr2, mus);
+    // diffuse-light table (two-stream): bilinear in sqrt(h / top) and the sun-height index
+    let xh = sqrt(clamp(h / hd(w, 1u), 0.0, 1.0)) * f32(MSH - 1u);
+    let xm = msIndex(mus);
+    let ih = min(MSH - 2u, u32(xh)); let im = min(MSM - 2u, u32(xm));
+    let wh = xh - f32(ih); let wm = xm - f32(im);
+    let m00 = base + OMS + (ih * MSM + im) * NB * 2u; let m01 = m00 + NB * 2u; let m10 = m00 + MSM * NB * 2u; let m11 = m10 + NB * 2u;
+    let muOut = -(r0 * mu + t) / r;
+    for (var i = 0u; i < NB; i++) {
+      let bR = A[base + OBR + i]; let bMa = A[base + OBMA + i]; let bMs = A[base + OBMS + i]; let bO = A[base + OBO + i];
+      let bMeS = A[base + OBMES + i]; let bMsS = A[base + OBMSS + i];
+      let tvA = exp(-(bR * mR + bMa * mM + bO * mO));
+      let tvS = exp(-(bR * mR + bMeS * mM + bO * mO));
+      let po = base + OPH + i * NP + jp;
+      let pm = mix(A[po], A[po + 1u], tp);
+      var s = 0.0;
+      if (vis > 0.0) {
+        let tsA = vis * exp(-(bR * so.x + bMa * so.y + bO * so.z));
+        let tsS = vis * exp(-(bR * so.x + bMeS * so.y + bO * so.z));
+        s = mix(tvA, tvS, wv) * tsA * (bR * dR * pr + bMs * dM * pm)
+          + tvS * (tsS - tsA) * (bR * dR * pr + bMs * dM * mix(pm, A[base + OPC + i], wc));
+      }
+      let k = 2u * i;
+      let m0 = mix(mix(A[m00 + k], A[m01 + k], wm), mix(A[m10 + k], A[m11 + k], wm), wh);
+      let m1 = mix(mix(A[m00 + k + 1u], A[m01 + k + 1u], wm), mix(A[m10 + k + 1u], A[m11 + k + 1u], wm), wh);
+      s += tvS * ((bR * dR + bMsS * dM) * m0 + bMsS * dM * A[base + OGS + i] * m1 * muOut);
+      spec[i] += A[base + OE + i] * s * dt;
+    }
+    oR += dR * dt; oM += dM * dt; oO += dO * dt;
+  }
+  if (surf) {
+    for (var i = 0u; i < NB; i++) {
+      let tv = exp(-(A[base + OBR + i] * oR + A[base + OBMES + i] * oM + A[base + OBO + i] * oO));
+      spec[i] += tv * A[base + OG + i];
+    }
+  }
+  var rgb = vec3f(0.0);
+  for (var i = 0u; i < NB; i++) { rgb += spec[i] * vec3f(A[ORGB + 3u * i], A[ORGB + 3u * i + 1u], A[ORGB + 3u * i + 2u]); }
+  return rgb;
+}
+@compute @workgroup_size(8, 8, 1)
+fn sky(@builtin(global_invocation_id) id: vec3u) {
+  if (id.x >= LW || id.y >= LH) { return; }
+  let w = id.z;
+  let uu = (f32(id.x) + 0.5) / f32(LW); let vv = (f32(id.y) + 0.5) / f32(LH);
+  let dphi = PI * uu * uu;
+  let sv = vv * 2.0 - 1.0; let el = sign(sv) * (PI * 0.5) * sv * sv;
+  let mu = sin(el); let mus0 = u.sun.x; let cs = u.sun.y;
+  let nu = cos(el) * cs * cos(dphi) + mu * mus0;
+  let ex = select(u.expo.y, u.expo.x, w == 0u);
+  let rgb = march(w, mu, mus0, nu, 0.0, STEPS) * ex;
+  textureStore(lut, vec2i(id.xy), i32(w), vec4f(rgb, 1.0));
+}
+@compute @workgroup_size(64, 1, 1)
+fn hill(@builtin(global_invocation_id) id: vec3u) {
+  if (id.x >= HILLW) { return; }
+  let w = id.y;
+  let uu = (f32(id.x) + 0.5) / f32(HILLW);
+  let dphi = PI * uu * uu;
+  let el = 0.004;
+  let mu = sin(el); let mus0 = u.sun.x; let cs = u.sun.y;
+  let nu = cos(el) * cs * cos(dphi) + mu * mus0;
+  let ex = select(u.expo.y, u.expo.x, w == 0u);
+  let rgb = march(w, mu, mus0, nu, hd(w, 8u), 24u) * ex;
+  textureStore(hills, vec2i(i32(id.x), i32(w)), vec4f(rgb, 1.0));
+}
+`;
+const WGSL_DRAW = WGSL_COMMON + `
+@group(0) @binding(2) var lutT: texture_2d_array<f32>;
+@group(0) @binding(3) var hillT: texture_2d<f32>;
+@group(0) @binding(4) var smp: sampler;
+@vertex fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
+  var p = array(vec2f(-1.0, -1.0), vec2f(3.0, -1.0), vec2f(-1.0, 3.0));
+  return vec4f(p[i], 0.0, 1.0);
+}
+fn hash(p: vec2f) -> f32 { return fract(sin(dot(p, vec2f(127.1, 311.7))) * 43758.5453); }
+fn vnoise(p: vec2f) -> f32 {
+  let i = floor(p); let f = fract(p); let s = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2f(1.0, 0.0)), s.x), mix(hash(i + vec2f(0.0, 1.0)), hash(i + vec2f(1.0, 1.0)), s.x), s.y);
+}
+fn smooth1(a: f32, b: f32, x: f32) -> f32 { return smoothstep(a, b, x); }
+fn hillEl(w: u32, az: f32) -> f32 {
+  let c = min(1.0, abs(az) / 0.35);
+  if (w == 0u) {
+    let a = 0.5 + 0.5 * sin(2.7 * az + 1.3); let b = 0.5 + 0.5 * sin(9.1 * az + 0.4); let e = sin(31.0 * az + 2.0);
+    return (0.0030 + 0.0105 * a * (0.55 + 0.45 * b) + 0.0007 * e) * (0.3 + 0.7 * c);
+  }
+  let x = fract(az * 0.62 + 0.37);
+  let mesa = smooth1(0.18, 0.21, x) * (1.0 - smooth1(0.47, 0.5, x)) + 0.6 * smooth1(0.66, 0.7, x) * (1.0 - smooth1(0.8, 0.86, x));
+  return (0.0024 + 0.016 * mesa + 0.0009 * sin(23.0 * az + 1.1) + 0.0004 * sin(57.0 * az)) * (0.25 + 0.75 * c);
+}
+fn lutUV(dphi: f32, el: f32) -> vec2f {
+  let uu = sqrt(clamp(abs(dphi) / PI, 0.0, 1.0));
+  let vv = 0.5 + 0.5 * sign(el) * sqrt(clamp(abs(el) / (PI * 0.5), 0.0, 1.0));
+  return vec2f(uu, vv);
+}
+fn tone(c: vec3f) -> vec3f {
+  var x = max(c, vec3f(0.0));
+  let Y = dot(x, vec3f(0.2126, 0.7152, 0.0722));
+  if (Y > 0.0) { x *= (Y / (1.0 + Y)) * (1.0 + Y / 24.0) / Y; }
+  // soft knee on the brightest channel (keeps the hue): a hard clip drew a visible ring round the glow
+  let m = max(x.r, max(x.g, x.b));
+  if (m > KNEE) { x *= (KNEE + (1.0 - KNEE) * (1.0 - exp(-(m - KNEE) / (1.0 - KNEE)))) / m; }
+  return x;
+}
+fn oetf(c: vec3f) -> vec3f {
+  return select(1.055 * pow(c, vec3f(1.0 / 2.4)) - 0.055, 12.92 * c, c <= vec3f(0.0031308));
+}
+@fragment fn fs(@builtin(position) pos: vec4f) -> @location(0) vec4f {
+  let dpr = u.size.z;
+  let x = pos.x / dpr; let y = pos.y / dpr;
+  let w = select(1u, 0u, x < u.view.w);
+  let s = u.view.x;
+  let az = (x - u.size.x * 0.5) / s;
+  let el = (u.view.y - y) / s;
+  let dphi = az - u.sun.z;
+  var col: vec3f;
+  let he = hillEl(w, az);
+  if (el >= 0.0 && el < he) {
+    let uu = sqrt(clamp(abs(dphi) / PI, 0.0, 1.0));
+    col = textureSampleLevel(hillT, smp, vec2f(uu, (f32(w) + 0.5) / 2.0), 0.0).rgb;
+    let rim = smoothstep(he - 0.0012, he, el);
+    col *= 0.82 + 0.16 * vnoise(vec2f(az * 900.0, el * 2200.0)) + 0.25 * rim * max(u.sun.x + 0.05, 0.0);
+  } else {
+    let uv = lutUV(dphi, el);
+    col = textureSampleLevel(lutT, smp, uv, i32(w), 0.0).rgb;
+    if (el < 0.0) {
+      let d = 2.0 / max(tan(-el), 1e-4);
+      let p = d * vec2f(cos(az), sin(az));
+      let fade = clamp(1.0 - d / 90.0, 0.0, 1.0);
+      let n = select(vnoise(p * 1.6) * 0.6 + vnoise(p * 5.3) * 0.4, vnoise(p * 2.4) * 0.5 + vnoise(p * 9.0) * 0.5, w == 1u);
+      col *= 1.0 + fade * (n - 0.5) * 0.5;
+    }
+  }
+  // sun disc, drawn dimmed so its colour shows
+  let cd = vec3f(cos(el) * cos(az), cos(el) * sin(az), sin(el));
+  let se = asin(u.sun.x); let sd = vec3f(cos(se) * cos(u.sun.z), cos(se) * sin(u.sun.z), u.sun.x);
+  let ang = 2.0 * asin(clamp(length(cd - sd) * 0.5, 0.0, 1.0));
+  let sr = select(u.sunM.w, u.sunE.w, w == 0u);
+  let disc = select(u.sunM.rgb, u.sunE.rgb, w == 0u);
+  let px = 1.0 / s;
+  let cov = clamp((sr - ang) / px + 0.5, 0.0, 1.0) * select(0.0, 1.0, el > he);
+  if (cov > 0.0) {
+    let limb = 1.0 - 0.6 * (1.0 - sqrt(max(0.0, 1.0 - (ang / sr) * (ang / sr))));
+    col = mix(tone(col), disc * limb, cov);
+  } else {
+    col = tone(col);
+  }
+  var o = oetf(clamp(col, vec3f(0.0), vec3f(1.0)));
+  o += (hash(pos.xy) - 0.5) / 255.0;
+  return vec4f(o, 1.0);
+}
+`;
+
+async function makeGPU(canvas) {
+  if (NOGPU || !navigator.gpu) return null;
+  let adapter, device;
+  try {
+    adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
+    if (!adapter) return null;
+    device = await adapter.requestDevice();
+  } catch (e) { return null; }
+  const ctx = canvas.getContext('webgpu');
+  if (!ctx) return null;
+  const fmt = navigator.gpu.getPreferredCanvasFormat();
+  ctx.configure({ device, format: fmt, alphaMode: 'opaque' });
+  let lost = false;
+  device.lost.then(() => { lost = true; });
+  const atm = device.createBuffer({ size: ATM_LEN * 4, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
+  const ubuf = device.createBuffer({ size: 112, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+  const lut = device.createTexture({ size: [LW, LH, 2], format: 'rgba16float',
+    usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_SRC });
+  const hills = device.createTexture({ size: [HILLW, 2], format: 'rgba16float',
+    usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_SRC });
+  device.pushErrorScope('validation');
+  const skyMod = device.createShaderModule({ code: WGSL_SKY });
+  const drawMod = device.createShaderModule({ code: WGSL_DRAW });
+  const skyPipe = device.createComputePipeline({ layout: 'auto', compute: { module: skyMod, entryPoint: 'sky' } });
+  const hillPipe = device.createComputePipeline({ layout: 'auto', compute: { module: skyMod, entryPoint: 'hill' } });
+  const drawPipe = device.createRenderPipeline({ layout: 'auto', vertex: { module: drawMod, entryPoint: 'vs' },
+    fragment: { module: drawMod, entryPoint: 'fs', targets: [{ format: fmt }] }, primitive: { topology: 'triangle-list' } });
+  const err = await device.popErrorScope();
+  if (err) { console.warn('WebGPU pipeline:', err.message); return null; }
+  const smp = device.createSampler({ magFilter: 'linear', minFilter: 'linear', addressModeU: 'clamp-to-edge', addressModeV: 'clamp-to-edge' });
+  const skyBG = device.createBindGroup({ layout: skyPipe.getBindGroupLayout(0), entries: [
+    { binding: 0, resource: { buffer: ubuf } }, { binding: 1, resource: { buffer: atm } },
+    { binding: 2, resource: lut.createView({ dimension: '2d-array' }) }] });
+  const hillBG = device.createBindGroup({ layout: hillPipe.getBindGroupLayout(0), entries: [
+    { binding: 0, resource: { buffer: ubuf } }, { binding: 1, resource: { buffer: atm } },
+    { binding: 3, resource: hills.createView() }] });
+  const drawBG = device.createBindGroup({ layout: drawPipe.getBindGroupLayout(0), entries: [
+    { binding: 0, resource: { buffer: ubuf } },
+    { binding: 2, resource: lut.createView({ dimension: '2d-array' }) }, { binding: 3, resource: hills.createView() },
+    { binding: 4, resource: smp }] });
+  const A = new Float32Array(ATM_LEN), U = new Float32Array(28);
+  let staticKey = '';
+  function upload(worlds, metered) {
+    const key = worlds.map(W => W.kind + W.preset).join('|');
+    for (let w = 0; w < 2; w++) {
+      const W = worlds[w], b = w * WSTRIDE;
+      A[b] = W.R; A[b + 1] = W.top; A[b + 2] = W.h0; A[b + 3] = W.HR; A[b + 4] = W.HM; A[b + 5] = W.sunR;
+      A[b + 6] = W.h0 * (2 * W.R + W.h0); A[b + 7] = W.R + W.top; A[b + 8] = W.kind === 'earth' ? 7 : 9;
+      for (let i = 0; i < NB; i++) {
+        for (const f of BANDS) A[b + OFF[f] + i] = W[f][i];
+        A[b + OFF.G + i] = metered[w].groundL[i];
+      }
+      if (key !== staticKey) { A.set(W.phase, b + OFF.PH); A.set(W.tlut, b + OFF.TL); A.set(W.ms, b + OFF.MS); }
+    }
+    if (key !== staticKey) { A.set(S.BAND_RGB, OFF_RGB); device.queue.writeBuffer(atm, 0, A); staticKey = key; }
+    else for (let w = 0; w < 2; w++) device.queue.writeBuffer(atm, (w * WSTRIDE) * 4, A, w * WSTRIDE, OFF.PH);
+  }
+  function uniforms(st, v, metered, dpr) {
+    const se = st.sunEl * D2R;
+    U.set([Math.sin(se), Math.cos(se), st.sunAz, st.frame, v.s, v.horizonY, 0, st.curtain * v.w,
+      v.w, v.h, dpr, 0, metered[0].k, metered[1].k, 0, 0,
+      ...metered[0].sun, worlds0.sunR, ...metered[1].sun, worlds1.sunR, 0, 0, 0, 0]);
+    device.queue.writeBuffer(ubuf, 0, U);
+  }
+  let worlds0 = null, worlds1 = null;
+  return {
+    kind: 'webgpu',
+    get lost() { return lost; },
+    render(st, v, worlds, metered, dpr, skyDirty) {
+      worlds0 = worlds[0]; worlds1 = worlds[1];
+      if (skyDirty) upload(worlds, metered);
+      uniforms(st, v, metered, dpr);
+      const enc = device.createCommandEncoder();
+      if (skyDirty) {
+        const cp = enc.beginComputePass();
+        cp.setPipeline(skyPipe); cp.setBindGroup(0, skyBG); cp.dispatchWorkgroups(LW / 8, LH / 8, 2);
+        cp.setPipeline(hillPipe); cp.setBindGroup(0, hillBG); cp.dispatchWorkgroups(HILLW / 64, 2, 1);
+        cp.end();
+      }
+      const rp = enc.beginRenderPass({ colorAttachments: [{ view: ctx.getCurrentTexture().createView(),
+        loadOp: 'clear', storeOp: 'store', clearValue: { r: 0, g: 0, b: 0, a: 1 } }] });
+      rp.setPipeline(drawPipe); rp.setBindGroup(0, drawBG); rp.draw(3); rp.end();
+      device.queue.submit([enc.finish()]);
+    },
+    async readLut(points) {           // points: [[w, x, y]] texel coords; returns linear rgb (exposed)
+      const bpr = LW * 8, buf = device.createBuffer({ size: bpr * LH * 2, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+      const enc = device.createCommandEncoder();
+      enc.copyTextureToBuffer({ texture: lut }, { buffer: buf, bytesPerRow: bpr, rowsPerImage: LH }, [LW, LH, 2]);
+      device.queue.submit([enc.finish()]);
+      await buf.mapAsync(GPUMapMode.READ);
+      const h = new Uint16Array(buf.getMappedRange().slice(0));
+      buf.unmap(); buf.destroy();
+      return points.map(([w, x, y]) => { const o = ((w * LH + y) * LW + x) * 4; return [half(h[o]), half(h[o + 1]), half(h[o + 2])]; });
+    },
+    done: () => device.queue.onSubmittedWorkDone(),
+  };
+}
+function half(b) {
+  const s = b & 0x8000 ? -1 : 1, e = (b >> 10) & 31, f = b & 1023;
+  if (e === 0) return s * f * Math.pow(2, -24);
+  if (e === 31) return f ? NaN : s * Infinity;
+  return s * (1 + f / 1024) * Math.pow(2, e - 15);
+}
+
+// ------------------------------------------------------------------ Canvas 2D fallback (same engine, coarser)
+function makeCPU(canvas) {
+  const ctx = canvas.getContext('2d');
+  const CW = 72, CH = 54, HW = 64;
+  const luts = [new Float32Array(CW * CH * 3), new Float32Array(CW * CH * 3)], hl = [new Float32Array(HW * 3), new Float32Array(HW * 3)];
+  const sp = new Float64Array(NB);
+  let img = null, iw = 0, ih = 0, lastQuick = false;
+  function fill(W, met, mus0, cs, lw, lh, out, steps) {
+    for (let y = 0; y < lh; y++) {
+      const vv = (y + 0.5) / lh, sv = vv * 2 - 1, el = Math.sign(sv) * (PI / 2) * sv * sv, mu = Math.sin(el), ce = Math.cos(el);
+      for (let x = 0; x < lw; x++) {
+        const uu = (x + 0.5) / lw, dphi = PI * uu * uu, nu = ce * cs * Math.cos(dphi) + mu * mus0;
+        S.radiance(W, mu, mus0, nu, steps, sp, met.groundL, 0, false);
+        const c = S.toRGB(sp), o = (y * lw + x) * 3;
+        out[o] = c[0] * met.k; out[o + 1] = c[1] * met.k; out[o + 2] = c[2] * met.k;
+      }
+    }
+  }
+  function sample(L, lw, lh, u, v, out) {
+    const fx = Math.min(lw - 1, Math.max(0, u * lw - 0.5)), fy = Math.min(lh - 1, Math.max(0, v * lh - 0.5));
+    const ix = Math.min(lw - 2, Math.floor(fx)), iy = Math.min(lh - 2, Math.floor(fy)), tx = fx - ix, ty = fy - iy;
+    for (let c = 0; c < 3; c++) {
+      const a = L[(iy * lw + ix) * 3 + c], b = L[(iy * lw + ix + 1) * 3 + c], d = L[((iy + 1) * lw + ix) * 3 + c], e = L[((iy + 1) * lw + ix + 1) * 3 + c];
+      out[c] = (a + (b - a) * tx) * (1 - ty) + (d + (e - d) * tx) * ty;
+    }
+  }
+  return {
+    kind: 'canvas',
+    render(st, v, worlds, metered, dpr, skyDirty, quick) {
+      const se = st.sunEl * D2R, mus0 = Math.sin(se), cs = Math.cos(se);
+      const lw = quick ? 40 : CW, lh = quick ? 30 : CH;
+      if (skyDirty || lastQuick !== quick) {
+        for (let w = 0; w < 2; w++) {
+          fill(worlds[w], metered[w], mus0, cs, lw, lh, luts[w], quick ? 20 : 32);
+          for (let x = 0; x < HW; x++) {
+            const uu = (x + 0.5) / HW, dphi = PI * uu * uu, el = 0.004, nu = Math.cos(el) * cs * Math.cos(dphi) + Math.sin(el) * mus0;
+            S.radiance(worlds[w], Math.sin(el), mus0, nu, 16, sp, metered[w].groundL, worlds[w].kind === 'earth' ? 7 : 9, false);
+            const c = S.toRGB(sp);
+            hl[w][3 * x] = c[0] * metered[w].k; hl[w][3 * x + 1] = c[1] * metered[w].k; hl[w][3 * x + 2] = c[2] * metered[w].k;
+          }
+        }
+        lastQuick = quick;
+      }
+      const scale = Math.min(1, 560 / v.w);
+      const W = Math.max(2, Math.round(v.w * scale)), H = Math.max(2, Math.round(v.h * scale));
+      if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+      if (!img || iw !== W || ih !== H) { img = ctx.createImageData(W, H); iw = W; ih = H; }
+      const d = img.data, col = [0, 0, 0], sunAz = st.sunAz;
+      const sd = [cs * Math.cos(sunAz), cs * Math.sin(sunAz), mus0];
+      for (let py = 0; py < H; py++) {
+        const y = (py + 0.5) / scale, el = (v.horizonY - y) / v.s;
+        const ce = Math.cos(el), sel = Math.sin(el);
+        for (let px = 0; px < W; px++) {
+          const x = (px + 0.5) / scale, w = x < st.curtain * v.w ? 0 : 1, kind = w ? 'mars' : 'earth';
+          const az = (x - v.w / 2) / v.s, dphi = az - sunAz;
+          const he = hillEl(kind, az);
+          if (el >= 0 && el < he) {
+            const uu = Math.sqrt(Math.min(1, Math.abs(dphi) / PI)), fx = Math.min(HW - 1, Math.max(0, uu * HW - 0.5));
+            const ix = Math.min(HW - 2, Math.floor(fx)), t = fx - ix, L = hl[w];
+            for (let c = 0; c < 3; c++) col[c] = (L[3 * ix + c] * (1 - t) + L[3 * ix + 3 + c] * t) * 0.9;
+          } else {
+            const uu = Math.sqrt(Math.min(1, Math.abs(dphi) / PI));
+            const vv = 0.5 + 0.5 * Math.sign(el) * Math.sqrt(Math.min(1, Math.abs(el) / (PI / 2)));
+            sample(luts[w], lw, lh, uu, vv, col);
+          }
+          tone(col);
+          const cd0 = ce * Math.cos(az), cd1 = ce * Math.sin(az);
+          const ang = Math.acos(Math.max(-1, Math.min(1, cd0 * sd[0] + cd1 * sd[1] + sel * sd[2])));
+          const sr = worlds[w].sunR, cov = Math.min(1, Math.max(0, (sr - ang) * v.s * scale + 0.5)) * (el > he ? 1 : 0);
+          if (cov > 0) for (let c = 0; c < 3; c++) col[c] = col[c] * (1 - cov) + metered[w].sun[c] * cov;
+          const o = (py * W + px) * 4;
+          d[o] = enc(col[0]); d[o + 1] = enc(col[1]); d[o + 2] = enc(col[2]); d[o + 3] = 255;
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+    },
+  };
+}
+function tone(c) {
+  for (let k = 0; k < 3; k++) c[k] = Math.max(0, c[k]);
+  const Y = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  if (Y > 0) { const f = (Y / (1 + Y)) * (1 + Y / 24) / Y; c[0] *= f; c[1] *= f; c[2] *= f; }
+  const m = Math.max(c[0], c[1], c[2]);
+  if (m > KNEE) { const f = (KNEE + (1 - KNEE) * (1 - Math.exp(-(m - KNEE) / (1 - KNEE)))) / m; c[0] *= f; c[1] *= f; c[2] *= f; }
+  return c;
+}
+function enc(x) { x = Math.min(1, Math.max(0, x)); return Math.round(255 * (x <= 0.0031308 ? 12.92 * x : 1.055 * Math.pow(x, 1 / 2.4) - 0.055)); }
+
+// ------------------------------------------------------------------ interface
+const canvas = $('sky'), stage = $('stage');
+const st = { sunEl: FIXED || RM ? END_EL : START_EL, sunAz: 0, curtain: 0.5, earth: 'clear', ozone: true, mars: 'calm',
+  frame: 0, playing: false, opening: !(FIXED || RM), probe: null };
+let R = null, v = viewOf(innerWidth, innerHeight), dirtySky = true, dirtyDraw = true, metered = null, worlds = null, lastMeterKey = '';
+let dragging = null, quick = false, t0 = performance.now();
+
+function setWorlds() { worlds = [world('earth', st), world('mars', st)]; }
+function remeter() {
+  const key = st.sunEl.toFixed(5) + worlds[0].preset + worlds[1].preset;
+  if (key !== lastMeterKey) { metered = [meter(worlds[0], st.sunEl), meter(worlds[1], st.sunEl)]; lastMeterKey = key; }
+}
+function clampSun() {
+  st.sunEl = Math.max(EL_MIN, Math.min(v.sky - 4, st.sunEl));
+  const lim = v.half - 2 * D2R;
+  st.sunAz = Math.max(-lim, Math.min(lim, st.sunAz));
+}
+function resize() {
+  v = viewOf(innerWidth, innerHeight);
+  const dpr = Math.min(2, devicePixelRatio || 1);
+  if (R && R.kind === 'webgpu') { canvas.width = Math.round(v.w * dpr); canvas.height = Math.round(v.h * dpr); }
+  clampSun(); dirtySky = true; dirtyDraw = true; place();
+}
+function sunXY() { return [v.w / 2 + st.sunAz * v.s, v.horizonY - st.sunEl * D2R * v.s]; }
+function place() {
+  const [sx, sy] = sunXY();
+  const ring = $('sunring');
+  // below the horizon the handle waits on the horizon line (the sun itself is drawn under the ground)
+  ring.style.transform = `translate(${sx}px, ${Math.min(sy, v.horizonY)}px)`;
+  ring.classList.toggle('below', st.sunEl < 0);
+  ring.setAttribute('aria-valuetext', Math.abs(st.sunEl).toFixed(1) + (st.sunEl >= 0 ? ' degrees above' : ' degrees below') + ' the horizon');
+  $('sunlab').textContent = (st.sunEl >= 0 ? '' : '−') + Math.abs(st.sunEl).toFixed(1) + '°';
+  const cx = st.curtain * v.w;
+  // the seam line stops under the masthead text where it would cut through it
+  let top = 0;
+  for (const el of document.querySelectorAll('.mast > *')) {
+    const r = el.getBoundingClientRect();
+    if (r.height && r.left - 10 < cx && r.right + 10 > cx) top = Math.max(top, r.bottom + 12);
+  }
+  let bot = 0;
+  for (const el of document.querySelectorAll('.tray > .grp')) {
+    const r = el.getBoundingClientRect();
+    if (r.height && r.left - 10 < cx && r.right + 10 > cx) bot = Math.max(bot, v.h - r.top + 10);
+  }
+  $('seam').style.setProperty('--seamtop', top + 'px');
+  $('seam').style.setProperty('--seambot', bot + 'px');
+  $('seam').style.transform = `translateX(${cx}px)`;
+  $('stage').style.setProperty('--hz', v.horizonY + 'px');
+  if (st.probe) { placeProbeMark(); placeProbeCard(); }
+}
+function readout() {
+  const e = st.sunEl, m = metered;
+  let txt;
+  if (e > 20) txt = 'High sun. Earth’s air scatters blue; the dust on Mars scatters red and swallows blue.';
+  else if (e > 4) txt = 'Afternoon. Sunlight now crosses ' + airmass(e) + ' times as much air as when the sun is straight overhead.';
+  else if (e > -0.3) txt = 'Sunset. Earth’s sky burns orange around the sun; on Mars the glow around the sun turns blue.';
+  else if (e > -6) txt = 'Twilight. On Earth the blue overhead now comes from ozone, not just from scattering.';
+  else txt = 'Dusk. Both skies are fading. Mars keeps its twilight longer: its dust sits high, and a smaller planet\u2019s shadow climbs more slowly.';
+  $('hint').textContent = txt;
+}
+function airmass(e) {    // ratio of slant to vertical Rayleigh optical length (Earth)
+  const W = GEO.earth, o = new Float64Array(3), z = new Float64Array(3);
+  S.opticalToTop(W, W.R + W.h0, Math.sin(e * D2R), o); S.opticalToTop(W, W.R + W.h0, 1, z);
+  return (o[0] / z[0]).toFixed(1);
+}
+
+// ---- probe
+function probeAt(x, y) {
+  const w = x < st.curtain * v.w ? 0 : 1, W = worlds[w];
+  const az = (x - v.w / 2) / v.s, el = (v.horizonY - y) / v.s, se = st.sunEl * D2R, mus0 = Math.sin(se);
+  const nu = Math.cos(el) * Math.cos(se) * Math.cos(az - st.sunAz) + Math.sin(el) * mus0;
+  const spec = new Float64Array(NB);
+  S.radiance(W, Math.sin(el), mus0, nu, 120, spec, metered[w].groundL, 0, false);
+  const ang = Math.acos(Math.max(-1, Math.min(1, nu))) / D2R;
+  st.probe = { x, y, w, el: el / D2R, ang, spec: Array.from(spec) };
+  drawProbe();
+}
+function placeProbeMark() {
+  const m = $('pmark');
+  m.hidden = !st.probe;
+  if (st.probe) m.style.transform = `translate(${st.probe.x}px, ${st.probe.y}px)`;
+}
+const HUES = [[15, 'red'], [40, 'orange'], [58, 'amber'], [72, 'yellow'], [160, 'green'], [190, 'teal'], [205, 'cyan'],
+  [228, 'sky blue'], [255, 'blue'], [290, 'violet'], [335, 'purple'], [360, 'red']];
+function colourName(rgb) {
+  const [r, g, b] = rgb, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  if (mx < 0.06) return 'near black';
+  const sat = d / (1 - Math.abs(2 * l - 1) + 1e-9);
+  let h = 0;
+  if (d > 1e-9) h = mx === r ? 60 * (((g - b) / d) % 6) : mx === g ? 60 * ((b - r) / d + 2) : 60 * ((r - g) / d + 4);
+  if (h < 0) h += 360;
+  if (sat < 0.12) return l > 0.75 ? 'white' : l > 0.35 ? 'grey' : 'dark grey';
+  let name = HUES.find(([lim]) => h < lim)[1];
+  if (name === 'orange' && l < 0.35) name = 'brown';
+  if (name === 'amber' && sat < 0.45) name = 'butterscotch';
+  if (name === 'orange' && sat < 0.35) name = 'tan';
+  const pre = l > 0.78 ? 'pale ' : l < 0.25 ? 'deep ' : '';
+  return pre + name;
+}
+function bandColour(i) {          // display colour of a 10-nm band (for the chart)
+  const sp = new Float64Array(NB); sp[i] = 1;
+  const c = S.toRGB(sp).map(x => Math.max(0, x)), m = Math.max(...c, 1e-9);
+  return '#' + c.map(x => enc(Math.min(1, x / m * 0.92)).toString(16).padStart(2, '0')).join('');
+}
+const BANDCOL = Array.from({ length: NB }, (_, i) => bandColour(i));
+const BANDNAME = l => l < 425 ? 'violet' : l < 490 ? 'blue' : l < 510 ? 'cyan' : l < 565 ? 'green' : l < 590 ? 'yellow' : l < 625 ? 'orange' : 'red';
+function drawProbe() {
+  const p = st.probe, box = $('probe');
+  placeProbeMark();
+  if (!p) { box.hidden = true; return; }
+  box.hidden = false;
+  const W = worlds[p.w], spec = p.spec, mx = Math.max(...spec, 1e-30);
+  let pk = 0; for (let i = 1; i < NB; i++) if (spec[i] > spec[pk]) pk = i;
+  const rgb = tone(S.toRGB(spec).map(c => c * metered[p.w].k));
+  const sw = '#' + rgb.map(c => enc(c).toString(16).padStart(2, '0')).join('');
+  const cw = 300, chh = 96, bw = cw / NB;
+  let bars = '', eye = 'M';
+  for (let i = 0; i < NB; i++) {
+    const hgt = Math.max(0.5, spec[i] / mx * chh);
+    bars += `<rect x="${(i * bw).toFixed(2)}" y="${(chh - hgt).toFixed(2)}" width="${(bw - 0.8).toFixed(2)}" height="${hgt.toFixed(2)}" fill="${BANDCOL[i]}"/>`;
+    eye += `${(i * bw + bw / 2).toFixed(1)},${(chh - S.CMF[3 * i + 1] * chh * 0.98).toFixed(1)} ${i < NB - 1 ? 'L' : ''}`;
+  }
+  const where = p.el < 0 ? 'the ground' : `the sky ${p.el.toFixed(0)}° up, ${p.ang.toFixed(0)}° from the sun`;
+  $('pworld').textContent = W.kind === 'earth' ? 'Earth' : 'Mars';
+  $('pwhere').textContent = where;
+  $('pchart').innerHTML = `<svg viewBox="0 0 ${cw} ${chh + 16}" role="img" aria-label="Spectrum of the light from this point">
+    ${bars}<path d="${eye}" class="eye"/><text x="${cw - 2}" y="10" class="eyel" text-anchor="end">eye</text>
+    <text x="0" y="${chh + 13}" class="ax">380 nm</text><text x="${cw}" y="${chh + 13}" class="ax" text-anchor="end">740 nm</text></svg>`;
+  $('pswatch').style.background = sw;
+  const lpk = S.L0 + 10 * pk;
+  $('ptext').innerHTML = `Brightest band: <b>${lpk}–${lpk + 10} nm</b> (${BANDNAME(lpk + 5)}). Mixed together, your eye reads it as <b>${colourName(rgb)}</b>.`;
+  placeProbeCard();
+}
+// on a narrow screen the card goes where it hides neither the tapped point nor the sun: under the title, or just above the sun
+function placeProbeCard() {
+  const box = $('probe');
+  if (box.hidden || !st.probe) return;
+  if (v.w > 760) { box.style.top = ''; box.style.bottom = ''; return; }
+  const h = box.offsetHeight, mast = document.querySelector('.mast').getBoundingClientRect(), tray = document.querySelector('.tray').getBoundingClientRect();
+  const ring = $('sunring').getBoundingClientRect(), lab = $('sunlab').getBoundingClientRect();
+  const sunTop = lab.height ? Math.min(ring.top, lab.top) : ring.top, sunBot = ring.bottom;
+  const slots = [mast.bottom + 8, sunTop - 10 - h, tray.top - 10 - h];
+  const free = t => !(st.probe.y > t - 18 && st.probe.y < t + h + 18);
+  const clearSun = t => t + h < sunTop - 4 || t > sunBot + 4;
+  const fits = t => t >= mast.bottom + 4 && t + h <= tray.top - 6;
+  let top = slots.find(t => free(t) && clearSun(t) && fits(t));
+  if (top === undefined) top = slots.find(t => free(t) && fits(t));
+  if (top === undefined) top = slots[0];
+  box.style.top = Math.round(top) + 'px'; box.style.bottom = 'auto';
+}
+
+// ---- dragging
+function pointer(e) { return [e.clientX, e.clientY]; }
+stage.addEventListener('pointerdown', e => {
+  if (e.button !== 0) return;
+  const [x, y] = pointer(e), cx = st.curtain * v.w;
+  // the sun's handle wins over the seam: by default the sun sits on the seam
+  const rr = $('sunring').getBoundingClientRect(), onSun = Math.hypot(x - (rr.left + rr.width / 2), y - (rr.top + rr.height / 2)) < 26;
+  stopAnim();
+  if (!onSun && (e.target.closest('#seam') || e.target.closest('#seamgrip') || Math.abs(x - cx) < 12)) dragging = { mode: 'seam', x0: x, c0: st.curtain };
+  else dragging = { mode: 'sun', x0: x, y0: y, az0: st.sunAz, el0: st.sunEl, moved: onSun };
+  stage.setPointerCapture(e.pointerId);
+  e.preventDefault();
+});
+stage.addEventListener('pointermove', e => {
+  if (!dragging) return;
+  const [x, y] = pointer(e);
+  if (dragging.mode === 'seam') {
+    st.curtain = Math.max(0, Math.min(1, dragging.c0 + (x - dragging.x0) / v.w));
+    dirtyDraw = true;
+  } else {
+    if (!dragging.moved && Math.hypot(x - dragging.x0, y - dragging.y0) < 6) return;
+    dragging.moved = true; quick = true;
+    st.sunAz = dragging.az0 + (x - dragging.x0) / v.s;
+    st.sunEl = dragging.el0 + (dragging.y0 - y) / v.s / D2R;
+    clampSun(); dirtySky = true;
+  }
+  place();
+});
+function endDrag(e) {
+  if (!dragging) return;
+  const d = dragging; dragging = null;
+  if (d.mode === 'sun' && !d.moved) probeAt(d.x0, d.y0);
+  if (quick) { quick = false; dirtySky = true; }
+  if (d.mode === 'sun' && st.probe && d.moved) probeAt(st.probe.x, st.probe.y);
+}
+stage.addEventListener('pointerup', endDrag);
+stage.addEventListener('pointercancel', endDrag);
+$('sunring').addEventListener('keydown', e => {
+  const k = { ArrowUp: [0, 0.5], ArrowDown: [0, -0.5], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
+  if (!k) return;
+  stopAnim(); st.sunEl += k[1]; st.sunAz += k[0] * D2R; clampSun(); dirtySky = true; place(); e.preventDefault();
+});
+$('seamgrip').addEventListener('keydown', e => {
+  const k = { ArrowLeft: -0.04, ArrowRight: 0.04 }[e.key];
+  if (!k) return;
+  st.curtain = Math.max(0, Math.min(1, st.curtain + k)); dirtyDraw = true; place(); e.preventDefault();
+});
+$('pclose').addEventListener('click', () => { st.probe = null; drawProbe(); });
+
+// ---- chips
+function setChip(group, val) {
+  document.querySelectorAll(`[data-g="${group}"]`).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === val)));
+}
+document.querySelectorAll('[data-g]').forEach(b => b.addEventListener('click', () => {
+  const g = b.dataset.g;
+  if (g === 'ozone') { st.ozone = !st.ozone; b.setAttribute('aria-pressed', String(st.ozone)); }
+  else { st[g] = b.dataset.v; setChip(g, b.dataset.v); }
+  setWorlds(); dirtySky = true;
+  if (st.probe) probeAt(st.probe.x, st.probe.y);
+}));
+$('play').addEventListener('click', () => {
+  if (st.playing) { stopAnim(); return; }
+  st.opening = false;
+  if (st.sunEl < -6) st.sunEl = 20;
+  st.playing = true; $('play').setAttribute('aria-pressed', 'true'); $('play').querySelector('span').textContent = 'Pause';
+});
+function stopAnim() {
+  st.opening = false;
+  if (st.playing) { st.playing = false; $('play').setAttribute('aria-pressed', 'false'); $('play').querySelector('span').textContent = 'Play sunset'; }
+}
+const whatBtn = $('whatbtn'), what = $('what');
+whatBtn.addEventListener('click', () => { const o = what.hidden; what.hidden = !o; whatBtn.setAttribute('aria-expanded', String(o)); });
+$('whatclose').addEventListener('click', () => { what.hidden = true; whatBtn.setAttribute('aria-expanded', 'false'); });
+
+// ---- loop
+function advance(dt) {
+  if (st.opening) {
+    const t = Math.min(1, (performance.now() - t0) / 7000), e = 1 - Math.pow(1 - t, 2);
+    st.sunEl = START_EL + (END_EL - START_EL) * e; dirtySky = true;
+    if (t >= 1) st.opening = false;
+  } else if (st.playing) {
+    st.sunEl -= 1.6 * dt; dirtySky = true;
+    if (st.sunEl <= -8) { st.sunEl = -8; stopAnim(); }
+  }
+}
+function frame(dt) {
+  advance(dt);
+  if (dirtySky) { remeter(); readout(); place(); }
+  if (dirtySky || dirtyDraw) {
+    const dpr = Math.min(2, devicePixelRatio || 1);
+    R.render(st, v, worlds, metered, dpr, dirtySky, quick || st.opening || st.playing);
+    dirtySky = false; dirtyDraw = false;
+  }
+  st.frame++;
+  window.__frame = st.frame;
+}
+let last = performance.now();
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  frame(dt);
+}
+
+async function start() {
+  setWorlds();
+  R = await makeGPU(canvas);
+  if (!R) {
+    const c2 = document.createElement('canvas'); c2.id = 'sky'; c2.className = canvas.className;
+    canvas.replaceWith(c2);
+    R = makeCPU(c2);
+    document.documentElement.classList.add('cpu');
+  }
+  resize();
+  addEventListener('resize', () => { resize(); });
+  if (document.fonts) document.fonts.ready.then(() => place());
+  setChip('earth', st.earth); setChip('mars', st.mars);
+  remeter();                       // exposure before anything can ask for it (state(), a tap before the first frame)
+  api = {
+    ready: true,
+    state: () => ({ ready: true, renderer: R.kind, frame: st.frame, sunEl: st.sunEl, sunAz: st.sunAz, curtain: st.curtain,
+      earth: st.earth, ozone: st.ozone, mars: st.mars, playing: st.playing, opening: st.opening,
+      expo: metered.map(m => m.k), sun: metered.map(m => m.sun), Yref: metered.map(m => m.Yref),
+      view: { w: v.w, h: v.h, horizonY: v.horizonY, s: v.s, sky: v.sky },
+      probe: st.probe && { x: st.probe.x, y: st.probe.y, world: st.probe.w ? 'mars' : 'earth', el: st.probe.el, ang: st.probe.ang,
+        spec: st.probe.spec, name: $('ptext').textContent } }),
+    sunXY, probeAt: (x, y) => probeAt(x, y),
+    set: o => {
+      Object.assign(st, o); stopAnim(); setWorlds(); clampSun(); dirtySky = true; dirtyDraw = true;
+      setChip('earth', st.earth); setChip('mars', st.mars); document.querySelector('[data-g="ozone"]').setAttribute('aria-pressed', String(st.ozone));
+      place(); if (st.probe) probeAt(st.probe.x, st.probe.y);
+    },
+    lutProbe: async pts => {
+      if (!R.readLut) return null;
+      await R.done();
+      return R.readLut(pts);
+    },
+    LW, LH, STEPS,
+  };
+  window.skyscatter = api;
+  if (FIXED) {
+    window.step = n => { for (let i = 0; i < n; i++) frame(1 / 60); };
+    frame(1 / 60);
+  } else requestAnimationFrame(loop);
+  document.documentElement.classList.add('ready');
+}
+start();
+})();
+
+</script>
+</body>
+</html>
