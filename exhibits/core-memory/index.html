@@ -1,0 +1,1050 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Core Plane · Curio</title>
+<meta name="description" content="1,024 ferrite rings, one bit each. A ring flips only when its row wire and column wire each carry half the current at once. Write with coincident currents, read (and erase) with the sense wire, then push the drive too far and watch the plane forget.">
+<meta property="og:title" content="Core Plane · Curio">
+<meta property="og:description" content="A 32 × 32 ferrite core memory plane you can write, read and break. Two half-currents flip one ring; reading erases it; too much current and whole rows forget.">
+<meta property="og:image" content="https://blackman99.github.io/curio/core-memory/og.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Core Plane · Curio">
+<meta name="twitter:description" content="A 32 × 32 ferrite core memory plane you can write, read and break. Two half-currents flip one ring; reading erases it.">
+<meta name="twitter:image" content="https://blackman99.github.io/curio/core-memory/og.png">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Funnel+Sans:wght@400;500;600;700&family=Kode+Mono:wght@400;500;600&family=Tektur:wdth,wght@75..100,500..800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --night: #04060d; --deep: #070b16; --panel: #0a1020; --line: rgba(150, 190, 255, .14); --line-2: rgba(150, 190, 255, .26);
+  --txt: #dfe8f6; --txt-2: #9aa8c0; --txt-3: #66738c;
+  --one: #43ffd0; --one-dim: rgba(67, 255, 208, .16);
+  --title: 'Tektur', 'Funnel Sans', system-ui, sans-serif; --sans: 'Funnel Sans', system-ui, sans-serif; --mono: 'Kode Mono', ui-monospace, monospace;
+  --bench: 244px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+html { background: var(--night); color-scheme: dark; }
+body { font: 400 14.5px/1.45 var(--sans); color: var(--txt); -webkit-font-smoothing: antialiased;
+  display: grid; grid-template-rows: auto minmax(0, 1fr) var(--bench); height: 100vh; height: 100dvh; overflow: hidden; }
+button, input { font: inherit; color: inherit; }
+a { color: inherit; }
+.sr { position: absolute; top: 0; left: 0; margin: 0; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- strip ---------- */
+#strip { position: relative; z-index: 3; display: flex; align-items: center; gap: 10px 22px; flex-wrap: wrap;
+  padding: 10px 18px 10px 20px; border-bottom: 1px solid var(--line); background: linear-gradient(#060914, #050811); }
+#brand { display: flex; align-items: baseline; gap: 16px; min-width: 0; }
+#brand .back { font: 600 13px/1 var(--sans); color: var(--txt-2); text-decoration: none; white-space: nowrap; padding: 6px 0; }
+#brand .back:hover, #brand .back:focus-visible { color: var(--one); }
+#brand h1 { margin: 0; font: 700 26px/1 var(--title); font-stretch: 82%; letter-spacing: .02em; color: #f2f7ff; white-space: nowrap; }
+#brand .no { font: 500 11.5px/1 var(--mono); letter-spacing: .08em; color: var(--txt-3); text-transform: uppercase; white-space: nowrap; }
+#tools { margin-left: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.btn { appearance: none; border: 1px solid var(--line-2); background: rgba(10, 16, 32, .9); border-radius: 7px; height: 34px; padding: 0 12px;
+  font: 600 13px/1 var(--sans); color: var(--txt); cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+.btn:hover { border-color: rgba(150, 190, 255, .45); }
+.btn:focus-visible, #what summary:focus-visible, input[type=range]:focus-visible { outline: 2px solid var(--one); outline-offset: 2px; }
+.btn b { font-weight: 600; color: var(--one); }
+.btn.off b { color: #ff8db4; }
+.seg { display: inline-flex; border: 1px solid var(--line-2); border-radius: 8px; padding: 2px; gap: 2px; background: rgba(6, 10, 22, .9); }
+.seg .btn { border: 0; height: 30px; background: transparent; color: var(--txt-2); border-radius: 6px; padding: 0 11px; }
+.seg .btn[aria-pressed=true] { background: var(--one); color: #03261d; }
+.seg .btn .dot { width: 9px; height: 9px; border-radius: 50%; border: 2px solid currentColor; }
+.seg .btn[data-tool=write1] .dot { background: currentColor; }
+.seg .btn[data-tool=read] .dot { border-radius: 2px; border-style: dashed; }
+#what { position: relative; }
+#what summary { list-style: none; cursor: pointer; font: 600 13px/34px var(--sans); color: var(--txt-2); padding: 0 4px; white-space: nowrap; border-radius: 6px; }
+#what summary::-webkit-details-marker { display: none; }
+#what summary:hover { color: var(--txt); }
+#what[open] summary { color: var(--one); }
+#what .body { position: fixed; z-index: 20; top: 64px; right: 14px; bottom: 14px; width: min(600px, calc(100vw - 28px)); overflow: auto;
+  background: rgba(7, 11, 22, .97); border: 1px solid var(--line-2); border-radius: 12px; padding: 18px 24px 26px; box-shadow: 0 20px 60px rgba(0, 0, 0, .6);
+  font-size: 14px; line-height: 1.55; color: #c9d4e6; }
+#what .body h2 { font: 700 21px/1.15 var(--title); font-stretch: 85%; margin: 4px 0 10px; color: #f2f7ff; }
+#what .body h3 { font: 600 13px/1.2 var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--one); margin: 20px 0 6px; }
+#what .body p, #what .body li { margin: 0 0 9px; }
+#what .body ul { padding-left: 18px; margin: 0 0 9px; }
+#what .body table { border-collapse: collapse; width: 100%; font: 400 12.5px/1.35 var(--mono); margin: 6px 0 12px; }
+#what .body td, #what .body th { border-bottom: 1px solid var(--line); padding: 4px 6px; text-align: right; }
+#what .body td:first-child, #what .body th:first-child { text-align: left; }
+#what .body th { color: var(--txt-2); font-weight: 500; }
+#what .body .close { position: sticky; top: 0; float: right; margin: -6px -10px 0 0; }
+#what .body a { color: var(--one); }
+
+/* ---------- stage ---------- */
+#stage { position: relative; min-height: 0; overflow: hidden; background: radial-gradient(120% 90% at 50% 40%, #0b1430 0%, #060a17 55%, #04060d 100%);
+  touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; }
+#gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#cap { position: absolute; left: 20px; top: 16px; max-width: 360px; pointer-events: none; }
+#cap .lede { margin: 0 0 8px; font: 500 15.5px/1.4 var(--sans); color: #e8f0ff; text-shadow: 0 1px 10px rgba(0, 0, 0, .8); }
+#hint { margin: 0; font: 500 13px/1.4 var(--sans); color: var(--one); min-height: 2.8em; text-shadow: 0 1px 8px rgba(0, 0, 0, .9); transition: opacity .18s; }
+#hint.warn { color: #ff8db4; }
+#legend { position: absolute; right: 18px; top: 16px; display: flex; flex-direction: column; gap: 6px; align-items: flex-end; pointer-events: none;
+  font: 500 11.5px/1 var(--mono); letter-spacing: .04em; color: var(--txt-2); text-shadow: 0 1px 6px #000; }
+#legend span { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+#legend i { display: inline-block; width: 22px; height: 3px; border-radius: 2px; }
+#legend .r1 { width: 11px; height: 11px; border-radius: 50%; border: 2.5px solid var(--one); box-shadow: 0 0 8px var(--one); }
+#legend .r0 { width: 11px; height: 11px; border-radius: 50%; border: 2.5px solid #2b3a58; }
+#toast { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); padding: 8px 14px; border-radius: 8px; background: rgba(10, 18, 36, .95);
+  border: 1px solid var(--line-2); font: 500 13px/1.3 var(--sans); opacity: 0; transition: opacity .2s; pointer-events: none; white-space: nowrap; }
+#toast.on { opacity: 1; }
+.nogl #gl { display: none; }
+#fallback { display: none; position: absolute; inset: 0; align-items: center; justify-content: center; text-align: center; padding: 30px; color: var(--txt-2); }
+.nogl #fallback { display: flex; }
+
+/* ---------- bench ---------- */
+#bench { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 0; border-top: 1px solid var(--line); background: #050812; min-height: 0; }
+#bench figure { margin: 0; position: relative; min-width: 0; min-height: 0; padding: 10px 18px 10px; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+#bench figure + figure { border-left: 1px solid var(--line); }
+#bench figcaption { display: flex; align-items: baseline; gap: 12px; font: 600 12px/1.2 var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--txt-2); white-space: nowrap; }
+#bench figcaption .read { margin-left: auto; min-width: 0; text-transform: none; letter-spacing: .02em; font: 600 13px/1.2 var(--mono); color: var(--txt); overflow: hidden; text-overflow: ellipsis; }
+#bench figcaption .read.b1 { color: var(--one); }
+#bench figcaption .read.bad { color: #ff8db4; }
+#bench svg { width: 100%; height: 100%; display: block; overflow: visible; }
+#scope text, #loop text { font: 500 10.5px var(--mono); fill: var(--txt-3); }
+#loop text.big, #scope text.big { font: 600 11.5px var(--mono); }
+#drive { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding-top: 4px; }
+#drive label { font: 600 12px/1 var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--txt-2); }
+#drive output { font: 600 15px/1 var(--mono); color: #e7c9ff; min-width: 6.6em; text-align: right; }
+#drive output.warn { color: #ff8db4; }
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 30px; background: transparent; margin: 0; cursor: pointer; }
+input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, #3a2a55 0%, #3a2a55 var(--lo), #6d4f9c var(--lo), #6d4f9c var(--hi), #3a2a55 var(--hi), #3a2a55 100%); }
+input[type=range]::-moz-range-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, #3a2a55 0%, #3a2a55 var(--lo), #6d4f9c var(--lo), #6d4f9c var(--hi), #3a2a55 var(--hi), #3a2a55 100%); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -7px; border-radius: 50%; background: #e04cff; border: 3px solid #f6e6ff; box-shadow: 0 0 12px #e04cff; }
+input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #e04cff; border: 3px solid #f6e6ff; box-shadow: 0 0 12px #e04cff; }
+
+/* ---------- compact desktop / exhibition iframe ---------- */
+@media (min-width: 761px) and (max-height: 760px) {
+  :root { --bench: 200px; }
+  #brand h1 { font-size: 22px; }
+  #cap .lede { font-size: 14px; }
+  #strip { padding-top: 7px; padding-bottom: 7px; }
+  .btn { height: 30px; }
+  .seg .btn { height: 26px; }
+  #what summary { line-height: 30px; }
+}
+@media (min-width: 761px) and (max-width: 1100px) {
+  #bench figcaption { flex-wrap: wrap; white-space: normal; gap: 2px 10px; }
+  #bench figcaption .read { margin-left: 0; }
+}
+@media (min-width: 761px) and (max-width: 1340px) {
+  #brand .no { display: none; }
+  .btn { padding: 0 10px; }
+}
+/* ---------- phone ---------- */
+@media (max-width: 760px) {
+  body { display: block; height: auto; overflow: auto; }
+  #strip { padding: 10px 12px 10px; gap: 8px 10px; }
+  #brand { flex-wrap: wrap; gap: 4px 12px; width: 100%; }
+  #brand h1 { font-size: 24px; order: 2; width: 100%; }
+  #brand .no { order: 1; }
+  #brand .back { order: 0; }
+  #tools { margin-left: 0; justify-content: flex-start; gap: 6px; width: 100%; }
+  .btn { height: 32px; padding: 0 9px; font-size: 12.5px; }
+  .seg .btn { height: 28px; padding: 0 8px; }
+  #stage { height: 51vh; min-height: 400px; max-height: 480px; }
+  #cap { left: 12px; right: 12px; top: 10px; max-width: none; }
+  #cap .lede { font-size: 13px; margin-bottom: 3px; }
+  #hint { font-size: 12.5px; }
+  #legend { display: none; }
+  #bench { display: block; }
+  #bench figcaption { flex-wrap: wrap; white-space: normal; gap: 2px 10px; }
+  #bench figcaption .read { margin-left: 0; white-space: normal; font-size: 12px; }
+  #bench figure { height: 220px; padding: 10px 12px; }
+  #bench figure + figure { border-left: 0; border-top: 1px solid var(--line); height: 250px; }
+  #what .body { top: 10px; right: 10px; left: 10px; bottom: 10px; width: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+html.fixed *, html.fixed *::before, html.fixed *::after { transition: none !important; animation: none !important; }
+html.og #strip #tools, html.og #what { display: none; }
+</style>
+</head>
+<body>
+<header id="strip">
+  <div id="brand">
+    <a class="back" href="../">← Curio</a>
+    <h1>Core Plane</h1>
+    <span class="no">Curio · No. 083 · Core memory</span>
+  </div>
+  <nav id="tools" aria-label="Plane controls">
+    <div class="seg" role="group" aria-label="What a touch does">
+      <button class="btn" data-tool="write1" aria-pressed="true"><span class="dot"></span>Write 1</button>
+      <button class="btn" data-tool="write0" aria-pressed="false"><span class="dot"></span>Write 0</button>
+      <button class="btn" data-tool="read" aria-pressed="false"><span class="dot"></span>Read</button>
+    </div>
+    <button class="btn" id="wb" aria-pressed="true">Write-back <b>on</b></button>
+    <button class="btn" id="sense" aria-pressed="true">Sense wire <b>diagonal</b></button>
+    <button class="btn" id="readall">Read all</button>
+    <button class="btn" id="clear">Clear</button>
+    <button class="btn" id="share">Share</button>
+    <details id="what">
+      <summary>What is this?</summary>
+      <div class="body">
+        <button class="btn close" id="whatclose" aria-label="Close">Close</button>
+        <h2>How a plane of rings remembers</h2>
+<p>From the mid-1950s to the mid-1970s most computers kept their working memory in tiny rings of ferrite threaded on a grid of wires. A ring magnetised one way round holds a 1; the other way round, a 0. MIT's Whirlwind computer ran on the first of these memories in 1953, built from planes of 32 × 32 rings like this one.</p>
+<p><b>Picking one ring out of 1,024.</b> A ring only flips when the current through it passes a threshold. Each row wire and each column wire carries half the current needed. Only the ring where the two meet gets the full current and flips. The other 62 rings on that row and column get half, which is too little to flip them. That is coincident-current selection.</p>
+<p><b>Reading wipes the bit.</b> To read a ring, both half-currents push it towards 0. If it held a 1, it flips and its changing magnetism induces a pulse of about 106 mV in the sense wire, which threads every ring. If it held a 0, nothing flips and the sense wire stays quiet. Either way the ring now holds 0, so every read is followed by a write that puts the bit back. Turn Write-back off to see what happens without it.</p>
+<p><b>Writing a 0.</b> Writing sends both half-currents the other way, towards 1. To keep a ring at 0, a third wire, the inhibit wire, carries half the current backwards through the plane at the same moment, so the selected ring only gets half.</p>
+<p><b>The sense wire runs diagonally.</b> Half a current doesn't flip a ring, but it still nudges it, and each of the 62 half-selected rings puts a small blip on the sense wire. The wire is threaded so that neighbouring rings face opposite ways, and their blips cancel. Freeman (1954) writes the result as the selected output, minus two half-selected outputs, plus a small leftover from the rest. Here, a 0 whose row and column hold 62 ones reads -0.8 mV on the diagonal wire. Thread the wire straight through every ring the same way and the blips add up instead: the same 0 reads 82 mV, above the 50 mV threshold, so the amplifier calls it a 1.</p>
+<p><b>The drive current has a window.</b> At Freeman's normal 810 mA each half-current is 405 mA. A ring only starts to flip above about 440 mA, and a single pulse needs about 710 mA to take it most of the way round. So the model works from about 710 to 880 mA. Freeman gives the normal drive range of MIT's 64 × 64 memories as 720–900 mA. The model wasn't fitted to that range; it comes out of the ring's measured pulse responses. Outside the window it fails as real planes did:</p>
+<ul>
+<li>At 690 mA a Read all loses 169 of the 249 ones in the picture: the selected ring doesn't get far enough round to give a full pulse.</li>
+<li>Above about 880 mA the half-currents reach the flip zone. Every read and write nudges the rings on its row and column a little further. Freeman calls this disturb sensitivity. At 1,080 mA a Read all loses 14 ones, and at 1,125 mA, the drive he calls overdriven, it loses all 249.</li>
+<li>With the straight sense wire, a Read all at 850 mA turns 257 zeros into ones.</li>
+</ul>
+<h3>What is computed</h3>
+<ul>
+<li><b>Each ring</b> is a General Ceramics Ferramic S-1 core, size F-394: 0.080 in outside, 0.050 in inside, 0.025 in thick, the core measured in Freeman's memo. The current in the wires makes a field H = I / 2πr, stronger near the hole. The ring is split into 8 thin shells from the hole outwards, and each shell into 3 groups with slightly different thresholds.</li>
+<li><b>Switching.</b> Each part flips at a rate proportional to how far the field is past its threshold. The rate is highest halfway through and falls to zero as the part saturates: the form of Gyorgy's (1957) rotational model, with Menyuk and Goodenough's threshold field. Because the field falls off across the ring, the inner shells flip first (Reimherr, 1961). For the drive pulse used here (rising in 0.2 µs, as in the memo), this has an exact formula, so no time steps are needed. Eight numbers (threshold, switching constant, loop shape, threshold spread, flux and three for the small reversible spike) were fitted to the memo's figures 7, 9 and 10. At 810 mA the model's 1 gives a 106 mV peak (memo 112 mV) and switches in 1.08 µs (memo 0.90 µs). Over 640–1,100 mA the peak voltage is within 21% of the memo, the switching time within 21% and the time of the peak within 20%. Freeman's switching law, (I − I₀) × T = S_w, comes out with I₀ = 420 mA and S_w = 376 mA·µs; the memo has 450 mA and 345 mA·µs.</li>
+<li><b>Every ring is a little different.</b> Each one's thresholds are scaled by a seeded random factor with a 2% spread, so near the edges of the window some rings fail before others.</li>
+<li><b>The sense voltage</b> is the sum, over every ring that gets current, of its flux change plus the reversible spike while the current rises, each with the sign of that ring's threading. It is sampled at 0.55 µs and compared with a 50 mV threshold. A memory cycle is a READ (minus half on the row and column) and then a WRITE (plus half on both, with minus half on the inhibit wire through every other ring when writing a 0).</li>
+<li><b>The loop chart</b> shows how far one pulse of each current takes a ring that starts fully at 0 (or 1). The scope shows the computed current and sense voltage of the last cycle.</li>
+</ul>
+<h3>What is drawn, not measured</h3>
+<ul>
+<li>A ring's glow shows how magnetised it is, from dark (fully 0) to bright (fully 1). The wire glows show which wires carry current. A real cycle takes a few microseconds; here it is slowed about a million times so you can watch it.</li>
+<li>The rings are drawn much larger than the wires, tilted 45° in alternate directions as on real planes. The board, its labels and the copper pads are scenery.</li>
+<li>Left out: temperature, the wires' own delays and resistance, and the noise of a real sense amplifier, which here is a perfect threshold at one instant. The values read from the memo's printed graphs are accurate to a few percent.</li>
+</ul>
+<h3>How it was checked</h3>
+<p>An independent Python reference (81 checks, 0 failures) works the ring out again from its description. The exact switching formula matches a step-by-step integration of the same law to 2 × 10⁻¹⁰, and its time integral matches numerical quadrature. A NumPy copy of the plane replays the page's engine on 15 runs: the picture at every drive, both sense wires, write-back off, repeated disturbs and 900 random cycles. Every bit, strobe voltage and ring state agrees, 15,347 items in all, to 10⁻⁹. Every number on this page is recomputed from those runs. Planting 29 different errors in the reference or the page makes the checks fail every time. The cycle logs from the functional tests in Chrome (real GPU and software rendering), Firefox, WebKit and a phone, 14,960 cycles, replay in the reference with every bit and strobe voltage matching.</p>
+<h3>Sources</h3>
+<p class="src">J. R. Freeman, “Pulse Responses of Ferrite Memory Cores”, MIT Lincoln Laboratory Memorandum M-2568-1 (20 September 1954; IRE Western Convention, August 1954): the core, its 14 pulse outputs, the switching law, the alternating sense winding, the 720–900 mA drive range and disturb sensitivity. J. W. Forrester, “Digital information storage in three dimensions using magnetic cores”, <i>J. Appl. Phys.</i> 22 (1951) 44. N. Menyuk and J. B. Goodenough, “Magnetic materials for digital-computer components”, <i>J. Appl. Phys.</i> 26 (1955) 8. E. M. Gyorgy, “Rotational model of flux reversal in square loop ferrites”, <i>J. Appl. Phys.</i> 28 (1957) 1011. G. W. Reimherr, “Flux switching mechanisms in ferrite cores and their dependence on core geometry”, NBS Technical Note 90 (1961). Computer History Museum, “1953: Whirlwind computer debuts core memory”, <i>The Storage Engine</i>.</p>
+
+      </div>
+    </details>
+  </nav>
+</header>
+<main id="stage">
+  <canvas id="gl" aria-label="A 32 by 32 plane of ferrite rings threaded with wires. Lit rings hold a one."></canvas>
+  <div id="cap">
+    <p class="lede">1,024 ferrite rings, one bit each. A ring flips only when its row wire and its column wire each carry half the current at once.</p>
+    <p id="hint" aria-live="polite">Drag across the rings to write.</p>
+  </div>
+  <div id="legend" aria-hidden="true">
+    <span><i class="r1"></i>ring holds 1</span>
+    <span><i class="r0"></i>ring holds 0</span>
+    <span><i style="background:#e04cff;box-shadow:0 0 6px #e04cff"></i>half current</span>
+    <span><i style="background:#c6ff4a;box-shadow:0 0 6px #c6ff4a"></i>sense wire</span>
+    <span><i style="background:#7d8cff;box-shadow:0 0 6px #7d8cff"></i>inhibit</span>
+  </div>
+  <div id="fallback">This exhibit needs WebGL to draw the plane. The scope and the hysteresis loop below still work: tap Read all.</div>
+  <div id="toast" role="status"></div>
+</main>
+<section id="bench" aria-label="Instruments">
+  <figure id="scopefig">
+    <figcaption>Sense wire <span class="read" id="scoperead">–</span></figcaption>
+    <svg id="scope" role="img" aria-label="Sense wire voltage during the last read and write"></svg>
+    <span></span>
+  </figure>
+  <figure id="loopfig">
+    <figcaption>One ring: flux after a pulse <span class="read" id="loopread"></span></figcaption>
+    <svg id="loop" role="img" aria-label="Flux left in a ring after one current pulse, with the full and half drive currents marked"></svg>
+    <div id="drive"><label for="I">Drive</label><input id="I" type="range" min="500" max="1400" step="5" value="810" aria-describedby="loopread"><output id="Iout" for="I">810 mA</output></div>
+  </figure>
+</section>
+<script id="engine">
+// CoreEngine: coincident-current ferrite core plane.
+// Each core = K radial shells x J threshold groups. Element law (closed form, exact for any pulse):
+//   dx/dt = (a^2 - x^2) * max(0, |H| - thr) / S   toward sign(H),  |x| <= 1,  a^2 = 1 + nu
+//   H(r) = I_net / (2 pi r)   (single-turn wires threading the core)
+// Parameters fitted to Freeman 1954 (MIT Lincoln Lab memo M-2568-1), Ferramic S-1 core, size F-394.
+var CoreEngine = (function () {
+  'use strict';
+  var RI = 0.635e-3, RO = 1.016e-3, TH = 0.635e-3;      // m
+  var TR = 0.34e-6, TF = 1.5e-6;                          // raised-cosine ramp (10-90% = 0.20 us), flat top
+  var TP = 2 * TR + TF;                                   // pulse length
+  var K = 8, J = 3, KJ = K * J;
+  var GJ = [-1, 0, 1], WJ = [0.25, 0.5, 0.25];
+  var P = { H0: 106.0, S: 1.0e-5, nu: 0.048, sig: 0.20, Br: 0.118, L0: 3.64e-9, L1: 0.29, L2: 1.6, spread: 0.02 };
+  var A2 = 1 + P.nu, A = Math.sqrt(A2);
+  var DR = (RO - RI) / K;
+  var R = new Float64Array(K), PHI = new Float64Array(K), GK = new Float64Array(K);
+  for (var k = 0; k < K; k++) { R[k] = RI + (k + 0.5) * DR; PHI[k] = P.Br * TH * DR; GK[k] = 1 / (2 * Math.PI * R[k]); }
+  var THR = new Float64Array(J);
+  for (var j = 0; j < J; j++) THR[j] = P.H0 * (1 + P.sig * GJ[j]);
+  var DT = 10e-9, NS = 221;                               // waveform samples per phase: 0 .. 2.2 us
+  var STROBE = 55, VTH = 0.050;                           // strobe sample (0.55 us), sense threshold 50 mV
+  var NOMINAL = 0.810;                                    // A, Freeman's normal drive
+
+  function mulberry32(a) {
+    return function () {
+      a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function pshape(t) {
+    if (t <= 0 || t >= TP) return 0;
+    if (t < TR) return (1 - Math.cos(Math.PI * t / TR)) / 2;
+    if (t <= TR + TF) return 1;
+    return (1 + Math.cos(Math.PI * (t - TR - TF) / TR)) / 2;
+  }
+  function dpshape(t) {   // d p / dt  (1/s)
+    if (t <= 0 || t >= TP) return 0;
+    if (t < TR) return Math.PI / (2 * TR) * Math.sin(Math.PI * t / TR);
+    if (t <= TR + TF) return 0;
+    return -Math.PI / (2 * TR) * Math.sin(Math.PI * (t - TR - TF) / TR);
+  }
+  // integral_0^t max(0, G p(s) - thr) ds, with t1 = rising crossing time
+  function rint(t, G, thr, t1, s1) {
+    if (t <= t1) return 0;
+    var v;
+    if (t <= TR) return G * ((t - t1) / 2 - TR / (2 * Math.PI) * (Math.sin(Math.PI * t / TR) - s1)) - thr * (t - t1);
+    var rtr = G * ((TR - t1) / 2 - TR / (2 * Math.PI) * (0 - s1)) - thr * (TR - t1);
+    if (t <= TR + TF) return rtr + (G - thr) * (t - TR);
+    var u = t - TR - TF; if (u > TR - t1) u = TR - t1;
+    v = rtr + (G - thr) * TF + G * (u / 2 + TR / (2 * Math.PI) * Math.sin(Math.PI * u / TR)) - thr * u;
+    return v;
+  }
+  function crossing(G, thr) { // rising crossing time of G p(t) = thr (G > thr)
+    return TR / Math.PI * Math.acos(1 - 2 * (thr / G));
+  }
+
+  function makePlane(opt) {
+    opt = opt || {};
+    var n = opt.n || 32, NC = n * n, seed = opt.seed == null ? 7 : opt.seed, spread = opt.spread == null ? P.spread : opt.spread;
+    var x = new Float64Array(NC * KJ);
+    var cs = new Float64Array(NC);           // per-core threshold scale (manufacturing spread)
+    var rnd = mulberry32(seed);
+    for (var c = 0; c < NC; c++) {
+      var u = rnd() + rnd() + rnd() + rnd() - 2;          // Irwin-Hall(4) - 2: mean 0, var 1/3
+      cs[c] = 1 + spread * u * Math.sqrt(3);
+      for (var e = 0; e < KJ; e++) x[c * KJ + e] = -1;
+    }
+    var pl = { n: n, x: x, cs: cs, ops: 0 };
+
+    function mean(c) {
+      var s = 0, b = c * KJ;
+      for (var k = 0; k < K; k++) for (var j = 0; j < J; j++) s += WJ[j] * x[b + k * J + j];
+      return s / K;
+    }
+    pl.mean = mean;
+    pl.polarity = function (c, mode) { return mode === 'straight' ? 1 : (((c / n | 0) + (c % n)) % 2 ? -1 : 1); };
+
+    // One pulse of signed amplitude Amp (A) on core c. If wave given, adds pol * dphi/dt (V) into wave[0..NS).
+    // Returns reversible inductance of the core for this pulse (H) so the caller can add the spike.
+    function pulse(c, Amp, wave, pol) {
+      if (Amp === 0) return 0;
+      var sg = Amp > 0 ? 1 : -1, aA = Amp > 0 ? Amp : -Amp, b = c * KJ, xm = mean(c);
+      var lam = P.L0 * (1 + P.L1 * (1 - xm * sg) / 2 + P.L2 * (1 - xm * xm));
+      for (var k = 0; k < K; k++) {
+        var G = aA * GK[k];
+        for (var j = 0; j < J; j++) {
+          var thr = THR[j] * cs[c];
+          if (G <= thr) continue;
+          var i = b + k * J + j, y0 = sg * x[i];
+          if (y0 >= 1) continue;
+          var t1 = crossing(G, thr), s1 = Math.sin(Math.PI * t1 / TR);
+          var cc = Math.atanh(y0 / A);
+          var Re = rint(TP, G, thr, t1, s1) / P.S;
+          var y1 = A * Math.tanh(A * Re + cc); if (y1 > 1) y1 = 1;
+          if (wave) {
+            var w = PHI[k] * WJ[j] * sg * pol;
+            var s0 = Math.floor(t1 / DT) + 1, sEnd = Math.ceil((TP - t1) / DT);
+            if (sEnd > NS - 1) sEnd = NS - 1;
+            for (var s = s0; s <= sEnd; s++) {
+              var t = s * DT, Rv = rint(t, G, thr, t1, s1) / P.S;
+              var y = A * Math.tanh(A * Rv + cc); if (y >= 1) break;
+              var rd = G * pshape(t) - thr; if (rd <= 0) continue;
+              wave[s] += w * (A2 - y * y) * rd / P.S;
+            }
+          }
+          x[i] = sg * y1;
+        }
+      }
+      return lam;
+    }
+    pl.pulse = pulse;
+
+    // Drive one phase: X line row i gets ax, Y line column j gets ay, inhibit gets ainh on every core.
+    // wave (Float64Array NS) receives raw sense voltage if given.
+    function phase(i, j, ax, ay, ainh, wave, mode) {
+      var rev = { a: 0 }, sumLam = new Float64Array(4); // groups: selected, row, column, others
+      var amps = [ax + ay + ainh, ax + ainh, ay + ainh, ainh];
+      // order: selected, row cores, column cores, then others (fixed order => reproducible sums)
+      var c, lam, pol;
+      c = i * n + j; pol = pl.polarity(c, mode);
+      lam = pulse(c, amps[0], wave, pol); sumLam[0] += pol * lam;
+      for (var jj = 0; jj < n; jj++) { if (jj === j) continue; c = i * n + jj; pol = pl.polarity(c, mode); lam = pulse(c, amps[1], wave, pol); sumLam[1] += pol * lam; }
+      for (var ii = 0; ii < n; ii++) { if (ii === i) continue; c = ii * n + j; pol = pl.polarity(c, mode); lam = pulse(c, amps[2], wave, pol); sumLam[2] += pol * lam; }
+      if (ainh !== 0) for (ii = 0; ii < n; ii++) { if (ii === i) continue; for (jj = 0; jj < n; jj++) { if (jj === j) continue; c = ii * n + jj; pol = pl.polarity(c, mode); lam = pulse(c, amps[3], wave, pol); sumLam[3] += pol * lam; } }
+      if (wave) for (var s = 0; s < NS; s++) {
+        var dp = dpshape(s * DT);
+        if (dp === 0) continue;
+        wave[s] += (sumLam[0] * amps[0] + sumLam[1] * amps[1] + sumLam[2] * amps[2] + sumLam[3] * amps[3]) * dp;
+      }
+    }
+    pl.phase = phase;
+
+    // A memory cycle on core (i,j). op: 'write1' | 'write0' | 'read'. o: {I, writeBack, sense, wave}
+    pl.cycle = function (op, i, j, o) {
+      o = o || {};
+      var I = o.I == null ? NOMINAL : o.I, mode = o.sense || 'diag', half = I / 2;
+      var c = i * n + j, pol = pl.polarity(c, mode);
+      var before = mean(c);
+      var wr = o.wave ? new Float64Array(NS) : null, ww = o.wave ? new Float64Array(NS) : null;
+      var wrs = new Float64Array(NS);
+      phase(i, j, -half, -half, 0, wrs, mode);                   // READ
+      for (var s = 0; s < NS; s++) wrs[s] *= -pol;                 // normalise: ONE reads positive
+      var vs = wrs[STROBE], bit = vs > VTH ? 1 : 0;
+      if (wr) wr.set(wrs);
+      var mid = null;
+      if (o.track) {                                                // means after READ: selected, row, column
+        mid = new Float64Array(2 * n - 1); var q = 0;
+        mid[q++] = mean(c);
+        for (var jj = 0; jj < n; jj++) if (jj !== j) mid[q++] = mean(i * n + jj);
+        for (var ii = 0; ii < n; ii++) if (ii !== i) mid[q++] = mean(ii * n + j);
+      }
+      var wbit = op === 'write1' ? 1 : op === 'write0' ? 0 : bit;
+      var doWrite = op !== 'read' || o.writeBack !== false;
+      if (doWrite) {
+        phase(i, j, +half, +half, wbit ? 0 : -half, ww, mode);   // WRITE (+ inhibit for a ZERO)
+        if (ww) for (s = 0; s < NS; s++) ww[s] *= -pol;
+      }
+      pl.ops++;
+      return { op: op, i: i, j: j, I: I, bit: bit, wbit: doWrite ? wbit : null, vs: vs, before: before, after: mean(c), wr: wr, ww: ww, wrote: doWrite, mid: mid, inhibit: doWrite && !wbit };
+    };
+    // Fast exact "what would a read return" without changing state (clone, read, restore)
+    pl.peek = function (i, j, o) {
+      var save = x.slice();
+      var r = pl.cycle('read', i, j, { I: o && o.I, sense: o && o.sense, writeBack: false });
+      x.set(save);
+      return r;
+    };
+    pl.snapshot = function () { return x.slice(); };
+    pl.restore = function (s) { x.set(s); };
+    pl.means = function () { var m = new Float64Array(NC); for (var c = 0; c < NC; c++) m[c] = mean(c); return m; };
+    return pl;
+  }
+
+  return { makePlane: makePlane, P: P, K: K, J: J, WJ: WJ, GJ: GJ, R: R, PHI: PHI, THR: THR, TR: TR, TF: TF, TP: TP,
+    DT: DT, NS: NS, STROBE: STROBE, VTH: VTH, NOMINAL: NOMINAL, pshape: pshape, dpshape: dpshape, rint: rint,
+    crossing: crossing, mulberry32: mulberry32, RI: RI, RO: RO, TH: TH };
+})();
+if (typeof module !== 'undefined') module.exports = CoreEngine;
+
+</script>
+<script type="module">
+import * as THREE from '../assets/vendor/three.module.min.js';
+import { EffectComposer, RenderPass, UnrealBloomPass, OutputPass } from '../assets/vendor/three-addons.js';
+
+const E = window.CoreEngine;
+const Q = new URLSearchParams(location.search);
+const FIXED = Q.has('fixed'), OG = Q.get('og') === '1';
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const STATIC = FIXED || RM;
+const LITE = Q.has('lite');
+if (FIXED) document.documentElement.classList.add('fixed');
+if (OG) document.documentElement.classList.add('og');
+window.coreplane = { state: () => ({ ready: false }) };
+
+const N = 32, NC = N * N, HALF = (N - 1) / 2;
+const $ = (id) => document.getElementById(id);
+const C1 = new THREE.Color('#43ffd0'), CX = new THREE.Color('#e04cff'), CS = new THREE.Color('#c6ff4a'), CI = new THREE.Color('#7d8cff'), CERR = new THREE.Color('#ff4f9a');
+const BAND = [720, 900];                              // Freeman 1954: normal drive range of MIT memories (mA)
+
+// ---------------------------------------------------------------- picture
+const GLY = {
+  C: ['.####.', '##..##', '##....', '##....', '##....', '##....', '##....', '##..##', '.####.'],
+  O: ['.####.', '##..##', '##..##', '##..##', '##..##', '##..##', '##..##', '##..##', '.####.'],
+  R: ['#####.', '##..##', '##..##', '##..##', '#####.', '##.##.', '##..##', '##..##', '##..##'],
+  E: ['######', '##....', '##....', '##....', '#####.', '##....', '##....', '##....', '######'],
+  1: ['..##..', '.###..', '####..', '..##..', '..##..', '..##..', '..##..', '..##..', '######'],
+  9: ['.####.', '##..##', '##..##', '##..##', '.#####', '....##', '....##', '##..##', '.####.'],
+  5: ['######', '##....', '##....', '#####.', '....##', '....##', '....##', '##..##', '.####.'],
+  3: ['.####.', '##..##', '....##', '....##', '..###.', '....##', '....##', '##..##', '.####.'],
+};
+function defaultPicture() {
+  const b = new Uint8Array(NC);
+  const put = (txt, r0) => { let c0 = 1; for (const ch of txt) { const g = GLY[ch]; for (let r = 0; r < 9; r++) for (let c = 0; c < 6; c++) if (g[r][c] === '#') b[(r0 + r) * N + c0 + c] = 1; c0 += 8; } };
+  put('CORE', 3); put('1953', 16);
+  const bin = (1953).toString(2);                        // 11110100001
+  for (let k = 0; k < bin.length; k++) if (bin[k] === '1') b[28 * N + 5 + 2 * k] = 1;
+  return b;
+}
+function encodeBits(b) { const by = new Uint8Array(NC / 8); for (let c = 0; c < NC; c++) if (b[c]) by[c >> 3] |= 128 >> (c & 7); let s = ''; for (const v of by) s += String.fromCharCode(v); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+function decodeBits(code) {
+  try { const s = atob(code.replace(/-/g, '+').replace(/_/g, '/')); if (s.length !== NC / 8) return null; const b = new Uint8Array(NC); for (let c = 0; c < NC; c++) b[c] = (s.charCodeAt(c >> 3) >> (7 - (c & 7))) & 1; return b; } catch (e) { return null; }
+}
+const hashBits = (() => { const m = /[#&]b=([A-Za-z0-9_-]+)/.exec(location.hash); return m ? decodeBits(m[1]) : null; })();
+const PIC = hashBits || defaultPicture();
+
+// ---------------------------------------------------------------- state
+const S = {
+  tool: 'write1', wb: true, sense: 'diag', I: 0.810, frame: 0, t: 0, seq: 0,
+  want: new Uint8Array(NC), err: new Uint8Array(NC), errN: 0, events: [], log: [], last: null, readAll: null, opening: null,
+  hint: '', hover: -1, ready: false, dragging: false, lastCell: -1,
+};
+let plane = E.makePlane({ n: N, seed: 7 });
+const disp = new Float32Array(NC).fill(-1), tgt = new Float32Array(NC).fill(-1), stamp = new Float64Array(NC).fill(-1);
+let flash = new Float32Array(NC);                   // selected-core flash (visual)
+
+function setHint(t, warn) { S.hint = t; const h = $('hint'); h.textContent = t; h.classList.toggle('warn', !!warn); }
+function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove('on'), 1800); }
+
+// one memory cycle in the engine + a visual event
+function act(op, i, j, o = {}) {
+  const c = i * N + j, want = S.want[c];
+  const res = plane.cycle(op, i, j, { I: S.I, sense: S.sense, writeBack: S.wb, wave: o.wave !== false, track: true });
+  res.want = want;
+  S.seq++;
+  // "after write" snapshot of the cores that could have changed
+  let endIdx;
+  if (res.inhibit) { endIdx = null; } else { endIdx = lineIdx(i, j); }
+  const endVal = endIdx ? Float32Array.from(endIdx, (k) => plane.mean(k)) : Float32Array.from(plane.means());
+  const ev = { seq: S.seq, t0: S.t + (o.delay || 0), dur: o.dur || 0.9, op, i, j, res, midIdx: lineIdx(i, j), mid: res.mid ? Float32Array.from(res.mid) : null,
+    endIdx, endVal, done: 0, beads: o.beads !== false, quiet: !!o.quiet, gx: o.gx ?? 1, gy: o.gy ?? 1, gi: o.gi ?? 1 };
+  S.events.push(ev);
+  if (op === 'write1') S.want[c] = 1;
+  else if (op === 'write0') S.want[c] = 0;
+  else { const bad = res.bit !== S.want[c]; if (bad !== !!S.err[c]) { S.err[c] = bad ? 1 : 0; S.errN += bad ? 1 : -1; } if (!S.wb) S.want[c] = 0; }
+  if (op !== 'read' && S.err[c]) { S.err[c] = 0; S.errN--; }
+  S.log.push([op, i, j, Math.round(S.I * 1000), S.sense, S.wb ? 1 : 0, res.bit, res.vs]);
+  S.last = res;
+  if (!o.quiet) { scopeDraw(ev); loopMarks(); }
+  if (STATIC || o.instant) applyEvent(ev, 2);
+  return res;
+}
+const lineCache = new Map();
+function lineIdx(i, j) {   // order matches engine's mid: selected, row (j' != j), column (i' != i)
+  const key = i * N + j; if (lineCache.has(key)) return lineCache.get(key);
+  const a = new Int32Array(2 * N - 1); let q = 0; a[q++] = key;
+  for (let jj = 0; jj < N; jj++) if (jj !== j) a[q++] = i * N + jj;
+  for (let ii = 0; ii < N; ii++) if (ii !== i) a[q++] = ii * N + j;
+  lineCache.set(key, a); return a;
+}
+function applyEvent(ev, upto) {
+  if (ev.done < 1 && upto >= 1 && ev.mid) { const st = ev.seq * 2; for (let q = 0; q < ev.midIdx.length; q++) { const k = ev.midIdx[q]; if (stamp[k] <= st) { tgt[k] = ev.mid[q]; stamp[k] = st; } } }
+  if (ev.done < 2 && upto >= 2) {
+    const st = ev.seq * 2 + 1;
+    if (ev.endIdx) { for (let q = 0; q < ev.endIdx.length; q++) { const k = ev.endIdx[q]; if (stamp[k] <= st) { tgt[k] = ev.endVal[q]; stamp[k] = st; } } }
+    else for (let k = 0; k < NC; k++) if (stamp[k] <= st) { tgt[k] = ev.endVal[k]; stamp[k] = st; }
+  }
+  ev.done = Math.max(ev.done, upto);
+}
+function syncDisplayNow() { const m = plane.means(); for (let k = 0; k < NC; k++) { tgt[k] = disp[k] = m[k]; } haloDirty = true; }
+
+// ---------------------------------------------------------------- opening
+function writePictureInstant(pic) { for (let c = 0; c < NC; c++) if (pic[c]) act('write1', c / N | 0, c % N, { quiet: true, wave: false, instant: true }); syncDisplayNow(); }
+function startOpening() {
+  const list = []; for (let c = 0; c < NC; c++) if (PIC[c]) list.push(c);
+  S.opening = { list, k: 0, next: S.t + 0.5 };
+  setHint('Writing a picture, one ring at a time: row current + column current flips one ring.');
+}
+function finishOpening() {
+  const op = S.opening; if (!op) return;
+  for (; op.k < op.list.length; op.k++) { const c = op.list[op.k]; act('write1', c / N | 0, c % N, { quiet: true, wave: false, instant: true }); }
+  S.opening = null; for (const ev of S.events) applyEvent(ev, 2); S.events.length = 0; syncDisplayNow();
+  setHint('Your turn: drag across the rings to write. Switch to Read to read them back.');
+}
+function stepOpening() {
+  const op = S.opening; if (!op) return;
+  while (op && S.t >= op.next && op.k < op.list.length) {
+    const c = op.list[op.k], iv = Math.max(0.016, 0.62 * Math.pow(0.8, op.k));
+    const dur = Math.min(1.1, Math.max(0.28, iv * 1.7));
+    const quiet = op.k > 0 && iv < 0.05; act('write1', c / N | 0, c % N, { dur, quiet, wave: !quiet, beads: iv > 0.04 });
+    op.k++; op.next += iv;
+  }
+  if (op.k >= op.list.length) { S.opening = null; setHint(S.hasTouched ? S.hint : 'Your turn: drag across the rings to write. Switch to Read to read them back.'); }
+}
+
+// ---------------------------------------------------------------- three.js scene
+let renderer, scene, camera, composer, bloom, cores, halos, errs, xGlow, yGlow, senseDiag, senseStraight, inhGlow, inhMesh, beadPool = [], flashPool = [];
+let glOK = true;
+try {
+  if (Q.has('nowebgl')) throw new Error('nowebgl');
+  renderer = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: true, preserveDrawingBuffer: FIXED, powerPreference: 'high-performance' });
+} catch (e) { glOK = false; document.documentElement.classList.add('nogl'); }
+
+const pos = (i, j) => new THREE.Vector3(j - HALF, 0, i - HALF);
+function ringGeometry() {     // pressed ferrite ring: rounded-rectangle section, OD 0.62, ID 0.38, height 0.19 (Ferramic F-394 ratios)
+  const ri = 0.19, ro = 0.31, h = 0.095, rr = 0.03, pts = [];
+  const arc = (cx, cy, a0, a1) => { for (let k = 0; k <= 5; k++) { const a = a0 + (a1 - a0) * k / 5; pts.push(new THREE.Vector2(cx + rr * Math.cos(a), cy + rr * Math.sin(a))); } };
+  arc(ri + rr, -h + rr, Math.PI, 1.5 * Math.PI); arc(ro - rr, -h + rr, 1.5 * Math.PI, 2 * Math.PI);
+  arc(ro - rr, h - rr, 0, .5 * Math.PI); arc(ri + rr, h - rr, .5 * Math.PI, Math.PI); pts.push(pts[0].clone());
+  return new THREE.LatheGeometry(pts, 28);
+}
+function seg(a, b, r) {   // matrix for a unit cylinder (along y, height 1) from a to b
+  const d = new THREE.Vector3().subVectors(b, a), L = d.length();
+  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+  return new THREE.Matrix4().compose(new THREE.Vector3().addVectors(a, b).multiplyScalar(.5), q, new THREE.Vector3(r, L, r));
+}
+function lineMesh(list, r, mat) {
+  const g = new THREE.CylinderGeometry(1, 1, 1, 6, 1, true);
+  const m = new THREE.InstancedMesh(g, mat, list.length);
+  list.forEach((s, k) => m.setMatrixAt(k, seg(s[0], s[1], r)));
+  m.frustumCulled = false; return m;
+}
+const EDGE = HALF + 1.6;
+function senseSegments(mode) {
+  const L = [];
+  if (mode === 'diag') {
+    for (let c = -30; c <= 30; c += 2) {      // even diagonals z = x + c
+      const x0 = Math.max(-HALF, -HALF - c), x1 = Math.min(HALF, HALF - c);
+      L.push([new THREE.Vector3(x0 - .45, .004, x0 + c - .45), new THREE.Vector3(x1 + .45, .004, x1 + c + .45)]);
+    }
+    for (let d = 1; d <= 61; d += 2) {        // odd anti-diagonals z = -x + (d - 31)
+      const k = d - 2 * HALF, x0 = Math.max(-HALF, k - HALF), x1 = Math.min(HALF, k + HALF);
+      L.push([new THREE.Vector3(x0 - .45, -.004, k - x0 + .45), new THREE.Vector3(x1 + .45, -.004, k - x1 - .45)]);
+    }
+  } else {
+    for (let i = 0; i < N; i++) L.push([new THREE.Vector3(-EDGE, 0, i - HALF + .06), new THREE.Vector3(EDGE, 0, i - HALF + .06)]);
+    L.push([new THREE.Vector3(EDGE, 0, -HALF), new THREE.Vector3(EDGE, 0, HALF)]);
+  }
+  return L;
+}
+function boardTexture() {
+  const W = 2048, cv = document.createElement('canvas'); cv.width = cv.height = W; const g = cv.getContext('2d');
+  const sc = W / 44, X = (x) => (x + 22) * sc;
+  const fade = g.createRadialGradient(W / 2, W / 2, (EDGE + 1.5) * sc, W / 2, W / 2, W / 2);
+  fade.addColorStop(0, 'rgba(6,9,19,1)'); fade.addColorStop(1, 'rgba(6,9,19,0)'); g.fillStyle = fade; g.fillRect(0, 0, W, W);
+  g.fillStyle = '#081024'; g.fillRect(X(-EDGE - .6), X(-EDGE - .6), (2 * EDGE + 1.2) * sc, (2 * EDGE + 1.2) * sc);
+  g.strokeStyle = 'rgba(120,160,255,.10)'; g.lineWidth = 2;
+  for (let k = 0; k <= N; k++) { const v = X(k - HALF - .5); g.beginPath(); g.moveTo(X(-HALF - .5), v); g.lineTo(X(HALF + .5), v); g.stroke(); g.beginPath(); g.moveTo(v, X(-HALF - .5)); g.lineTo(v, X(HALF + .5)); g.stroke(); }
+  g.strokeStyle = 'rgba(140,180,255,.35)'; g.lineWidth = 4; g.strokeRect(X(-EDGE - .6), X(-EDGE - .6), (2 * EDGE + 1.2) * sc, (2 * EDGE + 1.2) * sc);
+  // pads
+  g.fillStyle = '#6b4a2c';
+  for (let k = 0; k < N; k++) { const v = X(k - HALF); for (const e of [-EDGE, EDGE]) { g.beginPath(); g.arc(X(e), v, 9, 0, 7); g.fill(); g.beginPath(); g.arc(v, X(e), 9, 0, 7); g.fill(); } }
+  g.fillStyle = 'rgba(160,190,240,.55)'; g.font = '600 26px "Kode Mono", monospace'; g.textBaseline = 'middle';
+  for (let k = 0; k < N; k += 4) { g.textAlign = 'right'; g.fillText('X' + String(k).padStart(2, '0'), X(-EDGE - .9), X(k - HALF)); g.textAlign = 'center'; g.fillText('Y' + String(k).padStart(2, '0'), X(k - HALF), X(-EDGE - 1.25)); }
+  g.textAlign = 'left'; g.font = '600 30px "Kode Mono", monospace'; g.fillStyle = 'rgba(160,190,240,.42)';
+  g.fillText('PLANE 0 · 32 × 32 · 1,024 BITS', X(-EDGE - .6), X(EDGE + 1.5));
+  g.textAlign = 'right'; g.fillText('SENSE ⟶ AMP', X(EDGE + .6), X(EDGE + 1.5));
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+function radialTex(c0) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d');
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, c0); gr.addColorStop(.25, c0.replace(/[\d.]+\)$/, '.5)')); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+function buildScene() {
+  scene = new THREE.Scene();
+  camera = new THREE.PerspectiveCamera(30, 1, 1, 400);
+  scene.add(new THREE.AmbientLight(0x8090b0, 0.55));
+  const key = new THREE.DirectionalLight(0xfff2e0, 2.1); key.position.set(-14, 30, 18); scene.add(key);
+  const rim = new THREE.DirectionalLight(0x6f8dff, 1.3); rim.position.set(20, 10, -30); scene.add(rim);
+  // board
+  const board = new THREE.Mesh(new THREE.PlaneGeometry(44, 44), new THREE.MeshStandardMaterial({ map: boardTexture(), roughness: .85, metalness: 0, transparent: true, depthWrite: false }));
+  board.rotation.x = -Math.PI / 2; board.position.y = -.42; scene.add(board);
+  // cores
+  const ringMat = new THREE.MeshStandardMaterial({ color: 0x2c2e36, roughness: .48, metalness: .18 });
+  cores = new THREE.InstancedMesh(ringGeometry(), ringMat, NC);
+  halos = new THREE.InstancedMesh(new THREE.TorusGeometry(.3, .026, 6, 36), new THREE.MeshBasicMaterial({ blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, toneMapped: false }), NC);
+  errs = new THREE.InstancedMesh(new THREE.TorusGeometry(.42, .03, 6, 36), new THREE.MeshBasicMaterial({ color: CERR, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, toneMapped: false }), NC);
+  const up = new THREE.Vector3(0, 1, 0), m = new THREE.Matrix4(), q = new THREE.Quaternion(), s1 = new THREE.Vector3(1, 1, 1);
+  const qt = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2);
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+    const c = i * N + j, ax = ((i + j) % 2 ? new THREE.Vector3(1, 0, -1) : new THREE.Vector3(1, 0, 1)).normalize();
+    q.setFromUnitVectors(up, ax); m.compose(pos(i, j), q, s1); cores.setMatrixAt(c, m);
+    const qh = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), ax);
+    m.compose(pos(i, j), qh, s1); halos.setMatrixAt(c, m); errs.setMatrixAt(c, m.clone().scale(new THREE.Vector3(0, 0, 0)));
+    halos.setColorAt(c, new THREE.Color(0, 0, 0));
+  }
+  scene.add(cores, halos, errs);
+  // wires
+  const cu = new THREE.MeshStandardMaterial({ color: 0x8a5a30, roughness: .38, metalness: .55 });
+  const XL = [], YL = [], IL = [];
+  for (let k = 0; k < N; k++) {
+    XL.push([new THREE.Vector3(-EDGE, .035, k - HALF), new THREE.Vector3(EDGE, .035, k - HALF)]);
+    YL.push([new THREE.Vector3(k - HALF, -.035, -EDGE), new THREE.Vector3(k - HALF, -.035, EDGE)]);
+    IL.push([new THREE.Vector3(k - HALF + .07, .0, -EDGE), new THREE.Vector3(k - HALF + .07, .0, EDGE)]);
+  }
+  scene.add(lineMesh(XL, .016, cu), lineMesh(YL, .016, cu));
+  inhMesh = lineMesh(IL, .011, new THREE.MeshStandardMaterial({ color: 0x5b4a6a, roughness: .5, metalness: .4 })); scene.add(inhMesh);
+  const glowMat = () => new THREE.MeshBasicMaterial({ blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, toneMapped: false });
+  xGlow = lineMesh(XL, .065, glowMat()); yGlow = lineMesh(YL, .065, glowMat());
+  for (let k = 0; k < N; k++) { xGlow.setColorAt(k, new THREE.Color(0, 0, 0)); yGlow.setColorAt(k, new THREE.Color(0, 0, 0)); }
+  scene.add(xGlow, yGlow);
+  inhGlow = lineMesh(IL, .035, glowMat()); inhGlow.material.color.set(0x000000); scene.add(inhGlow);
+  const sm = new THREE.MeshStandardMaterial({ color: 0x5d6b3a, roughness: .45, metalness: .45 });
+  senseDiag = new THREE.Group(); senseStraight = new THREE.Group();
+  const sd = lineMesh(senseSegments('diag'), .011, sm), sdg = lineMesh(senseSegments('diag'), .024, glowMat()); sdg.material.color.set(0);
+  const ss = lineMesh(senseSegments('straight'), .011, sm), ssg = lineMesh(senseSegments('straight'), .024, glowMat()); ssg.material.color.set(0);
+  senseDiag.add(sd, sdg); senseStraight.add(ss, ssg); senseDiag.userData.glow = sdg; senseStraight.userData.glow = ssg;
+  scene.add(senseDiag, senseStraight); senseStraight.visible = false;
+  // beads and flashes
+  const beadTex = radialTex('rgba(255,210,255,1)'), flashTex = radialTex('rgba(255,255,255,1)');
+  for (let k = 0; k < 24; k++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: beadTex, color: CX, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, toneMapped: false })); sp.visible = false; sp.scale.setScalar(.9); scene.add(sp); beadPool.push(sp); }
+  for (let k = 0; k < 12; k++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: flashTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, toneMapped: false })); sp.visible = false; scene.add(sp); flashPool.push(sp); }
+  if (!LITE) {
+    composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), .95, .42, .12); composer.addPass(bloom);
+    composer.addPass(new OutputPass());
+  }
+}
+
+// camera fit: whole frame visible, caption room at top-left
+const view = { w: 1, h: 1 };
+function fitCamera() {
+  const st = $('stage'), w = st.clientWidth, h = st.clientHeight; view.w = w; view.h = h;
+  const phone = w < 761;
+  camera.aspect = w / h; camera.fov = phone ? 34 : 28;
+  const elev = (phone ? 62 : 54) * Math.PI / 180, tgtP = new THREE.Vector3(0, 0, phone ? 1.2 : .6);
+  const corners = []; for (const x of [-EDGE - 1.2, EDGE + 1.2]) for (const z of [-EDGE - 1.6, EDGE + 2.0]) corners.push(new THREE.Vector3(x, -.4, z));
+  const cap = $('cap'), capB = (cap.offsetTop + cap.offsetHeight + 4) / h, side = phone ? 0.02 : 0.04, bot = 0.02;
+  const place = (top) => {
+    camera.clearViewOffset();
+    let lo = 20, hi = 300;
+    for (let it = 0; it < 40; it++) {
+      const d = (lo + hi) / 2;
+      camera.position.set(tgtP.x, tgtP.y + d * Math.sin(elev), tgtP.z + d * Math.cos(elev)); camera.lookAt(tgtP); camera.updateMatrixWorld(); camera.updateProjectionMatrix();
+      let ok = true, y0 = 1, y1 = 0;      // fits across, and its height fits the band (it is shifted into the band below)
+      for (const p of corners) { const v = p.clone().project(camera); const sx = (v.x + 1) / 2, sy = (1 - v.y) / 2; if (sx < side || sx > 1 - side) ok = false; y0 = Math.min(y0, sy); y1 = Math.max(y1, sy); }
+      if (y1 - y0 > 1 - bot - top) ok = false;
+      if (ok) hi = d; else lo = d;
+    }
+    // centre the frame vertically inside the free band
+    const d = hi; camera.position.set(tgtP.x, tgtP.y + d * Math.sin(elev), tgtP.z + d * Math.cos(elev)); camera.lookAt(tgtP); camera.updateMatrixWorld(); camera.updateProjectionMatrix();
+    let ymin = 1, ymax = 0; for (const p of corners) { const v = p.clone().project(camera); const sy = (1 - v.y) / 2; ymin = Math.min(ymin, sy); ymax = Math.max(ymax, sy); }
+    const shift = (phone ? top - ymin : (top + (1 - bot)) / 2 - (ymin + ymax) / 2) * h;
+    camera.setViewOffset(w, h, 0, -shift, w, h); camera.updateProjectionMatrix();
+    return shift;
+  };
+  const xmax = () => Math.max(...corners.map((p) => (p.clone().project(camera).x + 1) / 2 * w));
+  // does the frame's outline run under the caption or the legend?
+  const hits = () => {
+    const boxes = [cap, $('legend')].filter((e) => e.offsetWidth).map((e) => [e.offsetLeft - 6, e.offsetTop - 6, e.offsetLeft + e.offsetWidth + 6, e.offsetTop + e.offsetHeight + 6]);
+    const P = corners.map((p) => { const v = p.clone().project(camera); return [(v.x + 1) / 2 * w, (1 - v.y) / 2 * h]; });
+    for (const [a, b] of [[0, 2], [0, 1], [2, 3], [1, 3]]) for (let k = 0; k <= 16; k++) {
+      const x = P[a][0] + (P[b][0] - P[a][0]) * k / 16, y = P[a][1] + (P[b][1] - P[a][1]) * k / 16;
+      for (const r of boxes) if (x > r[0] && x < r[2] && y > r[1] && y < r[3]) return true;
+    }
+    return false;
+  };
+  if (phone) place(Math.min(0.4, capB));
+  else {
+    const shift = place(h < 560 ? 0.12 : 0.10);
+    if (hits()) {      // narrow screens: slide the frame right, clear of the caption, before shrinking it under the caption
+      let done = false;
+      for (let dx = 8; dx <= 0.3 * w && !done; dx += 8) {
+        camera.setViewOffset(w, h, -dx, -shift, w, h); camera.updateProjectionMatrix();
+        if (xmax() > w * (1 - side * 0.5)) break;
+        done = !hits();
+      }
+      if (!done) place(Math.min(0.4, capB + 0.01));
+    }
+  }
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  renderer.setPixelRatio(dpr); renderer.setSize(w, h, false);
+  if (composer) { composer.setPixelRatio(dpr); composer.setSize(w, h); }
+}
+function project(i, j) { const v = pos(i, j).project(camera); const r = $('gl').getBoundingClientRect(); return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height }; }
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane0 = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hitP = new THREE.Vector3();
+function pick(cx, cy) {
+  const r = $('gl').getBoundingClientRect(); ndc.set((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ndc, camera); if (!ray.ray.intersectPlane(plane0, hitP)) return -1;
+  const j = Math.round(hitP.x + HALF), i = Math.round(hitP.z + HALF);
+  if (i < 0 || j < 0 || i >= N || j >= N) return -1;
+  if (Math.abs(hitP.x + HALF - j) > .48 || Math.abs(hitP.z + HALF - i) > .48) return -1;
+  return (i * N + j) | 0;
+}
+
+// ---------------------------------------------------------------- per-frame visuals
+const tmpC = new THREE.Color(), xI = new Float32Array(N), yI = new Float32Array(N);
+const bump = (u, a, b) => { if (u <= a || u >= b) return 0; const x = (u - a) / (b - a); return Math.sin(Math.PI * x) ** 0.7; };
+function haloColor(x, out) {
+  const f = Math.max(0, Math.min(1, (x + 1) / 2)), b = 0.035 + 0.965 * Math.pow(f, 1.8);
+  return out.setRGB(0.10 + (C1.r - 0.10) * f, 0.16 + (C1.g - 0.16) * f, 0.34 + (C1.b - 0.34) * f).multiplyScalar(b * 1.35);
+}
+let haloDirty = true, errDirty = true;
+function updateVisual(dt) {
+  // events
+  xI.fill(0); yI.fill(0); let inh = 0, sen = 0, nb = 0, nf = 0;
+  for (const p of beadPool) p.visible = false; for (const p of flashPool) p.visible = false;
+  for (let k = S.events.length - 1; k >= 0; k--) {
+    const ev = S.events[k], u = (S.t - ev.t0) / ev.dur;
+    if (u < 0) continue;
+    if (u >= 0.30) applyEvent(ev, 1);
+    if (u >= 0.74) applyEvent(ev, 2);
+    if (u >= 1) { S.events.splice(k, 1); continue; }
+    const er = bump(u, .06, .40), ew = bump(u, .46, .80);
+    const e = Math.max(er, ew); xI[ev.i] = Math.max(xI[ev.i], e * ev.gx); yI[ev.j] = Math.max(yI[ev.j], e * ev.gy);
+    if (ev.res.inhibit) inh = Math.max(inh, ew * ev.gi);
+    sen += er * Math.min(1.6, Math.abs(ev.res.vs) / 0.1);
+    if (nf < flashPool.length && (er > 0 || ew > 0)) {
+      const sp = flashPool[nf++], p = pos(ev.i, ev.j); sp.position.copy(p); sp.position.y += .05;
+      const s = (er * (ev.res.before > 0 ? 1 : .55) + ew * (ev.res.wbit ? 1 : .4)); sp.scale.setScalar(.5 + 1.6 * s); sp.material.opacity = Math.min(1, s);
+      sp.material.color.copy(er > 0 ? (ev.res.before > 0 ? C1 : CX) : (ev.res.wbit ? C1 : CI)); sp.visible = true;
+    }
+    if (ev.beads && nb + 2 <= beadPool.length) {
+      for (const [e, a, b] of [[er, .06, .40], [ew, .46, .80]]) if (e > 0 && nb + 2 <= beadPool.length) {
+        const f = (u - a) / (b - a), bx = beadPool[nb++], by = beadPool[nb++];
+        bx.position.set(-EDGE + f * 2 * EDGE, .05, ev.i - HALF); by.position.set(ev.j - HALF, .0, -EDGE + f * 2 * EDGE);
+        for (const sp of [bx, by]) { sp.visible = true; sp.material.opacity = Math.min(1, e * 1.4); }
+      }
+    }
+  }
+  if (S.hover >= 0 && !S.dragging && !S.opening) { const hi = S.hover / N | 0, hj = S.hover % N; xI[hi] = Math.max(xI[hi], .16); yI[hj] = Math.max(yI[hj], .16); }
+  for (let k = 0; k < N; k++) { xGlow.setColorAt(k, tmpC.copy(CX).multiplyScalar(Math.min(1.6, xI[k]) * 1.5)); yGlow.setColorAt(k, tmpC.copy(CX).multiplyScalar(Math.min(1.6, yI[k]) * 1.5)); }
+  xGlow.instanceColor.needsUpdate = yGlow.instanceColor.needsUpdate = true;
+  inhGlow.material.color.copy(CI).multiplyScalar(Math.min(1.2, inh) * 0.9);
+  const sg = (S.sense === 'diag' ? senseDiag : senseStraight).userData.glow; sg.material.color.copy(CS).multiplyScalar(Math.min(1.5, sen) * 0.1);
+  // halos
+  const a = STATIC ? 1 : 1 - Math.exp(-dt / 0.05);
+  let moved = false;
+  for (let c = 0; c < NC; c++) { const d = tgt[c] - disp[c]; if (Math.abs(d) > 1e-4) { disp[c] += d * a; moved = true; } else if (d !== 0) { disp[c] = tgt[c]; moved = true; } }
+  if (moved || haloDirty) { for (let c = 0; c < NC; c++) halos.setColorAt(c, haloColor(disp[c], tmpC)); halos.instanceColor.needsUpdate = true; haloDirty = false; }
+  if (errDirty) {
+    const m = new THREE.Matrix4(), z = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
+    for (let c = 0; c < NC; c++) { halos.getMatrixAt(c, m); m.decompose(z, q, sc); sc.setScalar(S.err[c] ? 1 : 0); m.compose(z, q, sc); errs.setMatrixAt(c, m); }
+    errs.instanceMatrix.needsUpdate = true; errDirty = false;
+  }
+}
+
+// ---------------------------------------------------------------- scope (SVG)
+const SVGNS = 'http://www.w3.org/2000/svg';
+const el = (tag, at, parent) => { const e = document.createElementNS(SVGNS, tag); for (const k in at) e.setAttribute(k, at[k]); if (parent) parent.appendChild(e); return e; };
+let scopeEv = null;
+const fmtV = (v) => { const mv = v * 1000; return (Math.abs(mv) >= 100 ? mv.toFixed(0) : mv.toFixed(1)) + ' mV'; };
+function niceRange(v) { for (const r of [0.15, 0.3, 0.6, 1.2, 2.4, 4.8]) if (v <= r) return r; return 9.6; }
+function scopeDraw(ev) {
+  scopeEv = ev || scopeEv; const svg = $('scope'); const W = Math.max(200, svg.clientWidth), H = Math.max(80, svg.clientHeight);
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.textContent = '';
+  const L = 40, Rm = 8, T = 18, B = 18, NS = E.NS, DT = E.DT, gap = 0.25e-6, tw = 2 * NS * DT + gap;
+  const X = (t) => L + (W - L - Rm) * t / tw, iTop = T, iH = Math.min(34, (H - T - B) * .22), vTop = T + iH + 10, vH = H - B - vTop;
+  const g = el('g', {}, svg);
+  // lanes
+  el('rect', { x: L, y: vTop, width: W - L - Rm, height: vH, fill: 'rgba(120,160,255,.03)', stroke: 'rgba(150,190,255,.12)' }, g);
+  const res = scopeEv && scopeEv.res;
+  let vmax = 0.15; if (res && res.wr) { for (let s = 0; s < NS; s++) { vmax = Math.max(vmax, Math.abs(res.wr[s])); } }
+  vmax = niceRange(vmax * 1.08); const Y = (v) => vTop + vH * (1 - (v + vmax * .35) / (vmax * 1.35));
+  for (const v of [0, vmax / 2, vmax]) { el('line', { x1: L, x2: W - Rm, y1: Y(v), y2: Y(v), stroke: v === 0 ? 'rgba(150,190,255,.3)' : 'rgba(150,190,255,.10)' }, g); el('text', { x: L - 5, y: Y(v) + 3.5, 'text-anchor': 'end' }, g).textContent = v === 0 ? '0' : (v * 1000).toFixed(0); }
+  el('text', { x: L + 4, y: Y(vmax) + 12 }, g).textContent = 'mV';
+  for (let us = 0; us <= 4; us++) { const t = us * 1e-6 + (us >= 2.2 ? gap : 0); }
+  const phases = [['READ', 0], ['WRITE', NS * DT + gap]];
+  for (const [nm, t0] of phases) {
+    for (let us = 0; us <= 2; us++) { const x = X(t0 + us * 1e-6); el('line', { x1: x, x2: x, y1: vTop + vH, y2: vTop + vH + 4, stroke: 'rgba(150,190,255,.35)' }, g); el('text', { x, y: H - 3, 'text-anchor': 'middle' }, g).textContent = us + ' µs'; }
+    el('text', { x: X(t0) + 2, y: 11, class: 'big', fill: nm === 'READ' ? '#c6ff4a' : '#b9a3ff' }, g).textContent = nm;
+  }
+  // threshold + strobe
+  const ts = E.STROBE * DT;
+  el('line', { x1: X(0), x2: X(NS * DT), y1: Y(E.VTH), y2: Y(E.VTH), stroke: 'rgba(198,255,74,.45)', 'stroke-dasharray': '4 4' }, g);
+  el('text', { x: X(NS * DT) - 3, y: Y(E.VTH) - 4, 'text-anchor': 'end', fill: 'rgba(198,255,74,.75)' }, g).textContent = 'threshold';
+  el('line', { x1: X(ts), x2: X(ts), y1: vTop, y2: vTop + vH, stroke: 'rgba(198,255,74,.45)', 'stroke-dasharray': '2 3' }, g);
+  el('text', { x: X(ts) + 4, y: vTop + 10, fill: 'rgba(198,255,74,.75)' }, g).textContent = 'strobe';
+  if (!res) return;
+  // clip for sweep
+  const clip = el('clipPath', { id: 'sweep' }, el('defs', {}, svg)); scopeDraw.rect = el('rect', { x: 0, y: 0, width: W, height: H }, clip); scopeDraw.W = W; scopeDraw.X = X; scopeDraw.tw = tw;
+  const gg = el('g', { 'clip-path': 'url(#sweep)' }, svg);
+  // current lanes
+  const I = res.I, cur = (t, amp) => amp * E.pshape(t);
+  const ampR = -I, ampW = res.wrote ? (res.inhibit ? I / 2 : I) : 0, imax = 1.45;
+  let d = ''; for (let s = 0; s < NS; s++) d += (s ? 'L' : 'M') + X(s * DT).toFixed(1) + ' ' + (iTop + iH / 2 - cur(s * DT, ampR) / imax * iH / 2).toFixed(1);
+  for (let s = 0; s < NS; s++) d += 'L' + X(NS * DT + gap + s * DT).toFixed(1) + ' ' + (iTop + iH / 2 - cur(s * DT, ampW) / imax * iH / 2).toFixed(1);
+  el('path', { d, fill: 'none', stroke: '#e04cff', 'stroke-width': 1.6, opacity: .9 }, gg);
+  el('text', { x: W - Rm, y: iTop + 4, 'text-anchor': 'end', fill: '#d9a6ff' }, gg).textContent = 'current in the ring';
+  const path = (arr, t0) => { let p = ''; for (let s = 0; s < NS; s++) p += (s ? 'L' : 'M') + X(t0 + s * DT).toFixed(1) + ' ' + Y(Math.max(-vmax * .35, Math.min(vmax, arr[s]))).toFixed(1); return p; };
+  el('path', { d: path(res.wr, 0), fill: 'none', stroke: '#c6ff4a', 'stroke-width': 2, 'stroke-linejoin': 'round' }, gg);
+  if (res.ww) el('path', { d: path(res.ww, NS * DT + gap), fill: 'none', stroke: 'rgba(198,255,74,.55)', 'stroke-width': 1.5 }, gg);
+  el('circle', { cx: X(ts), cy: Y(Math.max(-vmax * .35, Math.min(vmax, res.vs))), r: 4.5, fill: res.bit ? '#c6ff4a' : '#04060d', stroke: '#c6ff4a', 'stroke-width': 2 }, gg);
+  const r = $('scoperead'); const bad = res.op === 'read' && res.bit !== res.want;
+  const ring = `ring ${res.i},${res.j}`;
+  r.textContent = res.op === 'read' ? `Read ${ring} · ${fmtV(res.vs)} at strobe → ${res.bit}${res.wrote ? ' · written back' : ' · left at 0'}`
+    : `Write ${res.wbit} to ${ring} · it held ${res.bit} (${fmtV(res.vs)})${res.inhibit ? ' · inhibit on' : ''}`;
+  r.className = 'read' + (res.bit ? ' b1' : '') + (bad ? ' bad' : '');
+  scopeSweep(STATIC ? 1 : 0);
+}
+function scopeSweep(f) { if (!scopeDraw.rect) return; scopeDraw.rect.setAttribute('width', (f >= 1 ? scopeDraw.W : scopeDraw.X(f * scopeDraw.tw)).toFixed(1)); }
+
+// ---------------------------------------------------------------- hysteresis loop (SVG)
+const LOOP = (() => {    // flux left after one pulse of amplitude a, nominal ring (no spread), from saturated states
+  const p1 = E.makePlane({ n: 1, seed: 1, spread: 0 }), A = [], up = [], dn = [];
+  for (let k = 0; k <= 160; k++) {
+    const a = k * 0.01; A.push(a);
+    p1.x.fill(-1); p1.pulse(0, +a); up.push(p1.mean(0));
+    p1.x.fill(+1); p1.pulse(0, -a); dn.push(p1.mean(0));
+  }
+  const onset = A[up.findIndex((v) => v > -0.9)], full = A[up.findIndex((v) => v > 0.5)];
+  return { A, up, dn, onset, full };
+})();
+function loopDraw() {
+  const svg = $('loop'), W = Math.max(160, svg.clientWidth), H = Math.max(80, svg.clientHeight);
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.textContent = '';
+  const L = 30, Rm = 10, T = 8, B = 18, amax = 1.6;
+  const X = (a) => L + (W - L - Rm) * (a + amax) / (2 * amax), Y = (x) => T + (H - T - B) * (1 - (x + 1) / 2);
+  loopDraw.X = X; loopDraw.Y = Y;
+  const g = el('g', {}, svg);
+  // flip zones
+  for (const sg of [1, -1]) { const x0 = X(sg * LOOP.onset), x1 = X(sg * LOOP.full); el('rect', { x: Math.min(x0, x1), y: T, width: Math.abs(x1 - x0), height: H - T - B, fill: 'rgba(224,76,255,.07)' }, g); }
+  el('text', { x: X(LOOP.onset) - 5, y: Y(.3), 'text-anchor': 'end', fill: 'rgba(224,76,255,.75)' }, g).textContent = 'flip zone →';
+  el('line', { x1: L, x2: W - Rm, y1: Y(0), y2: Y(0), stroke: 'rgba(150,190,255,.22)' }, g);
+  el('line', { x1: X(0), x2: X(0), y1: T, y2: H - B, stroke: 'rgba(150,190,255,.22)' }, g);
+  for (const a of [-1.5, -1, -.5, .5, 1, 1.5]) { el('line', { x1: X(a), x2: X(a), y1: H - B, y2: H - B + 4, stroke: 'rgba(150,190,255,.35)' }, g); el('text', { x: X(a), y: H - 3, 'text-anchor': 'middle' }, g).textContent = (a * 1000).toFixed(0); }
+  el('text', { x: W - Rm, y: H - B - 4, 'text-anchor': 'end' }, g).textContent = 'mA';
+  el('text', { x: X(0) + 4, y: Y(1) + 10 }, g).textContent = '1';
+  el('text', { x: X(0) - 9, y: Y(-1) - 3 }, g).textContent = '0';
+  let d = ''; LOOP.A.forEach((a, k) => { d += (k ? 'L' : 'M') + X(a).toFixed(1) + ' ' + Y(LOOP.up[k]).toFixed(1); }); d += `L${X(amax)} ${Y(1)}L${X(0)} ${Y(1)}`;
+  let e = ''; LOOP.A.forEach((a, k) => { e += (k ? 'L' : 'M') + X(-a).toFixed(1) + ' ' + Y(LOOP.dn[k]).toFixed(1); }); e += `L${X(-amax)} ${Y(-1)}L${X(0)} ${Y(-1)}`;
+  el('path', { d, fill: 'none', stroke: '#43ffd0', 'stroke-width': 2 }, g); el('path', { d: e, fill: 'none', stroke: '#43ffd0', 'stroke-width': 2 }, g);
+  loopDraw.marks = el('g', {}, svg);
+  loopMarks();
+}
+function loopMarks() {
+  const g = loopDraw.marks; if (!g) return; g.textContent = '';
+  const X = loopDraw.X, Y = loopDraw.Y, I = S.I, H = $('loop').viewBox.baseVal.height, half = I / 2;
+  const halfHot = half > LOOP.onset, fullWeak = I < LOOP.full;
+  for (const sg of [1, -1]) {
+    el('line', { x1: X(sg * I), x2: X(sg * I), y1: 6, y2: H - 18, stroke: fullWeak ? '#ff8db4' : '#e04cff', 'stroke-width': 2 }, g);
+    el('line', { x1: X(sg * half), x2: X(sg * half), y1: 6, y2: H - 18, stroke: halfHot ? '#ff8db4' : '#e04cff', 'stroke-width': 1.6, 'stroke-dasharray': '4 3' }, g);
+  }
+  el('text', { x: X(I) + 4, y: 20, fill: '#e7c9ff', class: 'big' }, g).textContent = 'I';
+  el('text', { x: X(half) - 4, y: 20, 'text-anchor': 'end', fill: '#e7c9ff', class: 'big' }, g).textContent = 'I/2';
+  const r = S.last; if (r && r.mid !== undefined) {
+    // the selected ring's path in the last cycle
+    const xm = r.mid ? r.mid[0] : r.after, aw = r.inhibit ? r.I / 2 : r.I;
+    const pts = [[0, r.before], [-r.I, r.before], [-r.I, xm], [0, xm]];
+    if (r.wrote) pts.push([aw, xm], [aw, r.after], [0, r.after]);
+    let d = ''; pts.forEach(([a, x], k) => { d += (k ? 'L' : 'M') + X(a).toFixed(1) + ' ' + Y(x).toFixed(1); });
+    el('path', { d, fill: 'none', stroke: '#fff', 'stroke-width': 1.3, 'stroke-dasharray': '3 3', opacity: .75 }, g);
+    el('circle', { cx: X(0), cy: Y(r.before), r: 3.5, fill: '#04060d', stroke: '#fff', 'stroke-width': 1.5 }, g);
+    el('circle', { cx: X(0), cy: Y(r.after), r: 4.5, fill: '#fff' }, g);
+  }
+  const lr = $('loopread');
+  lr.textContent = halfHot ? 'I/2 is inside the flip zone' : fullWeak ? 'I is too weak to flip a ring' : 'I flips · I/2 doesn’t';
+  lr.className = 'read' + (halfHot || fullWeak ? ' bad' : '');
+}
+
+// ---------------------------------------------------------------- controls
+function driveHint() {
+  const mA = Math.round(S.I * 1000), halfHot = S.I / 2 > LOOP.onset;
+  if (S.I < LOOP.full) setHint(S.I < 0.69 ? 'Too little current: even the selected ring only gets part way round its loop. Read all and the ones go missing.' : 'Just below the working range: the selected ring only gets part way round. Go under 690 mA and Read all loses ones.', true);
+  else if (mA <= BAND[1] + 30 && !halfHot) setHint(`Inside Freeman’s working range (${BAND[0]}–${BAND[1]} mA): half the current moves nothing, the full current flips one ring.`);
+  else if (mA < 1070) setHint('Above the working range: I/2 now reaches the flip zone, so every read nibbles at its row and column. The bits still survive, with no margin left.', true);
+  else setHint('Overdriven: every half-current now flips rings part way. Press Read all and the picture is lost.', true);
+}
+function setI(mA, quiet) {
+  S.I = mA / 1000; const inp = $('I'); if (+inp.value !== mA) inp.value = mA;
+  inp.style.setProperty('--lo', ((BAND[0] - 500) / 9).toFixed(2) + '%'); inp.style.setProperty('--hi', ((BAND[1] - 500) / 9).toFixed(2) + '%');
+  const out = $('Iout'); out.textContent = mA + ' mA'; out.classList.toggle('warn', mA < BAND[0] - 30 || mA > BAND[1] + 30);
+  loopMarks(); if (!quiet) driveHint();
+}
+function setTool(t) { S.tool = t; for (const b of document.querySelectorAll('[data-tool]')) b.setAttribute('aria-pressed', b.dataset.tool === t ? 'true' : 'false');
+  if (t === 'read') setHint(S.wb ? 'Tap a ring to read it. Reading always drives it to 0; the write-back cycle puts a 1 back.' : 'Write-back is off: every ring you read is left at 0.', !S.wb);
+  else if (t === 'write0') setHint('Write 0 needs a third wire: the inhibit current cancels half the write so the ring stays at 0.');
+  else setHint('Drag across the rings to write ones.');
+}
+function setWB(v) { S.wb = v; const b = $('wb'); b.setAttribute('aria-pressed', v ? 'true' : 'false'); b.classList.toggle('off', !v); b.querySelector('b').textContent = v ? 'on' : 'off';
+  setHint(v ? 'Write-back on: every read is followed by a write that restores the bit.' : 'Write-back off: reading a ring leaves it at 0. Try Read all.', !v); }
+function setSense(m) { S.sense = m; const b = $('sense'); b.setAttribute('aria-pressed', m === 'diag' ? 'true' : 'false'); b.classList.toggle('off', m !== 'diag'); b.querySelector('b').textContent = m === 'diag' ? 'diagonal' : 'straight';
+  if (senseDiag) { senseDiag.visible = m === 'diag'; senseStraight.visible = m !== 'diag'; }
+  setHint(m === 'diag' ? 'Diagonal sense wire: neighbouring rings are threaded in opposite directions, so their blips cancel.' : 'Straight sense wire: the 62 half-selected rings now add their blips instead of cancelling. Set the drive to 850 mA and Read all.', m !== 'diag'); }
+function clearPlane() {
+  finishOpening(); S.readAll = null; plane = E.makePlane({ n: N, seed: 7 }); S.want.fill(0); S.err.fill(0); S.errN = 0; errDirty = true;
+  S.events.length = 0; stamp.fill(-1); for (let c = 0; c < NC; c++) tgt[c] = -1; if (STATIC) disp.fill(-1);
+  S.log.push(['clear']); setHint('Cleared: every ring back to 0.');
+}
+function startReadAll() { finishOpening(); S.readAll = { k: 0, errs: 0, ones: 0 }; setHint('Reading all 1,024 rings, row by row…'); }
+function stepReadAll(budget) {
+  const ra = S.readAll; if (!ra) return;
+  let n = 0;
+  while (ra.k < NC && n < budget) { const c = ra.k, want = S.want[c], r = act('read', c / N | 0, c % N, { dur: .3, beads: false, quiet: ra.k % 31 !== 30, gx: .8, gy: .1, gi: .2 }); r.want = want; if (r.bit !== want) ra.errs++; ra.ones += r.bit; ra.k++; n++; }
+  if (ra.k >= NC) {
+    S.readAll = null; errDirty = true;
+    const msg = `Read all 1,024 rings: ${ra.ones} ones, ${ra.errs ? ra.errs + ' wrong (ringed in pink)' : 'none wrong'}${S.wb ? '' : ' — and with no write-back, the plane is now blank'}.`;
+    setHint(msg, ra.errs > 0 || !S.wb); scopeDraw(S.events[S.events.length - 1] || null);
+  }
+}
+function share() {
+  const code = encodeBits(S.want), url = location.origin + location.pathname + '#b=' + code;
+  history.replaceState(null, '', '#b=' + code);
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(() => toast('Link copied: it rebuilds this picture'), () => toast('Link is in the address bar'));
+  else toast('Link is in the address bar');
+}
+function touchStart() { S.hasTouched = true; if (S.opening) finishOpening(); }
+function doTool(c) {
+  const i = c / N | 0, j = c % N;
+  act(S.tool, i, j, { dur: S.dragging && S.dragN > 1 ? .55 : .9 });
+  if (S.tool === 'read') errDirty = true;
+}
+function bind() {
+  const st = $('stage');
+  st.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return; const c = pick(e.clientX, e.clientY); touchStart(); if (c < 0) return;
+    S.dragging = true; S.dragN = 1; S.lastCell = c; try { st.setPointerCapture(e.pointerId); } catch (_) {} doTool(c); e.preventDefault();
+  });
+  st.addEventListener('pointermove', (e) => {
+    const c = pick(e.clientX, e.clientY);
+    if (!S.dragging) { S.hover = e.pointerType === 'mouse' ? c : -1; return; }
+    if (c < 0 || c === S.lastCell) return;
+    // walk the cells between last and current (no gaps when dragging fast)
+    const i0 = S.lastCell / N | 0, j0 = S.lastCell % N, i1 = c / N | 0, j1 = c % N, n = Math.max(Math.abs(i1 - i0), Math.abs(j1 - j0));
+    for (let k = 1; k <= n; k++) { const ii = Math.round(i0 + (i1 - i0) * k / n), jj = Math.round(j0 + (j1 - j0) * k / n), cc = ii * N + jj; if (cc !== S.lastCell) { S.dragN++; doTool(cc); S.lastCell = cc; } }
+  });
+  const end = () => { S.dragging = false; };
+  st.addEventListener('pointerup', end); st.addEventListener('pointercancel', end); st.addEventListener('pointerleave', () => { S.hover = -1; });
+  for (const b of document.querySelectorAll('[data-tool]')) b.addEventListener('click', () => { touchStart(); setTool(b.dataset.tool); });
+  $('wb').addEventListener('click', () => { touchStart(); setWB(!S.wb); });
+  $('sense').addEventListener('click', () => { touchStart(); setSense(S.sense === 'diag' ? 'straight' : 'diag'); });
+  $('readall').addEventListener('click', () => { touchStart(); startReadAll(); });
+  $('clear').addEventListener('click', () => { touchStart(); clearPlane(); });
+  $('share').addEventListener('click', () => { touchStart(); share(); });
+  $('I').addEventListener('input', (e) => { touchStart(); setI(+e.target.value); });
+  $('whatclose').addEventListener('click', () => { $('what').open = false; });
+  $('what').addEventListener('toggle', () => { $('what').querySelector('summary').setAttribute('aria-expanded', $('what').open ? 'true' : 'false'); });
+  new ResizeObserver(() => { if (glOK) fitCamera(); scopeDraw(); loopDraw(); render(); }).observe($('stage'));
+  new ResizeObserver(() => { scopeDraw(); loopDraw(); }).observe($('bench'));
+}
+
+// ---------------------------------------------------------------- loop
+function render() { if (!glOK) return; if (composer) composer.render(); else renderer.render(scene, camera); }
+function frame(dt) {
+  S.t += dt; S.frame++;
+  stepOpening();
+  if (S.readAll) stepReadAll(STATIC ? NC : 8);
+  if (glOK) updateVisual(dt);
+  if (scopeEv && !STATIC) scopeSweep(Math.min(1, (S.t - scopeEv.t0) / (scopeEv.dur * 0.86)));
+}
+let lastT = 0;
+function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = lastT ? Math.min(0.1, (now - lastT) / 1000) : 1 / 60; lastT = now;
+  frame(dt); render();
+}
+
+async function init() {
+  try { await Promise.race([Promise.all(['600 26px "Kode Mono"', '700 26px Tektur', '500 15px "Funnel Sans"'].map((f) => document.fonts.load(f))), new Promise((r) => setTimeout(r, 2500))]); } catch (e) {}
+  if (glOK) { try { buildScene(); fitCamera(); } catch (e) { console.error(e); glOK = false; document.documentElement.classList.add('nogl'); } }
+  bind(); setI(810, true); loopDraw(); scopeDraw();
+  if (STATIC) {
+    writePictureInstant(PIC);
+    // the showcase: a read of a lit ring, frozen mid-pulse (fixed) or finished (reduced motion)
+    const c = 6 * N + 2;
+    act('read', c / N | 0, c % N, { dur: 2.4 });
+    if (RM && !FIXED) S.events.length = 0;
+    if (FIXED) { const ev = S.events[S.events.length - 1]; ev.t0 = S.t - 0.2 * ev.dur; ev.done = 0; applyEvent(ev, 0); }
+    setHint(RM ? 'Drag across the rings to write; switch to Read to read them back.' : 'Reading ring 6,2: both half-currents meet, it flips to 0 and the sense wire sees the pulse.');
+  } else startOpening();
+  S.ready = true;
+  window.coreplane = {
+    state: () => ({ ready: true, frame: S.frame, t: S.t, I: Math.round(S.I * 1000), tool: S.tool, sense: S.sense, writeBack: S.wb, ops: plane.ops,
+      want: Array.from(S.want).join(''), errors: S.errN, opening: S.opening ? S.opening.list.length - S.opening.k : 0, readAll: S.readAll ? S.readAll.k : null,
+      events: S.events.length, hint: S.hint, gl: glOK, bloom: !!composer, last: S.last ? { op: S.last.op, i: S.last.i, j: S.last.j, bit: S.last.bit, vs: S.last.vs, wbit: S.last.wbit, before: S.last.before, after: S.last.after } : null,
+      loop: { onset: LOOP.onset, full: LOOP.full } }),
+    means: () => Array.from(plane.means()),
+    disp: () => Array.from(disp),
+    log: () => S.log.slice(),
+    act: (op, i, j) => { touchStart(); const r = act(op, i, j); return { bit: r.bit, vs: r.vs }; },
+    setI: (mA) => { touchStart(); setI(mA); }, setTool, setWB, setSense, clear: () => { touchStart(); clearPlane(); }, readAll: () => { touchStart(); startReadAll(); }, finish: () => finishOpening(),
+    project, pick, encode: () => encodeBits(S.want),
+  };
+  if (FIXED) {
+    window.__frame = 0; window.__state = window.coreplane.state();
+    window.step = (n = 1) => { for (let k = 0; k < n; k++) { frame(1 / 60); window.__frame++; } render(); window.__state = window.coreplane.state(); return window.__state; };
+    updateVisual(0); render();
+  } else requestAnimationFrame(tick);
+}
+init();
+
+</script>
+</body>
+</html>

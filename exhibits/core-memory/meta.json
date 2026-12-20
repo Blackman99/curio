@@ -1,0 +1,11 @@
+{
+ "slug": "core-memory",
+ "title": "Core Plane",
+ "no": "083",
+ "date": "2026-12-21",
+ "kind": "Core memory · coincident current",
+ "blurb": "A 32 × 32 plane of ferrite rings, one bit each, as in MIT's Whirlwind of 1953. Drag to write: a row current and a column current, each half enough, flip only the ring where they meet. Read bits back off the sense wire, then overdrive the current or thread the wire straight and watch them vanish. Every ring is fitted to Freeman's 1954 measurements.",
+ "color": "#43ffd0",
+ "exhibit": "corePlane",
+ "lane": "3d"
+}
