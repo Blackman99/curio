@@ -1,0 +1,11 @@
+{
+ "slug": "shadow-illusion",
+ "title": "Illusion Lab",
+ "no": "084",
+ "date": "2026-12-22",
+ "kind": "Perception · three illusions",
+ "blurb": "Three famous illusions rebuilt from scratch and taken apart by hand. Lift tile B out of the shadow and set it beside A: the same grey. Count the red pixels in a plate of red strawberries: there are none. Then bend the streets of the Hermann grid and watch its grey ghosts vanish, though the textbook retina model says they should stay.",
+ "color": "#7a2fd0",
+ "exhibit": "illusionLab",
+ "lane": "web"
+}

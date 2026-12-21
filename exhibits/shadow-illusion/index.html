@@ -1,0 +1,1364 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Illusion Lab · Curio No. 084</title>
+<meta name="description" content="Three famous illusions rebuilt from scratch: a checker shadow whose two tiles are the same grey, strawberries with no red pixels, and a grid whose ghosts vanish when the streets bend.">
+<meta property="og:title" content="Illusion Lab · Curio No. 084">
+<meta property="og:description" content="Pull three famous illusions apart with your own hands: the same grey in sun and shade, strawberries without a red pixel, and the Hermann grid's ghosts.">
+<meta property="og:image" content="https://blackman99.github.io/curio/shadow-illusion/og.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Illusion Lab · Curio No. 084">
+<meta name="twitter:description" content="Pull three famous illusions apart with your own hands: the same grey in sun and shade, strawberries without a red pixel, and the Hermann grid's ghosts.">
+<meta name="twitter:image" content="https://blackman99.github.io/curio/shadow-illusion/og.png">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;700&family=Crimson+Pro:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Noto+Serif+Display:ital,wght@0,500;0,700;0,800;1,500;1,700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper: #fcf9ef; --ink: #17140f; --mute: #5d574d; --rule: #d9d2c2; --spot: #7a2fd0; --spot-ink: #5a1fa3; --wash: #f1ebdc;
+  --serif: 'Crimson Pro', 'Iowan Old Style', Georgia, serif; --disp: 'Noto Serif Display', 'Crimson Pro', Georgia, serif;
+  --ui: 'Commissioner', 'Helvetica Neue', Arial, sans-serif;
+  --col: 34%;
+}
+* { box-sizing: border-box; }
+html { background: var(--paper); }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--serif); font-size: 21px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+button, input, select { font-family: var(--ui); }
+.mast { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 14px clamp(16px, 3vw, 40px); font: 500 13px/1.2 var(--ui); letter-spacing: .06em; text-transform: uppercase; border-bottom: 1px solid var(--ink); position: relative; z-index: 6; background: var(--paper); }
+.mast a { text-decoration: none; }
+.mast a:hover { color: var(--spot); }
+.mast .no { color: var(--mute); }
+
+/* chapters: text column on the left, a sticky figure on the right */
+.chap { position: relative; display: grid; grid-template-columns: var(--col) 1fr; }
+.chap + .chap { border-top: 1px solid var(--rule); }
+.stage { grid-column: 2; grid-row: 1; position: sticky; top: 0; height: 100vh; height: 100svh; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 18px clamp(16px, 2.4vw, 40px) 14px 8px; z-index: 2; }
+.steps { grid-column: 1; grid-row: 1; padding: 0 clamp(18px, 2.4vw, 44px) 46vh clamp(18px, 3vw, 48px); position: relative; z-index: 3; }
+.card { padding: 30vh 0 0; max-width: 30em; transition: opacity .35s; }
+.card:first-child { padding-top: 64vh; }      /* the figure is pinned before the first heading reaches the reading line */
+.card.dim { opacity: .3; }
+.card h2 { font: 700 clamp(28px, 2.6vw, 40px)/1.08 var(--disp); margin: 0 0 .45em; letter-spacing: -.01em; }
+.card p { margin: 0 0 .8em; }
+.card p.small { font: 400 15px/1.45 var(--ui); color: var(--mute); }
+.kick { font: 600 13px/1.2 var(--ui); letter-spacing: .14em; text-transform: uppercase; color: var(--spot); margin: 0 0 14px; }
+.hero { padding-top: 7vh !important; }
+.hero h1 { font: 800 clamp(46px, 5.1vw, 82px)/.98 var(--disp); letter-spacing: -.02em; margin: 0 0 .32em; }
+.hero h1 em { font-style: italic; font-weight: 700; color: var(--spot); }
+.hero .dek { font: italic 400 clamp(21px, 1.7vw, 25px)/1.38 var(--serif); color: #2c2820; margin: 0 0 1em; }
+.hero .by { font: 500 13px/1.4 var(--ui); letter-spacing: .05em; text-transform: uppercase; color: var(--mute); border-top: 1px solid var(--ink); padding-top: 10px; display: flex; gap: 18px; flex-wrap: wrap; }
+.q { font: 700 clamp(24px, 2.1vw, 32px)/1.15 var(--disp); margin: 1.1em 0 0; }
+.q b { color: var(--spot); }
+
+/* figure */
+.fig { position: relative; margin: 0; width: min(100%, calc((100svh - 150px) * 1.6)); }
+.frame { position: relative; width: 100%; aspect-ratio: 16 / 10; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.frame canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.frame canvas.over { pointer-events: none; }
+.tag { position: absolute; transform: translate(-50%, -50%); font: 700 clamp(15px, 1.5vw, 22px)/1 var(--ui); color: var(--ink); pointer-events: none; text-shadow: 0 0 6px rgba(255,255,255,.0); }
+.tag.onDark { color: #fffdf6; }
+figcaption { font: 400 13.5px/1.45 var(--ui); color: var(--mute); margin-top: 10px; display: flex; justify-content: space-between; gap: 18px; flex-wrap: wrap; }
+figcaption b { color: var(--ink); font-weight: 600; }
+.ctl { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+.btn { appearance: none; border: 1.5px solid var(--ink); background: var(--paper); color: var(--ink); border-radius: 999px; padding: 8px 16px; font: 600 14px/1 var(--ui); cursor: pointer; letter-spacing: .01em; }
+.btn:hover { border-color: var(--spot); color: var(--spot); }
+.btn[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.btn.spot { background: var(--spot); border-color: var(--spot); color: #fff; }
+.btn.spot:hover { background: var(--spot-ink); color: #fff; }
+.rng { display: inline-flex; align-items: center; gap: 10px; font: 500 13px/1 var(--ui); color: var(--mute); }
+.rng input { width: 150px; accent-color: var(--spot); }
+
+/* loupe */
+.loupe { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: 4; opacity: 0; transition: opacity .2s; }
+.loupe.on { opacity: 1; }
+.loupe .ring { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; border: 2px solid var(--ink); box-shadow: 0 0 0 2px rgba(252,249,239,.9); }
+.loupe .chip { position: absolute; left: 24px; top: -64px; background: var(--paper); border: 1.5px solid var(--ink); padding: 6px 9px 6px 6px; display: flex; gap: 8px; align-items: center; white-space: nowrap; box-shadow: 3px 3px 0 rgba(23,20,15,.12); }
+.loupe .sw { width: 34px; height: 34px; border: 1px solid rgba(23,20,15,.25); }
+.loupe .rgb { font: 600 13px/1.25 var(--ui); font-variant-numeric: tabular-nums; }
+.loupe .rgb span { display: block; font-weight: 400; color: var(--mute); font-size: 12px; }
+
+/* curtain */
+.curt { position: absolute; top: 0; bottom: 0; width: 0; z-index: 3; display: none; }
+.curt.on { display: block; }
+.curt::before { content: ''; position: absolute; top: 0; bottom: 0; left: -1px; width: 2px; background: var(--ink); }
+.curt .grip { position: absolute; top: 50%; left: -19px; width: 38px; height: 38px; margin-top: -19px; border-radius: 50%; background: var(--paper); border: 2px solid var(--ink); cursor: ew-resize; pointer-events: auto; display: grid; place-items: center; font: 700 14px/1 var(--ui); touch-action: none; }
+.curt .lab { position: absolute; top: 10px; font: 600 11.5px/1.2 var(--ui); letter-spacing: .08em; text-transform: uppercase; background: var(--paper); padding: 5px 8px; border: 1px solid var(--ink); white-space: nowrap; }
+.curt .lab.l { right: 12px; } .curt .lab.r { left: 12px; }
+
+/* swatches, readouts */
+.chips { display: flex; gap: 6px; flex-wrap: wrap; margin: .3em 0 .8em; }
+.chips i { width: 38px; height: 38px; display: block; border: 1px solid rgba(23,20,15,.2); }
+.stat { font: 600 15px/1.4 var(--ui); font-variant-numeric: tabular-nums; border-left: 3px solid var(--spot); padding: 2px 0 2px 12px; margin: .4em 0 .9em; }
+.stat span { font-weight: 400; color: var(--mute); }
+.match { display: grid; grid-template-columns: 96px 1fr; gap: 14px 16px; align-items: center; margin: .6em 0 .8em; }
+.match .patch { width: 96px; height: 96px; border: 0; }
+.match input { width: 100%; accent-color: var(--spot); }
+.match .out { grid-column: 1 / -1; font: 400 16px/1.45 var(--ui); min-height: 3em; }
+.match .out b { font-weight: 700; }
+
+
+.coda { max-width: 44em; margin: 0 auto; padding: 12vh 24px 10vh; border-top: 1px solid var(--ink); }
+.coda h2 { font: 700 clamp(32px, 3.4vw, 50px)/1.05 var(--disp); margin: 0 0 .5em; }
+details { border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); margin: 1.6em 0; }
+details summary { cursor: pointer; font: 600 15px/1 var(--ui); letter-spacing: .08em; text-transform: uppercase; padding: 16px 0; list-style: none; }
+details summary::before { content: '+ '; color: var(--spot); }
+details[open] summary::before { content: '– '; }
+details .what { font-size: 18px; padding-bottom: 1em; }
+details .what h3 { font: 700 17px/1.3 var(--ui); margin: 1.2em 0 .3em; }
+details .what p, details .what li { margin: 0 0 .6em; }
+.foot { font: 400 13px/1.5 var(--ui); color: var(--mute); }
+.sr { position: absolute; top: 0; left: 0; width: 1px; height: 1px; margin: 0; overflow: hidden; clip: rect(0 0 0 0); }
+.og .mast, .og .steps .card:not(.hero), .og .coda, .og figcaption, .og .ctl { display: none !important; }
+
+@media (max-width: 900px) {
+  body { font-size: 19px; }
+  .chap { display: block; }
+  .stage { position: sticky; top: 0; height: auto; min-height: 0; padding: 8px 10px 6px; background: var(--paper); z-index: 4; border-bottom: 1px solid var(--rule); }
+  .fig { width: 100%; }
+  figcaption { font-size: 12px; margin-top: 5px; gap: 8px; }
+  .ctl { margin-top: 6px; gap: 6px; }
+  .btn { padding: 7px 12px; font-size: 13px; }
+  .rng input { width: 110px; }
+  .steps { padding: 0 18px 40vh; z-index: 1; }
+  .card { padding-top: 42vh; }
+  .card:first-child { padding-top: 34vh; }
+  .card > * { position: relative; }
+  .card { background: none; }
+  .card .box { background: var(--paper); }
+  .hero { padding-top: 22px !important; }
+  .hero h1 { font-size: clamp(38px, 11vw, 52px); }
+  .curt .lab { font-size: 10px; padding: 4px 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+</style>
+</head>
+<body>
+<header class="mast"><a href="../" class="back">← Curio</a><span class="no">Curio · No. 084 · Perception</span></header>
+<main>
+
+<section class="chap" id="ck" data-ch="ck">
+  <div class="stage">
+    <figure class="fig">
+      <div class="frame" id="ckFrame">
+        <canvas id="ckBase" width="1600" height="1000" aria-label="A checkerboard in sunlight with a violet cylinder casting a shadow; tile A sits in the sun, tile B in the shadow"></canvas>
+        <canvas id="ckOver" class="over" width="1600" height="1000"></canvas>
+        <div class="tag" id="tagA">A</div><div class="tag" id="tagB">B</div>
+        <div class="curt" id="ckCurt"><span class="lab l">Light that reaches you</span><span class="lab r">Paint on the board</span><div class="grip" aria-label="Drag the curtain">↔</div></div>
+        <div class="loupe" id="ckLoupe"><div class="ring"></div><div class="chip"><i class="sw"></i><div class="rgb"></div></div></div>
+      </div>
+      <figcaption><span id="ckCap">Fig. 1 · Rendered by this page: a ray-traced board, one light, no retouching.</span><span id="ckRead"></span></figcaption>
+      <div class="ctl">
+        <button class="btn" id="ckLift" aria-pressed="false">Lift B out</button>
+        <button class="btn" id="ckBridge" aria-pressed="false">Bridge</button>
+        <button class="btn" id="ckPaint" aria-pressed="false">Paint view</button>
+      </div>
+    </figure>
+  </div>
+  <div class="steps">
+    <article class="card hero" data-k="0">
+      <p class="kick">Curio · Perception</p>
+      <h1>Your eyes are not <em>light meters</em></h1>
+      <p class="dek">Three famous illusions, rebuilt from scratch so you can pull each one apart with your own hands.</p>
+      <p class="by"><span>Three chapters</span><span>No photographs</span></p>
+      <p class="q">Which square is darker: <b>A</b> or <b>B</b>?</p>
+    </article>
+    <article class="card" data-k="1">
+      <p class="kick">1 · Lightness</p>
+      <h2>A looks dark. B looks light.</h2>
+      <p>Hold the loupe over the board: it reads the exact pixel underneath. A and B send your eye the same light, <b>rgb(142, 142, 142)</b>, to the last bit.</p>
+      <p class="small">On a phone, press and drag on the picture.</p>
+    </article>
+    <article class="card" data-k="2">
+      <h2>Lift B out of the shadow.</h2>
+      <p>As you scroll, tile B slides across the board and settles beside A. Its pixels are copied, not changed. Grab either tile to move it yourself.</p>
+    </article>
+    <article class="card" data-k="3">
+      <h2>Build a bridge.</h2>
+      <p>A strip of that same grey now joins the two tiles. Where it touches A it melts into A; where it touches B it melts into B.</p>
+    </article>
+    <article class="card" data-k="4">
+      <h2>Your brain reports paint, not light.</h2>
+      <p>Every pixel here is the board's paint times the light falling on it. Your visual system runs that sum backwards: it finds the shadow, divides it out and shows you the paint.</p>
+      <p>Right of the curtain, the page does the same division with the light its renderer actually used. B's paint really is the light grey you saw.</p>
+    </article>
+    <article class="card" data-k="5">
+      <h2>How big is your illusion?</h2>
+      <p>Slide until this patch looks like B does on the board. Don't peek at the loupe.</p>
+      <div class="match"><canvas class="patch" id="mPatch" width="96" height="96" aria-label="Your matching patch"></canvas><input type="range" id="mSlide" min="60" max="250" value="120" aria-label="Patch brightness"><div class="out" id="mOut"><button class="btn spot" id="mReveal">Reveal</button></div></div>
+    </article>
+  </div>
+</section>
+
+<section class="chap" id="sb" data-ch="sb">
+  <div class="stage">
+    <figure class="fig">
+      <div class="frame" id="sbFrame">
+        <canvas id="sbBase" width="1600" height="1000" aria-label="A white plate of strawberries seen through a cyan filter"></canvas>
+        <canvas id="sbOver" class="over" width="1600" height="1000"></canvas>
+        <div class="curt" id="sbCurt"><span class="lab l">Pixels</span><span class="lab r">White-balanced</span><div class="grip" aria-label="Drag the curtain">↔</div></div>
+        <div class="loupe" id="sbLoupe"><div class="ring"></div><div class="chip"><i class="sw"></i><div class="rgb"></div></div></div>
+      </div>
+      <figcaption><span>Fig. 2 · Strawberries rendered by this page, then filtered.</span><span id="sbRead"></span></figcaption>
+      <div class="ctl">
+        <label class="rng">Filter <input type="range" id="sbS" min="0" max="100" value="100" aria-label="Cyan filter strength"></label>
+        <button class="btn" id="sbWB" aria-pressed="false">White balance</button>
+      </div>
+    </figure>
+  </div>
+  <div class="steps">
+    <article class="card" data-k="0">
+      <p class="kick">2 · Colour</p>
+      <h2>A plate of strawberries.</h2>
+      <p>Ripe, glossy, red. A white plate on linen, photographed through a sheet of blue-green glass.</p>
+    </article>
+    <article class="card" data-k="1">
+      <h2>There is no red in this picture.</h2>
+      <p>In none of its 1.6 million pixels is red the strongest of the three channels. These swatches are cut straight out of the berries:</p>
+      <div class="chips" id="sbChips"></div>
+      <p class="stat" id="sbStat">Counting…</p>
+    </article>
+    <article class="card" data-k="2">
+      <h2>Take the glass away.</h2>
+      <p>This is the same render before the filter. The filter keeps 3% of each pixel's red light and all of its green and blue, gives every pixel its own brightness back, then halves the colour.</p>
+      <p>Red berries come out grey. Everything that was white or grey comes out cyan.</p>
+    </article>
+    <article class="card" data-k="3">
+      <h2>So why do you see red?</h2>
+      <p>The berries are the only things in the scene that are <i>less</i> cyan than the light. Your colour vision treats the cyan as the lighting, takes the plate as white and corrects every colour by the same amount.</p>
+      <p>Right of the curtain, the page does that correction: stretch each channel so the brightest part of the picture is white and the darkest black. The plate turns white again and the berries turn a dull red.</p>
+    </article>
+    <article class="card" data-k="4">
+      <h2>Find your own threshold.</h2>
+      <p>Drag the filter down and up. Watch when the berries stop looking red to you — the loupe tells you when the pixels do.</p>
+    </article>
+  </div>
+</section>
+
+<section class="chap" id="hg" data-ch="hg">
+  <div class="stage">
+    <figure class="fig">
+      <div class="frame" id="hgFrame">
+        <canvas id="hgBase" width="1600" height="1000" aria-label="A grey bar across a dark-to-light background, then a grid of black squares with white streets"></canvas>
+        <canvas id="hgOver" class="over" width="1600" height="1000"></canvas>
+        <div class="curt" id="hgCurt"><span class="lab l">Picture</span><span class="lab r">Centre–surround model</span><div class="grip" aria-label="Drag the curtain">↔</div></div>
+      </div>
+      <figcaption><span id="hgCap">Fig. 3 · One grey bar on a ramp.</span><span id="hgRead"></span></figcaption>
+      <div class="ctl" id="hgCtl">
+        <label class="rng">Bend <input type="range" id="hgAmp" min="0" max="100" value="0" aria-label="How much the streets bend"></label>
+        <button class="btn" id="hgModel" aria-pressed="false">Retina model</button>
+      </div>
+    </figure>
+  </div>
+  <div class="steps">
+    <article class="card" data-k="0">
+      <p class="kick">3 · Contrast</p>
+      <h2>One grey bar.</h2>
+      <p>The bar across the middle is a single grey from end to end. Over the dark side it looks pale; over the light side, dim.</p>
+    </article>
+    <article class="card" data-k="1">
+      <h2>Flatten the background.</h2>
+      <p>As the ramp evens out to the bar's own grey, the bar evens out with it. Nothing about the bar changed.</p>
+    </article>
+    <article class="card" data-k="2">
+      <h2>The ghosts at the crossings.</h2>
+      <p>Ludimar Hermann's grid, 1870. Grey smudges sit where the white streets cross — except at the crossing you look straight at.</p>
+    </article>
+    <article class="card" data-k="3">
+      <h2>The textbook answer.</h2>
+      <p>For decades the standard explanation was the retina: cells that compare a small centre with the ring around it (Baumgartner, 1960). At a crossing the ring holds more white, so the cell reports darker.</p>
+      <p>Right of the curtain the page runs that model, a difference of Gaussians, over this very grid. Dark spots at every crossing.</p>
+    </article>
+    <article class="card" data-k="4">
+      <h2>Bend the streets.</h2>
+      <p>In 2008 János Geier and colleagues bent the streets into gentle waves. The smudges vanish.</p>
+      <p>The retina model barely notices. It still predicts a dip at every crossing:</p>
+      <p class="stat" id="hgStat">—</p>
+      <p>Whatever makes the ghosts, it cares about straight lines, and that is not something a single ring-shaped cell can see.</p>
+    </article>
+  </div>
+</section>
+
+<section class="coda">
+  <h2>Not broken. Busy.</h2>
+  <p>None of these is a fault. A camera reports light. You report surfaces: the paint under the shadow, the fruit under the coloured lamp, the edges of things. The illusions are the cases where the guess and the meter disagree, and the meter is the one you weren't built to be.</p>
+  <details>
+    <summary>What is this?</summary>
+    <div class="what"><p>Every picture on this page is made by the page, in your browser, from a few hundred lines of arithmetic. None of it is a photograph, so each claim can be checked against the numbers that made it. An independent Python program re-derived them before publishing (66 checks; it also caught 26 of 26 deliberately broken copies of the engine).</p>
+
+<h3>1 · The tile in the shadow</h3>
+<p>The idea is Edward Adelson's checker-shadow illusion (1995); this board, its light and its cylinder are new. A small ray tracer draws a 6×6 board on a table under one light of angular radius 1.8° (so the shadow has a soft edge). Light tiles reflect 3/4 of the light, dark tiles 1/4. On a level surface the direct light adds 2 units and the sky 1, so a dark tile in the light sends 1/4 × 3 and a light tile in full shadow sends 3/4 × 1: the same, exactly, in binary floating point. After the camera's exposure and the sRGB curve both are <b>142</b>. Lit light tiles are 232, shadowed dark tiles 85. Tile edges are box-filtered and silhouettes supersampled 4×4, but every pixel well inside A or B is untouched by that.</p>
+<p>The 'paint' view divides each pixel by the light the renderer actually delivered to that point and relights it by full sun. The loupe reads the canvas pixel under it with <code>getImageData</code>; the lifted tile and the bridge are copies of the same pixels.</p>
+<p>The matching game compares light, not lightness: 'more light' is the ratio of the two greys after undoing the sRGB curve.</p>
+
+<h3>2 · The strawberries</h3>
+<p>Akiyoshi Kitaoka's strawberries (posted 28 February 2017) made this famous; he blended the picture with cyan. These berries are a new 2.5-D render with a different filter: bodies of revolution with achenes in dimples, calyxes, gloss, soft shadows on a plate and linen. The filter, per pixel, in linear light: multiply red by 0.03 (green and blue by 1); scale the pixel so its luminance (0.2126 R + 0.7152 G + 0.0722 B) is what it was; then move each channel halfway toward that luminance. Neither step can make red the largest channel if it was not already. After the filter <b>0</b> of 1,600,000 pixels have red as their strongest channel (before it, 1,343,491).</p>
+<p>The white-balanced side is a textbook correction: for each channel, the darkest 0.2% of pixels become black and the brightest 0.2% white. It uses only the filtered picture. It brings back 242,993 red-dominant pixels. It is a model of the idea behind colour constancy, not a model of the brain.</p>
+
+<h3>3 · Contrast and the Hermann grid</h3>
+<p>The bar is one value, rgb(118, 118, 118), from edge to edge; the ramp runs in even steps of log light. The grid is 94 px squares on a 120 px period; bending moves every street sideways by <i>a</i>·sin(2π·position/120 px), the kind of distortion Geier, Bernáth, Hudák and Séra (2008, <i>Perception</i> 37) used.</p>
+<p>The 'retina model' is a difference of Gaussians on the picture's linear light at half resolution: centre σ = 5 px, surround σ = 15 px, equal weights, the classic centre–surround account (Baumgartner 1960; Spillmann 1994). The page reports the mean response at the 104 crossings against the mean at the street midpoints. Straight: crossings 61% darker. Bent by 7 px: 50% darker. The model's prediction weakens by a fifth; the ghosts, for most people, are gone. That mismatch is the 2008 paper's point.</p>
+
+<h3>What is not real</h3>
+<p>The scenes are idealised: one light, no inter-reflection, no camera noise. The strawberry 'photograph' is a render. The page cannot know what you see; the matching game only records what you set.</p>
+</div>
+  </details>
+  <p class="foot">Curio · No. 084 · Illusion Lab. Every picture on this page is computed by the page itself in your browser; no photographs.</p>
+</section>
+</main>
+<p class="sr" id="live" aria-live="polite"></p>
+<script id="engine">// Illusion Lab engine: everything that produces a number or a pixel. No DOM here, so Node can run it.
+// Units: linear light in [0,1] until enc8(); images are RGBA Uint8ClampedArray, row-major, top row first.
+const IllusionEngine = (() => {
+  'use strict';
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      let t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+  const enc = v => v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055;
+  const dec = c => c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  const enc8 = v => Math.round(255 * enc(clamp01(v)));
+  const DEC8 = new Float64Array(256); for (let i = 0; i < 256; i++) DEC8[i] = dec(i / 255);
+  const smooth = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+  const D2R = Math.PI / 180;
+
+  // =====================================================================================
+  // 1. Checker shadow: a small ray tracer. Board 6x6 tiles of 1 unit on a table, a glazed
+  //    cylinder in sunlight. Light tiles reflect 3/4, dark tiles 1/4; on the board top the
+  //    direct sun gives irradiance 2 and the sky 1, so a dark tile in sun (1/4 * 3) and a light
+  //    tile in full shade (3/4 * 1) send exactly the same light to the eye: 0.75 * EXPOSURE.
+  // =====================================================================================
+  const CK = {
+    W: 1600, H: 1000, N: 6, thick: 0.3,
+    cyl: { x: 1.55, z: -0.5, r: 1.0, h: 2.6 },
+    sunEl: 32, sunAz: 0,            // azimuth 0: the sun sits toward +x, shadows run toward -x
+    sunRad: 1.8,                    // angular radius of the light (deg): a soft-edged shadow
+    rhoLight: 0.75, rhoDark: 0.25,
+    sunTop: 2, sky: 1,              // irradiance on a level surface: direct sun 2, sky 1
+    exposure: 0.36,
+    table: [0.905, 0.874, 0.80],    // albedo; lit, it lands on the page's paper colour
+    side: [0.30, 0.28, 0.26],       // board edge
+    glaze: [0.20, 0.050, 0.62],     // cylinder (violet glaze)
+    cam: { tx: 0.1, ty: 0.45, tz: 0.2, dist: 15.5, yaw: 28, pitch: 40, vfov: 23.5, shiftX: 0.0, shiftY: -0.035 },
+    A: [-1.5, 1.5],                 // tile centres (x, z)
+    B: [-0.5, -0.5],
+  };
+
+  function ckSetup(o = {}) {
+    const c = Object.assign({}, CK, o); c.cam = Object.assign({}, CK.cam, o.cam || {}); c.cyl = Object.assign({}, CK.cyl, o.cyl || {});
+    const el = c.sunEl * D2R, az = c.sunAz * D2R;
+    c.L = [Math.cos(el) * Math.cos(az), Math.sin(el), Math.cos(el) * Math.sin(az)];
+    c.sunE = c.sunTop / c.L[1];      // sun irradiance on a surface facing it
+    // sun-disk sample directions: a Vogel spiral of 48 points + the centre, deterministic
+    const up = [0, 1, 0];
+    let u = cross(c.L, up); u = norm(u); const v = cross(u, c.L);
+    const tr = Math.tan(c.sunRad * D2R), n = 48;
+    c.sunDirs = [];
+    for (let i = 0; i < n; i++) {
+      const r = Math.sqrt((i + 0.5) / n) * tr, a = i * 2.399963229728653;
+      c.sunDirs.push(norm([c.L[0] + r * (Math.cos(a) * u[0] + Math.sin(a) * v[0]), c.L[1] + r * (Math.cos(a) * u[1] + Math.sin(a) * v[1]), c.L[2] + r * (Math.cos(a) * u[2] + Math.sin(a) * v[2])]));
+    }
+    // probe set: rim (8) + centre; if all agree we trust it
+    c.probe = [];
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; c.probe.push(norm([c.L[0] + tr * (Math.cos(a) * u[0] + Math.sin(a) * v[0]), c.L[1] + tr * (Math.cos(a) * u[1] + Math.sin(a) * v[1]), c.L[2] + tr * (Math.cos(a) * u[2] + Math.sin(a) * v[2])])); }
+    c.probe.push(c.L);
+    // camera
+    const cm = c.cam, yaw = cm.yaw * D2R, pit = cm.pitch * D2R;
+    c.eye = [cm.tx + cm.dist * Math.sin(yaw) * Math.cos(pit), cm.ty + cm.dist * Math.sin(pit), cm.tz + cm.dist * Math.cos(yaw) * Math.cos(pit)];
+    c.fwd = norm([cm.tx - c.eye[0], cm.ty - c.eye[1], cm.tz - c.eye[2]]);
+    c.right = norm(cross(c.fwd, up)); c.upv = cross(c.right, c.fwd);
+    c.th = Math.tan(cm.vfov * D2R / 2); c.aspect = c.W / c.H;
+    return c;
+  }
+  function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+  function norm(a) { const l = Math.hypot(a[0], a[1], a[2]); return [a[0] / l, a[1] / l, a[2] / l]; }
+
+  function ckRay(c, px, py) {
+    const x = (2 * px / c.W - 1) * c.th * c.aspect + c.cam.shiftX, y = (1 - 2 * py / c.H) * c.th + c.cam.shiftY;
+    return norm([c.fwd[0] + x * c.right[0] + y * c.upv[0], c.fwd[1] + x * c.right[1] + y * c.upv[1], c.fwd[2] + x * c.right[2] + y * c.upv[2]]);
+  }
+  // nearest hit: returns [t, id, nx, ny, nz]; id 1 table, 2 board top, 3 board side, 4 cylinder side, 5 cylinder cap
+  function ckHit(c, o, d) {
+    let bt = Infinity, id = 0, nx = 0, ny = 0, nz = 0;
+    const H = c.N / 2, T = c.thick;
+    if (d[1] < 0) { const t = (-T - o[1]) / d[1]; if (t > 1e-9) { bt = t; id = 1; nx = 0; ny = 1; nz = 0; } }
+    // board box: slabs
+    {
+      let t0 = -Infinity, t1 = Infinity, ax = -1, sgn = 0;
+      const lo = [-H, -T, -H], hi = [H, 0, H];
+      let ok = true;
+      for (let k = 0; k < 3; k++) {
+        if (Math.abs(d[k]) < 1e-12) { if (o[k] < lo[k] || o[k] > hi[k]) { ok = false; break; } continue; }
+        let ta = (lo[k] - o[k]) / d[k], tb = (hi[k] - o[k]) / d[k], s = -1;
+        if (ta > tb) { const q = ta; ta = tb; tb = q; s = 1; }
+        if (ta > t0) { t0 = ta; ax = k; sgn = s; }
+        if (tb < t1) t1 = tb;
+      }
+      if (ok && t0 <= t1 && t0 > 1e-9 && t0 < bt) {
+        bt = t0; nx = ny = nz = 0;
+        if (ax === 0) nx = sgn; else if (ax === 1) ny = sgn; else nz = sgn;
+        id = (ax === 1 && sgn === 1) ? 2 : 3;
+      }
+    }
+    // cylinder
+    const cy = c.cyl, ox = o[0] - cy.x, oz = o[2] - cy.z;
+    const a = d[0] * d[0] + d[2] * d[2], b = ox * d[0] + oz * d[2], cc = ox * ox + oz * oz - cy.r * cy.r;
+    const disc = b * b - a * cc;
+    if (disc >= 0 && a > 1e-12) {
+      const t = (-b - Math.sqrt(disc)) / a;
+      if (t > 1e-9 && t < bt) { const y = o[1] + t * d[1]; if (y >= 0 && y <= cy.h) { bt = t; id = 4; nx = (ox + t * d[0]) / cy.r; ny = 0; nz = (oz + t * d[2]) / cy.r; } }
+    }
+    if (d[1] < 0) {
+      const t = (cy.h - o[1]) / d[1];
+      if (t > 1e-9 && t < bt) { const x = ox + t * d[0], z = oz + t * d[2]; if (x * x + z * z <= cy.r * cy.r) { bt = t; id = 5; nx = 0; ny = 1; nz = 0; } }
+    }
+    return [bt, id, nx, ny, nz];
+  }
+  // does a ray from p toward the light direction s hit the cylinder or the board?
+  function ckBlocked(c, p, s) {
+    const cy = c.cyl, ox = p[0] - cy.x, oz = p[2] - cy.z;
+    const a = s[0] * s[0] + s[2] * s[2], b = ox * s[0] + oz * s[2], cc = ox * ox + oz * oz - cy.r * cy.r;
+    if (cc > 0) {
+      const disc = b * b - a * cc;
+      if (disc >= 0) { const t = (-b - Math.sqrt(disc)) / a; if (t > 0) { const y = p[1] + t * s[1]; if (y >= 0 && y <= cy.h) return true; } }
+    }
+    if (p[1] < -1e-9) {           // below the board top: the board can shade the table and its own sides
+      const H = c.N / 2, T = c.thick; let t0 = 1e-7, t1 = Infinity;
+      const lo = [-H, -T, -H], hi = [H, 0, H];
+      for (let k = 0; k < 3; k++) {
+        if (Math.abs(s[k]) < 1e-12) { if (p[k] < lo[k] || p[k] > hi[k]) return false; continue; }
+        let ta = (lo[k] - p[k]) / s[k], tb = (hi[k] - p[k]) / s[k];
+        if (ta > tb) { const q = ta; ta = tb; tb = q; }
+        if (ta > t0) t0 = ta; if (tb < t1) t1 = tb;
+      }
+      if (t0 < t1) return true;
+    }
+    return false;
+  }
+  function ckVis(c, p) {
+    // quick reject: the column of shadow behind the cylinder
+    const cy = c.cyl, L = c.L;
+    let maybe = false;
+    if (p[1] < cy.h) {
+      const th = (cy.h - p[1]) / L[1];
+      const ex = p[0] + th * L[0] - cy.x, ez = p[2] + th * L[2] - cy.z, sx = p[0] - cy.x, sz = p[2] - cy.z;
+      const dx = ex - sx, dz = ez - sz, l2 = dx * dx + dz * dz;
+      let t = l2 > 0 ? -(sx * dx + sz * dz) / l2 : 0; t = t < 0 ? 0 : t > 1 ? 1 : t;
+      const qx = sx + t * dx, qz = sz + t * dz;
+      if (qx * qx + qz * qz < (cy.r + 0.35) * (cy.r + 0.35)) maybe = true;
+    }
+    if (!maybe && p[1] < -1e-9) maybe = true;
+    if (!maybe) return 1;
+    let hits = 0;
+    for (const s of c.probe) if (ckBlocked(c, p, s)) hits++;
+    if (hits === 0) return 1;
+    if (hits === c.probe.length) return 0;
+    hits = 0;
+    for (const s of c.sunDirs) if (ckBlocked(c, p, s)) hits++;
+    return 1 - hits / c.sunDirs.length;
+  }
+  // shading of one sample: returns [r,g,b] linear (already exposed) and the albedo/irradiance split
+  function ckShade(c, px, py, out, foot) {
+    const d = ckRay(c, px, py), o = c.eye;
+    const [t, id, nx, ny, nz] = ckHit(c, o, d);
+    if (!id) { out[0] = out[1] = out[2] = 0; out[3] = 0; out[4] = 0; return 0; }
+    const p = [o[0] + t * d[0], o[1] + t * d[1], o[2] + t * d[2]];
+    let alb, E, spec = 0;
+    if (id === 2 || id === 1 || id === 5) {
+      const vis = ckVis(c, p);
+      E = c.sunTop * vis + c.sky;          // level surface: exact sums of small integers
+      if (id === 2) {
+        const hx = p[0] + c.N / 2, hz = p[2] + c.N / 2;
+        let f;
+        if (foot) {
+          const wx = foot[0], wz = foot[1];
+          if (Math.floor(hx - wx / 2) === Math.floor(hx + wx / 2) && Math.floor(hz - wz / 2) === Math.floor(hz + wz / 2)) f = ((Math.floor(hx) + Math.floor(hz)) & 1) ? 0 : 1;
+          else {
+            const fx = 2 * (Math.abs(frac((hx - 0.5 * wx) * 0.5) - 0.5) - Math.abs(frac((hx + 0.5 * wx) * 0.5) - 0.5)) / wx;
+            const fz = 2 * (Math.abs(frac((hz - 0.5 * wz) * 0.5) - 0.5) - Math.abs(frac((hz + 0.5 * wz) * 0.5) - 0.5)) / wz;
+            f = 0.5 + 0.5 * fx * fz;                      // share of light-tile area in the footprint
+          }
+        } else f = ((Math.floor(hx) + Math.floor(hz)) & 1) ? 0 : 1;
+        const a = c.rhoDark + (c.rhoLight - c.rhoDark) * f;
+        alb = [a, a, a];
+      } else if (id === 1) alb = c.table;
+      else { alb = c.glaze; spec = 0.0; }
+    } else {
+      const ndl = nx * c.L[0] + ny * c.L[1] + nz * c.L[2];
+      const vis = ndl > 0 ? ckVis(c, p) : 0;
+      E = c.sunE * Math.max(0, ndl) * vis + c.sky * (0.55 + 0.45 * ny);
+      alb = id === 3 ? c.side : c.glaze;
+      if (id === 4 && ndl > 0) {
+        const h = norm([c.L[0] - d[0], c.L[1] - d[1], c.L[2] - d[2]]);
+        spec = 0.20 * Math.pow(Math.max(0, nx * h[0] + nz * h[2]), 60) * vis;
+      }
+      if (id === 4) {                         // the base sits in a little ambient shadow
+        const ao = 1 - 0.35 * Math.exp(-p[1] / 0.12);
+        E *= ao;
+      }
+    }
+    const k = c.exposure;
+    out[0] = alb[0] * E * k + spec; out[1] = alb[1] * E * k + spec; out[2] = alb[2] * E * k + spec;
+    out[3] = E; out[4] = id;
+    return id;
+  }
+  const frac = x => x - Math.floor(x);
+  // footprint of a pixel on the board plane (y = 0), for the filtered checker
+  function ckFoot(c, px, py) {
+    const P = q => { const d = ckRay(c, q[0], q[1]); const t = -c.eye[1] / d[1]; return [c.eye[0] + t * d[0], c.eye[2] + t * d[2]]; };
+    const p0 = P([px, py]), p1 = P([px + 1, py]), p2 = P([px, py + 1]);
+    return [Math.abs(p1[0] - p0[0]) + Math.abs(p2[0] - p0[0]), Math.abs(p1[1] - p0[1]) + Math.abs(p2[1] - p0[1])];
+  }
+  // Render rows [y0, y1) into img (RGBA, W*H*4) and irr (Float32 W*H, irradiance for the 'paint' view)
+  function ckRender(c, img, irr, alb8, y0 = 0, y1 = c.H) {
+    const W = c.W, s = [0, 0, 0, 0, 0];
+    // object ids on the pixel-corner lattice of these rows
+    const ids = new Uint8Array((W + 1) * (y1 - y0 + 1));
+    for (let y = y0; y <= y1; y++) for (let x = 0; x <= W; x++) ids[(y - y0) * (W + 1) + x] = ckHit(c, c.eye, ckRay(c, x, y))[1];
+    const SS = 4;
+    for (let y = y0; y < y1; y++) {
+      for (let x = 0; x < W; x++) {
+        const r0 = (y - y0) * (W + 1) + x;
+        const a = ids[r0], same = a === ids[r0 + 1] && a === ids[r0 + W + 1] && a === ids[r0 + W + 2];
+        let R, G, B, E, A;
+        if (same) {
+          const foot = a === 2 ? ckFoot(c, x + 0.5, y + 0.5) : null;
+          ckShade(c, x + 0.5, y + 0.5, s, foot);
+          R = s[0]; G = s[1]; B = s[2]; E = s[3];
+        } else {
+          R = G = B = E = 0;
+          for (let j = 0; j < SS; j++) for (let i = 0; i < SS; i++) {
+            ckShade(c, x + (i + 0.5) / SS, y + (j + 0.5) / SS, s, null);
+            R += s[0]; G += s[1]; B += s[2]; E += s[3];
+          }
+          R /= SS * SS; G /= SS * SS; B /= SS * SS; E /= SS * SS;
+        }
+        const q = (y * W + x) * 4;
+        img[q] = enc8(R); img[q + 1] = enc8(G); img[q + 2] = enc8(B); img[q + 3] = 255;
+        if (irr) irr[y * W + x] = E;
+        if (alb8) {             // 'paint' view: divide the light back out and relight everything by full sun
+          const k = E > 1e-9 ? (c.sunTop + c.sky) / E : 0;
+          alb8[q] = enc8(R * k); alb8[q + 1] = enc8(G * k); alb8[q + 2] = enc8(B * k); alb8[q + 3] = 255;
+        }
+      }
+    }
+  }
+  // screen position of a board point (x, 0, z)
+  function ckProject(c, x, y, z) {
+    const v = [x - c.eye[0], y - c.eye[1], z - c.eye[2]];
+    const f = v[0] * c.fwd[0] + v[1] * c.fwd[1] + v[2] * c.fwd[2];
+    const r = (v[0] * c.right[0] + v[1] * c.right[1] + v[2] * c.right[2]) / f;
+    const u = (v[0] * c.upv[0] + v[1] * c.upv[1] + v[2] * c.upv[2]) / f;
+    return [((r - c.cam.shiftX) / (c.th * c.aspect) + 1) * c.W / 2, (1 - (u - c.cam.shiftY) / c.th) * c.H / 2];
+  }
+  function ckTileQuad(c, cx, cz) { return [[cx - .5, cz - .5], [cx + .5, cz - .5], [cx + .5, cz + .5], [cx - .5, cz + .5]].map(([x, z]) => ckProject(c, x, 0, z)); }
+  // pixel value every tile *should* have away from edges, from the closed form
+  function ckExpect(c) {
+    const lit = c.sunTop + c.sky, shade = c.sky;
+    return {
+      A: enc8(c.rhoDark * lit * c.exposure), B: enc8(c.rhoLight * shade * c.exposure),
+      litLight: enc8(c.rhoLight * lit * c.exposure), shadeDark: enc8(c.rhoDark * shade * c.exposure),
+      table: c.table.map(a => enc8(a * lit * c.exposure)),
+    };
+  }
+
+  // =====================================================================================
+  // 2. Strawberries behind cyan glass. The scene is a 2.5-D relief: each berry is a body of
+  //    revolution r(v) about its own axis, seeded with achenes in shallow dimples, capped with a
+  //    calyx. The filter (filterImg) works per pixel in linear light.
+  // =====================================================================================
+  const SB = {
+    W: 1600, H: 1000, seed: 7,
+    light: norm([-0.42, -0.62, 0.66]),
+    plate: { x: 900, y: 515, r: 400 },
+    // cyan filter: keeps 3% of the red light, all of the green and blue; then each pixel gets its
+    // own brightness (luminance) back, like a photo filter with 'preserve luminosity'
+    filt: [0.03, 1, 1], sat: 0.5,
+  };
+  function sbBerries(seed) {
+    // hand-placed pile (x, y, size, angle deg, ripeness) back to front
+    const L = [
+      [745, 372, 112, -128, 0.9], [905, 318, 118, -168, 1.0], [1062, 380, 108, 152, 0.8], [1150, 540, 104, 118, 1.0],
+      [688, 548, 116, -96, 1.0], [866, 486, 124, -150, 0.95], [1016, 560, 118, 168, 1.0], [790, 676, 112, -40, 0.85],
+      [968, 720, 116, 22, 1.0], [1102, 718, 100, 70, 0.9], [905, 606, 126, -12, 1.0],
+      [312, 735, 120, -62, 1.0], [418, 838, 108, 18, 0.9],
+    ];
+    const R = mulberry32(seed);
+    return L.map(([x, y, s, a, rip], i) => {
+      const b = { x, y, s, a: a * D2R, rip, hue: R(), tw: R(), id: i };
+      b.ca = Math.cos(b.a); b.sa = Math.sin(b.a); b.r2 = (s * 1.45) * (s * 1.45);
+      const Rs = mulberry32(1000 + i * 17), n = 7 + (Rs() * 3 | 0);
+      b.sep = [];
+      for (let k = 0; k < n; k++) {
+        const ang = Math.PI + (k / n) * 2 * Math.PI + (Rs() - 0.5) * 0.5;
+        b.sep.push({ ax: Math.cos(ang), ay: Math.sin(ang), len: 0.46 + Rs() * 0.3, wid: 0.11 + Rs() * 0.05, curl: (Rs() - 0.5) * 0.6 });
+      }
+      b.salt = (R() * 1e6) | 0;
+      return b;
+    });
+  }
+  // berry half-width profile (units of size) along its axis v in [-1, 1.32]; v<0 toward the calyx
+  function bW(v) {
+    if (v <= -1 || v >= 1.32) return 0;
+    if (v < -0.42) { const q = (v + 0.42) / 0.58; return 0.93 * Math.sqrt(1 - q * q); }
+    const q = (v + 0.42) / 1.74; return 0.93 * Math.pow(1 - Math.pow(q, 1.7), 0.85);
+  }
+  function bWd(v) { const e = 1e-3; return (bW(v + e) - bW(v - e)) / (2 * e); }
+  const hash2 = (i, j, s) => { let h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263) ^ s; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
+  function shadeLit(res, a0, a1, a2, nx, ny, nz, L, ks, shin, amb, sh) {
+    const ndl = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]);
+    const hx = L[0], hy = L[1], hz = L[2] + 1, hl = Math.sqrt(hx * hx + hy * hy + hz * hz);
+    const sp = ks * Math.pow(Math.max(0, (nx * hx + ny * hy + nz * hz) / hl), shin) * sh;
+    const E = 0.95 * ndl * sh + amb * (0.6 + 0.4 * nz);
+    res[0] = a0 * E + sp; res[1] = a1 * E + sp; res[2] = a2 * E + sp;
+    return 1;
+  }
+  function sbSample(sc, X, Y, res) {
+    const Ld = sc.light, B = sc.berries;
+    for (let bi = B.length - 1; bi >= 0; bi--) {
+      const b = B[bi], dx = X - b.x, dy = Y - b.y;
+      if (dx * dx + dy * dy > b.r2) continue;
+      const u = (dx * b.ca + dy * b.sa) / b.s, v = (-dx * b.sa + dy * b.ca) / b.s;
+      // calyx lies on top
+      const cu = u, cv = v + 0.86, cr2 = cu * cu + cv * cv;
+      if (cr2 < 0.0144) {
+        const cr = Math.sqrt(cr2), nz = Math.sqrt(Math.max(0, 1 - cr2 / 0.0144)) + 0.2, nl = Math.sqrt(0.64 * cr2 / 0.0144 + nz * nz);
+        const n = rotBack(b, cu / 0.12 * 0.8 / nl, cv / 0.12 * 0.8 / nl);
+        return shadeLit(res, 0.07, 0.17, 0.04, n.x, n.y, nz / nl, Ld, 0.15, 40, 0.42, 1);
+      }
+      if (cr2 < 0.62) for (const sp of b.sep) {
+        const t = cu * sp.ax + cv * sp.ay; if (t <= 0 || t >= sp.len) continue;
+        const q = -cu * sp.ay + cv * sp.ax - sp.curl * t * t;
+        const w = sp.wid * Math.pow(Math.sin(Math.PI * t / sp.len), 0.65) * (1 - 0.35 * t / sp.len);
+        if (Math.abs(q) < w) {
+          const across = q / w, midrib = Math.exp(-(across * across) / 0.02), tip = t / sp.len, f = 0.85 + 0.3 * (1 - tip);
+          let nx = sp.ax * 0.35 * tip - sp.ay * across * 0.5, ny = sp.ay * 0.35 * tip + sp.ax * across * 0.5, nz = 1;
+          const nl = Math.sqrt(nx * nx + ny * ny + 1); nx /= nl; ny /= nl; nz /= nl;
+          ({ x: nx, y: ny } = rotBack(b, nx, ny));
+          return shadeLit(res, (0.10 + 0.05 * midrib) * f, (0.30 + 0.12 * midrib) * f, (0.06 + 0.02 * midrib) * f, nx, ny, nz, Ld, 0.18, 30, 0.40, 1);
+        }
+      }
+      const w = bW(v);
+      if (w <= 0 || Math.abs(u) >= w) continue;
+      // body of revolution about the axis: the point (u, v, sqrt(w^2-u^2)); rotate the normal back to the image
+      const z = Math.sqrt(w * w - u * u);
+      let nu = u, nv = -w * bWd(v), nz = z; { const l = Math.sqrt(nu * nu + nv * nv + nz * nz); nu /= l; nv /= l; nz /= l; }
+      // achenes on a jittered lattice in (arc, v)
+      const arc = Math.atan2(u, z) * w;
+      const row = Math.round((v + 0.9) / 0.19), off = (row & 1) ? 0.105 : 0, col = Math.round((arc - off) / 0.21);
+      const jr = hash2(row, col, b.salt), jc = hash2(col, row, b.salt + 1);
+      const vr = -0.9 + row * 0.19 + (jr - 0.5) * 0.05, ar = off + col * 0.21 + (jc - 0.5) * 0.05;
+      const du = arc - ar, dv = v - vr, dd = Math.sqrt(du * du + dv * dv / 1.6);
+      const ripe = b.rip + (1 - smooth(-1.0, -0.4, v)) * (0.55 - 1) * b.rip;
+      let a0 = (0.66 + 0.12 * b.hue) * (0.74 + 0.26 * ripe) + (1 - ripe) * 0.30, a1 = 0.036 + 0.012 * b.tw + (1 - ripe) * 0.30, a2 = 0.042 + (1 - ripe) * 0.12;
+      if (dd < 0.085 && v > -0.92 && v < 1.2) {
+        if (dd < 0.03) {            // the seed
+          let sx = nu + du * 7, sy = nv + dv * 5, sz = nz; const l = Math.sqrt(sx * sx + sy * sy + sz * sz);
+          ({ x: sx, y: sy } = rotBack(b, sx / l, sy / l)); return shadeLit(res, 0.56, 0.42, 0.11, sx, sy, sz / l, Ld, 0.35, 50, 0.55, 1);
+        }
+        const k = (dd - 0.03) / 0.055;  // dimple: darker, tilted inward
+        nu -= du * 5 * (1 - k); nv -= dv * 5 * (1 - k); const l = Math.sqrt(nu * nu + nv * nv + nz * nz); nu /= l; nv /= l; nz /= l;
+        const f = 0.5 + 0.5 * k; a0 *= f; a1 *= f; a2 *= f;
+      }
+      const n = rotBack(b, nu, nv);
+      return shadeLit(res, a0, a1, a2, n.x, n.y, nz, Ld, 0.75, 90, 0.34 + 0.30 * z / Math.max(w, 1e-3), 1);
+    }
+    // plate and cloth, with soft drop shadows from the berries
+    let sh = 1;
+    for (const b of B) {
+      const ox = X + 26 * b.s / 110 - b.x, oy = Y + 34 * b.s / 110 - b.y;
+      if (ox * ox + oy * oy > b.r2 * 1.3) continue;
+      const u = (ox * b.ca + oy * b.sa) / b.s, v = (-ox * b.sa + oy * b.ca) / b.s;
+      const w = bW(Math.max(-0.999, Math.min(1.319, v)));
+      const d = Math.abs(u) - w + Math.max(0, -1 - v, v - 1.32);
+      sh *= 1 - 0.55 * (1 - smooth(-0.25, 0.32, d));
+    }
+    const pl = sc.plate, px = X - pl.x, py = Y - pl.y, pr = Math.sqrt(px * px + py * py);
+    if (pr < pl.r) {
+      const q = pr / pl.r, slope = q > 0.70 ? Math.sin((q - 0.70) / 0.30 * Math.PI) * 0.9 : 0;
+      let nx = -px / (pr || 1) * slope, ny = -py / (pr || 1) * slope; const l = Math.sqrt(nx * nx + ny * ny + 1);
+      const ao = 0.88 + 0.12 * smooth(0.0, 0.6, q);
+      return shadeLit(res, 0.86 * ao, 0.86 * ao, 0.84 * ao, nx / l, ny / l, 1 / l, Ld, 0.25, 80, 0.55, sh);
+    }
+    const wv = 0.025 * Math.sin(X * 0.9) * Math.sin(Y * 0.83) + 0.015 * Math.sin((X + Y) * 0.05);
+    const dpx = px - 24, dpy = py - 34, plateShadow = 1 - 0.35 * (1 - smooth(0, 60, Math.sqrt(dpx * dpx + dpy * dpy) - pl.r));
+    return shadeLit(res, 0.60 + wv, 0.585 + wv, 0.55 + wv, 0, 0, 1, Ld, 0.0, 1, 0.5, sh * plateShadow);
+  }
+  function rotBack(b, nu, nv) { return { x: nu * b.ca - nv * b.sa, y: nu * b.sa + nv * b.ca }; }
+  function sbSetup(o = {}) { const sc = Object.assign({}, SB, o); sc.berries = sbBerries(sc.seed); return sc; }
+  // clean picture, 8-bit sRGB, 2x2 supersampled
+  function sbRender(sc, img, y0 = 0, y1 = sc.H) {
+    const r = [0, 0, 0];
+    for (let y = y0; y < y1; y++) for (let x = 0; x < sc.W; x++) {
+      let R = 0, G = 0, Bc = 0;
+      for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) { sbSample(sc, x + 0.25 + 0.5 * i, y + 0.25 + 0.5 * j, r); R += r[0]; G += r[1]; Bc += r[2]; }
+      const q = (y * sc.W + x) * 4;
+      img[q] = enc8(R / 4); img[q + 1] = enc8(G / 4); img[q + 2] = enc8(Bc / 4); img[q + 3] = 255;
+    }
+  }
+  // 8-bit encode by search in the 255 decision levels: same result as enc8, no pow per pixel
+  const LEV = new Float64Array(255); for (let i = 0; i < 255; i++) LEV[i] = dec((i + 0.5) / 255);
+  function enc8s(v) { let lo = 0, hi = 255; while (lo < hi) { const m = (lo + hi) >> 1; if (LEV[m] < v) lo = m + 1; else hi = m; } return lo; }
+  const LUMA = [0.2126, 0.7152, 0.0722];
+  // the filter at strength s: multiply by T, then scale the pixel back to its own luminance
+  // then pull the colour part toward grey (saturation m); neither step can make red the biggest channel
+  function filterImg(src, dst, s, f = SB.filt, sat = SB.sat) {
+    const T0 = 1 - (1 - f[0]) * s, T1 = 1 - (1 - f[1]) * s, T2 = 1 - (1 - f[2]) * s, m = 1 - (1 - sat) * s;
+    for (let q = 0; q < src.length; q += 4) {
+      const r = DEC8[src[q]], g = DEC8[src[q + 1]], b = DEC8[src[q + 2]];
+      const Y = LUMA[0] * r + LUMA[1] * g + LUMA[2] * b;
+      let fr = T0 * r, fg = T1 * g, fb = T2 * b;
+      const Yf = LUMA[0] * fr + LUMA[1] * fg + LUMA[2] * fb, k = Yf > 0 ? Y / Yf : 1;
+      fr = Y + m * (fr * k - Y); fg = Y + m * (fg * k - Y); fb = Y + m * (fb * k - Y);
+      dst[q] = enc8s(fr); dst[q + 1] = enc8s(fg); dst[q + 2] = enc8s(fb); dst[q + 3] = 255;
+    }
+  }
+  function applyLUT(src, dst, lut) {
+    const r = lut[0], g = lut[1], b = lut[2];
+    for (let q = 0; q < src.length; q += 4) { dst[q] = r[src[q]]; dst[q + 1] = g[src[q + 1]]; dst[q + 2] = b[src[q + 2]]; dst[q + 3] = 255; }
+  }
+  // red pixels: the red channel strictly brighter than both others
+  function countRed(img) { let n = 0; for (let q = 0; q < img.length; q += 4) if (img[q] > img[q + 1] && img[q] > img[q + 2]) n++; return n; }
+  // 'what your brain does': anchor per channel. The brightest thing is white, the darkest black.
+  function anchorLUT(img, lo = 0.002, hi = 0.998) {
+    const hist = [new Uint32Array(256), new Uint32Array(256), new Uint32Array(256)];
+    let n = 0;
+    for (let q = 0; q < img.length; q += 4) { hist[0][img[q]]++; hist[1][img[q + 1]]++; hist[2][img[q + 2]]++; n++; }
+    const pct = (h, p) => { const target = p * n; let acc = 0; for (let i = 0; i < 256; i++) { acc += h[i]; if (acc >= target) return i; } return 255; };
+    const black = [0, 1, 2].map(c => pct(hist[c], lo)), white = [0, 1, 2].map(c => pct(hist[c], hi));
+    const lut = [0, 1, 2].map(c => {
+      const t = new Uint8Array(256), b = DEC8[black[c]], w = DEC8[white[c]];
+      for (let i = 0; i < 256; i++) t[i] = enc8((DEC8[i] - b) / Math.max(1e-6, w - b));
+      return t;
+    });
+    return { lut, black, white };
+  }
+
+  // =====================================================================================
+  // 3. Simultaneous contrast and the Hermann grid, and a centre-surround retina (DoG).
+  // =====================================================================================
+  const HG = { W: 1600, H: 1000, P: 120, S: 94, ox: 10, oy: 6, lam: 120, sigC: 5.0, sigS: 15.0, ds: 2 };
+  // grid picture: square size S, period P, streets sinusoidally bent by amplitude amp (px)
+  function hgRender(o, amp, img, y0 = 0, y1 = o.H, SS = 4) {
+    const W = o.W, sx = new Float64Array(W * SS), syv = new Float64Array(SS);
+    for (let i = 0; i < W * SS; i++) sx[i] = amp * Math.sin(2 * Math.PI * ((i + 0.5) / SS) / o.lam);
+    for (let y = y0; y < y1; y++) {
+      for (let j = 0; j < SS; j++) syv[j] = amp * Math.sin(2 * Math.PI * (y + (j + 0.5) / SS) / o.lam);
+      for (let x = 0; x < W; x++) {
+        let black = 0;
+        for (let j = 0; j < SS; j++) {
+          const Y = y + (j + 0.5) / SS;
+          for (let i = 0; i < SS; i++) {
+            const X = x + (i + 0.5) / SS;
+            const u = X + syv[j] - o.ox, v = Y + sx[x * SS + i] - o.oy;
+            const fu = u - o.P * Math.floor(u / o.P), fv = v - o.P * Math.floor(v / o.P);
+            if (fu < o.S && fv < o.S) black++;
+          }
+        }
+        const g = 1 - black / (SS * SS);          // linear reflectance: white street 1, square 0
+        const q = (y * W + x) * 4, c = enc8(0.02 + 0.93 * g);
+        img[q] = c; img[q + 1] = c; img[q + 2] = c; img[q + 3] = 255;
+      }
+    }
+  }
+  // simultaneous contrast: a uniform bar over a ramp; ctx in [0,1] scales the ramp toward flat grey
+  const SC = { W: 1600, H: 1000, lo: 0.012, hi: 0.86, bar: 0.18, barTop: 0.43, barH: 0.14 };
+  function scRender(o, ctx, img) {
+    const W = o.W, H = o.H, bar = enc8(o.bar), y0 = Math.round(o.barTop * H), y1 = Math.round((o.barTop + o.barH) * H);
+    const mid = o.bar;
+    const row = new Uint8Array(W);
+    for (let x = 0; x < W; x++) {
+      const t = (x + 0.5) / W, lin = o.lo * Math.pow(o.hi / o.lo, t);   // even steps in log light
+      row[x] = enc8(mid + (lin - mid) * ctx);
+    }
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const q = (y * W + x) * 4, c = (y >= y0 && y < y1) ? bar : row[x];
+      img[q] = c; img[q + 1] = c; img[q + 2] = c; img[q + 3] = 255;
+    }
+  }
+  // difference of Gaussians on a downsampled copy: what a centre-surround cell layer reports
+  function gaussKernel(sig) { const r = Math.ceil(3 * sig), k = new Float64Array(2 * r + 1); let s = 0; for (let i = -r; i <= r; i++) { k[i + r] = Math.exp(-0.5 * i * i / (sig * sig)); s += k[i + r]; } for (let i = 0; i < k.length; i++) k[i] /= s; return k; }
+  function blur(src, w, h, k) {
+    const r = (k.length - 1) / 2, tmp = new Float64Array(w * h), out = new Float64Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let s = 0; for (let i = -r; i <= r; i++) { const xx = x + i < 0 ? -(x + i) - 1 : x + i >= w ? 2 * w - (x + i) - 1 : x + i; s += k[i + r] * src[y * w + xx]; } tmp[y * w + x] = s; }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let s = 0; for (let i = -r; i <= r; i++) { const yy = y + i < 0 ? -(y + i) - 1 : y + i >= h ? 2 * h - (y + i) - 1 : y + i; s += k[i + r] * tmp[yy * w + x]; } out[y * w + x] = s; }
+    return out;
+  }
+  function dog(img, W, H, o = HG) {
+    const ds = o.ds, w = W / ds | 0, h = H / ds | 0, lum = new Float64Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      let s = 0; for (let j = 0; j < ds; j++) for (let i = 0; i < ds; i++) s += DEC8[img[((y * ds + j) * W + x * ds + i) * 4]];
+      lum[y * w + x] = s / (ds * ds);
+    }
+    const c = blur(lum, w, h, gaussKernel(o.sigC / ds)), s = blur(lum, w, h, gaussKernel(o.sigS / ds));
+    const R = new Float64Array(w * h); for (let i = 0; i < w * h; i++) R[i] = c[i] - s[i];
+    return { w, h, R, lum };
+  }
+  function dogImage(d, gain, img, W, H, ds = HG.ds) {
+    // draw the response back at full size (nearest), mid grey = no response
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const r = d.R[Math.min(d.h - 1, y / ds | 0) * d.w + Math.min(d.w - 1, x / ds | 0)];
+      const q = (y * W + x) * 4, c = enc8(clamp01(0.20 + gain * r));
+      img[q] = c; img[q + 1] = c; img[q + 2] = c; img[q + 3] = 255;
+    }
+  }
+  // the grid's intersections and street midpoints (in the bent picture), in full-size px
+  function hgSites(o, amp) {
+    const inter = [], street = [], m = o.S + (o.P - o.S) / 2;    // street centre line in grid coords
+    for (let i = -1; i < o.W / o.P + 1; i++) for (let j = -1; j < o.H / o.P + 1; j++) {
+      const U = o.ox + i * o.P + m - o.P, V = o.oy + j * o.P + m - o.P;
+      // invert u = X + amp sin(2πY/lam) - ox, v = Y + amp sin(2πX/lam) - oy by fixed point
+      const solve = (u, v) => { let X = u, Y = v; for (let k = 0; k < 60; k++) { X = u - amp * Math.sin(2 * Math.PI * Y / o.lam); Y = v - amp * Math.sin(2 * Math.PI * X / o.lam); } return [X, Y]; };
+      const pI = solve(U, V), pS = solve(U + o.P / 2, V);
+      const ok = p => p[0] > 40 && p[0] < o.W - 40 && p[1] > 40 && p[1] < o.H - 40;
+      if (ok(pI)) inter.push(pI); if (ok(pS)) street.push(pS);
+    }
+    return { inter, street };
+  }
+  // mean response at intersections vs street midpoints
+  function hgScore(o, amp, d) {
+    const st = hgSites(o, amp), at = p => d.R[Math.round(p[1] / o.ds - 0.5) * d.w + Math.round(p[0] / o.ds - 0.5)];
+    const mi = st.inter.reduce((s, p) => s + at(p), 0) / st.inter.length, ms = st.street.reduce((s, p) => s + at(p), 0) / st.street.length;
+    return { inter: mi, street: ms, dip: (ms - mi) / ms, n: st.inter.length, m: st.street.length };
+  }
+
+  return {
+    mulberry32, enc, dec, enc8, DEC8, clamp01,
+    CK, ckSetup, ckRender, ckProject, ckTileQuad, ckExpect, ckHit, ckRay, ckVis,
+    SB, sbSetup, sbRender, filterImg, applyLUT, countRed, anchorLUT, bW, enc8s, LEV,
+    HG, hgRender, SC, scRender, dog, dogImage, hgSites, hgScore, gaussKernel,
+  };
+})();
+if (typeof module !== 'undefined') module.exports = IllusionEngine;
+</script>
+<script>(() => {
+'use strict';
+const E = IllusionEngine;
+const Q = new URLSearchParams(location.search);
+const FIXED = Q.has('fixed'), OG = Q.get('og') === '1';
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SNAP = FIXED || RM;
+const $ = id => document.getElementById(id);
+if (OG) document.documentElement.classList.add('og');
+const W = 1600, H = 1000;
+let frame = 0;
+const T0 = performance.now();
+const clock = () => FIXED ? frame / 60 : (performance.now() - T0) / 1000;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+const seg = (p, a, b) => clamp((p - a) / (b - a), 0, 1);
+const hex = (r, g, b) => '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
+const fmt = n => n.toLocaleString('en-US');
+const ctx2d = c => c.getContext('2d', { willReadFrequently: true });
+const offscreen = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
+const put = (canvas, arr) => ctx2d(canvas).putImageData(new ImageData(arr, W, H), 0, 0);
+const live = msg => { const el = $('live'); if (el.textContent !== msg) el.textContent = msg; };
+
+// ---------------------------------------------------------------- render worker (same engine text)
+function workerMain(E) {
+  let sbClean = null;
+  return function handle(m) {
+    if (m.kind === 'ck') {
+      const c = E.ckSetup(), img = new Uint8ClampedArray(c.W * c.H * 4), alb = new Uint8ClampedArray(c.W * c.H * 4);
+      E.ckRender(c, img, null, alb);
+      return { img, alb };
+    }
+    if (m.kind === 'sb') {
+      if (!sbClean) { const s = E.sbSetup(); sbClean = new Uint8ClampedArray(s.W * s.H * 4); E.sbRender(s, sbClean); }
+      const img = new Uint8ClampedArray(sbClean.length); E.filterImg(sbClean, img, m.s);
+      let anc = null, anchor = null;
+      if (m.wb) { const a = E.anchorLUT(img); anc = new Uint8ClampedArray(img.length); E.applyLUT(img, anc, a.lut); anchor = { black: a.black, white: a.white, red: E.countRed(anc) }; }
+      return { img, anc, anchor, red: E.countRed(img), s: m.s, wb: m.wb };
+    }
+    if (m.kind === 'hg') {
+      const o = E.HG, img = new Uint8ClampedArray(o.W * o.H * 4);
+      E.hgRender(o, m.amp, img, 0, o.H, m.ss);
+      const d = E.dog(img, o.W, o.H), score = E.hgScore(o, m.amp, d);
+      let dimg = null;
+      if (m.model) { dimg = new Uint8ClampedArray(img.length); E.dogImage(d, 1.5, dimg, o.W, o.H); }
+      return { img, dimg, score, amp: m.amp, ss: m.ss, model: m.model };
+    }
+    return {};
+  };
+}
+let send;
+{
+  const engineSrc = $('engine').textContent;
+  const cbs = new Map(); let nid = 0;
+  let wk = null;
+  try {
+    const src = engineSrc + '\nconst __h = (' + workerMain.toString() + ')(IllusionEngine);\nonmessage = e => { const r = __h(e.data); r.id = e.data.id; postMessage(r, [r.img, r.alb, r.anc, r.dimg].filter(Boolean).map(a => a.buffer)); };';
+    wk = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+    wk.onmessage = e => { const cb = cbs.get(e.data.id); cbs.delete(e.data.id); if (cb) cb(e.data); };
+    wk.onerror = () => { wk = null; };
+  } catch (err) { wk = null; }
+  const local = workerMain(E);
+  send = (msg, cb) => {
+    if (wk && !Q.has('noworker')) { msg.id = ++nid; cbs.set(msg.id, cb); wk.postMessage(msg); }
+    else setTimeout(() => cb(local(msg)), 0);
+  };
+}
+// one request in flight per kind; the newest waiting request replaces older ones
+function lane() {
+  let busy = false, next = null;
+  const ask = (msg, cb) => {
+    if (busy) { next = [msg, cb]; return; }
+    busy = true;
+    send(msg, r => { busy = false; cb(r); if (next) { const [m, c] = next; next = null; ask(m, c); } });
+  };
+  ask.idle = () => !busy && !next;
+  return ask;
+}
+
+// ---------------------------------------------------------------- scroll: which card each chapter is on
+const chapters = [...document.querySelectorAll('.chap')].map(sec => ({ id: sec.dataset.ch, sec, cards: [...sec.querySelectorAll('.card')], p: 0, k: 0, visible: false }));
+const CH = Object.fromEntries(chapters.map(c => [c.id, c]));
+const narrow = () => innerWidth <= 900;
+function readingLine() {
+  if (!narrow()) return innerHeight * 0.55;
+  const st = document.querySelector('.stage');
+  return st.offsetHeight + (innerHeight - st.offsetHeight) * 0.55;
+}
+// a card is where its heading is: the reader has reached card k when its heading crosses the reading line
+function cardY(card) { const h = card.querySelector('h1, h2') || card, r = h.getBoundingClientRect(); return r.top + r.height * 0.5; }
+function measure() {
+  const line = readingLine();
+  for (const ch of chapters) {
+    const r = ch.sec.getBoundingClientRect();
+    ch.visible = r.bottom > -40 && r.top < innerHeight + 40;
+    if (OG) { ch.p = ch.id === 'ck' ? 2 : 0; ch.k = Math.round(ch.p); continue; }
+    const ys = ch.cards.map(cardY);
+    let p = 0;
+    if (ys[0] >= line) p = 0;
+    else if (ys[ys.length - 1] <= line) p = ys.length - 1;
+    else for (let i = 0; i < ys.length - 1; i++) if (ys[i] <= line && ys[i + 1] > line) { p = i + (line - ys[i]) / (ys[i + 1] - ys[i]); break; }
+    const k = Math.round(p);
+    if (k !== ch.k) { ch.k = k; onCard(ch); }
+    ch.p = p;
+    if (!narrow()) ch.cards.forEach((c, i) => c.classList.toggle('dim', i !== k));
+    else ch.cards.forEach(c => c.classList.remove('dim'));
+  }
+}
+function jumpMark(m) {
+  const [id, kk] = m.split(':'), ch = CH[id]; if (!ch) return;
+  const k = clamp(+kk || 0, 0, ch.cards.length - 1), frac = +(m.split(':')[2] || 0);
+  const line = readingLine();
+  const y0 = cardY(ch.cards[k]) + scrollY, y1 = k + 1 < ch.cards.length ? cardY(ch.cards[k + 1]) + scrollY : y0;
+  scrollTo(0, Math.max(0, y0 + (y1 - y0) * frac - line + 1));
+  measure();
+}
+
+// ---------------------------------------------------------------- shared: frame geometry, loupe, curtain
+function frameXY(frame, ev) { const r = frame.getBoundingClientRect(); return [(ev.clientX - r.left) * W / r.width, (ev.clientY - r.top) * H / r.height]; }
+function toCss(frame, x, y) { const r = frame.getBoundingClientRect(); return [x * r.width / W, y * r.height / H]; }
+function readPx(canvases, x, y) {
+  x = clamp(Math.floor(x), 0, W - 1); y = clamp(Math.floor(y), 0, H - 1);
+  let px = null;
+  for (const c of canvases) { const d = ctx2d(c).getImageData(x, y, 1, 1).data; if (d[3] === 255) px = [d[0], d[1], d[2]]; }
+  return px || [0, 0, 0];
+}
+function makeLoupe(el, frame, canvases) {
+  const sw = el.querySelector('.sw'), rgb = el.querySelector('.rgb'), chip = el.querySelector('.chip');
+  const L = { x: 0, y: 0, on: false, px: [0, 0, 0], user: -1e9 };
+  L.place = (x, y) => {
+    L.x = x; L.y = y; L.on = true;
+    const [cx, cy] = toCss(frame, x, y);
+    el.style.transform = `translate(${cx.toFixed(1)}px, ${cy.toFixed(1)}px)`;
+    const fw = frame.clientWidth, fh = frame.clientHeight, cw = chip.offsetWidth || 170, chh = chip.offsetHeight || 50;
+    let left = cx + 24 + cw <= fw - 4 ? 24 : cx - 24 - cw >= 4 ? -24 - cw : clamp(-cw / 2, 4 - cx, fw - 4 - cw - cx);
+    let top = cy - 30 - chh >= 2 ? -30 - chh : 30;
+    if (left > -cw / 2 && left < 0 && top < 0) top = -30 - chh;   // centred above
+    // keep the label inside the picture and off the things it is about (tiles A and B)
+    const keep = (L.avoid ? L.avoid() : []).filter(([ax, ay]) => Math.hypot(ax - cx, ay - cy) > 30);
+    const fits = (l, t) => cx + l >= 4 && cx + l + cw <= fw - 4 && cy + t >= 2 && cy + t + chh <= fh - 2;
+    const clear = (l, t) => !keep.some(([ax, ay]) => ax > cx + l - 22 && ax < cx + l + cw + 22 && ay > cy + t - 22 && ay < cy + t + chh + 22);
+    const spot = [[24, -30 - chh], [24, 30], [-24 - cw, -30 - chh], [-24 - cw, 30], [-cw / 2, -34 - chh], [-cw / 2, 34]].find(([l, t]) => fits(l, t) && clear(l, t));
+    if (spot) [left, top] = spot;
+    chip.style.left = left.toFixed(1) + 'px'; chip.style.top = top.toFixed(1) + 'px';
+    el.classList.add('on');
+    const px = readPx(canvases, x, y); L.px = px;
+    const key = px.join(',');
+    if (L.key !== key) { L.key = key; sw.style.background = `rgb(${key})`; rgb.innerHTML = `R ${px[0]} · G ${px[1]} · B ${px[2]}<span>${hex(...px)}</span>`; }
+  };
+  L.hide = () => { L.on = false; el.classList.remove('on'); };
+  L.refresh = () => { if (L.on) { L.key = null; L.place(L.x, L.y); } };
+  return L;
+}
+function makeCurtain(el, frame, onMove) {
+  const C = { x: W, on: false, user: null, grab: false };
+  C.set = (x, on) => {
+    C.x = x; C.on = on;
+    el.classList.toggle('on', on);
+    if (on) el.style.left = (x / W * 100).toFixed(3) + '%';
+  };
+  const grip = el.querySelector('.grip');
+  grip.addEventListener('pointerdown', e => { C.grab = true; grip.setPointerCapture(e.pointerId); e.preventDefault(); e.stopPropagation(); });
+  grip.addEventListener('pointermove', e => { if (!C.grab) return; const [x] = frameXY(frame, e); C.user = clamp(x, 40, W - 40); onMove(); });
+  const up = () => { C.grab = false; };
+  grip.addEventListener('pointerup', up); grip.addEventListener('pointercancel', up);
+  grip.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+  return C;
+}
+// buttons that override the scroll state until the reader moves to another card
+function toggle(btn, onChange) {
+  const b = { v: null };
+  btn.addEventListener('click', () => { b.v = !(btn.getAttribute('aria-pressed') === 'true'); onChange(b.v); });
+  b.reset = () => { b.v = null; };
+  b.show = v => btn.setAttribute('aria-pressed', v ? 'true' : 'false');
+  return b;
+}
+
+// ================================================================= 1. checker shadow
+const ck = (() => {
+  const C = E.ckSetup(), X = E.ckExpect(C);
+  const base = $('ckBase'), over = $('ckOver'), frame = $('ckFrame'), octx = ctx2d(over);
+  const paint = offscreen();
+  const quad = { A: E.ckTileQuad(C, ...C.A), B: E.ckTileQuad(C, ...C.B) };
+  const centre = q => [(q[0][0] + q[1][0] + q[2][0] + q[3][0]) / 4, (q[0][1] + q[1][1] + q[2][1] + q[3][1]) / 4];
+  const cA = centre(quad.A), cB = centre(quad.B);
+  // where scrolling puts B: just right of A, across the shared edge
+  const edge = [(quad.A[1][0] + quad.A[2][0]) / 2 - (quad.A[0][0] + quad.A[3][0]) / 2, (quad.A[1][1] + quad.A[2][1]) / 2 - (quad.A[0][1] + quad.A[3][1]) / 2];
+  const target = [Math.round(cA[0] + edge[0] * 1.06 - cB[0]), Math.round(cA[1] + edge[1] * 1.06 - cB[1])];
+  const tile = { A: offscreen(), B: offscreen() };
+  // default curtain: between A and B, so A shows its light and B its paint
+  const curtHome = Math.abs(cB[0] - cA[0]) > 90 ? (cA[0] + cB[0]) / 2 : Math.min(cA[0], cB[0]) + 60;
+  const S = { ready: false, img: null, lift: 0, bridge: 0, curt: 0, off: { A: [0, 0], B: [0, 0] }, manualOff: { A: null, B: null }, drag: null, dirty: true, A: null, B: null, match: null };
+  const loupe = makeLoupe($('ckLoupe'), frame, [base, over]);
+  loupe.avoid = () => ['A', 'B'].map(k => { const c = k === 'A' ? cA : cB, o = S.off[k]; return toCss(frame, c[0] + o[0], c[1] + o[1]); });
+  const curt = makeCurtain($('ckCurt'), frame, () => { S.dirty = true; });
+  const bLift = toggle($('ckLift'), v => { if (!v) { S.manualOff.A = S.manualOff.B = null; } S.dirty = true; });
+  const bBridge = toggle($('ckBridge'), () => { S.dirty = true; });
+  const bPaint = toggle($('ckPaint'), () => { S.dirty = true; });
+  let tw = { lift: 0, bridge: 0, curt: 0 };
+
+  send({ kind: 'ck' }, r => {
+    S.img = r.img; put(base, r.img); put(paint, r.alb);
+    for (const k of ['A', 'B']) {           // a tile's own pixels, nothing else
+      const t = ctx2d(tile[k]); t.save(); t.beginPath(); quad[k].forEach(([x, y], i) => i ? t.lineTo(x, y) : t.moveTo(x, y)); t.closePath(); t.clip(); t.drawImage(base, 0, 0); t.restore();
+    }
+    const px = (x, y) => { const q = (Math.round(y) * W + Math.round(x)) * 4; return [r.img[q], r.img[q + 1], r.img[q + 2]]; };
+    S.A = px(...cA); S.B = px(...cB);
+    $('ckRead').innerHTML = `A <b>${S.A.join(', ')}</b> · B <b>${S.B.join(', ')}</b>`;
+    S.ready = true; S.dirty = true;
+    placeTags();
+  });
+  function placeTags() {
+    for (const k of ['A', 'B']) {
+      const c = k === 'A' ? cA : cB, o = S.off[k], el = $('tag' + k);
+      const [x, y] = toCss(frame, c[0] + o[0], c[1] + o[1]);
+      el.style.left = x + 'px'; el.style.top = y + 'px';
+    }
+  }
+  // scroll → wanted state
+  function wanted(p) {
+    const lift = ease(seg(p, 1.15, 1.85)) * (1 - ease(seg(p, 2.12, 2.45)));
+    const bridge = ease(seg(p, 2.4, 2.9)) * (1 - ease(seg(p, 3.1, 3.35)));
+    const curt = ease(seg(p, 3.45, 3.95)) * (1 - ease(seg(p, 4.4, 4.75)));
+    return { lift, bridge, curt };
+  }
+  function inQuad(q, x, y) {
+    let s = 0;
+    for (let i = 0; i < 4; i++) { const a = q[i], b = q[(i + 1) % 4], c = (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]); if (c > 0) s |= 1; else if (c < 0) s |= 2; }
+    return s !== 3;
+  }
+  const shifted = (k, o) => quad[k].map(([x, y]) => [x + o[0], y + o[1]]);
+  function hitTile(x, y) {
+    for (const k of ['B', 'A']) if (inQuad(shifted(k, S.off[k]), x, y)) return k;
+    return null;
+  }
+  // pointer: drag tiles, otherwise the loupe follows
+  frame.addEventListener('pointerdown', e => {
+    if (!S.ready) return;
+    const [x, y] = frameXY(frame, e), k = hitTile(x, y);
+    if (k) { S.drag = { k, x0: x, y0: y, o: S.off[k].slice() }; frame.setPointerCapture(e.pointerId); e.preventDefault(); }
+    loupe.user = clock(); loupe.place(x, y);
+  });
+  frame.addEventListener('pointermove', e => {
+    if (!S.ready) return;
+    const [x, y] = frameXY(frame, e);
+    if (S.drag) { const d = S.drag; S.manualOff[d.k] = [Math.round(d.o[0] + x - d.x0), Math.round(d.o[1] + y - d.y0)]; S.dirty = true; }
+    if (e.pointerType === 'mouse' || e.buttons) { loupe.user = clock(); loupe.place(x, y); }
+  });
+  const endDrag = () => { S.drag = null; };
+  frame.addEventListener('pointerup', endDrag); frame.addEventListener('pointercancel', endDrag);
+  frame.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !S.drag) loupe.user = clock() - 1.2; });
+  frame.addEventListener('dblclick', () => { S.manualOff.A = S.manualOff.B = null; S.dirty = true; });
+  frame.addEventListener('touchstart', e => { const t = e.touches[0]; if (!t || !S.ready) return; const [x, y] = frameXY(frame, t); if (hitTile(x, y)) e.preventDefault(); }, { passive: false });
+
+  function update(dt) {
+    const ch = CH.ck, w = wanted(ch.p);
+    const goal = {
+      lift: bLift.v === null ? w.lift : (bLift.v ? 1 : 0),
+      bridge: bBridge.v === null ? w.bridge : (bBridge.v ? 1 : 0),
+      curt: bPaint.v === null ? w.curt : (bPaint.v ? 1 : 0),
+    };
+    for (const k in tw) {
+      const manual = (k === 'lift' ? bLift : k === 'bridge' ? bBridge : bPaint).v !== null;
+      let nv = manual && !SNAP ? tw[k] + (goal[k] - tw[k]) * (1 - Math.exp(-dt * 9)) : goal[k];
+      if (Math.abs(goal[k] - nv) < 1e-3) nv = goal[k];       // land exactly, whatever the frame rate
+      if (nv !== tw[k]) { tw[k] = nv; S.dirty = true; }
+    }
+    bLift.show(tw.lift > 0.5 || !!S.manualOff.B); bBridge.show(tw.bridge > 0.5); bPaint.show(tw.curt > 0.5);
+    const offB = S.manualOff.B || [Math.round(target[0] * tw.lift), Math.round(target[1] * tw.lift)];
+    const offA = S.manualOff.A || [0, 0];
+    if (offB[0] !== S.off.B[0] || offB[1] !== S.off.B[1] || offA[0] !== S.off.A[0] || offA[1] !== S.off.A[1]) { S.off.B = offB; S.off.A = offA; S.dirty = true; }
+    const cx = curt.user !== null ? curt.user : W - (W - curtHome) * tw.curt;
+    const con = tw.curt > 0.002;
+    if (con !== curt.on || (con && Math.abs(cx - curt.x) > 0.1)) { curt.set(cx, con); S.dirty = true; }
+    // the loupe shows off A and B until someone takes it
+    if (S.ready && clock() - loupe.user > 2.4 && !OG) {
+      const t = SNAP ? 2.6 : clock() % 4.8;
+      const f = t < 1.8 ? 0 : t < 2.4 ? ease((t - 1.8) / 0.6) : t < 4.2 ? 1 : 1 - ease((t - 4.2) / 0.6);
+      const a = [cA[0] + S.off.A[0], cA[1] + S.off.A[1]], b = [cB[0] + S.off.B[0], cB[1] + S.off.B[1]];
+      loupe.place(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f);
+    }
+  }
+  function draw() {
+    if (!S.ready || !S.dirty) return;
+    S.dirty = false;
+    const o = octx;
+    o.clearRect(0, 0, W, H);
+    for (const k of ['A', 'B']) {
+      const off = S.off[k];
+      if (!off[0] && !off[1]) continue;
+      // the hole the tile left: bare paper with a dashed edge
+      o.save(); o.beginPath(); quad[k].forEach(([x, y], i) => i ? o.lineTo(x, y) : o.moveTo(x, y)); o.closePath();
+      o.fillStyle = 'rgb(252,249,239)'; o.fill(); o.setLineDash([7, 6]); o.lineWidth = 2; o.strokeStyle = 'rgba(23,20,15,.55)'; o.stroke(); o.restore();
+    }
+    for (const k of ['A', 'B']) {
+      const off = S.off[k];
+      if (!off[0] && !off[1]) continue;
+      o.save(); o.shadowColor = 'rgba(23,20,15,.28)'; o.shadowBlur = 18; o.shadowOffsetY = 8;
+      o.drawImage(tile[k], 0, 0, W, H, off[0], off[1], W, H); o.restore();
+      o.drawImage(tile[k], 0, 0, W, H, off[0], off[1], W, H);   // again, without shadow, so the face is exact
+    }
+    if (tw.bridge > 0.001) {
+      const a = [cA[0] + S.off.A[0], cA[1] + S.off.A[1]], b0 = [cB[0] + S.off.B[0], cB[1] + S.off.B[1]];
+      const d = [b0[0] - a[0], b0[1] - a[1]], len = Math.hypot(d[0], d[1]), n = [-d[1] / len, d[0] / len], hw = 17;
+      const e = [a[0] + d[0] * tw.bridge, a[1] + d[1] * tw.bridge];
+      o.beginPath(); o.moveTo(a[0] + n[0] * hw, a[1] + n[1] * hw); o.lineTo(e[0] + n[0] * hw, e[1] + n[1] * hw); o.lineTo(e[0] - n[0] * hw, e[1] - n[1] * hw); o.lineTo(a[0] - n[0] * hw, a[1] - n[1] * hw); o.closePath();
+      o.fillStyle = `rgb(${S.B.join(',')})`; o.fill();
+    }
+    if (curt.on) { o.save(); o.beginPath(); o.rect(curt.x, 0, W - curt.x, H); o.clip(); o.drawImage(paint, 0, 0); o.restore(); }
+    placeTags();
+    $('tagB').classList.toggle('onDark', false);
+    loupe.refresh();
+  }
+  function onCard(k) { bLift.reset(); bBridge.reset(); bPaint.reset(); curt.user = null; if (k < 2) S.manualOff.A = S.manualOff.B = null; }
+  // the matching game
+  const patch = $('mPatch'), slide = $('mSlide'), out = $('mOut');
+  function paintPatch() { const c = ctx2d(patch), v = +slide.value; c.fillStyle = `rgb(${v},${v},${v})`; c.fillRect(0, 0, 96, 96); }
+  slide.addEventListener('input', () => { paintPatch(); if (S.match) reveal(); });
+  function reveal() {
+    const v = +slide.value, b = S.B ? S.B[0] : X.B;
+    const ratio = E.DEC8[v] / E.DEC8[b];
+    S.match = { v, b, ratio };
+    const word = ratio >= 1 ? `${Math.round((ratio - 1) * 100)}% more light than` : `${Math.round((1 - ratio) * 100)}% less light than`;
+    out.innerHTML = `You matched B with <b>${v}</b>. Its pixels are <b>${b}</b>: your patch sends ${word} the tile does. That gap is your brain taking the shadow away.`;
+    live(`You matched ${v}; tile B is ${b}.`);
+  }
+  $('mReveal').addEventListener('click', reveal);
+  paintPatch();
+  return { S, update, draw, onCard, loupe, curt, tw, quad, cA, cB, target, X, reveal, slide };
+})();
+
+// ================================================================= 2. strawberries
+const sb = (() => {
+  const base = $('sbBase'), over = $('sbOver'), frame = $('sbFrame'), octx = ctx2d(over), wbC = offscreen();
+  const S = { ready: false, s: 1, shown: null, red: null, img: null, anc: null, anchor: null, wbOn: false, dirty: true, slider: null };
+  const loupe = makeLoupe($('sbLoupe'), frame, [base, over]);
+  const curt = makeCurtain($('sbCurt'), frame, () => { S.dirty = true; });
+  const bWB = toggle($('sbWB'), () => { S.dirty = true; });
+  const ask = lane();
+  const sl = $('sbS');
+  sl.addEventListener('input', () => { S.slider = +sl.value / 100; });
+  // berry sample points for the swatch strip (canvas px)
+  const SAMPLES = [[905, 650], [1010, 610], [880, 360], [1135, 560], [735, 500], [355, 800], [985, 740], [790, 420]];
+  const TOUR = [[905, 650], [1010, 610], [1040, 470], [880, 360], [735, 420], [690, 560], [800, 700], [980, 760], [1140, 600]];
+  let curtTw = 0, want = { s: 1, wb: false };
+  function wanted(p) {
+    const s = 1 - ease(seg(p, 1.15, 1.85)) + ease(seg(p, 2.1, 2.5));
+    const c = ease(seg(p, 2.5, 2.95)) * (1 - ease(seg(p, 3.4, 3.8)));
+    return { s: clamp(s, 0, 1), c };
+  }
+  function request(s, wb) {
+    ask({ kind: 'sb', s, wb }, r => {
+      S.img = r.img; S.red = r.red; S.shown = r.s; put(base, r.img);
+      if (r.anc) { put(wbC, r.anc); S.anc = true; S.anchor = r.anchor; }
+      S.ready = true; S.dirty = true; chips(); loupe.refresh();
+    });
+  }
+  function chips() {
+    if (!S.img) return;
+    const el = $('sbChips');
+    const html = SAMPLES.map(([x, y]) => { const q = (y * W + x) * 4, c = [S.img[q], S.img[q + 1], S.img[q + 2]]; return `<i style="background:rgb(${c})" title="rgb(${c.join(', ')})"></i>`; }).join('');
+    if (el.innerHTML !== html) el.innerHTML = html;
+    const pct = Math.round(S.shown * 100);
+    $('sbStat').innerHTML = `${fmt(S.red)} <span>of ${fmt(W * H)} pixels have red as their strongest channel · filter at ${pct}%</span>`;
+    $('sbRead').innerHTML = `Red pixels <b>${fmt(S.red)}</b>`;
+  }
+  frame.addEventListener('pointerdown', e => { const [x, y] = frameXY(frame, e); loupe.user = clock(); loupe.place(x, y); });
+  frame.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || e.buttons) { const [x, y] = frameXY(frame, e); loupe.user = clock(); loupe.place(x, y); } });
+  frame.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') loupe.user = clock() - 1.2; });
+  function update(dt) {
+    const ch = CH.sb;
+    if (!ch.visible && S.ready) return;
+    const w = wanted(ch.p);
+    let s = S.slider !== null ? S.slider : w.s;
+    s = Math.round(s * 100) / 100;
+    const cGoal = bWB.v === null ? w.c : (bWB.v ? 1 : 0);
+    curtTw = bWB.v !== null && !SNAP ? curtTw + (cGoal - curtTw) * (1 - Math.exp(-dt * 9)) : cGoal;
+    if (Math.abs(curtTw - cGoal) < 1e-3) curtTw = cGoal;
+    const wb = curtTw > 0.002;
+    bWB.show(curtTw > 0.5);
+    if (S.slider === null && Math.abs(+sl.value - s * 100) > 0.5) sl.value = Math.round(s * 100);
+    if (s !== want.s || wb !== want.wb || !S.img) {
+      if (!S.img && want.pending) { /* first render in flight */ }
+      else { want = { s, wb, pending: true }; request(s, wb); }
+    }
+    const cx = curt.user !== null ? curt.user : W - 0.5 * W * curtTw;
+    if (wb !== curt.on || (wb && Math.abs(cx - curt.x) > 0.1)) { curt.set(cx, wb && S.anc); S.dirty = true; }
+    if (S.ready && clock() - loupe.user > 2.4) {
+      const t = SNAP ? 0 : clock() / 2.2, i = Math.floor(t) % TOUR.length, f = ease(t - Math.floor(t));
+      const a = TOUR[i], b = TOUR[(i + 1) % TOUR.length];
+      loupe.place(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f);
+    }
+  }
+  function draw() {
+    if (!S.ready || !S.dirty) return;
+    S.dirty = false;
+    octx.clearRect(0, 0, W, H);
+    if (curt.on && S.anc) { octx.save(); octx.beginPath(); octx.rect(curt.x, 0, W - curt.x, H); octx.clip(); octx.drawImage(wbC, 0, 0); octx.restore(); }
+    loupe.refresh();
+  }
+  function onCard(k) { bWB.reset(); curt.user = null; if (k !== 4) S.slider = null; }
+  return { S, update, draw, onCard, loupe, curt };
+})();
+
+// ================================================================= 3. contrast and the Hermann grid
+const hg = (() => {
+  const base = $('hgBase'), over = $('hgOver'), frame = $('hgFrame'), octx = ctx2d(over), modelC = offscreen();
+  const S = { ready: false, scene: 'sc', ctx: 1, amp: 0, shownAmp: null, score: null, score0: null, dirty: true, slider: null, model: false, gridReady: false };
+  const curt = makeCurtain($('hgCurt'), frame, () => { S.dirty = true; });
+  const bModel = toggle($('hgModel'), () => { S.dirty = true; });
+  const ask = lane(), amp = $('hgAmp');
+  const AMAX = 14;
+  amp.addEventListener('input', () => { S.slider = +amp.value / 100 * AMAX; });
+  const scImg = new Uint8ClampedArray(W * H * 4);
+  let curtTw = 0, want = {}, lastCtx = null;
+  function wanted(p) {
+    const ctx = 1 - ease(seg(p, 0.15, 0.85));
+    const scene = p < 1.5 ? 'sc' : 'grid';
+    const c = ease(seg(p, 2.3, 2.85));
+    const a = 7 * ease(seg(p, 3.15, 3.85));
+    return { ctx, scene, c, amp: a };
+  }
+  send({ kind: 'hg', amp: 0, ss: 4, model: false }, r => { S.score0 = r.score; stat(); });
+  function stat() {
+    if (!S.score0) return;
+    const a = S.shownAmp ?? 0, sc = S.score || S.score0;
+    $('hgStat').innerHTML = `Straight streets: crossings <b>${Math.round(S.score0.dip * 100)}%</b> darker than the streets<br><span>Bent ${a.toFixed(1)} px: still <b>${Math.round(sc.dip * 100)}%</b> darker</span>`;
+    if (S.scene === 'grid') $('hgRead').innerHTML = `Bend <b>${a.toFixed(1)} px</b> · model dip <b>${Math.round(sc.dip * 100)}%</b>`;
+  }
+  function update(dt) {
+    const ch = CH.hg;
+    if (!ch.visible && S.ready) return;
+    const w = wanted(ch.p);
+    const scene = S.slider !== null || bModel.v ? 'grid' : w.scene;
+    if (scene !== S.scene) { S.scene = scene; S.dirty = true; $('hgCap').textContent = scene === 'sc' ? 'Fig. 3 · One grey bar on a ramp.' : 'Fig. 3 · Hermann grid. Squares 94 px, streets 26 px, bent by a sine wave.'; if (scene === 'sc') $('hgRead').textContent = ''; }
+    if (S.scene === 'sc') {
+      const c = Math.round(w.ctx * 200) / 200;
+      if (c !== lastCtx) { lastCtx = c; E.scRender(E.SC, c, scImg); put(base, scImg); S.ready = true; S.dirty = true; }
+      if (curt.on) { curt.set(W, false); S.dirty = true; }
+      return;
+    }
+    lastCtx = null;
+    const a = Math.round((S.slider !== null ? S.slider : w.amp) * 10) / 10;
+    const cGoal = bModel.v === null ? w.c : (bModel.v ? 1 : 0);
+    curtTw = bModel.v !== null && !SNAP ? curtTw + (cGoal - curtTw) * (1 - Math.exp(-dt * 9)) : cGoal;
+    if (Math.abs(curtTw - cGoal) < 1e-3) curtTw = cGoal;
+    const model = curtTw > 0.002;
+    bModel.show(curtTw > 0.5);
+    if (S.slider === null && Math.abs(+amp.value - a / AMAX * 100) > 0.6) amp.value = Math.round(a / AMAX * 100);
+    if (a !== want.amp || model !== want.model || !S.gridReady) {
+      if (!(want.pending && !S.gridReady)) {
+        want = { amp: a, model, pending: true };
+        const scrubbing = !ask.idle();
+        ask({ kind: 'hg', amp: a, ss: scrubbing && !SNAP ? 2 : 4, model: true }, r => {
+          put(base, r.img); if (r.dimg) put(modelC, r.dimg);
+          S.shownAmp = r.amp; S.score = r.score; S.gridReady = true; S.ready = true; S.dirty = true; stat();
+          if (r.ss < 4 && ask.idle()) want.amp = -1;   // finish with a clean render
+        });
+      }
+    }
+    const cx = curt.user !== null ? curt.user : W - 0.5 * W * curtTw;
+    if (model !== curt.on || (model && Math.abs(cx - curt.x) > 0.1)) { curt.set(cx, model); S.dirty = true; }
+  }
+  function draw() {
+    if (!S.ready || !S.dirty) return;
+    S.dirty = false;
+    octx.clearRect(0, 0, W, H);
+    if (S.scene === 'grid' && curt.on) { octx.save(); octx.beginPath(); octx.rect(curt.x, 0, W - curt.x, H); octx.clip(); octx.drawImage(modelC, 0, 0); octx.restore(); }
+  }
+  function onCard(k) { bModel.reset(); curt.user = null; if (k !== 4) S.slider = null; }
+  return { S, update, draw, onCard, curt };
+})();
+
+function onCard(ch) { ({ ck, sb, hg })[ch.id].onCard(ch.k); }
+
+// ---------------------------------------------------------------- main loop
+let last = performance.now();
+function tick(dt) {
+  measure();
+  ck.update(dt); sb.update(dt); hg.update(dt);
+  ck.draw(); sb.draw(); hg.draw();
+  window.__frame = frame;
+}
+function loop(t) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(0.1, (t - last) / 1000); last = t;
+  frame++;
+  tick(dt);
+}
+addEventListener('resize', () => { ck.S.dirty = true; measure(); });
+document.fonts && document.fonts.ready.then(() => { measure(); });
+
+window.illusion = {
+  state() {
+    if (!ck.S.ready) return { ready: false };
+    return {
+      ready: ck.S.ready && sb.S.ready && hg.S.ready, frame,
+      chapters: Object.fromEntries(chapters.map(c => [c.id, { p: +c.p.toFixed(3), k: c.k, visible: c.visible }])),
+      ck: { A: ck.S.A, B: ck.S.B, expect: ck.X, lift: +ck.tw.lift.toFixed(3), bridge: +ck.tw.bridge.toFixed(3), curtain: ck.curt.on ? Math.round(ck.curt.x) : null, offA: ck.S.off.A, offB: ck.S.off.B, target: ck.target, quadA: ck.quad.A, quadB: ck.quad.B, loupe: ck.loupe.on ? { x: ck.loupe.x, y: ck.loupe.y, px: ck.loupe.px } : null, match: ck.S.match },
+      sb: { ready: sb.S.ready, s: sb.S.shown, red: sb.S.red, total: W * H, wb: sb.curt.on ? Math.round(sb.curt.x) : null, anchor: sb.S.anchor, loupe: sb.loupe.on ? { x: sb.loupe.x, y: sb.loupe.y, px: sb.loupe.px } : null },
+      hg: { scene: hg.S.scene, amp: hg.S.shownAmp, score: hg.S.score, score0: hg.S.score0, model: hg.curt.on ? Math.round(hg.curt.x) : null },
+    };
+  },
+  mark: m => { jumpMark(m); tick(0); },
+  px: (id, x, y) => readPx([$(id + 'Base'), $(id + 'Over')], x, y),
+  engine: E,
+};
+if (FIXED) {
+  window.step = n => { for (let i = 0; i < n; i++) { frame++; measure(); ck.update(1 / 60); sb.update(1 / 60); hg.update(1 / 60); } ck.draw(); sb.draw(); hg.draw(); window.__frame = frame; window.__state = window.illusion.state(); return frame; };
+  const go = () => { if (Q.get('mark')) jumpMark(Q.get('mark')); tick(0); window.__state = window.illusion.state(); };
+  const wait = () => (ck.S.ready && sb.S.ready && hg.S.ready) ? (go(), setTimeout(() => { tick(0); window.__state = window.illusion.state(); }, 0)) : setTimeout(wait, 30);
+  measure(); tick(0); wait();
+  addEventListener('scroll', () => tick(0), { passive: true });
+} else {
+  if (Q.get('mark')) { const m = Q.get('mark'); const w = () => ck.S.ready ? jumpMark(m) : setTimeout(w, 50); w(); }
+  requestAnimationFrame(loop);
+}
+})();
+</script>
+</body>
+</html>
