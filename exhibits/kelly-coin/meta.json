@@ -1,0 +1,11 @@
+{
+ "slug": "kelly-coin",
+ "title": "Kelly Coin",
+ "no": "085",
+ "date": "2026-12-23",
+ "kind": "Betting · why good odds ruin you",
+ "blurb": "A coin lands heads 60% of the time and pays even money. Forty thousand people start with $25, each betting a different share of it, and 300 tosses later the bold ones lie in a black heap, though the average has reached the trillions. Drag the chip to pick your share, then hold the coin and play a hand of your own.",
+ "color": "#00ab45",
+ "exhibit": "kellyCoin",
+ "lane": "science"
+}

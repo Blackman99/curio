@@ -1,0 +1,647 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kelly Coin · Curio No. 085</title>
+<meta name="description" content="A coin lands heads 60% of the time and pays even money. Forty thousand people bet on it, each a different share of what they have. The average player gets absurdly rich; bet too much and you almost surely go broke.">
+<meta property="og:title" content="Kelly Coin · Curio No. 085">
+<meta property="og:description" content="The coin is rigged in your favour, 60 to 40. Pick how much of your money to bet, toss it 300 times, and see how a winning game ruins most of the people who bet big.">
+<meta property="og:image" content="https://blackman99.github.io/curio/kelly-coin/og.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Kelly Coin · Curio No. 085">
+<meta name="twitter:description" content="The coin is rigged in your favour, 60 to 40. Pick how much of your money to bet, toss it 300 times, and see how a winning game ruins most of the people who bet big.">
+<meta name="twitter:image" content="https://blackman99.github.io/curio/kelly-coin/og.png">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Mona+Sans:wdth,wght@75..125,400..900&display=swap" rel="stylesheet">
+<style>
+:root { --sky: #00ab45; --ink: #07130b; --rich: #ffffff; --chip: #ff2f6e; --soft: rgba(7,19,11,.72);
+  --disp: 'Mona Sans', 'Helvetica Neue', Arial, sans-serif; --ui: 'Geist', 'Helvetica Neue', Arial, sans-serif; --ground: 138px; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--sky); color: var(--ink); font: 400 16px/1.45 var(--ui); overflow: hidden; -webkit-font-smoothing: antialiased; }
+button, input { font: inherit; color: inherit; }
+a { color: inherit; }
+#stage { position: fixed; inset: 0; touch-action: none; cursor: ew-resize; user-select: none; -webkit-user-select: none; }
+#dots, #lines { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#lines { pointer-events: none; overflow: hidden; }
+#lines text { font-family: var(--ui); font-size: 13px; font-weight: 500; fill: var(--ink); }
+.tag text { fill: #fff !important; }
+#lines .soil, #lines .axis text { fill: #fff; font-variant-numeric: tabular-nums; }
+.tick { stroke: var(--ink); stroke-opacity: .28; stroke-width: 1; }
+#soil { fill: var(--ink); }
+#startLine { stroke: var(--ink); stroke-width: 1.5; }
+#median { fill: none; stroke: var(--ink); stroke-width: 3.5; stroke-linejoin: round; }
+#mean { fill: none; stroke: var(--ink); stroke-width: 2; stroke-dasharray: 2 7; stroke-linecap: round; }
+#luck { fill: none; stroke: var(--chip); stroke-width: 3.5; stroke-linejoin: round; }
+#trail { fill: none; stroke: #fff; stroke-width: 2; stroke-linejoin: round; }
+#betLine { stroke: var(--chip); stroke-width: 2; }
+.tag rect { fill: var(--ink); }
+#chip { position: absolute; left: 0; top: 0; width: 64px; height: 64px; margin: -32px 0 0 -32px; border: 0; padding: 0; background: none; cursor: grab; border-radius: 50%; outline-offset: 3px; touch-action: none; }
+#chip:active { cursor: grabbing; }
+#chip svg { display: block; width: 100%; height: 100%; }
+#chip span { position: absolute; inset: 0; display: grid; place-items: center; font: 800 17px/1 var(--disp); letter-spacing: -.02em; color: #fff; font-variant-numeric: tabular-nums; }
+
+.bar { position: absolute; left: 0; right: 0; top: 0; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 28px; font-weight: 500; font-size: 14px; pointer-events: none; }
+.bar > * { pointer-events: auto; }
+.bar a { text-decoration: none; }
+.bar a:hover, .bar button:hover { text-decoration: underline; text-underline-offset: 4px; }
+.bar button { background: none; border: 0; padding: 4px 0; cursor: pointer; font-weight: 500; }
+.bar .r { display: flex; gap: 26px; align-items: center; }
+
+#say { position: absolute; right: 28px; top: 62px; width: min(47vw, 690px); pointer-events: none; }
+h1 { font: 900 clamp(48px, 7.1vw, 108px)/.86 var(--disp); font-stretch: 125%; letter-spacing: -.045em; margin: 0 0 0 -.05em; white-space: nowrap; }
+.dek { font-size: clamp(15px, 1.25vw, 18px); line-height: 1.4; margin: 16px 0 0; max-width: 36em; text-wrap: pretty; }
+.say2 { margin-top: clamp(14px, 3vh, 30px); border-top: 3px solid var(--ink); padding-top: 12px; }
+.say2 h2 { font: 800 clamp(20px, 1.9vw, 28px)/1.1 var(--disp); letter-spacing: -.02em; margin: 0; }
+.nums { display: grid; grid-template-columns: .8fr .74fr 1.5fr; gap: 0 18px; margin: 14px 0 0; }
+.nums dt { font: 800 clamp(21px, 2.15vw, 31px)/1.02 var(--disp); letter-spacing: -.035em; font-variant-numeric: tabular-nums; color: #fff; }
+.nums dd { margin: 5px 0 0; font-size: 14px; line-height: 1.32; }
+.nums > div { display: flex; flex-direction: column; }
+#big { font: 900 clamp(54px, 7.1vw, 104px)/.92 var(--disp); letter-spacing: -.05em; color: #fff; margin: 0 0 0 -.03em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#bigCap { margin: 10px 0 0; font-size: clamp(15px, 1.25vw, 18px); min-height: 2.9em; }
+table { border-collapse: collapse; width: 100%; font-size: 16px; }
+td { padding: 6px 0; border-top: 1px solid rgba(7,19,11,.35); }
+td:last-child { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+tr.me td { font-weight: 700; color: #fff; }
+.exp { font-size: 14px; line-height: 1.4; margin: 12px 0 0; text-wrap: pretty; }
+.tcap span { white-space: pre-line; }
+
+#ground { position: absolute; left: 0; right: 0; bottom: 0; height: var(--ground); color: #fff; pointer-events: none; }
+#dock { position: absolute; left: 28px; right: 28px; bottom: 14px; height: 84px; display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 18px; align-items: center; pointer-events: auto; }
+#coin { width: 84px; height: 84px; border-radius: 50%; border: 0; padding: 0; background: none; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#coin svg { display: block; width: 100%; height: 100%; pointer-events: none; }
+#coin:focus-visible, #chip:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.tcap { width: 172px; line-height: 1.25; }
+.tcap b { display: block; font: 800 20px/1.1 var(--disp); letter-spacing: -.02em; }
+.tcap span { font-size: 13.5px; opacity: .8; }
+.tape { position: relative; height: 62px; min-width: 0; }
+.tape svg { display: block; width: 100%; height: 44px; }
+.tape .t { display: flex; justify-content: space-between; font-size: 13px; opacity: .85; font-variant-numeric: tabular-nums; }
+#rest { background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; font-size: 13px; }
+.bias { width: 190px; }
+.bias label { display: flex; justify-content: space-between; font-size: 14px; font-weight: 500; }
+.bias output { font-weight: 700; font-variant-numeric: tabular-nums; }
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 28px; margin: 0; background: none; cursor: pointer; }
+input[type=range]::-webkit-slider-runnable-track { height: 4px; background: #fff; }
+input[type=range]::-moz-range-track { height: 4px; background: #fff; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; background: var(--sky); border: 3px solid #fff; margin-top: -9px; }
+input[type=range]::-moz-range-thumb { width: 17px; height: 17px; border-radius: 50%; background: var(--sky); border: 3px solid #fff; }
+
+#what { position: fixed; inset: 0 0 0 auto; width: min(560px, 100vw); max-width: none; max-height: none; height: 100%; margin: 0; border: 0; background: #fff; color: var(--ink); padding: 26px 30px 40px; overflow: auto; font-size: 16px; line-height: 1.55; }
+#what::backdrop { background: rgba(7,19,11,.45); }
+#what h2 { font: 800 26px/1.1 var(--disp); letter-spacing: -.02em; margin: 0 0 14px; }
+#what h3 { font: 700 17px/1.2 var(--disp); margin: 22px 0 6px; }
+#what p { margin: 0 0 10px; }
+#what li { margin: 0 0 6px; }
+#what ul { padding-left: 18px; margin: 0; }
+#what .x { position: sticky; top: 0; float: right; background: var(--ink); color: #fff; border: 0; padding: 8px 14px; cursor: pointer; font-weight: 600; }
+[hidden] { display: none !important; }
+
+@media (max-width: 1100px) and (min-width: 701px) { .bias { width: 150px; } .tcap { width: 142px; } .tcap b { font-size: 18px; white-space: nowrap; } .tcap span { font-size: 13px; } #dock { gap: 14px; } #say { right: 22px; } }
+@media (max-width: 700px) {
+  :root { --ground: 176px; }
+  .bar { padding: 12px 16px; font-size: 13px; } .bar .r { gap: 14px; }
+  #say { left: 16px; right: 16px; top: 44px; width: auto; }
+  h1 { font-size: 47px; } .dek { font-size: 14.5px; margin-top: 8px; line-height: 1.35; }
+  .say2 { margin-top: 10px; padding-top: 8px; border-top-width: 2px; } .say2 h2 { font-size: 18px; }
+  .nums { margin-top: 8px; gap: 0 12px; grid-template-columns: .85fr .75fr 1.3fr; } .nums dt { font-size: 20px; } .nums dd { font-size: 12.5px; margin-top: 3px; }
+  #big { font-size: 56px; } #bigCap { font-size: 14.5px; margin-top: 6px; } table { font-size: 14.5px; } td { padding: 4px 0; } .exp { font-size: 13px; margin-top: 8px; }
+  #dock { left: 16px; right: 16px; bottom: 12px; height: 142px; grid-template-columns: 78px minmax(0, 1fr); grid-template-rows: 84px 50px; gap: 8px 14px; }
+  #coin { width: 78px; height: 78px; } .tcap { display: none; } .tape { height: 64px; } .bias { grid-column: 1 / 3; width: auto; display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; }
+  .bias label { gap: 8px; }
+  #lines text { font-size: 12px; } #chip { width: 54px; height: 54px; margin: -27px 0 0 -27px; } #chip span { font-size: 15px; }
+}
+@media (max-height: 790px) and (min-width: 701px) { :root { --ground: 126px; } #dock { bottom: 9px; } .dek { margin-top: 11px; } .say2 { margin-top: 13px; padding-top: 10px; } #say { top: 52px; } #big { font-size: clamp(48px, 5.6vw, 72px); } #bigCap { min-height: 0; margin: 8px 0 10px; } td { padding: 3px 0; font-size: 14.5px; } .exp { margin-top: 7px; font-size: 13px; } h1 { font-size: clamp(48px, 6.2vw, 84px); } }
+@media (max-width: 700px) and (max-height: 800px) { .exp { display: none; } }
+body.og .bar .r button, body.og .tape .t { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="dots" aria-hidden="true"></canvas>
+  <svg id="lines" aria-hidden="true">
+    <defs><linearGradient id="fadeX" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
+      <mask id="keep" maskUnits="userSpaceOnUse"><rect id="kA" fill="#fff"/><rect id="kB" fill="#000"/><rect id="kC" fill="url(#fadeX)"/></mask></defs>
+    <rect id="soil"/>
+    <g mask="url(#keep)"><g id="ticks"></g><line id="startLine"/></g>
+    <g mask="url(#keep)"><path id="mean"/></g><path id="median"/><g mask="url(#keep)"><path id="luck"/></g><path id="trail"/>
+    <line id="betLine"/>
+    <g id="tags"></g>
+    <g id="xaxis" class="axis"></g>
+  </svg>
+  <button id="chip" role="slider" aria-label="Share of your money to bet" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+    <svg viewBox="-32 -32 64 64"><circle r="31" fill="#07130b"/><circle r="28" fill="#ff2f6e"/><circle r="25" fill="none" stroke="#fff" stroke-width="6" stroke-dasharray="9.8 9.83"/><circle r="20.5" fill="#ff2f6e"/></svg>
+    <span id="chipTxt">50%</span>
+  </button>
+</div>
+<header class="bar">
+  <a href="../">← Curio</a>
+  <div class="r"><button id="whatBtn">What is this?</button><span>Curio · No. 085</span></div>
+</header>
+<main id="say">
+  <section id="sayCrowd">
+    <h1>Kelly Coin</h1>
+    <p class="dek" id="dek"></p>
+    <div class="say2">
+      <h2 id="betTitle"></h2>
+      <dl class="nums">
+        <div><dt id="nBroke"></dt><dd>go broke</dd></div>
+        <div><dt id="nMid"></dt><dd>for the middle player</dd></div>
+        <div><dt id="nMean"></dt><dd id="cMean"></dd></div>
+      </dl>
+    </div>
+  </section>
+  <section id="sayHand" hidden aria-live="off">
+    <p id="big"></p>
+    <p id="bigCap"></p>
+    <div id="result" hidden>
+      <table id="cmp"></table>
+      <p class="exp">In a 2016 study, 61 people, mostly finance students and young professionals, got this coin and a real $25. 28% went bust.</p>
+    </div>
+  </section>
+</main>
+<div id="ground">
+  <div id="dock">
+    <button id="coin" aria-label="Toss the coin"><svg viewBox="-42 -42 84 84"><circle id="coinRim" r="41" fill="#fff"/><circle id="coinFace" r="35" fill="#fff" stroke="#07130b" stroke-width="2"/><text id="coinTxt" text-anchor="middle" y="6.5" style="font: 800 19px 'Mona Sans', sans-serif; letter-spacing: -.02em" fill="#07130b">Toss</text></svg></button>
+    <div class="tcap"><b id="cap1"></b><span id="cap2"></span></div>
+    <div class="tape"><svg id="tape" preserveAspectRatio="none" viewBox="0 0 300 44"><path d="M0 22H300" stroke="#fff" stroke-opacity=".35" vector-effect="non-scaling-stroke"/><path id="tapeH" stroke="#fff" fill="none" vector-effect="non-scaling-stroke"/><path id="tapeT" stroke="#ff2f6e" fill="none" vector-effect="non-scaling-stroke"/></svg><div class="t"><span id="tapeCap"></span><button id="rest" hidden>Run the rest</button></div></div>
+    <div class="bias"><label for="bias">Coin lands heads <output id="biasOut">60%</output></label><input id="bias" type="range" min="45" max="65" step="1" value="60"></div>
+  </div>
+</div>
+<dialog id="what"><button class="x">Close</button>
+<h2>What is this?</h2>
+<p>A bet that is tilted your way, and a crowd to show what it does. Every dot is one player with $25. Left to right is the share of their money they put on heads, the same share every time. Up and down is what they have left, on a scale where each line is a thousand times the one below.</p>
+<h3>Why the big bettors go broke</h3>
+<p>Money you bet in shares multiplies. Win one and lose one at 50%, in either order, and you hold 1.5 × 0.5 = 0.75 of what you had. So the usual result follows the average of the logarithm, <i>p</i> ln(1 + <i>f</i>) + (1 − <i>p</i>) ln(1 − <i>f</i>), which peaks at <i>f</i> = 2<i>p</i> − 1. For a 60% coin that is 20%. John Kelly worked this out at Bell Labs in 1956.</p>
+<p>The average player does get richer with bigger bets: $25 × (1 + 0.2<i>f</i>)<sup>300</sup>. But that average is carried by almost nobody. Bet half every time and it is $65 trillion, while 76 players in 100 are broke and the middle one has nothing.</p>
+<h3>The lines</h3>
+<ul>
+<li><b>Black:</b> the middle player at each bet. It is smoothed between whole numbers of heads, and drops where more than half are broke.</li>
+<li><b>Dotted:</b> the average.</li>
+<li><b>Pink:</b> your own tosses, replayed at every other bet. <b>White:</b> the path you took.</li>
+</ul>
+<h3>What is real here</h3>
+<p>Every toss of every player is simulated, 300 each, and no player shares a coin with another. The figures in the text are not read off the dots: they are the exact odds, summed over every possible number of heads. “Broke” means less than one cent left, and those players stop. Bets may be fractions of a cent. The pile at the bottom is as high as the share of players who are broke at that bet; how the dots sit in it, and the slight ripple as they move, is drawing.</p>
+<h3>The real experiment</h3>
+<p>Victor Haghani and Richard Dewey gave 61 people, mostly students of economics and finance and young professionals at finance firms, $25 and 30 minutes with a simulated 60% coin. 28% finished with under $2, which the paper counts as bust. 18 of the 61 put everything on a single toss at least once. Their game stopped paying at $250, and 21% got to $200 or more; betting a steady 10% to 20% would reach the cap about 95% of the time. This page has no cap.</p>
+<h3>Sources</h3>
+<ul>
+<li>J. L. Kelly Jr., “A New Interpretation of Information Rate”, <i>Bell System Technical Journal</i> 35 (1956), 917–926.</li>
+<li>V. Haghani and R. Dewey, <a href="https://arxiv.org/abs/1701.01427">“Rational Decision-Making under Uncertainty: Observed Betting Patterns on a Biased Coin”</a> (2016).</li>
+<li>O. Peters, <a href="https://doi.org/10.1038/s41567-019-0732-0">“The ergodicity problem in economics”</a>, <i>Nature Physics</i> 15 (2019), 1216–1221.</li>
+</ul>
+<p>None of this is advice about real money: real odds are not printed on the coin.</p>
+</dialog>
+<script>
+/* Kelly Coin engine: a crowd of fixed-fraction bettors on a biased coin at even money, plus the exact
+   distribution for any one bet. No DOM in here; the page, the tests and node all run this same file. */
+const KellyEngine = (() => {
+  'use strict';
+  const START = 25, CENT = 0.01, TOSSES = 300, PLAYERS = 40000;
+  const LN10 = Math.LN10, FLOOR = Math.log(CENT / START);      // ln(wealth / start) below which you hold less than a cent
+  const GOLDEN = 0.6180339887498949;
+  // ---- counter-based coin: player i, toss n -> uniform in [0, 1)
+  function mix(h) { h = Math.imul(h ^ (h >>> 16), 0x85ebca6b); h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35); return (h ^ (h >>> 16)) >>> 0; }
+  function stream(seed, i) { return mix((Math.imul(i + 1, 0x9e3779b1) ^ mix(seed >>> 0)) >>> 0); }
+  function coin(st, n) { return mix((st + Math.imul(n, 0x6d2b79f5)) >>> 0) / 4294967296; }   // n = 1, 2, …
+  const kelly = p => Math.max(0, 2 * p - 1);
+  const growth = (f, p) => p * Math.log(1 + f) + (1 - p) * Math.log(1 - f);          // per toss, ln units
+  const meanLn = (f, p, n) => n * Math.log(1 + (2 * p - 1) * f);                     // ln(average / start), nobody stopping
+  // ---- the crowd. Player i always bets the fraction f[i]; any prefix 0..m is spread evenly over 0..1
+  function Crowd(seed, p, count) {
+    const N = count || PLAYERS, c = { N, p, seed: seed >>> 0, n: 0, dead: 0 };
+    const f = c.f = new Float64Array(N), a = c.a = new Float64Array(N), b = c.b = new Float64Array(N);
+    c.st = new Uint32Array(N); c.k = new Uint16Array(N); c.died = new Uint16Array(N);   // died: toss on which they went broke, 0 = still in
+    c.ln = new Float64Array(N);
+    for (let i = 0; i < N; i++) {
+      const x = (i + 0.5) * GOLDEN; f[i] = x - Math.floor(x);
+      a[i] = Math.log(1 + f[i]); b[i] = Math.log(1 - f[i]);
+    }
+    c.reset = (seed2, p2) => {
+      if (seed2 !== undefined) c.seed = seed2 >>> 0; if (p2 !== undefined) c.p = p2;
+      c.n = 0; c.dead = 0; c.k.fill(0); c.died.fill(0); c.ln.fill(0);
+      for (let i = 0; i < N; i++) c.st[i] = stream(c.seed, i);
+    };
+    c.step = () => {
+      const n = ++c.n, T = c.p * 4294967296, st = c.st, k = c.k, died = c.died, ln = c.ln, g = Math.imul(n, 0x6d2b79f5);
+      for (let i = 0; i < N; i++) {
+        if (died[i]) continue;
+        let h = (st[i] + g) | 0;
+        h = Math.imul(h ^ (h >>> 16), 0x85ebca6b); h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35); h = (h ^ (h >>> 16)) >>> 0;
+        if (h < T) k[i]++;
+        const w = k[i] * a[i] + (n - k[i]) * b[i]; ln[i] = w;
+        if (w < FLOOR) { died[i] = n; c.dead++; }
+      }
+    };
+    c.run = n => { while (c.n < n) c.step(); return c; };
+    // players i0..i1 replayed from their first toss to toss n with a coin that lands heads with probability p2;
+    // same uniforms as before, so sliding p only turns some tails into heads
+    c.replay = (i0, i1, n, p2) => {
+      const T = p2 * 4294967296;
+      for (let i = i0; i < i1; i++) {
+        const s = c.st[i], ai = a[i], bi = b[i]; let k = 0, g = 0, d = 0, j = 1;
+        for (; j <= n; j++) {
+          g = (g + 0x6d2b79f5) | 0; let h = (s + g) | 0;
+          h = Math.imul(h ^ (h >>> 16), 0x85ebca6b); h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35); h = (h ^ (h >>> 16)) >>> 0;
+          if (h < T) k++; else if (k * ai + (j - k) * bi < FLOOR) { d = j; break; }
+        }
+        const m = d || n; c.k[i] = k; c.died[i] = d; c.ln[i] = k * ai + (m - k) * bi;
+      }
+    };
+    c.reset();
+    return c;
+  }
+  // ---- exact odds for one bet f: alive[k] = P(k heads so far and never under a cent)
+  function Exact(f, p) {
+    const e = { f, p, n: 0, broke: 0, brokeMoney: 0, alive: new Float64Array(TOSSES + 2) };
+    const a = Math.log(1 + f), b = Math.log(1 - f); e.alive[0] = 1;
+    const ln = (k, n) => (n === k ? 0 : (n - k) * b) + k * a;
+    e.step = () => {
+      const P = e.alive, n = ++e.n;
+      for (let k = n; k >= 0; k--) {
+        let v = P[k] * (1 - p) + (k ? P[k - 1] * p : 0);
+        if (v > 0) { const w = ln(k, n); if (w < FLOOR) { e.broke += v; e.brokeMoney += v * START * Math.exp(w); v = 0; } }
+        P[k] = v;
+      }
+    };
+    e.run = n => { while (e.n < n) e.step(); return e; };
+    // wealth such that a share q of the people have no more than this; 0 when that many are broke
+    e.quantile = q => { let s = e.broke; if (s >= q) return 0; for (let k = 0; k <= e.n; k++) { s += e.alive[k]; if (s >= q) return START * Math.exp(ln(k, e.n)); } return START * Math.exp(ln(e.n, e.n)); };
+    // the same middle, smoothed between neighbouring head counts: used to draw a line instead of a staircase. null once half are broke
+    e.midLn = () => { let s = e.broke; if (s >= 0.5) return null; for (let k = 0; k <= e.n; k++) { const v = e.alive[k]; if (s + v >= 0.5) { const j = Math.max(0, Math.min(e.n, k - 0.5 + (0.5 - s) / v)); return j * a + (e.n - j) * (f === 1 ? 0 : b); } s += v; } return e.n * a; };
+    e.ahead = () => { let s = 0; for (let k = 0; k <= e.n; k++) if (e.alive[k] > 0 && ln(k, e.n) > 1e-12) s += e.alive[k]; return s; };
+    e.mean = () => { let s = e.brokeMoney; for (let k = 0; k <= e.n; k++) if (e.alive[k] > 0) s += e.alive[k] * START * Math.exp(ln(k, e.n)); return s; };
+    // share of everyone's money held by the richest share t of the people
+    e.top = t => { let left = t, s = 0; for (let k = e.n; k >= 0 && left > 0; k--) { const m = Math.min(left, e.alive[k]); s += m * START * Math.exp(ln(k, e.n)); left -= m; } return s / e.mean(); };
+    return e;
+  }
+  // ---- one luck, every bet: h heads and t tails in this order; ln wealth of a player who always bets f, or null once broke
+  function sameLuck(tosses, f) {
+    const a = Math.log(1 + f), b = Math.log(1 - f); let k = 0;
+    for (let n = 1; n <= tosses.length; n++) { k += tosses[n - 1]; const w = k * a + (n === k ? 0 : (n - k) * b); if (w < FLOOR) return { ln: null, broke: n }; }
+    const n = tosses.length; return { ln: k * a + (n === k ? 0 : (n - k) * b), broke: 0 };
+  }
+  // ---- a hand played by you: the bet can change on every toss
+  function Hand(seed, p) {
+    const st = stream(seed, 0x7fffffff), h = { p, seed: seed >>> 0, n: 0, ln: 0, broke: 0, tosses: [], bets: [], path: [0] };
+    h.toss = f => {
+      const n = ++h.n, up = coin(st, n) < h.p ? 1 : 0;
+      h.tosses.push(up); h.bets.push(f);
+      if (!h.broke) { h.ln += up ? Math.log(1 + f) : (f >= 1 ? -Infinity : Math.log(1 - f)); if (h.ln < FLOOR) h.broke = n; }
+      h.path.push(h.broke ? -Infinity : h.ln);
+      return up;
+    };
+    h.money = () => h.broke ? 0 : START * Math.exp(h.ln);
+    return h;
+  }
+  return { START, CENT, TOSSES, PLAYERS, FLOOR, LN10, mix, stream, coin, kelly, growth, meanLn, Crowd, Exact, sameLuck, Hand };
+})();
+if (typeof module !== 'undefined') module.exports = KellyEngine;
+
+</script>
+<script>
+(() => {
+  'use strict';
+  const K = KellyEngine, $ = id => document.getElementById(id), NS = 'http://www.w3.org/2000/svg';
+  const Q = new URLSearchParams(location.search), FIXED = Q.has('fixed'), OG = Q.has('og');
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches, STILL = FIXED || RM;
+  const N = K.TOSSES, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  if (OG) document.body.classList.add('og');
+  const newSeed = () => FIXED ? 7 : (crypto.getRandomValues(new Uint32Array(1))[0] >>> 0);
+
+  // ---------------------------------------------------------------- state
+  const S = { phase: 'open', p: 0.6, bet: 0.5, seed: 7, tf: 0, target: 0, rate: 0, held: 0, holding: false, auto: false, t: 0, hand: null, morph: 1, morphDur: 0.7, job: null, frame: 0 };
+  let crowd = K.Crowd(S.seed, S.p), DRAW = K.PLAYERS;
+  const GRID = Array.from({ length: 200 }, (_, i) => (i + 0.5) / 200);
+  let exact = GRID.map(f => K.Exact(f, S.p));
+
+  // ---------------------------------------------------------------- words
+  function money(v) {
+    if (v === 0) return '$0';
+    if (v < 0.01) return 'under 1¢';
+    if (v < 1000) return v < 100 ? '$' + v.toFixed(2).replace(/\.00$/, '') : '$' + Math.round(v);
+    if (v < 999500) return '$' + Math.round(v).toLocaleString('en-US');
+    const U = [[1e24, 'trillion trillion'], [1e21, 'billion trillion'], [1e18, 'million trillion'], [1e15, 'thousand trillion'], [1e12, 'trillion'], [1e9, 'billion'], [1e6, 'million']];
+    for (const [u, name] of U) if (v >= u * 0.9995) { const m = v / u; return '$' + (m < 9.995 ? m.toFixed(1).replace(/\.0$/, '') : Math.round(m).toLocaleString('en-US')) + ' ' + name; }
+  }
+  const pct = f => Math.round(f * 100) + '%';
+  function in100(x) { const v = 100 * x; return v > 0 && v < 0.5 ? '<1 in 100' : v < 100 && v > 99.5 ? '>99 in 100' : Math.round(v) + ' in 100'; }
+
+  // ---------------------------------------------------------------- geometry (CSS px)
+  const G = {};
+  const DEX0 = -K.FLOOR / K.LN10;                          // decades between one cent and the $25 start
+  function dexTop() {                                       // tallest thing worth showing for this coin
+    let m = 3; for (let f = 0.02; f < 0.98; f += 0.02) { const g = K.growth(f, S.p) * N, s = Math.log((1 + f) / (1 - f)) * Math.sqrt(S.p * (1 - S.p) * N); if (g > -1) m = Math.max(m, (g + 2.5 * s) / K.LN10); }
+    return m;
+  }
+  function layout() {
+    const W = innerWidth, H = innerHeight, phone = W <= 700, cs = getComputedStyle(document.documentElement);
+    const ground = parseFloat(cs.getPropertyValue('--ground'));
+    G.W = W; G.H = H; G.phone = phone; G.g = H - ground; G.hd = phone ? clamp(H * 0.09, 50, 84) : clamp(H * 0.13, 54, 128);
+    G.x0 = phone ? 50 : 100; G.x1 = W - (phone ? 30 : 44);
+    G.yF = G.g - G.hd - 4; G.yT = phone ? Math.min($('say').getBoundingClientRect().bottom + 34, G.yF - 170) : 92;
+    const say = $('say').getBoundingClientRect(); if (!$('sayCrowd').hidden) { G.sayB = say.bottom; G.sayL = say.left; } G.mask = phone ? [-1000, G.yT - 14] : [say.left - 14, say.bottom + 14];
+    scale();
+    const had = DRAW; DRAW = phone ? 15000 : W < 1200 ? 30000 : K.PLAYERS;
+    G.dot = phone ? 1.9 : W * H > 1.7e6 ? 2.7 : 2.3;
+    G.dpr = Math.min(devicePixelRatio || 1, 3);
+    drawFrame(); ticks(); if (!ready || DRAW !== had) encodeAll(); curves(); place(); R.resize(); dirty = true;
+  }
+  // decades per pixel: the tallest arcs reach the top, and wherever there are words above, the middle player stays below them
+  function scale() {
+    G.top = dexTop(); let px = (G.yF - G.yT) / (G.top + DEX0);
+    if (!G.phone && G.sayB) for (let f = 0; f < 1; f += 0.01) if (f === 0 || X(f) > G.sayL - 44) { const d = Math.max(0, N * K.growth(f, S.p) / K.LN10); px = Math.min(px, (G.yF - G.sayB - (f ? 44 : 22)) / (DEX0 + d)); }
+    G.px = px; G.yS = G.yF - DEX0 * px;
+  }
+  const X = f => G.x0 + f * (G.x1 - G.x0), Y = ln => G.yS - (ln / K.LN10) * G.px;
+
+  // ---------------------------------------------------------------- the crowd as dots
+  // y code: >= 0 decades above one cent; < 0 a place in the pile of the broke (−1 = top of a full pile)
+  const BINS = 240, y0 = new Float32Array(K.PLAYERS), y1 = new Float32Array(K.PLAYERS), fill = new Int32Array(BINS), byToss = new Int32Array(N + 2), sorted = new Int32Array(K.PLAYERS);
+  function encode(out) {
+    const M = DRAW, cap = M / BINS, d = crowd.died, ln = crowd.ln, f = crowd.f;
+    byToss.fill(0); for (let i = 0; i < M; i++) if (d[i]) byToss[d[i] + 1]++; else out[i] = DEX0 + ln[i] / K.LN10;
+    for (let j = 1; j <= N + 1; j++) byToss[j] += byToss[j - 1];
+    let dead = 0; for (let i = 0; i < M; i++) if (d[i]) { sorted[byToss[d[i]]++] = i; dead++; }
+    fill.fill(0);
+    for (let j = 0; j < dead; j++) { const i = sorted[j], b = Math.min(BINS - 1, f[i] * BINS | 0); out[i] = -Math.min(1.06, (fill[b]++ + 0.5) / cap); }
+  }
+  function encodeAll() { encode(y1); y0.set(y1); R.upload(0, y0); R.upload(1, y1); }
+
+  // ---------------------------------------------------------------- renderers: WebGL2, or plain 2D
+  const cv = $('dots');
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
+  const RICH = rgb(css('--rich')), INK = rgb(css('--ink'));
+  let dirty = true, ready = false;
+  function makeGL() {
+    if (Q.has('nowebgl')) return null;
+    const gl = cv.getContext('webgl2', { alpha: true, antialias: false, premultipliedAlpha: true, preserveDrawingBuffer: FIXED }); if (!gl) return null;
+    const VS = `#version 300 es
+    precision highp float;
+    layout(location=0) in float aF; layout(location=1) in float aA; layout(location=2) in float aB;
+    uniform vec2 uRes; uniform vec4 uX;            // x0, x1, y of one cent, px per decade
+    uniform vec4 uG;                               // ground y, pile height, start line y, dot size
+    uniform float uT, uLag, uBet, uDpr; uniform vec2 uMask; out vec4 vCol; out float vR;
+    uniform vec3 uRich, uInk;
+    float py(float y) { return y >= 0. ? uX.z - y * uX.w : uG.x + y * uG.y; }
+    void main() {
+      float h = fract(float(gl_VertexID) * 0.7548776662), t = clamp(uT * (1. + uLag) - h * uLag, 0., 1.); t = t * t * (3. - 2. * t);
+      float a = py(aA), b = py(aB), y = mix(a, b, t);
+      if (aB < 0. && aA >= 0.) y = mix(a, b, t * t);
+      float mine = 1. - smoothstep(.006, .009, abs(aF - uBet));
+      vR = uG.w * uDpr * (1. + .55 * mine) * (aB < 0. ? (aA < 0. ? 1.5 : 1. + .5 * t) : 1.);
+      float px = uX.x + aF * (uX.y - uX.x), hid = smoothstep(uMask.x - 70., uMask.x, px) * (1. - smoothstep(uMask.y - 6., uMask.y + 10., y));
+      vec3 c = mix(uInk, uRich, smoothstep(uG.z + 1.5, uG.z - 1.5, y));
+      float al = aB < 0. && t > .98 ? 1. : .78;
+      vCol = vec4(c, mix(al, 1., mine) * (1. - .9 * hid));
+      gl_PointSize = vR + 1.5;
+      gl_Position = vec4(px / uRes.x * 2. - 1., 1. - y / uRes.y * 2., 0., 1.);
+    }`;
+    const FS = `#version 300 es
+    precision highp float; in vec4 vCol; in float vR; out vec4 o;
+    void main() { float d = length(gl_PointCoord - .5) * (vR + 1.5); float a = vCol.a * clamp(vR * .5 + .5 - d, 0., 1.); o = vec4(vCol.rgb * a, a); }`;
+    const pr = gl.createProgram();
+    for (const [t, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) { const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh); if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh)); gl.attachShader(pr, sh); }
+    gl.linkProgram(pr); gl.useProgram(pr);
+    const u = n => gl.getUniformLocation(pr, n), U = { res: u('uRes'), x: u('uX'), g: u('uG'), t: u('uT'), lag: u('uLag'), bet: u('uBet'), dpr: u('uDpr'), mask: u('uMask') };
+    gl.uniform3fv(u('uRich'), RICH); gl.uniform3fv(u('uInk'), INK);
+    const bf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, bf); gl.bufferData(gl.ARRAY_BUFFER, Float32Array.from(crowd.f), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 1, gl.FLOAT, false, 0, 0);
+    const b = [0, 1].map(() => { const x = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, x); gl.bufferData(gl.ARRAY_BUFFER, K.PLAYERS * 4, gl.DYNAMIC_DRAW); return x; }); gl.enableVertexAttribArray(1); gl.enableVertexAttribArray(2);
+    let cur = 0;                                                     // which buffer holds "before"
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    return { kind: 'webgl2',
+      upload(w, a) { gl.bindBuffer(gl.ARRAY_BUFFER, b[w ? 1 - cur : cur]); gl.bufferSubData(gl.ARRAY_BUFFER, 0, a, 0, DRAW); },
+      swap() { cur = 1 - cur; },
+      resize() { cv.width = Math.round(G.W * G.dpr); cv.height = Math.round(G.H * G.dpr); gl.viewport(0, 0, cv.width, cv.height); },
+      draw(t, lag) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, b[cur]); gl.vertexAttribPointer(1, 1, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, b[1 - cur]); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 0, 0);
+        gl.uniform2f(U.res, G.W, G.H); gl.uniform4f(U.x, G.x0, G.x1, G.yF, G.px); gl.uniform4f(U.g, G.g, G.hd, G.yS, G.dot); gl.uniform1f(U.t, t); gl.uniform1f(U.lag, lag); gl.uniform1f(U.bet, S.bet); gl.uniform1f(U.dpr, G.dpr); gl.uniform2f(U.mask, G.mask[0], G.mask[1]);
+        gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.POINTS, 0, DRAW);
+      } };
+  }
+  function make2D() {
+    const c = cv.getContext('2d'), py = y => y >= 0 ? G.yF - y * G.px : G.g + y * G.hd;
+    return { kind: 'canvas2d', upload() {}, swap() {}, resize() { cv.width = Math.round(G.W * G.dpr); cv.height = Math.round(G.H * G.dpr); },
+      draw(t) {
+        c.setTransform(G.dpr, 0, 0, G.dpr, 0, 0); c.clearRect(0, 0, G.W, G.H); const M = Math.min(DRAW, 12000), s = G.dot * 1.25, f = crowd.f;
+        for (const rich of [false, true]) { c.fillStyle = rich ? css('--rich') : css('--ink'); c.beginPath(); for (let i = 0; i < M; i++) { const y = py(y0[i]) + (py(y1[i]) - py(y0[i])) * t; if ((y < G.yS) === rich) c.rect(X(f[i]) - s / 2, y - s / 2, s, s); } c.fill(); }
+        // the pile, filled from the exact share of players who are broke
+        c.fillStyle = css('--ink'); c.beginPath(); c.moveTo(G.x0, G.g); GRID.forEach((f, i) => c.lineTo(X(f), G.g - G.hd * exact[i].broke)); c.lineTo(G.x1, G.g - G.hd * exact[GRID.length - 1].broke); c.lineTo(G.x1, G.g); c.fill();
+      } };
+  }
+
+  // ---------------------------------------------------------------- lines and labels
+  const el = (tag, at, parent, txt) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (txt !== undefined) e.textContent = txt; if (parent) parent.append(e); return e; };
+  function ticks() {
+    const g = $('ticks'); g.replaceChildren();
+    const L = G.phone ? [[1, '$1'], [25, '$25'], [1e3, '$1K'], [1e6, '$1M'], [1e9, '$1B'], [1e12, '$1T'], [1e15, '$1,000T'], [1e18, '$1MT']] : [[1, '$1'], [25, '$25 start'], [1e3, '$1,000'], [1e6, '$1 million'], [1e9, '$1 billion'], [1e12, '$1 trillion'], [1e15, '$1,000 trillion'], [1e18, '$1M trillion']];
+    for (const [v, s] of L) { const y = Y(Math.log(v / K.START)); if (y < G.yT - 8) continue; if (v !== 25) el('line', { x1: 0, x2: G.W, y1: y, y2: y, class: 'tick' }, g); el('text', { x: G.phone ? 6 : 28, y: y - 6 }, g, s); }
+    el('text', { x: G.phone ? 6 : 28, y: G.yF - 1 }, g, G.phone ? '1¢' : 'one cent');
+    const s = $('startLine'); s.setAttribute('x1', 0); s.setAttribute('x2', G.W); s.setAttribute('y1', G.yS); s.setAttribute('y2', G.yS);
+    const a = $('xaxis'); a.replaceChildren(); const y = G.g + (G.phone ? 20 : 22);
+    for (let v = 0; v <= 100; v += G.phone ? 25 : G.W < 1180 ? 20 : 10) { el('line', { x1: X(v / 100), x2: X(v / 100), y1: G.g + 1, y2: G.g + 7, stroke: '#fff', 'stroke-opacity': .7 }, a); el('text', { x: X(v / 100), y, 'text-anchor': v === 0 ? 'start' : v === 100 ? 'end' : 'middle' }, a, v === 0 ? (G.phone ? 'bet 0%' : 'bet nothing') : v === 100 ? (G.phone ? 'all of it' : 'bet everything') : v + '%'); }
+  }
+  function drawFrame() {
+    $('lines').setAttribute('viewBox', `0 0 ${G.W} ${G.H}`); const box = (id, x, y, w, h) => { const r = $(id); r.setAttribute('x', x); r.setAttribute('y', y); r.setAttribute('width', w); r.setAttribute('height', h); };
+    box('soil', 0, G.g, G.W, G.H - G.g); const [mx, my] = G.mask, fade = 70;                        // lines stop where the words begin
+    box('kA', 0, 0, G.W, G.H); box('kB', mx, 0, G.W + 2000, my); box('kC', mx - fade, 0, G.phone ? 0 : fade, my);
+    const g = $('fadeX'); g.setAttribute('x1', mx - fade); g.setAttribute('x2', mx); g.setAttribute('y1', 0); g.setAttribute('y2', 0);
+  }
+  const ptsPath = a => a.length ? 'M' + a.map(q => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join('L') : '';
+  function curves() {
+    // the middle player at each bet
+    const m = []; let cut = null;
+    for (let i = 0; i < GRID.length; i++) { const q = exact[i].midLn(); if (q === null) { cut = GRID[i]; break; } m.push([X(GRID[i]), Y(q)]); }
+    if (m.length) { m.unshift([G.x0, G.yS]); if (cut !== null) m.push([X(cut), G.yF], [X(cut), G.g]); }
+    $('median').setAttribute('d', ptsPath(m));
+    // the average of everybody, bet by bet
+    const a = [[G.x0, G.yS]], n = crowd.n; for (let i = 1; i <= 400; i++) { const y = Y(K.meanLn(i / 400, S.p, n)); a.push([X(i / 400), y]); if (y < -20 || y > G.g) break; }
+    $('mean').setAttribute('d', ptsPath(a)); G.meanPts = a;
+    luck(); tags();
+  }
+  function luck() {
+    const h = S.hand; if (!h || !h.n) { $('luck').setAttribute('d', ''); $('trail').setAttribute('d', ''); return; }
+    const a = [[G.x0, G.yS]]; for (const f of GRID) { const r = K.sameLuck(h.tosses, f); if (r.ln === null) { a.push([X(f), G.yF], [X(f), G.g]); break; } a.push([X(f), Y(r.ln)]); }
+    $('luck').setAttribute('d', ptsPath(a));
+    const t = [[X(h.bets[0]), G.yS]]; for (let i = 0; i < h.n; i++) { if (h.path[i + 1] === -Infinity) { t.push([X(h.bets[i]), G.g]); break; } t.push([X(h.bets[i]), Y(h.path[i + 1])]); }
+    $('trail').setAttribute('d', ptsPath(t));
+  }
+  function tag(x, y, s, anchor) {
+    const g = el('g', { class: 'tag' }, $('tags')), r = el('rect', {}, g), t = el('text', { x, y, 'text-anchor': anchor || 'start' }, g, s); let b = t.getBBox();
+    if (b.x - 7 < G.x0) { t.setAttribute('x', x + G.x0 + 7 - b.x); b = t.getBBox(); }                // keep clear of the money labels
+    r.setAttribute('x', b.x - 5); r.setAttribute('y', b.y - 2); r.setAttribute('width', b.width + 10); r.setAttribute('height', b.height + 4); return g;
+  }
+  function tags() {
+    $('tags').replaceChildren(); if (crowd.n < 60) return;
+    const k = K.kelly(S.p), n = crowd.n;
+    // the average leaves through the roof (or not)
+    const roof = G.yT + (G.phone ? 4 : 0), edge = G.phone ? G.x1 : G.mask[0] - 60; let i = G.meanPts.findIndex(q => q[1] < roof || q[0] > edge); if (i > 0 && G.meanPts[i][1] > G.yS - 60) i = 0;
+    if (i > 0) tag(G.meanPts[i][0] - 10, Math.max(roof, G.meanPts[i][1]) + 4, G.phone ? 'the average' : 'the average, on its way up', 'end');
+    if (k > 0) { const q = K.Exact(k, S.p).run(n).midLn(); if (q !== null) { const x = X(k), y = Y(q); G.peak = [x, y]; const g = tag(x, y - 21, `best steady bet: ${pct(k)}`, 'middle'); el('path', { d: `M${x} ${y - 4}l-6 -10h12z`, fill: css('--ink') }, g); g.id = 'peakTag'; } }
+    const q = exact[Math.round(0.8 * GRID.length)].broke; if (q > 0.6) el('text', { x: G.x1 - 10, y: G.g - 12, 'text-anchor': 'end', class: 'soil' }, $('tags'), G.phone ? 'broke' : 'broke: less than a cent left');
+    peakTag();
+  }
+
+  function peakTag() { const g = $('peakTag'); if (g) g.style.visibility = G.chip && Math.abs(G.chip[0] - G.peak[0]) < (G.phone ? 98 : 104) && Math.abs(G.chip[1] - G.peak[1] + 18) < 52 ? 'hidden' : 'visible'; }
+
+  // ---------------------------------------------------------------- the words
+  let memo = '';
+  function reading() {
+    const key = S.bet + '|' + crowd.n + '|' + S.p + '|' + DRAW; if (key === memo) return; memo = key;
+    const e = K.Exact(S.bet, S.p).run(crowd.n), mean = e.mean(), k = K.kelly(S.p);
+    G.midNow = e.quantile(0.5);
+    $('dek').textContent = `A coin lands heads ${pct(S.p)} of the time and pays even money. ${DRAW.toLocaleString('en-US')} people start with $25 and each bets the same share of what they have, every time, ${N} times.`;
+    $('betTitle').textContent = S.bet === 0 ? 'Bet nothing' : S.bet === 1 ? 'Bet everything, every time' : k > 0 && Math.abs(S.bet - k) < 0.005 ? `Bet ${pct(S.bet)} every time: the Kelly bet` : `Bet ${pct(S.bet)} of your money every time`;
+    $('nBroke').textContent = in100(e.broke); $('nMid').textContent = money(G.midNow); $('nMean').textContent = money(mean);
+    const t1 = e.top(0.01);
+    $('cMean').textContent = S.bet === 0 ? 'on average' : t1 > 0.995 ? 'on average. The richest 1% hold all of it' : `on average. The richest 1% hold ${Math.round(100 * t1)}% of it`;
+  }
+  const beat = () => { const h = S.hand, m = h.money(); let c = 0; for (let i = 0; i < crowd.N; i++) { const w = crowd.died[i] ? 0 : K.START * Math.exp(crowd.ln[i]); if (w < m) c++; } return c / crowd.N; };
+  function handWords() {
+    const h = S.hand, m = h.money(); $('big').textContent = money(m);
+    if (S.phase === 'done') {
+      const k = K.kelly(S.p), rows = [], add = (name, f) => { const r = K.sameLuck(h.tosses, f); rows.push([name, r.broke ? `broke on toss ${r.broke}` : money(K.START * Math.exp(r.ln)), r.broke ? 0 : K.START * Math.exp(r.ln)]); };
+      if (k > 0) add(`${pct(k)} every time`, k); add('50% every time', 0.5); add('Everything, every time', 1);
+      const kr = k > 0 ? rows[0][2] : K.START;
+      $('bigCap').textContent = h.broke ? `You went broke on toss ${h.broke}. The coin came up heads ${h.tosses.reduce((a, b) => a + b, 0)} times out of ${N}.`
+        : m > kr * 1.005 ? `You beat ${k > 0 ? `the steady ${pct(k)} bettor` : 'sitting still'}, and ${pct(beat())} of the crowd.` : k > 0 && m < kr * 0.995 ? `Betting ${pct(k)} every time would have made ${kr / m >= 1e6 ? 'over a million times as much' : kr / m >= 2.5 ? Math.round(kr / m).toLocaleString('en-US') + ' times as much' : kr / m >= 1.95 ? 'about twice as much' : 'more'} with the same tosses. You beat ${pct(beat())} of the crowd.` : `You beat ${pct(beat())} of the crowd.`;
+      $('cmp').replaceChildren(...[['You', h.broke ? `broke on toss ${h.broke}` : money(m)], ...rows].map((r, i) => { const tr = document.createElement('tr'); if (!i) tr.className = 'me'; for (const c of r.slice(0, 2)) { const td = document.createElement('td'); td.textContent = c; tr.append(td); } return tr; }));
+      return;
+    }
+    $('bigCap').textContent = h.broke ? `Broke on toss ${h.broke}: less than a cent left. The others play on.`
+      : `Next toss: ${S.bet === 1 ? 'all of it' : `${money(m * S.bet)}, which is ${pct(S.bet)}`}. Drag to change your bet.`;
+  }
+  function words() {
+    const hand = S.phase === 'hand' || S.phase === 'done';
+    $('sayCrowd').hidden = hand; $('sayHand').hidden = !hand; $('result').hidden = S.phase !== 'done';
+    if (hand) handWords(); else reading();
+    const h = S.hand, live = S.phase === 'hand';
+    $('cap1').textContent = live ? (h.broke ? 'Broke' : `Toss ${h.n} of ${N}`) : S.phase === 'done' ? 'Another $25?' : 'Play a hand';
+    $('cap2').textContent = live ? 'hold to keep tossing' : S.phase === 'done' ? 'tap for a new hand' : `$25 and ${N} tosses.\nTap, or hold.`;
+    $('coin').setAttribute('aria-label', live ? 'Toss the coin' : 'Play a hand: toss the coin');
+    $('rest').hidden = !live || h.n < 1; $('tapeCap').textContent = h ? '' : `Your ${N} tosses will print here`;
+    if (h) { const c = h.tosses.reduce((a, b) => a + b, 0); $('tapeCap').textContent = `Heads ${c} · Tails ${h.n - c}`; }
+  }
+  let tapeN = -1;
+  function tape() {
+    const h = S.hand, n = h ? h.n : 0; if (n === tapeN) return; tapeN = n; let a = '', b = '';
+    for (let i = 0; i < n; i++) if (h.tosses[i]) a += `M${i + .5} 20V2`; else b += `M${i + .5} 24V42`;
+    $('tapeH').setAttribute('d', a); $('tapeT').setAttribute('d', b); const w = Math.max(1, $('tape').getBoundingClientRect().width / 300 * 0.62); $('tapeH').setAttribute('stroke-width', w); $('tapeT').setAttribute('stroke-width', w);
+  }
+  function face(up) {
+    $('coinTxt').textContent = up === null ? 'Toss' : up ? 'H' : 'T'; $('coinTxt').style.fontSize = up === null ? '19px' : '34px'; $('coinTxt').setAttribute('y', up === null ? 6.5 : 12);
+    $('coinFace').setAttribute('fill', up === 0 ? css('--chip') : '#fff'); $('coinTxt').setAttribute('fill', up === 0 ? '#fff' : '#07130b');
+  }
+
+  // ---------------------------------------------------------------- chip
+  function place() {
+    const h = S.hand, x = X(S.bet); let y;
+    if (h && (S.phase === 'hand' || S.phase === 'done')) {
+      const at = i => h.path[i] === -Infinity ? G.g - G.hd * 0.5 : Y(h.path[i]);
+      const n = h.n, fr = clamp(S.tf - (n - 1), 0, 1); y = n ? at(n - 1) + (at(n) - at(n - 1)) * (fr * fr * (3 - 2 * fr)) : G.yS;
+    } else { const q = K.Exact(S.bet, S.p).run(crowd.n).midLn(); y = q !== null ? Y(q) : G.g - G.hd * 0.5; }
+    y = clamp(y, G.yT - 30, G.g - 30); G.chip = [x, y];
+    const c = $('chip'); c.style.transform = `translate(${x.toFixed(2)}px,${y.toFixed(2)}px)`; $('chipTxt').textContent = pct(S.bet); c.setAttribute('aria-valuenow', Math.round(S.bet * 100)); c.setAttribute('aria-valuetext', pct(S.bet) + ' of your money');
+    const l = $('betLine'); l.setAttribute('x1', x); l.setAttribute('x2', x); l.setAttribute('y1', y); l.setAttribute('y2', G.g); peakTag();
+  }
+  function setBet(f) { f = Math.round(clamp(f, 0, 1) * 100) / 100; if (f === S.bet) return; S.bet = f; place(); words(); dirty = true; }
+
+  // ---------------------------------------------------------------- playing
+  function advance() {                                   // one toss for everybody
+    y0.set(y1); R.swap(); crowd.step(); for (const e of exact) e.step(); encode(y1); R.upload(1, y1);
+    if (S.hand && S.hand.n < N) { const up = S.hand.toss(S.bet); face(up); }
+    curves(); words(); tape();
+  }
+  function restart(seed, p) {
+    S.seed = seed; S.p = p; encode(y0); crowd.reset(seed, p); exact = GRID.map(f => K.Exact(f, p)); S.tf = S.target = 0; S.job = null; encode(y1); R.upload(0, y0); R.upload(1, y1);
+    S.morph = STILL ? 1 : 0; S.morphDur = 0.55; memo = ''; scale(); ticks(); curves();
+  }
+  function newHand() { S.hand = K.Hand(newSeed(), S.p); S.phase = 'hand'; tapeN = -1; restart(newSeed(), S.p); relayoutSoon = true; words(); tape(); place(); dirty = true; }
+  let relayoutSoon = false;
+  function finish() {
+    S.auto = false; S.holding = false;
+    if (S.phase === 'hand') { S.phase = 'done'; face(null); words(); }
+    else if (S.phase === 'open') S.phase = 'crowd';
+    relayoutSoon = true; words(); dirty = true;
+  }
+  function press() { if (S.phase !== 'hand') { newHand(); } S.holding = true; S.held = 0; S.target = Math.min(N, Math.max(S.target, Math.floor(S.tf + 1e-9) + 1)); }
+  function release() { if (!S.holding) return; S.holding = false; if (S.held > 0.32) S.target = Math.min(N, Math.ceil(S.tf - 1e-9)); }   // a tap keeps its one toss
+  function setP(p) {
+    if (p === S.p) return;
+    if (S.phase === 'hand' || S.phase === 'done') { S.phase = 'crowd'; S.hand = null; face(null); tapeN = -1; tape(); while (crowd.n < N) crowd.step(); S.tf = S.target = N; S.auto = false; }
+    if (S.phase === 'open') { S.phase = 'crowd'; while (crowd.n < N) crowd.step(); S.tf = S.target = N; }
+    S.p = p; crowd.p = p; $('biasOut').textContent = pct(p); $('bias').setAttribute('aria-valuetext', pct(p) + ' heads'); S.job = { i: 0 };
+    exact = GRID.map(f => K.Exact(f, p).run(N)); memo = '';
+    y0.set(y1); relayoutSoon = true; scale(); ticks(); curves(); place(); words(); if (STILL) runJob(1e9); dirty = true;
+  }
+  function runJob(chunk) {                               // the crowd replays its 300 tosses with the new coin, a slice per frame
+    const j = S.job, i1 = Math.min(crowd.N, j.i + chunk); crowd.replay(j.i, i1, crowd.n, S.p); j.i = i1; if (i1 === crowd.N) { S.job = null; let d = 0; for (let i = 0; i < crowd.N; i++) if (crowd.died[i]) d++; crowd.dead = d; }
+    y0.set(y1); encode(y1); R.upload(0, y0); R.upload(1, y1); S.morph = STILL ? 1 : 0; S.morphDur = 0.18;
+  }
+
+  // ---------------------------------------------------------------- clock
+  const OPEN = 8;                                        // seconds the opening takes
+  function tick(dt) {
+    S.t += dt; if (relayoutSoon) { relayoutSoon = false; layout(); }
+    if (S.job) { runJob(10000); dirty = true; }
+    if (S.morph < 1) { S.morph = Math.min(1, S.morph + dt / S.morphDur); dirty = true; if (S.morph === 1) { y0.set(y1); R.upload(0, y0); } }
+    else if (S.phase === 'open') { const u = clamp((S.t - 0.7) / OPEN, 0, 1); S.tf = Math.max(S.tf, N * Math.pow(u, 1.9)); S.target = S.tf; go(); if (S.tf >= N) finish(); }
+    else if (S.phase === 'hand') {
+      if (S.holding) { S.held += dt; if (S.held > 0.32) S.target = N; }
+      if (S.hand.broke && crowd.n >= S.hand.broke) S.auto = true;
+      const rate = S.auto ? 70 : S.holding ? 4 + 32 * clamp((S.held - 0.3) / 2.6, 0, 1) ** 1.5 : 4;
+      if (S.auto) S.target = N;
+      if (S.tf < S.target) { S.tf = Math.min(S.target, S.tf + rate * dt); go(); }
+      if (S.tf >= N) finish();
+    }
+    if (dirty) paint();
+  }
+  function go() { while (crowd.n < Math.ceil(S.tf - 1e-9) && crowd.n < N) advance(); place(); dirty = true; }
+  function paint() {
+    dirty = false; const m = S.morph < 1; const fr = m ? S.morph : clamp(S.tf - (crowd.n - 1), 0, 1);
+    R.draw(crowd.n === 0 && !m ? 1 : fr, m ? 0.5 : 0.25);
+  }
+
+  // ---------------------------------------------------------------- hands on
+  const stage = $('stage'); let drag = null;
+  const toBet = e => setBet((e.clientX - (drag ? drag.dx : 0) - G.x0) / (G.x1 - G.x0));
+  stage.addEventListener('pointerdown', e => { if (e.button || drag) return; const c = e.target.closest('#chip'); drag = { id: e.pointerId, dx: c ? e.clientX - G.chip[0] : 0 }; stage.setPointerCapture(e.pointerId); toBet(e); });
+  stage.addEventListener('pointermove', e => { if (drag && e.pointerId === drag.id) toBet(e); });
+  for (const t of ['pointerup', 'pointercancel']) stage.addEventListener(t, e => { if (drag && e.pointerId === drag.id) drag = null; });
+  $('chip').addEventListener('keydown', e => { const d = { ArrowRight: .01, ArrowUp: .01, ArrowLeft: -.01, ArrowDown: -.01, PageUp: .1, PageDown: -.1 }[e.key]; if (d) { setBet(S.bet + d); e.preventDefault(); } else if (e.key === 'Home') setBet(0); else if (e.key === 'End') setBet(1); });
+  const coin = $('coin');
+  coin.addEventListener('pointerdown', e => { if (e.button) return; coin.setPointerCapture(e.pointerId); press(); });
+  for (const t of ['pointerup', 'pointercancel']) coin.addEventListener(t, release);
+  coin.addEventListener('contextmenu', e => e.preventDefault());
+  addEventListener('keydown', e => { if (e.key !== ' ' && !(e.key === 'Enter' && document.activeElement === coin)) return; if ($('what').open || (document.activeElement && document.activeElement !== coin && /^(BUTTON|INPUT|A)$/.test(document.activeElement.tagName) && document.activeElement.id !== 'chip')) return; e.preventDefault(); if (!e.repeat) press(); });
+  addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') release(); }); addEventListener('blur', release);
+  $('rest').addEventListener('click', () => { S.auto = true; });
+  $('bias').addEventListener('input', e => setP(+e.target.value / 100));
+  $('whatBtn').addEventListener('click', () => $('what').showModal());
+  $('what').addEventListener('click', e => { if (e.target === $('what') || e.target.closest('.x')) $('what').close(); });
+  addEventListener('resize', layout);
+
+  // ---------------------------------------------------------------- go
+  const R = makeGL() || make2D();
+  if (STILL) { crowd.run(N); for (const e of exact) e.run(N); S.tf = S.target = N; S.phase = 'crowd'; }
+  function h32() { let h = 2166136261 >>> 0; for (let i = 0; i < crowd.N; i++) { h = Math.imul(h ^ crowd.k[i], 16777619) >>> 0; h = Math.imul(h ^ crowd.died[i], 16777619) >>> 0; } return h; }
+  window.kelly = { state: () => ({ ready, phase: S.phase, renderer: R.kind, n: crowd.n, p: S.p, bet: S.bet, seed: crowd.seed, drawn: DRAW, dead: crowd.dead, busy: !!S.job || S.morph < 1, frame: S.frame,
+      hand: S.hand && { seed: S.hand.seed, p: S.hand.p, n: S.hand.n, money: S.hand.money(), broke: S.hand.broke, tosses: S.hand.tosses.join(''), bets: S.hand.bets.map(b => Math.round(b * 100)) },
+      geom: { x0: G.x0, x1: G.x1, yT: G.yT, yF: G.yF, yS: G.yS, g: G.g, px: G.px, chip: G.chip, peak: G.peak } }), hash: h32, engine: K, money };
+  const fonts = Promise.race([Promise.all(['900 60px "Mona Sans"', '800 20px "Mona Sans"', '500 14px Geist'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 2500))]).catch(() => 0);
+  words(); layout(); tape();
+  fonts.then(() => { words(); layout(); ready = true; last = 0; if (FIXED) { paint(); window.__frame = 0; window.__state = window.kelly.state(); } else requestAnimationFrame(loop); });
+  let last = 0;
+  function loop(now) { requestAnimationFrame(loop); const dt = last ? Math.min(0.05, (now - last) / 1000) : 0; last = now; S.frame++; tick(dt); }
+  if (FIXED) window.step = (n = 1) => { for (let i = 0; i < n; i++) { S.frame++; const d = dirty; tick(1 / 60); dirty = dirty || d; } paint(); window.__frame = S.frame; window.__state = window.kelly.state(); return S.frame; };
+})();
+
+</script>
+</body>
+</html>
