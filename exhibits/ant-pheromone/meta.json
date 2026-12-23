@@ -1,0 +1,11 @@
+{
+ "slug": "ant-pheromone",
+ "title": "Ant Bridge",
+ "no": "086",
+ "date": "2026-12-24",
+ "kind": "Ant trails · why they get stuck",
+ "blurb": "A colony of ants marches over a long bridge while one half as long stands empty beside it: the shortcut opened too late, and scent keeps them where they are. Take a cotton swab and find the few centimetres of trail that make them all change over. Then ride along on an ant. After the 1989 double-bridge experiment.",
+ "color": "#2447ff",
+ "exhibit": "antBridge",
+ "lane": "science"
+}
