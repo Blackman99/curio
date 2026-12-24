@@ -1,0 +1,711 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cylinder Mirror · Curio No. 087</title>
+<meta name="description" content="A smear of paint on a sheet of paper. Slide a chrome cylinder onto the ring and an upright picture appears in it. Then paint in the mirror and watch what the paper gets.">
+<meta property="og:title" content="Cylinder Mirror · Curio No. 087">
+<meta property="og:description" content="The paper is a mess. The picture only exists in the mirror. Slide it off, paint straight into it, and print a sheet that works with a real one.">
+<meta property="og:image" content="https://blackman99.github.io/curio/anamorphosis-mirror/og.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Cylinder Mirror · Curio No. 087">
+<meta name="twitter:description" content="The paper is a mess. The picture only exists in the mirror. Slide it off, paint straight into it, and print a sheet that works with a real one.">
+<meta name="twitter:image" content="https://blackman99.github.io/curio/anamorphosis-mirror/og.png">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Nunito+Sans:wght@500..800&display=swap" rel="stylesheet">
+<style>
+:root { --table: #4a2a55; --paper: #fdf1dc; --ink: #35193f; --pop: #f86070; --disp: Caprasimo, 'Cooper Black', Georgia, serif; --ui: 'Nunito Sans', 'Avenir Next', Avenir, 'Segoe UI', sans-serif; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; }
+body { background: var(--table); color: var(--paper); font: 600 16px/1.42 var(--ui); overflow: hidden; -webkit-font-smoothing: antialiased; }
+button, input { font: inherit; color: inherit; } button { cursor: pointer; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--pop); outline-offset: 2px; }
+#stage { position: absolute; inset: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+#stage.over { cursor: grab; } #stage.hold { cursor: grabbing; } #stage.brush { cursor: none; }
+#gl, #link { position: absolute; inset: 0; width: 100%; height: 100%; display: block; } #link { pointer-events: none; overflow: hidden; }
+#link path { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 2 5; stroke-linecap: round; } #link circle { fill: none; stroke-width: 2; }
+#mirror { position: absolute; border-radius: 40px; pointer-events: none; }
+
+.bar { position: absolute; z-index: 5; left: 0; right: 0; top: 0; display: flex; justify-content: space-between; padding: 16px 32px; font-size: 14px; pointer-events: none; } .bar > * { pointer-events: auto; }
+.bar a { text-decoration: none; } .bar a:hover, .bar button:hover { text-decoration: underline; text-underline-offset: 4px; }
+.bar button { background: none; border: 0; padding: 0; } .bar .r { display: flex; gap: 24px; }
+header { position: absolute; z-index: 4; left: 32px; right: 32px; top: 50px; pointer-events: none; display: flex; justify-content: space-between; align-items: flex-start; }
+h1 { font: 400 clamp(52px, 9.4vh, 92px)/.9 var(--disp); letter-spacing: -.02em; margin: 0; }
+#say { margin: 6px 0 0; width: min(23em, 27vw); font-size: clamp(15px, 1.95vh, 18px); min-height: 5.6em; text-wrap: pretty; }
+#say, h1 { text-shadow: 0 0 14px #4a2a55, 0 0 5px #4a2a55b0; }
+#say b { display: block; font: 400 1.5em/1.12 var(--disp); margin-bottom: .3em; }
+
+.kit { position: absolute; z-index: 4; bottom: 22px; color: var(--ink); }
+#pictures { left: 26px; display: grid; grid-template-columns: repeat(3, auto); gap: 8px; }
+.pic { width: 68px; padding: 5px 5px 4px; border: 0; border-radius: 6px; background: #fffaf0; box-shadow: 0 1px 0 #35193f2e, 0 4px 9px #35193f38; font-size: 13px; line-height: 1.3; font-weight: 700; display: block; transition: transform .15s; }
+.pic svg, .pic canvas { display: block; width: 58px; height: 50px; border-radius: 3px; margin-bottom: 3px; }
+.pic:hover { transform: translateY(-2px) rotate(-1deg); } .pic[aria-pressed=true] { background: var(--pop); }
+#hands { right: 16px; width: 204px; }
+#pots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px 6px; }
+.pot { height: 62px; border: 0; background: none; border-radius: 50%; padding: 0; position: relative; }
+.pot::after { content: ''; position: absolute; left: 50%; top: 50%; width: 64px; height: 54px; margin: -28px 0 0 -32px; border-radius: 50%; border: 3px solid transparent; transition: border-color .15s; }
+.pot:hover::after { border-color: #35193f40; } .pot[aria-pressed=true]::after { border-color: var(--pop); }
+.pot:focus-visible { outline-offset: -2px; }
+.acts { display: flex; gap: 8px; margin: 54px 8px 0 0; justify-content: flex-end; }
+.act { border: 0; border-radius: 99px; background: var(--ink); color: var(--paper); font-weight: 700; font-size: 14px; line-height: 1; padding: 11px 16px 12px; white-space: nowrap; } .act:hover { background: #5a3168; } .act[hidden] { display: none; }
+#type { position: absolute; z-index: 6; left: 26px; bottom: 196px; background: #fffaf0; color: var(--ink); border-radius: 10px; padding: 10px 12px; box-shadow: 0 6px 18px #35193f55; display: flex; gap: 8px; align-items: center; } #type[hidden] { display: none; }
+#type input { width: 190px; border: 2px solid var(--ink); border-radius: 6px; background: #fff; padding: 6px 9px; }
+.drop #gl { opacity: .7; }
+
+#what { position: fixed; z-index: 20; inset: 0; margin: auto; width: min(700px, calc(100vw - 28px)); max-height: calc(100vh - 40px); border: 0; border-radius: 12px; background: #fffaf0; color: var(--ink); padding: 30px 36px 32px; overflow: auto; font-weight: 500; }
+#what::backdrop { background: #2a1232a8; } #what h2 { font: 400 32px/1.05 var(--disp); margin: 0 40px 14px 0; } #what h3 { font: 800 16px/1.3 var(--ui); margin: 20px 0 4px; } #what p { margin: 0 0 10px; } #what .x { position: absolute; right: 18px; top: 18px; border: 0; background: var(--ink); color: var(--paper); border-radius: 99px; padding: 7px 14px 8px; font-weight: 700; font-size: 14px; }
+
+@media (max-width: 1180px) and (min-width: 761px) { h1 { font-size: clamp(40px, 5.6vw, 66px); } #say { font-size: 15px; } #hands.kit { width: 168px; right: 12px; } #pictures { left: 16px; } }
+@media (min-width: 761px) and (max-height: 780px) { header { top: 50px; } h1 { font-size: clamp(34px, 8.6vh, 66px); } .pic { width: 60px; padding: 4px 4px 3px; font-size: 12.5px; } .pic svg, .pic canvas { width: 52px; height: 42px; } .kit { bottom: 16px; } .pot { height: 50px; } #pots { row-gap: 18px; } .acts { margin-top: 42px; } .pot::after { width: 52px; height: 45px; margin: -23px 0 0 -26px; } #hands { width: 180px; } #type { bottom: 162px; } .act { padding: 9px 14px 10px; } }
+@media (max-width: 760px) {
+  .bar { padding: 11px 16px; font-size: 13px; } .bar .r { gap: 14px; } .bar .long { display: none; }
+  header { display: block; left: 16px; right: 16px; top: 36px; } h1 { font-size: clamp(33px, 10.6vw, 46px); } h1 br { display: none; }
+  #say { width: auto; margin: 6px 0 0; font-size: 15px; line-height: 1.34; min-height: 5.3em; } #say, h1 { text-shadow: 0 0 14px #4a2a55, 0 0 5px #4a2a55b0; }
+#say b { font-size: 1.2em; margin-bottom: .1em; }
+  .kit { left: 10px; right: 10px; } #pictures { bottom: 12px; left: 10px; grid-template-columns: repeat(6, 1fr); gap: 5px; } .pic { width: auto; padding: 4px 4px 3px; font-size: 12px; } .pic svg, .pic canvas { width: 100%; height: 38px; }
+  #hands { width: auto; right: 10px; bottom: 108px; } #pots { grid-template-columns: repeat(6, 1fr); gap: 0; } .pot { height: 52px; } .pot::after { width: 54px; height: 46px; margin: -24px 0 0 -27px; } .acts { position: absolute; right: 0; bottom: 58px; margin: 0; } .act { padding: 9px 13px 10px; font-size: 13px; }
+  #type { left: 10px; bottom: 208px; } .act { white-space: nowrap; } #what { padding: 24px 20px; }
+}
+@media (min-width: 761px) and (max-height: 480px) { #say { font-size: 0; min-height: 0; width: 27vw; } #say b { font-size: 18px; } }
+@media (max-width: 760px) and (max-height: 700px) { header { top: 32px; } h1 { font-size: 30px; } #say { font-size: 14px; min-height: 5.5em; margin-top: 8px; } #pictures { bottom: 8px; } .pic svg, .pic canvas { height: 28px; } #hands { bottom: 90px; } .pot { height: 44px; } .pot::after { width: 46px; height: 39px; margin: -20px 0 0 -23px; } .acts { bottom: 50px; gap: 6px; } .act { padding: 7px 10px 8px; font-size: 12.5px; } #type { bottom: 172px; padding: 6px 9px; } #type input { width: 150px; } }
+.og .bar, .og #pictures, .og #hands, .og #say, .og #link { display: none; } .og header { top: 24px; left: 40px; } .og h1 { font-size: 87px; line-height: .86; }
+.fixed *, .fixed *::after { transition: none !important; animation: none !important; }
+@media (prefers-reduced-motion: reduce) { *, *::after { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="gl"></canvas><svg id="link" aria-hidden="true"></svg><div id="mirror" tabindex="0" role="application" aria-label="Chrome cylinder. Arrow keys slide it over the sheet, Home puts it back on its ring."></div></div>
+<nav class="bar"><a href="../">← Curio</a><span class="r"><span class="long">Curio · No. 087 · Anamorphosis</span><button id="ask" type="button">What is this?</button></span></nav>
+<header><h1>Cylinder<br> Mirror</h1><p id="say" aria-live="polite"></p></header>
+<div class="kit" id="pictures" role="group" aria-label="Picture on the sheet"></div>
+<div class="kit" id="hands"><div id="pots" role="group" aria-label="Paint"></div><div class="acts"><button class="act" id="undo" type="button" hidden>Undo</button><button class="act" id="down" type="button" hidden>Put brush down</button><button class="act" id="print" type="button">Print this sheet</button></div></div>
+<form id="type" hidden><label for="text">Your words</label><input id="text" maxlength="28" autocomplete="off" spellcheck="false" value="HELLO YOU"></form>
+<input id="file" type="file" accept="image/*" hidden>
+<dialog id="what"><button class="x" type="button">Close</button>
+<h2>What is this?</h2>
+<p>A mirror anamorphosis: a picture stretched over the paper so that a round mirror squeezes it back into shape. Sheets like this were objects of mystery in the 16th century, a rich man's possession in the 17th and 18th, and children's toys in the 19th.</p>
+<h3>How the paper is worked out</h3>
+<p>For every spot on the sheet, the page asks which point of the mirror would send its light to your eye. Seen from above that is one bounce off a circle, with equal angles on both sides, a puzzle known as Alhazen's problem. The spot then gets the colour the picture has in that direction. In the mirror the picture covers 31 cm²; on the paper it needs 243 cm². A line across the top of the picture is 5.5 cm long in there and 41 cm long out here. Near the foot of the mirror the same line takes only 12 cm.</p>
+<h3>Not quite circles</h3>
+<p>Jean-François Niceron published an exact construction in 1638, and an easier one: a fan of circles and evenly spaced spokes to copy a drawing into. The true rows are not circles. On this sheet the ends of a row lie up to 23 mm closer to the mirror than its middle. With the easy grid, straight lines come out slightly bent.</p>
+<h3>What is real here</h3>
+<p>Nothing is pasted onto the chrome. Each pixel follows a ray from your eye to the cylinder and down to whatever it hits: paint, pots or table. Painting in the mirror follows the same ray to find the paper. The layout was checked against the equations Hunt, Nickel and Gigault published in 2000. The soft shadows, the daylight the mirror throws on the paper and the polishing marks are approximations, there for looks.</p>
+<h3>Make a real one</h3>
+<p>Print the sheet at 100 % and stand a mirror 66 mm across on the ring. That is the width of a standard drinks can, so a can wrapped in mirror film works. Look with one eye from 60 cm in front and 46 cm above the table. Your own photos stay on this device.</p>
+<h3>Sources</h3>
+<p>J. L. Hunt, B. G. Nickel and C. Gigault, “Anamorphic images”, <i>American Journal of Physics</i> 68, 232–237 (2000), for the equations, the history and the account of Niceron's two methods. J.-F. Niceron, <i>La perspective curieuse</i> (Paris, 1638). The pictures were drawn for this page.</p></dialog>
+<script id="engine">
+// Cylinder-mirror optics, millimetres, z up. The sheet lies on z = 0, the viewer stands at -y.
+// Everything the page shows comes down to one question: which point Q of an upright round mirror
+// sends the sheet point P to the eye E? In plan view the mirror is a circle and Q sits where the
+// angles to E and P are equal; along the way the ray loses height at a constant rate.
+const MirrorEngine = (() => {
+  const R = 33, H = 74;                                   // mirror radius (a 66 mm can) and height
+  const EYE = [0, -600, 460];                             // where the picture is meant to be seen from
+  const SHEET = { w: 297, h: 210, x0: -148.5, y0: -150 }; // A4, landscape
+  const AIM = [0, 0, 16], HALF = 27.5;                    // centre and half width of the upright picture
+  const len = Math.hypot, sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const unit = a => { const l = len(a[0], a[1], a[2]); return [a[0] / l, a[1] / l, a[2] / l]; };
+  // the picture stands square to the line of sight, through AIM
+  const N = unit(sub(EYE, AIM)), U = [1, 0, 0], V = [0, -N[2], N[1]].map(v => -v);
+  // point of space -> picture coordinates (-1..1), seen from the eye
+  function toPicture(q) {
+    const d = sub(q, EYE), t = dot(sub(AIM, EYE), N) / dot(d, N), p = [EYE[0] + d[0] * t - AIM[0], EYE[1] + d[1] * t - AIM[1], EYE[2] + d[2] * t - AIM[2]];
+    return [dot(p, U) / HALF, dot(p, V) / HALF];
+  }
+  function fromPicture(u, v) { return [AIM[0] + HALF * (u * U[0] + v * V[0]), AIM[1] + HALF * (u * U[1] + v * V[1]), AIM[2] + HALF * (u * U[2] + v * V[2])]; }
+  // angle on a circle of radius r where light from distance rho, bearing phi, turns toward distance d, bearing 0
+  function bounce(d, rho, phi, r) {
+    let lo = Math.max(0, phi - Math.acos(r / rho)), hi = Math.min(phi, Math.acos(r / d));
+    if (!(lo <= hi)) return NaN;                          // the mirror hides P from the eye
+    let a = (lo + hi) / 2;
+    for (let i = 0; i < 30; i++) {
+      const f = d * rho * Math.sin(phi - 2 * a) + r * d * Math.sin(a) - r * rho * Math.sin(phi - a);
+      if (f > 0) lo = a; else hi = a;
+      const g = -2 * d * rho * Math.cos(phi - 2 * a) + r * d * Math.cos(a) + r * rho * Math.cos(phi - a);
+      let b = a - f / g; if (Math.abs(b - a) < 1e-12) return b;
+      if (!(b > lo && b < hi)) b = (lo + hi) / 2;
+      a = b;
+    }
+    return a;
+  }
+  // sheet point -> mirror point, for a mirror standing at (cx, cy)
+  function toMirror(x, y, cx, cy, eye) {
+    const e = eye || EYE, ex = e[0] - cx, ey = e[1] - cy, px = x - cx, py = y - cy, d = len(ex, ey), rho = len(px, py);
+    if (rho < R) return null;
+    const cross = ex * py - ey * px, phi = Math.atan2(Math.abs(cross), ex * px + ey * py), a = bounce(d, rho, phi, R);
+    if (a !== a) return null;
+    const s = cross < 0 ? -1 : 1, ux = ex / d, uy = ey / d, c = Math.cos(a) * R, n = s * Math.sin(a) * R, qx = ux * c - uy * n, qy = uy * c + ux * n;
+    const d1 = len(ex - qx, ey - qy), d2 = len(px - qx, py - qy), z = e[2] * d2 / (d1 + d2);
+    return z > H ? null : [cx + qx, cy + qy, z];
+  }
+  // a ray from o along d: what does it meet first?
+  function trace(o, d, cx, cy) {
+    const ox = o[0] - cx, oy = o[1] - cy, A = d[0] * d[0] + d[1] * d[1], B = ox * d[0] + oy * d[1], C = ox * ox + oy * oy - R * R, disc = B * B - A * C;
+    if (disc > 0) { const t = (-B - Math.sqrt(disc)) / A, z = o[2] + d[2] * t; if (t > 1e-6 && z >= 0 && z <= H) return { kind: 'mirror', t, p: [o[0] + d[0] * t, o[1] + d[1] * t, z] }; }
+    if (d[2] < 0 && o[2] > H) { const t = (H - o[2]) / d[2], x = ox + d[0] * t, y = oy + d[1] * t; if (x * x + y * y <= R * R) return { kind: 'cap', t, p: [cx + x, cy + y, H] }; }
+    if (d[2] < 0) { const t = -o[2] / d[2]; return { kind: 'table', t, p: [o[0] + d[0] * t, o[1] + d[1] * t, 0] }; }
+    return { kind: 'air' };
+  }
+  function reflect(d, q, cx, cy) { const nx = (q[0] - cx) / R, ny = (q[1] - cy) / R, k = 2 * (d[0] * nx + d[1] * ny); return [d[0] - k * nx, d[1] - k * ny, d[2]]; }
+  // where does a spot in the mirror land on the sheet?
+  function toSheet(o, d, cx, cy) { const h = trace(o, d, cx, cy); if (h.kind !== 'mirror') return null; const r = reflect(d, h.p, cx, cy), t = -h.p[2] / r[2]; return [h.p[0] + r[0] * t, h.p[1] + r[1] * t]; }
+  const pictureToSheet = (u, v) => toSheet(EYE, sub(fromPicture(u, v), EYE), 0, 0);
+  // the picture's outline: straight sides, round shoulders, and a foot that follows the mirror's own
+  const FOOT = 2.6 / HALF, SIDE = 1, TOP = 1.0, ROUND = .2;
+  function rim(u) { const s = u * HALF / R; return toPicture([u * HALF, -R * Math.sqrt(Math.max(0, 1 - s * s)), 0])[1] + FOOT; }
+  return { R, H, EYE, SHEET, AIM, HALF, N, U, V, FOOT, SIDE, TOP, ROUND, toPicture, fromPicture, bounce, toMirror, trace, reflect, toSheet, pictureToSheet, rim };
+})();
+if (typeof module !== 'undefined') module.exports = MirrorEngine;
+</script>
+<script>
+// The pictures, cut from painted paper. Drawn upright in picture coordinates: x right, y up, -1..1.
+const Art = (() => {
+  const G = { coral: '#f0503c', gold: '#ffb52b', pink: '#f7a3b7', teal: '#12958a', blue: '#2b4fd6', plum: '#35193f', cream: '#fdf3df', leaf: '#2e7f50', lime: '#a9cf5b', sky: '#9ad6d8' };
+  const V0 = -1.16, V1 = 1.04, W = 1280, HGT = Math.round(W * (V1 - V0) / 2);
+  const make = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+  function rnd(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  // one cut shape: filled path with the thin shadow a paper edge throws
+  function cut(g, col, path, lift = 1) {
+    g.save(); g.shadowColor = `rgba(40,12,40,${.42 * lift})`; g.shadowBlur = 9 * lift; g.shadowOffsetX = 3 * lift; g.shadowOffsetY = 5 * lift; g.fillStyle = col; g.beginPath(); path(g); g.fill(); g.restore();
+  }
+  const oval = (x, y, a, b, r = 0) => g => g.ellipse(x, y, a, b || a, r, 0, 7);
+  const leafAt = (x, y, ang, L, w, bend = 0) => g => { const c = Math.cos(ang), s = Math.sin(ang), at = (p, q) => [x + p * c - q * s, y + p * s + q * c]; g.moveTo(...at(0, 0)); g.bezierCurveTo(...at(L * .3, w + bend * .3), ...at(L * .75, w * .7 + bend), ...at(L, bend)); g.bezierCurveTo(...at(L * .7, -w * .8 + bend), ...at(L * .28, -w), ...at(0, 0)); };
+  const poly = pts => g => { pts.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.closePath(); };
+  const smooth = pts => g => { const n = pts.length, m = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; g.moveTo(...m(pts[n - 1], pts[0])); for (let i = 0; i < n; i++) g.quadraticCurveTo(...pts[i], ...m(pts[i], pts[(i + 1) % n])); g.closePath(); };
+  // Matisse-like seaweed: a stem with rounded fingers
+  function frond(g, col, x, y, ang, L, w, n = 5) {
+    cut(g, col, h => { for (let i = 0; i < n; i++) { const t = (i + .4) / n, l = w * (1 - .55 * t) * 1.1, c = Math.cos(ang), s = Math.sin(ang), px = x + L * t * c, py = y + L * t * s; for (const k of [-1, 1]) leafAt(px, py, ang + k * .95, l, w * .2)(h); } leafAt(x, y, ang, L * 1.12, w * .13)(h); }, .8);
+  }
+  function eye(g) {
+    g.fillStyle = G.coral; g.fillRect(-2, -2, 4, 4);
+    for (let i = 0; i < 22; i++) { const a = i / 22 * Math.PI * 2 + .07, d = .062 + (i % 2) * .016; cut(g, i % 2 ? G.gold : G.pink, poly([[.42 * Math.cos(a), -.06 + .42 * Math.sin(a)], [2 * Math.cos(a - d), -.06 + 2 * Math.sin(a - d)], [2 * Math.cos(a + d), -.06 + 2 * Math.sin(a + d)]]), .5); }
+    const L = [-.93, -.12], R = [.93, -.06], top = t => { const u = 1 - t; return [u * u * u * L[0] + 3 * u * u * t * -.5 + 3 * u * t * t * .42 + t * t * t * R[0], u * u * u * L[1] + 3 * u * u * t * .72 + 3 * u * t * t * .74 + t * t * t * R[1]]; }, bot = t => { const u = 1 - t; return [u * u * u * L[0] + 3 * u * u * t * -.42 + 3 * u * t * t * .5 + t * t * t * R[0], u * u * u * L[1] + 3 * u * u * t * -.74 + 3 * u * t * t * -.72 + t * t * t * R[1]]; };
+    for (let i = 0; i < 9; i++) { const t = .1 + .8 * i / 8, p = top(t), a = Math.PI * (.86 - .72 * i / 8); cut(g, G.plum, leafAt(p[0], p[1] - .05, a, .5 + .1 * Math.sin(Math.PI * i / 8), .055, i < 4 ? -.05 : .05), .7); }
+    for (let i = 0; i < 7; i++) { const t = .18 + .64 * i / 6, p = bot(t), a = -Math.PI * (.8 - .6 * i / 6); cut(g, G.plum, leafAt(p[0], p[1] + .04, a, .27, .036), .7); }
+    const almond = k => h => { h.moveTo(L[0] - k * 1.6, L[1]); h.bezierCurveTo(-.5, .72 + k * 2, .42, .74 + k * 2, R[0] + k * 1.6, R[1]); h.bezierCurveTo(.5, -.72 - k, -.42, -.74 - k, L[0] - k * 1.6, L[1]); };
+    cut(g, G.plum, almond(.075), 1); cut(g, G.cream, almond(0), .2);
+    g.save(); g.beginPath(); almond(0)(g); g.clip();
+    cut(g, G.blue, oval(0, -.02, .475), .8); cut(g, G.teal, oval(0, -.02, .43), .4);
+    for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2; cut(g, [G.gold, G.lime, G.sky][i % 3], leafAt(.17 * Math.cos(a), -.02 + .17 * Math.sin(a), a, .225 + (i % 2) * .035, .021), .3); }
+    cut(g, G.plum, oval(0, -.02, .2), .6); cut(g, G.cream, oval(-.13, .13, .075, .09, .5), .3); cut(g, G.cream, oval(.12, -.16, .034), .2);
+    g.fillStyle = 'rgba(53,25,63,.28)'; g.beginPath(); g.moveTo(-1, 1); g.lineTo(1, 1); g.lineTo(1, -.06); g.bezierCurveTo(.4, .56, -.5, .54, -1, -.12); g.closePath(); g.fill();
+    g.restore();
+    cut(g, G.blue, h => { h.moveTo(-.55, -.62); h.bezierCurveTo(-.45, -.78, -.43, -.95, -.55, -.95); h.bezierCurveTo(-.67, -.95, -.65, -.78, -.55, -.62); }, .7);
+  }
+  function toucan(g) {
+    g.fillStyle = G.teal; g.fillRect(-2, -2, 4, 4);
+    cut(g, G.pink, oval(.44, .5, .44), .6);
+    frond(g, G.leaf, -1.02, -.62, 1.15, 1.35, .42, 6); frond(g, G.lime, -.98, .95, -.75, .85, .3, 5); frond(g, G.leaf, 1.05, -1.1, 2.05, 1.05, .36, 5); frond(g, G.blue, .98, -.2, 2.7, .55, .2, 4);
+    cut(g, G.pink, smooth([[-1.3, -.86], [-.5, -.76], [.4, -.82], [1.3, -.7], [1.3, -.86], [.3, -.98], [-.5, -.92], [-1.3, -1.02]]), 1);
+    cut(g, G.plum, leafAt(-.3, -.52, -1.95, .8, .12), .8); cut(g, G.coral, leafAt(-.27, -.6, -1.75, .5, .07), .5);
+    cut(g, G.plum, smooth([[-.52, .52], [-.28, .84], [.1, .8], [.24, .5], [.2, .12], [.2, -.3], [-.02, -.72], [-.32, -.78], [-.58, -.4], [-.64, .1]]), 1);
+    cut(g, G.blue, leafAt(-.5, .02, -1.32, .82, .15, .06), .6); cut(g, G.sky, leafAt(-.46, -.08, -1.32, .56, .07, .04), .4);
+    cut(g, G.cream, smooth([[-.2, .56], [.1, .62], [.27, .4], [.22, .02], [.04, -.14], [-.16, .04], [-.24, .34]]), .6);
+    cut(g, G.gold, h => { h.moveTo(.07, .7); h.bezierCurveTo(.42, .86, .84, .68, .9, .16); h.bezierCurveTo(.91, .06, .84, .04, .8, .12); h.bezierCurveTo(.68, .3, .42, .34, .13, .33); h.bezierCurveTo(.03, .42, .01, .58, .07, .7); }, 1);
+    cut(g, G.coral, h => { h.moveTo(.66, .62); h.bezierCurveTo(.8, .5, .88, .34, .9, .16); h.bezierCurveTo(.91, .06, .84, .04, .8, .12); h.bezierCurveTo(.76, .2, .7, .25, .62, .285); h.bezierCurveTo(.7, .4, .71, .52, .66, .62); }, .3);
+    g.strokeStyle = G.plum; g.lineWidth = .02; g.lineCap = 'round'; g.beginPath(); g.moveTo(.12, .47); g.bezierCurveTo(.4, .5, .62, .42, .78, .2); g.stroke();
+    cut(g, G.sky, oval(-.1, .54, .15, .135), .4); cut(g, G.cream, oval(-.09, .545, .088), .2); cut(g, G.plum, oval(-.08, .545, .055), .2); cut(g, G.cream, oval(-.1, .57, .018), 0);
+    for (const x of [-.36, -.14]) for (const k of [-.06, 0, .06]) cut(g, G.gold, leafAt(x + k * .4, -.72, -1.57 + k * 5, .2, .026), .4);
+  }
+  function cat(g) {
+    g.fillStyle = G.pink; g.fillRect(-2, -2, 4, 4);
+    cut(g, G.gold, oval(0, .12, .93), .5);
+    for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2; cut(g, i % 2 ? G.coral : G.cream, oval(.83 * Math.cos(a), .12 + .83 * Math.sin(a), .036), .25); }
+    frond(g, G.leaf, -.93, -1.12, 1.35, .92, .32, 5); frond(g, G.leaf, .93, -1.12, 1.79, .92, .32, 5);
+    cut(g, G.plum, smooth([[-.42, -.3], [.42, -.3], [.74, -.9], [.7, -1.4], [-.7, -1.4], [-.74, -.9]]), 1);
+    cut(g, G.plum, h => { h.moveTo(-.64, .78); h.bezierCurveTo(-.5, .74, -.32, .62, -.24, .54); h.bezierCurveTo(-.1, .6, .1, .6, .24, .54); h.bezierCurveTo(.32, .62, .5, .74, .64, .78); h.bezierCurveTo(.72, .5, .74, .2, .68, -.04); h.bezierCurveTo(.58, -.36, .26, -.5, 0, -.5); h.bezierCurveTo(-.26, -.5, -.58, -.36, -.68, -.04); h.bezierCurveTo(-.74, .2, -.72, .5, -.64, .78); }, 1);
+    for (const s of [-1, 1]) {
+      cut(g, G.coral, poly([[s * .575, .655], [s * .345, .5], [s * .595, .36]]), .4);
+      cut(g, G.lime, h => { h.moveTo(s * .13, .03); h.bezierCurveTo(s * .2, .27, s * .46, .33, s * .57, .17); h.bezierCurveTo(s * .5, -.04, s * .27, -.1, s * .13, .03); }, .4);
+      cut(g, G.plum, leafAt(s * .355, -.045, Math.PI / 2, .275, .06), .1); cut(g, G.cream, oval(s * .355 - .045, .16, .026), 0);
+      g.strokeStyle = G.cream; g.lineWidth = .013; g.lineCap = 'round'; for (const k of [-1, 0, 1]) { g.beginPath(); g.moveTo(s * .24, -.2 + k * .035); g.quadraticCurveTo(s * .55, -.17 + k * .1, s * .86, -.2 + k * .16); g.stroke(); }
+      for (let i = 0; i < 3; i++) cut(g, G.pink, oval(s * (.17 + i * .1), -.76 - i * .02, .036), .2);
+    }
+    cut(g, G.pink, smooth([[-.085, -.1], [.085, -.1], [.0, -.23]]), .3);
+    g.strokeStyle = G.pink; g.lineWidth = .02; g.beginPath(); g.moveTo(0, -.19); g.lineTo(0, -.26); g.moveTo(-.13, -.27); g.quadraticCurveTo(-.05, -.36, 0, -.26); g.quadraticCurveTo(.05, -.36, .13, -.27); g.stroke();
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + .52; cut(g, G.coral, leafAt(0, .36, a, .13, .05), .3); } cut(g, G.gold, oval(0, .36, .045), .3);
+    cut(g, G.teal, smooth([[-.48, -.52], [0, -.66], [.48, -.52], [.5, -.62], [0, -.77], [-.5, -.62]]), .4); cut(g, G.gold, oval(0, -.75, .075), .5);
+  }
+  function words(g, text) {
+    g.fillStyle = G.gold; g.fillRect(-2, -2, 4, 4);
+    const cols = [G.coral, G.blue, G.teal, G.plum], w = (text.trim() || 'HELLO').toUpperCase().split(/\s+/).slice(0, 4), fam = 'Caprasimo, "Cooper Black", Georgia, serif';
+    g.save(); g.scale(1, -1); g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+    const top = -.93, bottom = .92, meas = w.map(s => { g.font = `100px ${fam}`; const m = g.measureText(s); return { s, w: m.width / 100, a: Math.max(.6, m.actualBoundingBoxAscent / 100), d: Math.max(0, m.actualBoundingBoxDescent / 100) }; });
+    const room = (bottom - top - .07 * (w.length - 1)) / w.length; let y = top;
+    meas.forEach((m, i) => { const sx = 1.8 / m.w, sy = room / (m.a + m.d), fx = Math.min(sx, sy * 1.7), fy = Math.min(sy, sx * 2.1), h = (m.a + m.d) * fy, y0 = y + (room - h) / 2; g.save(); g.translate(0, y0 + m.a * fy); g.scale(fx / 100, fy / 100); g.font = `100px ${fam}`; g.shadowColor = 'rgba(40,12,40,.4)'; g.shadowBlur = 8; g.shadowOffsetX = 3; g.shadowOffsetY = 5; g.fillStyle = cols[i % 4]; g.fillText(m.s, 0, 0); g.restore(); y += room + .07; });
+    g.restore();
+  }
+  function photo(g, img) { const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height, k = Math.max(2 / iw, (V1 - V0) / ih), w = iw * k, h = ih * k; g.fillStyle = G.cream; g.fillRect(-2, -2, 4, 4); g.save(); g.translate(0, (V0 + V1) / 2); g.scale(1, -1); g.drawImage(img, -w / 2, -h / 2, w, h); g.restore(); }
+  // dry-brush grain over a flat gouache picture
+  let grain = null;
+  function brushed(g, w, h) {
+    if (!grain) { const r = rnd(87); grain = make(256, 256); const q = grain.getContext('2d'), d = q.createImageData(256, 256); const row = Array.from({ length: 256 }, () => r()); for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) { const v = .6 * r() + .4 * row[y], i = (y * 256 + x) * 4; d.data[i] = d.data[i + 1] = d.data[i + 2] = v > .5 ? 255 : 0; d.data[i + 3] = Math.abs(v - .5) * 34; } q.putImageData(d, 0, 0); }
+    g.fillStyle = g.createPattern(grain, 'repeat'); g.fillRect(0, 0, w, h);
+  }
+  function render(kind, arg, W0 = W) {
+    const h = Math.round(W0 * (V1 - V0) / 2), c = make(W0, h), g = c.getContext('2d'), k = W0 / 2;
+    if (kind === 'blank') return c;
+    g.setTransform(k, 0, 0, -k, k, V1 * k);
+    ({ eye, toucan, cat, words, photo })[kind](g, arg);
+    g.setTransform(1, 0, 0, 1, 0, 0); if (kind !== 'photo') brushed(g, W0, h);
+    return c;
+  }
+  // the painted table, with offcuts lying about; millimetres, y away from the viewer
+  const TABLE = { x0: -350, y0: -230, w: 700, h: 560 };
+  function table(s = 4) {
+    const  c = make(TABLE.w * s, TABLE.h * s), g = c.getContext('2d'), r = rnd(1638);
+    g.fillStyle = '#4a2a55'; g.fillRect(0, 0, c.width, c.height);
+    for (let i = 0; i < 900; i++) { const y = r() * c.height, x = r() * c.width - 200 * s, l = (60 + r() * 420) * s; g.strokeStyle = r() < .5 ? 'rgba(255,190,240,.016)' : 'rgba(20,0,30,.03)'; g.lineWidth = (.6 + r() * 5) * s; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x + l * .3, y + (r() - .5) * 8 * s, x + l * .7, y + (r() - .5) * 8 * s, x + l, y + (r() - .5) * 6 * s); g.stroke(); }
+    g.setTransform(s, 0, 0, -s, -TABLE.x0 * s, (TABLE.y0 + TABLE.h) * s);
+    const mm = (f, ...a) => f(g, ...a);
+    mm(frond, G.coral, 96, 52, .52, 44, 15, 5); mm(frond, G.sky, 128, 50, .3, 40, 14, 5); mm(frond, G.gold, 190, 8, 1.35, 60, 21, 5); mm(frond, G.lime, 186, -110, 1.7, 70, 24, 5);
+    mm(frond, G.pink, -92, 53, 2.75, 40, 14, 5); mm(frond, G.teal, -176, 4, 1.75, 60, 21, 5); mm(frond, G.gold, -200, -116, 1.35, 70, 24, 5);
+    for (let i = 0; i < 16; i++) { const sd = i % 2 ? 1 : -1, x = sd * (166 + r() * 90), y = -40 + r() * 105, a = r() * 7; cut(g, [G.coral, G.gold, G.pink, G.teal, G.cream, G.sky][i % 6], r() < .5 ? leafAt(x, y, a, 7 + r() * 8, 2 + r() * 1.6) : poly([[x, y], [x + 7 * Math.cos(a), y + 7 * Math.sin(a)], [x + 5 * Math.cos(a + 1.1), y + 5 * Math.sin(a + 1.1)]]), .5); }
+    return c;
+  }
+  // pencil note inside the ring where the mirror goes
+  function ring() { const c = make(512, 512), g = c.getContext('2d'); g.translate(256, 256); g.fillStyle = '#000'; g.textAlign = 'center'; g.font = '700 46px "Nunito Sans", sans-serif'; g.fillText('mirror', 0, -6); g.fillText('goes here', 0, 46); return c; }
+  return { G, V0, V1, W, HGT, render, table, TABLE, ring };
+})();
+// WebGL2: one pass lays paint on the sheet, one pass traces rays through the scene.
+function makeStudio(canvas, E, opt) {
+  const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!opt.keep });
+  if (!gl) return null;
+  const S = E.SHEET, maxT = gl.getParameter(gl.MAX_TEXTURE_SIZE), aniso = gl.getExtension('EXT_texture_filter_anisotropic');
+  const deep = !!gl.getExtension('EXT_color_buffer_float') || !!gl.getExtension('EXT_color_buffer_half_float');
+  const info = gl.getExtension('WEBGL_debug_renderer_info'), soft = opt.soft = /swiftshader|llvmpipe|software|basic render/i.test(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : '');
+  const f = v => { const s = String(v); return /[.e]/.test(s) ? s : s + '.0'; }, v3 = a => `vec3(${a.map(f).join(',')})`;
+  const COMMON = `#version 300 es
+precision highp float; precision highp int;
+const float R=${f(E.R)}, H=${f(E.H)}, HALF=${f(E.HALF)};
+const vec3 EYE=${v3(E.EYE)}, AIM=${v3(E.AIM)}, PN=${v3(E.N)}, PU=${v3(E.U)}, PV=${v3(E.V)};
+float bounce(float d,float rho,float phi){                 // see MirrorEngine.bounce
+  float lo=max(0.,phi-acos(R/rho)), hi=min(phi,acos(R/d)); if(lo>hi) return -1.;
+  float a=.5*(lo+hi);
+  for(int i=0;i<9;i++){
+    float f=rho*sin(phi-2.*a)+R*sin(a)-R*rho/d*sin(phi-a); if(f>0.) lo=a; else hi=a;
+    float g=-2.*rho*cos(phi-2.*a)+R*cos(a)+R*rho/d*cos(phi-a), b=a-f/g;
+    a=(b>=lo&&b<=hi)?b:.5*(lo+hi);
+  }
+  return a;
+}
+bool toMirror(vec2 p,vec2 c,out vec3 q){
+  vec2 e=EYE.xy-c; p-=c; float d=length(e), rho=length(p); q=vec3(0); if(rho<R*1.0005) return false;
+  float cr=e.x*p.y-e.y*p.x, phi=atan(abs(cr),dot(e,p)), a=bounce(d,rho,phi); if(a<0.) return false;
+  vec2 u=e/d; float s=cr<0.?-1.:1., k=cos(a)*R, n=s*sin(a)*R; vec2 w=vec2(u.x*k-u.y*n,u.y*k+u.x*n);
+  float d1=length(e-w), d2=length(p-w); q=vec3(c+w,EYE.z*d2/(d1+d2)); return q.z<=H;
+}
+vec2 toPicture(vec3 q){ vec3 d=q-EYE; vec3 p=EYE+d*(dot(AIM-EYE,PN)/dot(d,PN))-AIM; return vec2(dot(p,PU),dot(p,PV))/HALF; }
+float hash(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+float noise(vec2 p){ vec2 i=floor(p), f=p-i; f=f*f*(3.-2.*f); return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y); }
+vec3 lin(vec3 c){ return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c)); }
+`;
+  const QUAD = `#version 300 es
+uniform vec4 uBox; out vec2 mm; uniform vec4 uSheet;
+void main(){ vec2 k=vec2(gl_VertexID&1,gl_VertexID>>1); mm=mix(uBox.xy,uBox.zw,k); gl_Position=vec4((mm-uSheet.xy)/uSheet.zw*2.-1.,0,1); }`;
+  const BAKE = COMMON + `in vec2 mm; out vec4 o; uniform sampler2D uPic,uNote; uniform vec3 uPaper; uniform vec2 uV; uniform float uGrid,uPx,uPrint;
+float rimV(float u){ float s=u*HALF/R; return toPicture(vec3(u*HALF,-R*sqrt(max(0.,1.-s*s)),0)).y+${f(E.FOOT)}; }
+void main(){
+  vec3 c=uPaper; float fib=uPrint>.5?0.:1.; c*=1.-fib*(.03*noise(mm*vec2(1.3,3.1))+.025*noise(mm*7.)+.02*hash(floor(mm*9.)));
+  vec3 q; bool seen=toMirror(mm,vec2(0),q); vec2 uv=toPicture(q); vec2 gx=dFdx(uv), gy=dFdy(uv);
+  float r=length(mm), ang=atan(mm.y,mm.x);
+  if(seen){
+    float wob=.012*fib*(noise(uv*9.)-.5);
+    float e=max(length(vec2(gx.x,gy.x)),1e-5), ev=max(length(vec2(gx.y,gy.y)),1e-5);
+    // pencil squares: a plain square grid, as the mirror shows it
+    vec2 g=uv*4., dg=abs(g-floor(g+.5))/4.; float wide=.16; vec2 ln=1.-smoothstep(vec2(wide),vec2(wide+.14),dg/vec2(e,ev)/uPx);
+    float inside=step(abs(uv.x),1.02)*step(uv.y,1.02)*step(rimV(uv.x)-.02,uv.y);
+    c=mix(c,vec3(.13,.1,.2),uGrid*inside*max(ln.x,ln.y)*(.36+.3*noise(mm*3.)));
+    float fx=min(length(gx),length(gy)); bool wild=length(gx)>.4||length(gy)>.4;
+    vec2 k=abs(uv-vec2(0,.0))-vec2(1.-.2,${f(E.TOP)}-.2); float corner=uv.y>0.?length(max(k,0.))+min(max(k.x,k.y),0.)-.2:abs(uv.x)-1.;
+    float foot=rimV(clamp(uv.x,-1.,1.))-uv.y, sd=max(corner,foot)+wob, w=max(max(e,ev),1e-4)*.75;
+    float m=1.-smoothstep(-w,w,sd);
+    if(m>0.&&!wild){ vec4 t=textureGrad(uPic,vec2(uv.x*.5+.5,(uv.y-uV.x)/(uV.y-uV.x)),gx*vec2(.5,1./(uV.y-uV.x)),gy*vec2(.5,1./(uV.y-uV.x))); c=mix(c,t.rgb,t.a*m); }
+  }
+  // the ring the mirror stands on
+  float px=1./uPx, band=1.-smoothstep(.35,.35+px,abs(r-R)); float dash=smoothstep(.30,.36,abs(fract(ang*24./6.2831853)-.5)+.02);
+  c=mix(c,lin(vec3(.94,.31,.24)),band*(uPrint>.5?1.:1.-dash));
+  if(r<R*.95){ vec2 t=mm/R*.5+.5; c=mix(c,vec3(.13,.1,.2),textureLod(uNote,t,0.).a*.8); }
+  o=vec4(c,1);
+}`;
+  const DAB = COMMON + `in vec2 mm; out vec4 o; uniform vec4 uSeg; uniform vec2 uCyl; uniform float uRad,uIn,uPx; uniform vec3 uCol;
+void main(){
+  vec2 p=mm; float px=1./uPx;
+  if(uIn>.5){ vec3 q; if(!toMirror(mm,uCyl,q)) discard; p=toPicture(q)*HALF; vec2 g=vec2(length(dFdx(p)),length(dFdy(p))); px=clamp(max(g.x,g.y),1e-3,.6); }
+  vec2 a=uSeg.xy,b=uSeg.zw-a; float t=dot(b,b)>0.?clamp(dot(p-a,b)/dot(b,b),0.,1.):0.; float d=length(p-a-b*t);
+  float edge=uRad*(1.-.1*noise(p*2.3)-.07*noise(p*vec2(6.,5.)));
+  float al=1.-smoothstep(edge-px,edge+px*.5,d); if(al<=0.) discard;
+  o=vec4(uCol*(1.-.07*noise(mm*vec2(2.,5.))),al);
+}`;
+  const FULL = `#version 300 es
+void main(){ vec2 k=vec2((gl_VertexID<<1)&2,gl_VertexID&2); gl_Position=vec4(k*2.-1.,0,1); }`;
+  const SCENE = COMMON + `out vec4 o;
+uniform vec4 uView; uniform vec3 uCam,uX,uY,uZ; uniform vec2 uCyl; uniform float uSeed,uReveal,uGlow; uniform int uSpp,uPots;
+uniform sampler2D uPaper,uOld,uTable; uniform vec4 uSheet,uTab; uniform vec4 uPot[6]; uniform vec3 uInk[6];
+const vec3 L=normalize(vec3(-.62,-.42,1.12)); const vec2 SH=-L.xy/L.z;       // the window, front left
+const vec3 KEY=vec3(1.02,.96,.86), SKY=vec3(.40,.40,.47);
+float dusk(vec2 p,vec2 c,float r,float h){                                  // soft shadow of an upright drum
+  vec2 s=SH*h, d=p-c; float t=clamp(dot(d,s)/dot(s,s),0.,1.), w=.35+.11*t*h; return smoothstep(-w,w,length(d-s*t)-r);
+}
+float near(vec2 p,vec2 c,float r,float h){ float d=max(length(p-c),r); return 1.-.62*(asin(r/d)/3.14159*2.)*(1.-(d-r)/sqrt((d-r)*(d-r)+h*h)); }
+float glint(vec2 p){                                                        // daylight thrown down by the mirror
+  vec2 d=p-uCyl; float rho=length(d); if(rho<R*1.002||rho>R*7.) return 0.; vec2 l=normalize(L.xy); float cr=l.x*d.y-l.y*d.x, a=bounce(1e5,rho,atan(abs(cr),dot(l,d))); if(a<0.) return 0.;
+  float s=cr<0.?-1.:1.; vec2 q=R*(l*cos(a)+vec2(-l.y,l.x)*s*sin(a)); float D=length(d-q), z=D*L.z/length(L.xy), k=R*cos(a)*.5; return k/(k+D)*(1.-smoothstep(H-.11*z-1.,H+.11*z,z));
+}
+vec3 ground(vec2 p,vec2 gx,vec2 gy){
+  vec2 q=(p-uSheet.xy)/uSheet.zw, gu=gx/uSheet.zw, gv=gy/uSheet.zw; vec3 c; float vis=1.;
+  if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){ c=textureGrad(uPaper,q,gu,gv).rgb; if(uReveal<400.){ float d=length(p)+3.*noise(p*.35)-uReveal; if(d>0.) c=textureGrad(uOld,q,gu,gv).rgb; } }
+  else { c=textureGrad(uTable,(p-uTab.xy)/uTab.zw,gx/uTab.zw,gy/uTab.zw).rgb; vec2 m=p-SH*1.6-uSheet.xy-uSheet.zw*.5, k=abs(m)-uSheet.zw*.5; float d=length(max(k,0.))+min(max(k.x,k.y),0.); vis=smoothstep(-.4,2.6,d); }
+  float ao=near(p,uCyl,R,H); vis*=dusk(p,uCyl,R,H);
+  for(int i=0;i<uPots;i++){ vec4 b=uPot[i]; if(length(p-b.xy)<b.z*4.+b.w*2.){ vis*=dusk(p,b.xy,b.z,b.w); ao*=near(p,b.xy,b.z,b.w); } }
+  vec3 e=SKY*ao+KEY*(vis+.62*glint(p)); float r=length(p); e+=uGlow*vec3(1.,.5,.42)*exp(-abs(r-R)*.42);
+  return c*e;
+}
+vec3 room(vec3 d){                                                          // what an upward ray sees
+  vec3 c=mix(vec3(.30,.22,.34),vec3(.62,.56,.66),smoothstep(-.1,.9,d.z)); float a=dot(d,L); c+=vec3(3.2,3.,2.7)*smoothstep(.90,.955,a); vec2 w=d.xy-vec2(.62,.5); return c+vec3(.9,.8,.95)*exp(-dot(w,w)*9.);
+}
+float drum(vec3 o,vec3 d,vec4 b,out vec3 n){                                // nearest hit on a pot; n.z>.5 on its lid
+  vec2 e=o.xy-b.xy; float A=dot(d.xy,d.xy),B=dot(e,d.xy),C=dot(e,e)-b.z*b.z,D=B*B-A*C; n=vec3(0); if(D<=0.) return 1e9; float s=sqrt(D);
+  if(d.z<0.&&o.z>b.w){ float t=(b.w-o.z)/d.z; vec2 q=e+d.xy*t; if(dot(q,q)<b.z*b.z&&t>1e-3){ n=vec3(0,0,1); return t; } }
+  float t=(-B-s)/A, z=o.z+d.z*t; if(t>1e-3&&z>=0.&&z<=b.w){ n=vec3((e+d.xy*t)/b.z,0); return t; } return 1e9;
+}
+vec3 pot(vec3 p,vec3 d,vec3 n,vec4 b,vec3 ink){
+  vec2 q=(p.xy-b.xy)/b.z; float r=length(q); vec3 body=vec3(.80,.74,.66);
+  if(n.z>.5){
+    if(r>.84){ vec3 m=normalize(vec3(q*(r-.92)*7.,1.)); return body*(SKY+KEY*max(dot(m,L)*1.25,0.))+.25*pow(max(dot(reflect(d,m),L),0.),40.); }
+    float in_=smoothstep(-.10,.10,length(q-L.xy*.16)-.70); vec3 m=normalize(vec3((noise(p.xy*1.1)-.5)*.35+q.x*.12,(noise(p.xy*1.1+9.)-.5)*.35+q.y*.12,1.));
+    return ink*(SKY*.85+KEY*(1.-.62*in_))+.55*pow(max(dot(reflect(d,m),L),0.),60.);
+  }
+  float ao=mix(.55,1.,smoothstep(0.,b.w*.6,p.z)), k=max(dot(n,L),0.); vec3 e=SKY*ao*(.75+.25*n.z)+KEY*k; e+=.22*vec3(1.,.93,.82)*(1.-p.z/b.w);
+  vec3 c=p.z>b.w*.30&&p.z<b.w*.62?ink:body; return c*e+.5*pow(max(dot(reflect(d,n),L),0.),30.);
+}
+vec3 beyond(vec3 o,vec3 d,vec2 p,vec2 gx,vec2 gy,float far){                // pots or ground
+  float best=far; int k=-1; vec3 n,m; for(int i=0;i<uPots;i++){ float t=drum(o,d,uPot[i],m); if(t<best){ best=t; k=i; n=m; } }
+  if(k<0) return ground(p,gx,gy); return pot(o+d*best,d,n,uPot[k],uInk[k]);
+}
+bool side(vec3 o,vec3 d,out vec3 q){ vec2 e=o.xy-uCyl; float A=dot(d.xy,d.xy),B=dot(e,d.xy),D=B*B-A*(dot(e,e)-R*R); q=vec3(0); if(D<=0.) return false; float t=(-B-sqrt(D))/A; q=o+d*t; return t>0.; }
+vec2 land(vec3 q,vec3 d){ vec2 n=(q.xy-uCyl)/R; vec2 r=d.xy-2.*dot(d.xy,n)*n; return q.xy-r*(q.z/d.z); }
+vec3 look(vec2 px){
+  vec2 s=(px-uView.xy)/uView.z; float w=1./uView.z; vec3 d=uZ+uX*s.x+uY*s.y, dx=uX*w, dy=uY*w; float sc=uSpp>1?.6:.8;
+  vec3 q; if(side(uCam,d,q)&&q.z<=H&&q.z>=0.){
+    vec3 n=vec3((q.xy-uCyl)/R,0), r=reflect(d,n); vec2 p=land(q,d),gx=vec2(40),gy=vec2(40); vec3 qa,qb; if(side(uCam,d+dx,qa)) gx=land(qa,d+dx)-p; if(side(uCam,d+dy,qb)) gy=land(qb,d+dy)-p;
+    float cs=abs(dot(normalize(d),n)), fr=.90+.10*pow(1.-cs,4.); vec3 c=beyond(q,r,p,gx*sc,gy*sc,1e9)*vec3(.83,.84,.885)*fr;
+    vec2 hv=normalize(normalize(L.xy)+normalize(-d.xy)), hw=normalize(vec2(.9,-.35)+normalize(-d.xy)); float s1=dot(n.xy,vec2(-hv.y,hv.x)), s2=dot(n.xy,vec2(-hw.y,hw.x));
+    c+=vec3(.95,.95,1.)*(.016+.12*exp(-s1*s1/.0035)+.05*exp(-s1*s1/.05)+.07*exp(-s2*s2/.0016)); // haze and fine polishing marks on the chrome
+    c*=mix(.55,1.,smoothstep(0.,.30,cs));
+    float t=H-q.z; if(t<1.3){ vec3 m=normalize(vec3(n.xy*(t/1.3),1.-t/1.3+.25)); c=mix(room(reflect(normalize(d),m)),c,smoothstep(1.,1.3,t)); }
+    c*=mix(.32,1.,smoothstep(0.,.9,q.z)); return c;
+  }
+  if(d.z<0.&&uCam.z>H){ float t=(H-uCam.z)/d.z; vec2 p=(uCam+d*t).xy-uCyl; float r=length(p); if(r<R){
+    vec2 rd=r>1e-3?p/r:vec2(1,0); vec3 v=normalize(-d), T=vec3(-rd.y,rd.x,0); float groove=.6+.4*noise(vec2(r*6.,3.)), sheen=0.;
+    vec3 h1=normalize(L+v), h2=normalize(normalize(vec3(.7,.75,.8))+v), h3=normalize(normalize(vec3(-.9,.6,.5))+v);
+    sheen=1.05*exp(-pow(dot(h1,T)/.085,2.))+.5*exp(-pow(dot(h2,T)/.12,2.))+.35*exp(-pow(dot(h3,T)/.09,2.));
+    vec3 c=vec3(.33,.32,.37)+vec3(1.,.97,.92)*sheen*(.72+.28*groove); c*=.93+.07*noise(vec2(r*14.,1.)); c*=mix(.55,1.,smoothstep(0.,1.2,abs(r-R*.12)));
+    if(r>R-1.5){ vec3 m=normalize(vec3(rd*(r-R+1.5)/1.5*.9,1.)); c=mix(c,room(reflect(normalize(d),m))*.95,smoothstep(R-1.5,R-1.2,r)); }
+    return c; } }
+  if(d.z>-1e-3) return vec3(.05,.02,.06);
+  float t=-uCam.z/d.z; vec2 p=(uCam+d*t).xy, gx=(dx*t+d*(uCam.z/(d.z*d.z)*dx.z)).xy, gy=(dy*t+d*(uCam.z/(d.z*d.z)*dy.z)).xy;
+  return beyond(uCam,d,p,gx*sc,gy*sc,t);
+}
+void main(){
+  vec3 c=vec3(0); float a=uSeed*2.399963, n=float(uSpp); vec2 j0=uSeed<.5?vec2(0):fract(vec2(.754878,.569840)*uSeed)-.5;
+  if(uSpp==1) c=look(gl_FragCoord.xy+j0);
+  else for(int i=0;i<uSpp;i++){ vec2 g=fract(vec2(.754878,.569840)*(float(i)+.5+uSeed*n))-.5; c+=min(look(gl_FragCoord.xy+g),vec3(4.)); }
+  o=vec4(c/n,1);
+}`;
+  const SHOW = `#version 300 es
+precision highp float; out vec4 o; uniform sampler2D uAcc; uniform vec2 uSize;
+float h(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
+void main(){ vec3 c=texture(uAcc,gl_FragCoord.xy/uSize).rgb*.90; c=mix(c,1.-exp(-(c-.72)/.28)*.28,step(.72,c)); vec3 s=mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c)); o=vec4(s+(h(gl_FragCoord.xy)-.5)/255.,1); }`;
+  function program(vs, fs) {
+    const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); p['s' + t] = h; }
+    gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p) + gl.getShaderInfoLog(p['s' + gl.FRAGMENT_SHADER]));
+    const u = {}; for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) { const a = gl.getActiveUniform(p, i); u[a.name.replace('[0]', '')] = gl.getUniformLocation(p, a.name); }
+    return { p, u };
+  }
+  const bakeP = program(QUAD, BAKE), dabP = program(QUAD, DAB), sceneP = program(FULL, SCENE), showP = program(FULL, SHOW);
+  gl.bindVertexArray(gl.createVertexArray());
+  const texture = (w, h, fmt, mips, min) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, mips ? Math.floor(Math.log2(Math.max(w, h))) + 1 : 1, fmt, w, h); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, min || (mips ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR)); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); if (mips && aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(opt.soft ? 2 : 8, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT))); return t; };
+  const target = t => { const b = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, b); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return b; };
+  const upload = (cv, fmt) => { const t = texture(cv.width, cv.height, fmt || gl.SRGB8_ALPHA8, true); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, cv); gl.generateMipmap(gl.TEXTURE_2D); return t; };
+  const ppm = Math.min(soft ? 5 : opt.ppm, maxT / S.w), W = Math.round(S.w * ppm), HH = Math.round(S.h * ppm);
+  const layer = () => { const t = texture(W, HH, gl.SRGB8_ALPHA8, true); return { t, b: target(t) }; };
+  const clean = layer(), sheet = layer(), old = layer();
+  let table = null, note = null, pic = null, picV = [-1, 1], acc = null, accB = null, aw = 0, ah = 0, seed = 0;
+  const bind = (unit, t, loc) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(loc, unit); };
+  const PAPER = [.925, .855, .735];
+  const linear = h => [1, 3, 5].map(i => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; });
+  function lay(b, w, h, px, print, grid) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, b); gl.viewport(0, 0, w, h); gl.disable(gl.BLEND); gl.useProgram(bakeP.p); const u = bakeP.u;
+    gl.uniform4f(u.uSheet, S.x0, S.y0, S.w, S.h); gl.uniform4f(u.uBox, S.x0, S.y0, S.x0 + S.w, S.y0 + S.h); gl.uniform3fv(u.uPaper, print ? [1, 1, 1] : PAPER); gl.uniform2fv(u.uV, picV); gl.uniform1f(u.uGrid, grid); gl.uniform1f(u.uPx, px); gl.uniform1f(u.uPrint, print ? 1 : 0);
+    bind(0, pic, u.uPic); bind(1, note, u.uNote); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+  function dab(b, w, h, px, s, print) {                    // s: {in, a, b, r, col, c:[cx,cy], box}
+    gl.bindFramebuffer(gl.FRAMEBUFFER, b); gl.viewport(0, 0, w, h); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.useProgram(dabP.p); const u = dabP.u;
+    gl.uniform4f(u.uSheet, S.x0, S.y0, S.w, S.h); gl.uniform4fv(u.uBox, s.box); gl.uniform4f(u.uSeg, s.a[0], s.a[1], s.b[0], s.b[1]); gl.uniform2fv(u.uCyl, s.c); gl.uniform1f(u.uRad, s.r); gl.uniform1f(u.uIn, s.in ? 1 : 0); gl.uniform1f(u.uPx, px);
+    gl.uniform3fv(u.uCol, s.col === 'paper' ? (print ? [1, 1, 1] : PAPER) : linear(s.col)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disable(gl.BLEND);
+  }
+  const mips = l => { gl.bindTexture(gl.TEXTURE_2D, l.t); gl.generateMipmap(gl.TEXTURE_2D); };
+  const copy = (from, to) => { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, from.b); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, to.b); gl.blitFramebuffer(0, 0, W, HH, 0, 0, W, HH, gl.COLOR_BUFFER_BIT, gl.NEAREST); };
+  let grid = 1;
+  return {
+    gl, deep, W, HH, ppm,
+    soft,
+    setTable(cv) { table = upload(cv); }, setNote(cv) { if (note) gl.deleteTexture(note); note = upload(cv, gl.RGBA8); },
+    setPicture(cv, v0, v1, keepOld) { if (keepOld) { copy(sheet, old); mips(old); } if (pic) gl.deleteTexture(pic); pic = upload(cv); picV = [v0, v1]; lay(clean.b, W, HH, ppm, false, grid); copy(clean, sheet); mips(sheet); },
+    paint(list) { for (const s of list) dab(sheet.b, W, HH, ppm, s, false); mips(sheet); },
+    repaint(list, keepOld) { if (keepOld) { copy(sheet, old); mips(old); } copy(clean, sheet); for (const s of list) dab(sheet.b, W, HH, ppm, s, false); mips(sheet); },
+    readSheet() { const d = new Uint8Array(W * HH * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, sheet.b); gl.readPixels(0, 0, W, HH, gl.RGBA, gl.UNSIGNED_BYTE, d); return { w: W, h: HH, d }; },
+    print(px, list) {
+      const w = Math.min(maxT, Math.round(S.w * px)), h = Math.round(S.h * w / S.w), t = texture(w, h, gl.SRGB8_ALPHA8, false), b = target(t); lay(b, w, h, w / S.w, true, 0); for (const s of list) dab(b, w, h, w / S.w, s, true);
+      const d = new Uint8Array(w * h * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, b); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, d); gl.deleteFramebuffer(b); gl.deleteTexture(t); return { w, h, d };
+    },
+    resetSamples() { seed = 0; }, get samples() { return seed; },
+    draw(v, w, h, fw, fh) {                                // v: view; w,h: traced size; fw,fh: canvas size
+      if (canvas.width !== fw || canvas.height !== fh) { canvas.width = fw; canvas.height = fh; }
+      if (aw !== w || ah !== h || !acc) { if (acc) { gl.deleteTexture(acc); gl.deleteFramebuffer(accB); } acc = texture(w, h, deep ? gl.RGBA16F : gl.RGBA8, false); accB = target(acc); aw = w; ah = h; seed = 0; }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, accB); gl.viewport(0, 0, w, h); gl.useProgram(sceneP.p); const u = sceneP.u, k = w / fw;
+      gl.uniform4f(u.uView, v.x * k, v.y * k, v.f * k, 0); gl.uniform3fv(u.uCam, v.cam); gl.uniform3fv(u.uX, v.right); gl.uniform3fv(u.uY, v.up); gl.uniform3fv(u.uZ, v.fwd); gl.uniform2fv(u.uCyl, v.cyl); gl.uniform1f(u.uSeed, seed); gl.uniform1i(u.uSpp, v.spp); gl.uniform1f(u.uReveal, v.reveal); gl.uniform1f(u.uGlow, v.glow);
+      gl.uniform4f(u.uSheet, S.x0, S.y0, S.w, S.h); gl.uniform4f(u.uTab, v.tab.x0, v.tab.y0, v.tab.w, v.tab.h); gl.uniform1i(u.uPots, v.pots.length); if (v.pots.length) { gl.uniform4fv(u.uPot, v.pots.flatMap(p => [p.x, p.y, p.r, p.h])); gl.uniform3fv(u.uInk, v.pots.flatMap(p => p.col === 'paper' ? PAPER : linear(p.col))); }
+      bind(0, sheet.t, u.uPaper); bind(1, old.t, u.uOld); bind(2, table, u.uTable);
+      if (deep && seed > 0) { gl.enable(gl.BLEND); gl.blendColor(0, 0, 0, 1 / (seed + 1)); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA); } else gl.disable(gl.BLEND);
+      gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.BLEND); seed++;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, fw, fh); gl.useProgram(showP.p); bind(0, acc, showP.u.uAcc); gl.uniform2f(showP.u.uSize, fw, fh); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    },
+    finish() { const d = new Uint8Array(4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, d); }
+  };
+}
+(() => {
+  const E = MirrorEngine, $ = id => document.getElementById(id), Q = new URLSearchParams(location.search);
+  const FIXED = Q.has('fixed'), STILL = FIXED || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const stage = $('stage'), canvas = $('gl'), link = $('link'), say = $('say'), handle = $('mirror');
+  if (FIXED) document.body.classList.add('fixed'); if (Q.has('og')) document.body.classList.add('og');
+  let ready = false; window.mirror = { state: () => ({ ready: false }) };
+  const INKS = [['Coral', '#f0503c'], ['Gold', '#ffb52b'], ['Teal', '#12958a'], ['Blue', '#2b4fd6'], ['Plum', '#35193f'], ['Paper white', 'paper']];
+  const PICS = [['eye', 'Eye'], ['toucan', 'Toucan'], ['cat', 'Cat'], ['words', 'Words'], ['photo', 'Photo'], ['blank', 'Blank']];
+  const cyl = { x: 0, y: 0 }, walk = { az: 0, el: 0 }, HOME = 9;
+  let kind = 'eye', text = 'HELLO YOU', image = null, ink = -1, strokes = [], groups = [], reveal = 999, glow = 0, seen = false, drag = null, slide = null, studio = null, flat = null, dirty = true, hover = null, painted = '', pots = [], view = null, scale = 1, slow = 0, frames = 0;
+  const at = () => Math.hypot(cyl.x, cyl.y) < .01, ease = t => t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t);
+
+  // ---- the viewer -------------------------------------------------------
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], unit = a => { const l = Math.hypot(...a); return a.map(v => v / l); };
+  const DIST = Math.hypot(E.EYE[1] - E.AIM[1], E.EYE[2] - E.AIM[2]), EL0 = Math.atan2(E.EYE[2] - E.AIM[2], -(E.EYE[1] - E.AIM[1]));
+  const frame = { x: 0, y: 0, f: 1 };                      // where AIM sits on the page, CSS px, and the focal length
+  function look() {
+    const el = Math.max(.2, Math.min(1.45, EL0 + walk.el)), c = Math.cos(el), home = !walk.az && !walk.el;
+    const cam = home ? E.EYE : [E.AIM[0] + DIST * c * Math.sin(walk.az), E.AIM[1] - DIST * c * Math.cos(walk.az), E.AIM[2] + DIST * Math.sin(el)];
+    const fwd = unit([E.AIM[0] - cam[0], E.AIM[1] - cam[1], E.AIM[2] - cam[2]]), right = unit(cross(fwd, [0, 0, 1])), up = cross(right, fwd);
+    return view = { cam, fwd, right, up };
+  }
+  const ray = (px, py) => { const a = (px - frame.x) / frame.f, b = -(py - frame.y) / frame.f; return [0, 1, 2].map(i => view.fwd[i] + view.right[i] * a + view.up[i] * b); };
+  const project = p => { const d = [p[0] - view.cam[0], p[1] - view.cam[1], p[2] - view.cam[2]], z = dot(d, view.fwd); return [frame.x + frame.f * dot(d, view.right) / z, frame.y - frame.f * dot(d, view.up) / z]; };
+  const picAt = (px, py) => { const k = frame.f / DIST; return [(px - frame.x) / k, -(py - frame.y) / k]; };   // mm on the picture plane, viewer at home
+
+  // ---- page layout: the scene is fitted to the boxes, the pots stand under their buttons ---
+  let vw = 0, vh = 0, dpr = 1;
+  function layout() {
+    vw = stage.clientWidth; vh = stage.clientHeight; dpr = Math.min(2, devicePixelRatio || 1);
+    const small = vw <= 760; let half;
+    if (Q.has('og')) { half = vh / 6.2; frame.x = vw * .56; frame.y = half * 2.5; }
+    else if (small) { const top = $('say').getBoundingClientRect().bottom + 4, bottom = $('pots').getBoundingClientRect().top; half = Math.max(52, Math.min((bottom - top) / 6.42, vw / 3.2)); frame.x = vw / 2; frame.y = top + half * 2.46; }
+    else { half = Math.min((vh - 34) / 6.45, vw / 11.6); frame.x = vw / 2; frame.y = 26 + half * 2.45 + (vh - 34 - half * 6.45) / 2; }
+    frame.half = half; frame.f = half * DIST / E.HALF; const w = { ...walk }; walk.az = walk.el = 0; look();
+    pots = [...document.querySelectorAll('.pot')].map((b, i) => { const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, d = ray(x, y), h = 13, t = (h - view.cam[2]) / d[2], p = [view.cam[0] + d[0] * t, view.cam[1] + d[1] * t], pxmm = project([p[0] + 1, p[1], h])[0] - project([p[0], p[1], h])[0]; return { x: p[0], y: p[1], r: (r.height * .43) / pxmm, h, col: INKS[i][1] }; });
+    if (Q.has('og')) pots = [];
+    walk.az = w.az; walk.el = w.el; look(); touch();
+  }
+  function touch() { dirty = true; if (studio) studio.resetSamples(); }
+
+  // ---- words ------------------------------------------------------------
+  const NAMES = { eye: ['An eye looks back', 'It is only in the mirror. On the paper it is a smear. Drag the mirror off its ring and it falls apart.'], toucan: ['A toucan', 'Cut and stretched so that a round mirror bends it straight again. Drag the mirror and lose it.'], cat: ['A cat', 'On paper she is mostly whiskers and miles of ear. Drag the mirror away and see.'], words: ['Read it in the mirror', 'Then try to read it on the paper. Print the sheet and hand it to someone with a shiny can.'], photo: ['Your picture', 'Bent for a 66 mm mirror. It stays on this device. Print the sheet and stand a real one on the ring.'], blank: ['Paint in the mirror', 'The pencil lines are true squares in there. Pick a pot, then draw a face where you see the squares.'] };
+  function tell() {
+    let t;
+    if (drag && drag.what === 'walk' || walk.az || walk.el) t = ['One place to stand', 'The picture was bent for one pair of eyes, right here. Let go and you are back.'];
+    else if (!seen) t = ['What a mess', 'Somewhere in this paint there is a picture. Here comes the mirror.'];
+    else if (!at()) t = ['Gone', 'Same paint, wrong spot. Slide the mirror back onto the ring.'];
+    else if (ink >= 0) t = strokes.length ? ['Look at the paper', 'A small stroke in the mirror needs a long sweep out here. Now try it the other way: paint on the paper.'] : ['Paint in the mirror', 'Draw straight onto the reflection. The paper gets whatever it takes to look right.'];
+    else t = NAMES[kind];
+    const h = `<b>${t[0]}</b>${t[1]}`; if (h !== painted) { say.innerHTML = painted = h; }
+  }
+
+  // ---- picture and paint -------------------------------------------------
+  function picture(fresh) { const c = Art.render(kind, kind === 'words' ? text : image, studio && studio.ppm < 8 ? 1024 : Art.W); studio ? studio.setPicture(c, Art.V0, Art.V1, fresh) : flat.setPicture(c); }
+  function choose(k, quiet) {
+    kind = k; strokes = []; groups = [];
+    if (k === 'photo' && !image) image = sample();
+    picture(!quiet); if (!quiet && !STILL) reveal = R0; document.querySelectorAll('.pic').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k)); $('type').hidden = k !== 'words'; tools(); tell(); touch();
+  }
+  const R0 = E.R - 6;
+  function sample() { const c = document.createElement('canvas'); c.width = 600; c.height = 660; const g = c.getContext('2d'); g.fillStyle = '#9ad6d8'; g.fillRect(0, 0, 600, 660); g.fillStyle = '#35193f'; g.font = '52px Caprasimo, Georgia'; g.textAlign = 'center'; g.fillText('Drop a photo', 300, 310); g.fillText('on the paper', 300, 376); return c; }
+  function load(file) { if (!file || !/^image\//.test(file.type)) return; const u = URL.createObjectURL(file), im = new Image(); im.onload = () => { image = im; choose('photo'); URL.revokeObjectURL(u); }; im.src = u; }
+  function tools() { document.querySelectorAll('.pot').forEach((b, i) => b.setAttribute('aria-pressed', i === ink)); $('undo').hidden = !groups.length; $('down').hidden = ink < 0; stage.classList.toggle('brush', ink >= 0); }
+  const RAD = () => { const k = frame.half / E.HALF; return { in: 8 / k, on: 13 / k }; };   // brush radius: 8 px in the mirror, 13 px on the paper
+  function box(s) {                                          // sheet area a stroke segment can touch
+    const S = E.SHEET; if (!s.in) { const r = s.r + 1; return [Math.min(s.a[0], s.b[0]) - r, Math.min(s.a[1], s.b[1]) - r, Math.max(s.a[0], s.b[0]) + r, Math.max(s.a[1], s.b[1]) + r]; }
+    let b = [1e9, 1e9, -1e9, -1e9], miss = false; for (const p of [s.a, s.b]) for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, u = (p[0] + 1.25 * s.r * Math.cos(a)) / E.HALF, v = (p[1] + 1.25 * s.r * Math.sin(a)) / E.HALF, q = E.fromPicture(u, v), h = E.toSheet(E.EYE, [q[0] - E.EYE[0], q[1] - E.EYE[1], q[2] - E.EYE[2]], s.c[0], s.c[1]); if (!h) { miss = true; continue; } b = [Math.min(b[0], h[0]), Math.min(b[1], h[1]), Math.max(b[2], h[0]), Math.max(b[3], h[1])]; }
+    if (miss) return [S.x0, S.y0, S.x0 + S.w, S.y0 + S.h]; const mx = 3 + .15 * (b[2] - b[0]), my = 3 + .15 * (b[3] - b[1]); return [b[0] - mx, b[1] - my, b[2] + mx, b[3] + my];
+  }
+  function stroke(where, a, b) { const s = { in: where === 'mirror', a, b, r: where === 'mirror' ? RAD().in : RAD().on, col: INKS[ink][1], c: [cyl.x, cyl.y] }; s.box = box(s); strokes.push(s); return s; }
+  function undo() { const n = groups.pop(); if (n === undefined) return; strokes.length = n; studio ? studio.repaint(strokes) : flat.repaint(strokes); tools(); tell(); touch(); }
+
+  // ---- pointer -------------------------------------------------------------
+  const place = e => { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const hit = p => E.trace(view.cam, ray(...p), cyl.x, cyl.y);
+  function twin(p) {                                         // the same speck of paint, on paper and in the mirror
+    const h = hit(p); if (h.kind === 'mirror') { const s = E.toSheet(view.cam, ray(...p), cyl.x, cyl.y); return s && { from: 'mirror', p, q: project([...s, 0]), sheet: s, on: onSheet(s) }; }
+    if (h.kind !== 'table' || !onSheet(h.p)) return null; const m = E.toMirror(h.p[0], h.p[1], cyl.x, cyl.y, view.cam); return { from: 'paper', p, q: m && project(m), sheet: [h.p[0], h.p[1]], on: true };
+  }
+  const onSheet = s => s[0] > E.SHEET.x0 && s[0] < E.SHEET.x0 + E.SHEET.w && s[1] > E.SHEET.y0 && s[1] < E.SHEET.y0 + E.SHEET.h;
+  function brushAt(p) {
+    const t = twin(p); if (!t || !t.on) { drag.last = null; return; }
+    const m = t.from === 'mirror' ? picAt(...p) : t.sheet, l = drag.last && drag.last.from === t.from ? drag.last.m : m; if (drag.last && l !== m && Math.hypot(l[0] - m[0], l[1] - m[1]) < .15) return;
+    const s = stroke(t.from, l, m); drag.last = { from: t.from, m }; drag.fresh.push(s);
+  }
+  const clampMirror = (x, y) => { x = Math.max(-128, Math.min(128, x)); y = Math.max(-112, Math.min(74, y)); for (const b of pots) { const d = Math.hypot(x - b.x, y - b.y), m = E.R + b.r + 1.5; if (d < m && d > 0) { x = b.x + (x - b.x) * m / d; y = b.y + (y - b.y) * m / d; } } return [x, y]; };
+  stage.addEventListener('pointerdown', e => {
+    if (e.button || drag) return; const p = place(e), h = hit(p); seen = true; slide = null; try { stage.setPointerCapture(e.pointerId); } catch (_) { }
+    if (ink >= 0) { if (walk.az || walk.el) { walk.az = walk.el = 0; look(); } drag = { id: e.pointerId, what: 'brush', last: null, fresh: [] }; groups.push(strokes.length); brushAt(p); if (groups[groups.length - 1] === strokes.length && !twin(p)) drag.empty = true; }
+    else if (h.kind === 'mirror' || h.kind === 'cap') { const d = ray(...p), t = (h.p[2] - view.cam[2]) / d[2]; drag = { id: e.pointerId, what: 'mirror', z: h.p[2], ox: view.cam[0] + d[0] * t - cyl.x, oy: view.cam[1] + d[1] * t - cyl.y }; }
+    else drag = { id: e.pointerId, what: 'walk', x: p[0], y: p[1], az: walk.az, el: walk.el };
+    stage.classList.add('hold'); hover = null; tell(); touch();
+  });
+  stage.addEventListener('pointermove', e => {
+    const p = place(e); if (!drag) { hover = e.pointerType === 'touch' ? null : p; draw2(); return; } if (e.pointerId !== drag.id) return;
+    if (drag.what === 'brush') { for (const c of (e.getCoalescedEvents ? e.getCoalescedEvents() : [])) brushAt(place(c)); brushAt(p); hover = p; }
+    else if (drag.what === 'mirror') { const d = ray(...p), t = (drag.z - view.cam[2]) / d[2];[cyl.x, cyl.y] = clampMirror(view.cam[0] + d[0] * t - drag.ox, view.cam[1] + d[1] * t - drag.oy); touch(); }
+    else { walk.az = Math.max(-1.1, Math.min(1.1, drag.az - (p[0] - drag.x) * .0042)); walk.el = Math.max(-.32, Math.min(.62, drag.el + (p[1] - drag.y) * .0036)); look(); touch(); }
+    tell(); draw2();
+  });
+  const release = e => {
+    if (!drag || e.pointerId !== drag.id) return; const d = drag; drag = null; stage.classList.remove('hold');
+    if (d.what === 'mirror' && !at() && Math.hypot(cyl.x, cyl.y) < HOME) go(0, 0, .28);
+    if (d.what === 'walk') { if (STILL) { walk.az = walk.el = 0; look(); touch(); } }
+    if (d.what === 'brush') { flush(d); if (groups[groups.length - 1] === strokes.length) groups.pop(); tools(); }
+    tell(); draw2();
+  };
+  stage.addEventListener('pointerup', release); stage.addEventListener('pointercancel', release); stage.addEventListener('pointerleave', () => { if (!drag) { hover = null; draw2(); } });
+  function flush(d) { if (!d.fresh.length) return; studio ? studio.paint(d.fresh) : flat.paint(d.fresh); d.fresh = []; touch(); }
+  function go(x, y, sec, via) { if (STILL) { cyl.x = x; cyl.y = y; arrived(); touch(); return; } slide = { x0: cyl.x, y0: cyl.y, x, y, via: via || [(cyl.x + x) / 2, (cyl.y + y) / 2], t: 0, sec }; }
+  function arrived() { if (at()) { glow = STILL ? 0 : 1; seen = true; } tell(); }
+  handle.addEventListener('keydown', e => { const k = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key]; if (!k && e.key !== 'Home') return; e.preventDefault(); seen = true; slide = null; if (e.key === 'Home') go(0, 0, .5); else { const s = e.shiftKey ? 12 : 4;[cyl.x, cyl.y] = clampMirror(cyl.x + k[0] * s, cyl.y + k[1] * s); if (Math.hypot(cyl.x, cyl.y) < 2) { cyl.x = cyl.y = 0; arrived(); } } tell(); touch(); draw2(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && ink >= 0) { ink = -1; tools(); tell(); draw2(); } if ((e.metaKey || e.ctrlKey) && e.key === 'z' && document.activeElement !== $('text')) { e.preventDefault(); undo(); } });
+
+  // ---- overlay: the two places one speck of paint is seen ---------------------
+  function draw2() {
+    const c = project([cyl.x, cyl.y, E.H]), b = project([cyl.x, cyl.y - E.R, 0]), w = 1.24 * frame.half; Object.assign(handle.style, { left: c[0] - w + 'px', top: c[1] - w * .72 + 'px', width: 2 * w + 'px', height: b[1] - c[1] + w * .72 + 'px' });
+    let h = ''; const p = hover || (drag && drag.what === 'brush' && drag.at);
+    if (p && (!drag || drag.what === 'brush')) {
+      const t = twin(p), col = ink < 0 ? '#35193f' : INKS[ink][1] === 'paper' ? '#fdf1dc' : INKS[ink][1];
+      if (t && t.on) {
+        if (t.q) { const mx = (t.p[0] + t.q[0]) / 2, my = (t.p[1] + t.q[1]) / 2; h += `<path d="M${t.p[0].toFixed(1)} ${t.p[1].toFixed(1)}Q${mx.toFixed(1)} ${(my - 14).toFixed(1)} ${t.q[0].toFixed(1)} ${t.q[1].toFixed(1)}"/>`; }
+        const ring = (q, r) => `<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${r + 2}" stroke="#fffaf0"/><circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${r}" stroke="${col}"/>`;
+        if (ink >= 0) h += ring(p, t.from === 'mirror' ? 8 : 13); if (t.q) h += `<circle cx="${t.q[0].toFixed(1)}" cy="${t.q[1].toFixed(1)}" r="5.5" style="fill:${col};stroke:#fffaf0"/>`;
+      } else if (ink >= 0) h += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="8" stroke="${col}"/>`;
+    }
+    if (link.innerHTML !== h) link.innerHTML = h;
+  }
+
+  // ---- frame ------------------------------------------------------------------
+  const MAX = FIXED ? 12 : 20; let last = 0, cost = [], gate = 0;
+  function sceneFrame(moving) {
+    const fw = Math.round(vw * dpr), fh = Math.round(vh * dpr), k = moving ? scale : 1, w = Math.round(fw * k), h = Math.round(fh * k);
+    studio.draw({ x: frame.x * dpr, y: (vh - frame.y) * dpr, f: frame.f * dpr, ...view, cyl: [cyl.x, cyl.y], pots, tab: Art.TABLE, reveal, glow: glow > 0 ? glow * .55 : 0, spp: studio.soft ? 1 : 4 }, w, h, fw, fh);
+  }
+  function advance(dt) {
+    let moving = !!drag && (drag.what !== 'brush' || scale < 1) || glow > 0 || reveal < 400;
+    if (slide) { slide.t += dt / slide.sec; const k = ease(slide.t), u = 1 - k; cyl.x = u * u * slide.x0 + 2 * u * k * slide.via[0] + k * k * slide.x; cyl.y = u * u * slide.y0 + 2 * u * k * slide.via[1] + k * k * slide.y; moving = true; if (slide.t >= 1) { cyl.x = slide.x; cyl.y = slide.y; slide = null; arrived(); } touch(); draw2(); }
+    if (glow > 0) { glow = Math.max(0, glow - dt * 1.1); touch(); }
+    if (reveal < 400) { reveal += dt * (90 + reveal * 1.1); if (reveal > 175) reveal = 999; touch(); }
+    if (!(drag && drag.what === 'walk') && (walk.az || walk.el) && !FIXED) { const k = Math.exp(-dt * 7); walk.az *= k; walk.el *= k; if (Math.abs(walk.az) + Math.abs(walk.el) < .002) { walk.az = walk.el = 0; tell(); } look(); touch(); draw2(); moving = true; }
+    if (drag && drag.fresh) flush(drag);
+    return moving;
+  }
+  function tick(now) {
+    requestAnimationFrame(tick); const dt = Math.min(.05, (now - last) / 1000 || 0), gap = now - last; last = now; if (document.hidden) return;
+    const moving = advance(dt); frames++;
+    if (!studio) { if (dirty) { flat.draw(); dirty = false; } return; }
+    if (moving && studio.samples === 0) { cost.push(gap); if (cost.length > 12) { cost.shift(); const m = cost.slice().sort((a, b) => a - b)[6]; if (m > 24 && scale > .34) { scale = Math.max(.34, scale * .75); cost = []; } else if (m < 13 && scale < 1 && ++gate > 3) { scale = Math.min(1, scale * 1.2); cost = []; gate = 0; } } }
+    if (dirty || studio.samples < (studio.deep ? (studio.soft ? 6 : MAX) : 1)) { dirty = false; sceneFrame(moving); }
+  }
+
+  // ---- the printed sheet: a one-page PDF at true size ---------------------------
+  function sheetCanvas(px) {
+    const r = studio ? studio.print(px, strokes) : flat.print(strokes), c = document.createElement('canvas'); c.width = r.w; c.height = r.h; const g = c.getContext('2d'), im = g.createImageData(r.w, r.h), row = r.w * 4; for (let y = 0; y < r.h; y++) im.data.set(r.d.subarray((r.h - 1 - y) * row, (r.h - y) * row), y * row); g.putImageData(im, 0, 0);
+    const k = r.w / E.SHEET.w, X = x => (x - E.SHEET.x0) * k, Y = y => (E.SHEET.y0 + E.SHEET.h - y) * k; g.fillStyle = '#35193f'; g.strokeStyle = '#35193f'; g.lineWidth = .25 * k; g.textBaseline = 'alphabetic';
+    const line = (s, x, y, mm, w, al) => { g.font = `${w} ${mm * k}px "Nunito Sans", sans-serif`; g.textAlign = al || 'left'; g.fillText(s, X(x), Y(y)); };
+    g.font = `${7 * k}px Caprasimo, Georgia`; g.fillText('Cylinder Mirror', X(-134), Y(44));
+    line('Stand a mirror 66 mm across on the ring. A drinks can', -134, 37.5, 3.3, 600); line('wrapped in mirror film will do.', -134, 33, 3.3, 600);
+    line('Look with one eye from 60 cm in front', 134, 41.5, 3.3, 600, 'right'); line('and 46 cm above the table.', 134, 37, 3.3, 600, 'right');
+    g.beginPath(); g.moveTo(X(84), Y(29)); g.lineTo(X(134), Y(29)); for (const x of [84, 94, 104, 114, 124, 134]) { g.moveTo(X(x), Y(29)); g.lineTo(X(x), Y(x % 50 === 34 ? 32 : 31)); } g.stroke(); line('50 mm. If it is not, print at 100 %.', 134, 24.5, 2.9, 600, 'right');
+    return c;
+  }
+  function pdf(jpeg, w, h, letter) {
+    const pt = 72 / 25.4, W = letter ? 792 : 297 * pt, H = letter ? 612 : 210 * pt, iw = E.SHEET.w * pt, ih = E.SHEET.h * pt, n = v => v.toFixed(3), enc = new TextEncoder(), parts = [], off = []; let len = 0;
+    const put = b => { if (typeof b === 'string') b = enc.encode(b); parts.push(b); len += b.length; }, obj = (i, s) => { off[i] = len; put(`${i} 0 obj\n${s}\nendobj\n`); };
+    const body = `q ${n(iw)} 0 0 ${n(ih)} ${n((W - iw) / 2)} ${n((H - ih) / 2)} cm /S Do Q`;
+    put('%PDF-1.4\n'); obj(1, '<< /Type /Catalog /Pages 2 0 R /ViewerPreferences << /PrintScaling /None >> >>'); obj(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>'); obj(3, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${n(W)} ${n(H)}] /Resources << /XObject << /S 5 0 R >> >> /Contents 4 0 R >>`); obj(4, `<< /Length ${body.length} >>\nstream\n${body}\nendstream`);
+    off[5] = len; put(`5 0 obj\n<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`); put(jpeg); put('\nendstream\nendobj\n');
+    const x = len; put(`xref\n0 6\n0000000000 65535 f \n${[1, 2, 3, 4, 5].map(i => String(off[i]).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${x}\n%%EOF\n`); return new Blob(parts, { type: 'application/pdf' });
+  }
+  async function makePdf() { const c = sheetCanvas(300 / 25.4), b = await new Promise(r => c.toBlob(r, 'image/jpeg', .93)), lang = navigator.language || ''; return pdf(new Uint8Array(await b.arrayBuffer()), c.width, c.height, /-(US|CA|MX|PH|CO|CL)\b/i.test(lang)); }
+  $('print').addEventListener('click', async () => { const b = await makePdf(), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `cylinder-mirror-${kind}.pdf`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); touch(); });
+
+  // ---- controls ---------------------------------------------------------------
+  const ICON = { words: '<svg viewBox="0 0 58 50" aria-hidden="true"><rect width="58" height="50" fill="#ffb52b"/><text x="29" y="35" text-anchor="middle" font-family="Caprasimo, Georgia" font-size="27" fill="#f0503c">Ab</text></svg>', photo: '<svg viewBox="0 0 58 50" aria-hidden="true"><rect width="58" height="50" fill="#9ad6d8"/><circle cx="41" cy="15" r="6" fill="#ffb52b"/><path d="M0 50V38l17-17 15 16 9-8 17 14v7z" fill="#12958a"/></svg>', blank: '<svg viewBox="0 0 58 50" aria-hidden="true"><rect width="58" height="50" fill="#f3e4c8"/><path d="M14.500 0V50M29 0V50M43.500 0V50M0 12.500H58M0 25H58M0 37.500H58" stroke="#35193f" stroke-opacity=".35"/></svg>' };
+  for (const [k, name] of PICS) { const b = document.createElement('button'); b.type = 'button'; b.className = 'pic'; b.dataset.k = k; b.innerHTML = (ICON[k] || '') + `<span>${name}</span>`; if (!ICON[k]) { const c = document.createElement('canvas'); c.width = 174; c.height = 150; c.getContext('2d').drawImage(Art.render(k, null, 512), 0, 30, 512, 441, 0, 0, 174, 150); b.prepend(c); } b.addEventListener('click', () => { seen = true; if (k === 'photo') { if (kind !== 'photo') choose('photo'); $('file').click(); } else choose(k); if (k === 'words') $('text').focus({ preventScroll: true }); if (k === 'blank' && ink < 0) { ink = 0; tools(); tell(); } }); $('pictures').append(b); }
+  INKS.forEach(([name], i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'pot'; b.setAttribute('aria-label', name + ' paint'); b.addEventListener('click', () => { seen = true; ink = ink === i ? -1 : i; if (ink >= 0 && !at()) go(0, 0, .5); tools(); tell(); }); $('pots').append(b); });
+  $('undo').addEventListener('click', undo); $('down').addEventListener('click', () => { ink = -1; tools(); tell(); draw2(); });
+  $('text').addEventListener('input', e => { text = e.target.value; strokes = []; groups = []; picture(false); tools(); touch(); }); $('type').addEventListener('submit', e => { e.preventDefault(); $('type').hidden = true; });
+  $('file').addEventListener('change', e => { load(e.target.files[0]); e.target.value = ''; });
+  addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('drop'); }); addEventListener('dragleave', () => document.body.classList.remove('drop')); addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('drop'); seen = true; load(e.dataTransfer.files[0]); });
+  $('ask').addEventListener('click', () => $('what').showModal()); $('what').addEventListener('click', e => { if (e.target === $('what') || e.target.closest('.x')) $('what').close(); });
+
+  // ---- without WebGL2: the same optics, traced in JavaScript, fewer pixels ---------
+  function makeFlat() {
+    const S = E.SHEET, ppm = 3, W = S.w * ppm, H = S.h * ppm, base = new Uint8ClampedArray(W * H * 3), cur = new Uint8ClampedArray(W * H * 3), g = canvas.getContext('2d'), P = [246, 236, 219], hex = c => c === 'paper' ? P : [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+    const tc = Art.table(2), td = tc.getContext('2d').getImageData(0, 0, tc.width, tc.height), T = Art.TABLE, map = new Float32Array(W * H * 2).fill(9);
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const q = E.toMirror(S.x0 + (i + .5) / ppm, S.y0 + (j + .5) / ppm, 0, 0); if (q) { const uv = E.toPicture(q); map[(j * W + i) * 2] = uv[0]; map[(j * W + i) * 2 + 1] = uv[1]; } }
+    const dabs = (a, list) => { for (const s of list) { const c = hex(s.col), x0 = Math.max(0, Math.floor((s.box[0] - S.x0) * ppm)), x1 = Math.min(W - 1, Math.ceil((s.box[2] - S.x0) * ppm)), y0 = Math.max(0, Math.floor((s.box[1] - S.y0) * ppm)), y1 = Math.min(H - 1, Math.ceil((s.box[3] - S.y0) * ppm)), bx = s.b[0] - s.a[0], by = s.b[1] - s.a[1], bb = bx * bx + by * by; for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) { let x = S.x0 + (i + .5) / ppm, y = S.y0 + (j + .5) / ppm; if (s.in) { const q = E.toMirror(x, y, s.c[0], s.c[1]); if (!q) continue; const uv = E.toPicture(q); x = uv[0] * E.HALF; y = uv[1] * E.HALF; } const t = bb ? Math.max(0, Math.min(1, ((x - s.a[0]) * bx + (y - s.a[1]) * by) / bb)) : 0; if (Math.hypot(x - s.a[0] - bx * t, y - s.a[1] - by * t) < s.r) { const k = (j * W + i) * 3; a[k] = c[0]; a[k + 1] = c[1]; a[k + 2] = c[2]; } } } };
+    const small = document.createElement('canvas'), sg = small.getContext('2d');
+    return {
+      setPicture(c) { const cg = c.getContext('2d'), d = cg.getImageData(0, 0, c.width, c.height).data; for (let k = 0; k < W * H; k++) { let r = P; const u = map[k * 2], v = map[k * 2 + 1], x = S.x0 + (k % W + .5) / ppm, y = S.y0 + (Math.floor(k / W) + .5) / ppm; if (Math.abs(u) <= 1 && v <= E.TOP && v >= E.rim(u)) { const i = (Math.min(c.height - 1, Math.floor((Art.V1 - v) / (Art.V1 - Art.V0) * c.height)) * c.width + Math.min(c.width - 1, Math.floor((u + 1) / 2 * c.width))) * 4; if (d[i + 3] > 127) r = [d[i], d[i + 1], d[i + 2]]; else if (Math.abs(u * 4 - Math.round(u * 4)) < .05 || Math.abs(v * 4 - Math.round(v * 4)) < .05) r = [196, 184, 176]; } if (Math.abs(Math.hypot(x, y) - E.R) < .5) r = [240, 80, 60]; base[k * 3] = r[0]; base[k * 3 + 1] = r[1]; base[k * 3 + 2] = r[2]; } cur.set(base); },
+      paint(l) { dabs(cur, l); }, repaint(l) { cur.set(base); dabs(cur, l); },
+      print() { const d = new Uint8Array(W * H * 4); for (let k = 0; k < W * H; k++) { const w = cur[k * 3] === P[0] && cur[k * 3 + 1] === P[1] && cur[k * 3 + 2] === P[2]; for (let i = 0; i < 3; i++) d[k * 4 + i] = w ? 255 : cur[k * 3 + i]; d[k * 4 + 3] = 255; } return { w: W, h: H, d }; },
+      readSheet() { const d = new Uint8Array(W * H * 4); for (let k = 0; k < W * H; k++) { d[k * 4] = cur[k * 3]; d[k * 4 + 1] = cur[k * 3 + 1]; d[k * 4 + 2] = cur[k * 3 + 2]; d[k * 4 + 3] = 255; } return { w: W, h: H, d }; },
+      draw() {
+        const k = Math.max(1, Math.sqrt(vw * vh / 300000)), w = Math.round(vw / k), h = Math.round(vh / k), im = sg.createImageData(w, h), o = im.data; small.width = w; small.height = h;
+        const ground = (x, y, out, i, m) => { const u = Math.floor((x - S.x0) * ppm), v = Math.floor((y - S.y0) * ppm); let r, gg, b; if (u >= 0 && v >= 0 && u < W && v < H) { const j = (v * W + u) * 3; r = cur[j]; gg = cur[j + 1]; b = cur[j + 2]; } else { const a = Math.max(0, Math.min(tc.width - 1, Math.floor((x - T.x0) * 2))), c = Math.max(0, Math.min(tc.height - 1, Math.floor((T.y0 + T.h - y) * 2))), j = (c * tc.width + a) * 4; r = td.data[j]; gg = td.data[j + 1]; b = td.data[j + 2]; } const px = x - cyl.x, py = y - cyl.y, t = Math.max(0, Math.min(1, (px * .5536 + py * .375) / .447 / E.H)), dd = Math.hypot(px - .5536 * E.H * t, py - .375 * E.H * t) - E.R; m *= dd < 0 ? .62 : dd < 8 * t ? .62 + .38 * dd / (8 * t) : 1; for (const q of pots) if (Math.hypot(x - q.x, y - q.y) < q.r) { const c = Math.hypot(x - q.x, y - q.y) > q.r * .8 ? [150, 136, 142] : hex(q.col); r = c[0]; gg = c[1]; b = c[2]; } out[i] = r * m; out[i + 1] = gg * m; out[i + 2] = b * m; };
+        for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const d = ray((i + .5) * vw / w, (j + .5) * vh / h), t = E.trace(view.cam, d, cyl.x, cyl.y), q = (j * w + i) * 4; o[q + 3] = 255; if (t.kind === 'mirror') { const r = E.reflect(d, t.p, cyl.x, cyl.y), s = -t.p[2] / r[2]; ground(t.p[0] + r[0] * s, t.p[1] + r[1] * s, o, q, .93); } else if (t.kind === 'cap') { const a = Math.atan2(t.p[1] - cyl.y, t.p[0] - cyl.x), c = 150 + 85 * Math.abs(Math.sin(a + 1)) ** 6; o[q] = o[q + 1] = c; o[q + 2] = c + 6; } else if (t.kind === 'table') ground(t.p[0], t.p[1], o, q, 1); }
+        sg.putImageData(im, 0, 0); canvas.width = vw; canvas.height = vh; g.imageSmoothingQuality = 'high'; g.drawImage(small, 0, 0, vw, vh);
+      }
+    };
+  }
+
+  // ---- begin -------------------------------------------------------------------
+  async function begin() {
+    try { await Promise.race([Promise.all([document.fonts.load('100px Caprasimo'), document.fonts.load('700 40px "Nunito Sans"')]), new Promise(r => setTimeout(r, 2500))]); } catch (_) { }
+    const phone = Math.min(screen.width, screen.height) < 700;
+    try { studio = Q.has('nowebgl') ? null : makeStudio(canvas, E, { ppm: phone ? 7 : 10, keep: FIXED }); } catch (e) { console.warn('Cylinder Mirror: falling back to the plain renderer.', e.message); studio = null; }
+    if (studio) { if (studio.soft) scale = .5; studio.setTable(Art.table(phone || studio.soft ? 2.5 : 4)); studio.setNote(Art.ring()); } else if (Q.has('nowebgl') || !canvas.getContext('webgl2')) flat = makeFlat();
+    if (Q.get('pic')) kind = Q.get('pic'); if (Q.get('text')) text = Q.get('text');
+    if (!STILL) { cyl.x = 98; cyl.y = -58; } else seen = true;
+    choose(kind, true); tell(); layout(); ready = true;
+    new ResizeObserver(() => { if (stage.clientWidth !== vw || stage.clientHeight !== vh || Math.min(2, devicePixelRatio || 1) !== dpr) { layout(); draw2(); if (FIXED) paint(); } }).observe(stage); addEventListener('resize', () => { layout(); draw2(); }); document.fonts.ready.then(() => { layout(); draw2(); });
+    if (FIXED) { window.step = n => { for (let i = 0; i < n; i++) advance(1 / 60); frames += n; paint(); return state(); }; paint(); return; }
+    draw2(); requestAnimationFrame(t => { last = t; requestAnimationFrame(tick); });
+    if (!STILL) setTimeout(() => { if (!drag && !seen) go(0, 0, 2.3, [34, -76]); }, 1100);
+  }
+  function paint() { if (studio) { studio.resetSamples(); for (let i = 0; i < (studio.soft ? 4 : MAX); i++) sceneFrame(false); studio.finish(); } else flat.draw(); draw2(); dirty = false; window.__frame = frames; window.__state = state(); }
+  const state = () => !ready ? { ready: false } : ({ ready, kind, renderer: studio ? 'webgl2' : 'canvas2d', soft: !!(studio && studio.soft), home: at(), cyl: [cyl.x, cyl.y], walk: [walk.az, walk.el], ink, strokes: strokes.length, groups: groups.length, samples: studio ? studio.samples : 0, reveal, scale, frame: { ...frame }, view: { cam: [...view.cam], fwd: [...view.fwd], right: [...view.right], up: [...view.up] }, pots: pots.map(p => [p.x, p.y, p.r, p.h]), moving: !!slide || !!drag, say: say.textContent });
+  window.mirror = { state, project: p => project(p), twin: (x, y) => twin([x, y]), segments: () => strokes.map(s => ({ ...s })), sheet: () => (studio || flat).readSheet(), pdf: makePdf, art: (k, w) => Art.render(k, k === 'words' ? text : image, w) };
+  begin();
+})();
+</script>
+</body>
+</html>
