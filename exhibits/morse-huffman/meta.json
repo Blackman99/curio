@@ -1,0 +1,11 @@
+{
+ "slug": "morse-huffman",
+ "title": "Code Tree",
+ "no": "088",
+ "date": "2026-12-26",
+ "kind": "Huffman codes · Morse · Braille",
+ "blurb": "The alphabet hung as a mobile, common letters big and high, rare ones small and low. Drop a ball, punch each turn it takes, and a telegram comes out on half the tape Morse needs. Hang it by Finnish or Hawaiian instead, spoil a tick and watch the letters scramble, or try to hang a better one yourself.",
+ "color": "#90c488",
+ "exhibit": "codeTree",
+ "lane": "web"
+}

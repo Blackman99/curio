@@ -1,0 +1,579 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Code Tree · Curio No. 088</title>
+<meta name="description" content="An alphabet hung as a mobile: common letters big and high, rare ones small and low. Punch the turns a ball takes on its way down and you have a code that needs half the tape of Morse.">
+<meta property="og:title" content="Code Tree · Curio No. 088">
+<meta property="og:description" content="An alphabet hung as a mobile, common letters high, rare ones low. Send the first American telegram three ways, in Morse, in Braille and down the mobile, and see which tape comes out shortest.">
+<meta property="og:image" content="https://blackman99.github.io/curio/morse-huffman/og.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Code Tree · Curio No. 088">
+<meta name="twitter:description" content="An alphabet hung as a mobile, common letters high, rare ones low. Send the first American telegram three ways, in Morse, in Braille and down the mobile, and see which tape comes out shortest.">
+<meta name="twitter:image" content="https://blackman99.github.io/curio/morse-huffman/og.png">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Londrina+Solid:wght@400;900&family=Wix+Madefor+Text:wght@400..700&display=swap" rel="stylesheet">
+<style>
+:root { --wall: #90c488; --shade: #7cb173; --ink: #17130e; --paper: #fffaf0; --tang: #ff6a13; --lemon: #ffd92e; --cobalt: #2743d9; --pink: #ff9cc2;
+  --cut: 'Londrina Solid', Impact, 'Arial Narrow', sans-serif; --ui: 'Wix Madefor Text', 'Helvetica Neue', Arial, sans-serif; --pad: 28px; --lab: 176px; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--wall); color: var(--ink); font: 400 16px/1.45 var(--ui); -webkit-font-smoothing: antialiased; display: flex; flex-direction: column; min-height: 640px; overflow-x: hidden; }
+button, input { font: inherit; color: inherit; }
+a { color: inherit; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+.bar { position: absolute; left: 0; right: 0; top: 0; z-index: 3; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 14px var(--pad); font-weight: 600; font-size: 14px; pointer-events: none; }
+.bar > * { pointer-events: auto; }
+.bar a { text-decoration: none; }
+.bar .r { display: flex; gap: 24px; align-items: center; }
+.bar a, .bar button, .bar span { white-space: nowrap; }
+.bar button { background: none; border: 0; padding: 4px 0; cursor: pointer; font-weight: 600; }
+.bar a:hover, .bar button:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+#wall { position: relative; flex: 1 1 auto; min-height: 0; }
+#stage { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: default; }
+#stage.game { touch-action: none; }
+#cv { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+
+#say { position: absolute; left: var(--pad); top: 54px; width: 300px; z-index: 2; pointer-events: none; }
+#say > * { pointer-events: auto; }
+h1 { font: 900 clamp(84px, 9.6vw, 146px)/.76 var(--cut); letter-spacing: -.012em; margin: 0 0 0 -.03em; text-transform: none; pointer-events: none !important; }
+h1 span { display: block; }
+.dek { margin: 20px 0 0; font-size: 15.5px; line-height: 1.42; text-wrap: pretty; }
+.game-say h2 { font: 900 60px/.86 var(--cut); margin: 0; }
+.game-say p { margin: 14px 0 0; font-size: 15.5px; line-height: 1.42; text-wrap: pretty; }
+#verdict { font-weight: 600; }
+.pill { display: inline-block; border: 2.5px solid var(--ink); background: none; border-radius: 99px; padding: 7px 16px; font-weight: 600; font-size: 14.5px; cursor: pointer; white-space: nowrap; }
+.pill:hover { background: var(--ink); color: var(--paper); }
+.pill:disabled { opacity: .35; pointer-events: none; }
+#mine { margin-top: 16px; }
+
+#tag { position: absolute; z-index: 4; left: 0; top: 0; background: var(--paper); padding: 10px 14px 11px; width: 214px; pointer-events: none; font-size: 13.5px; line-height: 1.35; box-shadow: 8px 10px 0 rgba(23,19,14,.16); }
+#tag b { font: 900 34px/.9 var(--cut); display: block; }
+#tag .how { font-weight: 600; margin: 3px 0 7px; }
+#tag dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; margin: 0; align-items: center; }
+#tag dt { font-weight: 600; } #tag dd { margin: 0; } #tag svg { display: block; height: 12px; width: auto; }
+
+#hooks button { position: absolute; z-index: 3; left: 0; top: 0; min-width: 34px; height: 34px; margin: -17px 0 0 -17px; border: 3px solid var(--ink); border-radius: 17px; background: var(--paper); font: 900 19px/1 var(--cut); padding: 0 8px; cursor: pointer; }
+#hooks button[aria-pressed=true] { background: var(--tang); }
+
+#desk { flex: 0 0 auto; position: relative; z-index: 2; padding: 0 var(--pad) 14px; }
+.row { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px 28px; min-height: 52px; margin-bottom: 14px; }
+#msgForm { display: flex; align-items: flex-end; gap: 14px; flex: 1 1 520px; max-width: 640px; margin: 0; }
+#msgForm label { flex: 1 1 auto; min-width: 0; font-size: 13.5px; font-weight: 600; }
+#msg { display: block; width: 100%; border: 0; border-bottom: 4px solid var(--ink); border-radius: 0; background: none; font: 900 32px/1.1 var(--cut); letter-spacing: .01em; padding: 0 0 1px; text-transform: uppercase; outline-offset: 5px; }
+#msg::placeholder { color: rgba(23,19,14,.4); }
+#send { border: 0; background: var(--ink); color: var(--paper); font: 900 25px/1 var(--cut); padding: 10px 24px 11px; border-radius: 99px; cursor: pointer; }
+#send:hover { background: var(--tang); color: var(--ink); }
+.weigh { flex: 0 1 auto; }
+.weigh p, .words p { margin: 0 0 5px; font-size: 13.5px; font-weight: 600; }
+.chips { display: flex; gap: 4px; flex-wrap: wrap; } #acts { gap: 8px; margin-left: 0; }
+.chips button:not(.pill) { border: 0; background: none; border-radius: 99px; padding: 5px 12px; font-size: 14.5px; font-weight: 600; cursor: pointer; }
+.chips button:not(.pill):hover { background: rgba(23,19,14,.12); }
+.chips button[aria-pressed=true] { background: var(--ink); color: var(--paper); }
+
+.tape { display: grid; grid-template-columns: var(--lab) minmax(0, 1fr); align-items: center; height: 52px; margin-bottom: 8px; }
+.tape .who { line-height: 1.1; }
+.tape .who b { display: block; font: 900 25px/.95 var(--cut); }
+.tape .who span { white-space: nowrap; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.lane { position: relative; height: 52px; }
+.strip { position: absolute; left: 0; top: 0; height: 52px; overflow: hidden; cursor: pointer; touch-action: manipulation;
+  clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 12.5%, calc(100% - 6px) 25%, 100% 37.5%, calc(100% - 6px) 50%, 100% 62.5%, calc(100% - 6px) 75%, 100% 87.5%, calc(100% - 6px) 100%, 0 100%); }
+.strip svg { position: absolute; left: 0; top: 0; height: 52px; display: block; }
+.strip text { font-family: var(--cut); font-weight: 900; text-anchor: middle; fill: var(--ink); }
+.t-morse .strip { background: var(--paper); } .t-braille .strip { background: var(--pink); } .t-tree .strip { background: var(--tang); }
+.on { fill: var(--ink); } .off { fill: var(--ink); fill-opacity: .3; } .cut { stroke: var(--ink); stroke-opacity: .28; stroke-width: 1; }
+.badbox { fill: var(--ink); } .strip text.bad { fill: var(--paper); } .hit { fill: none; stroke: var(--cobalt); stroke-width: 3; } .cur { fill: var(--cobalt); fill-opacity: .25; }
+.foot { display: flex; justify-content: space-between; gap: 6px 26px; font-size: 13.5px; line-height: 1.4; min-height: 24px; margin-top: 10px; align-items: baseline; }
+.foot p { margin: 0; text-wrap: pretty; }
+.foot button { background: none; border: 0; padding: 0; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; white-space: nowrap; }
+
+#what { position: fixed; inset: 0 0 0 auto; width: min(580px, 100vw); max-width: none; max-height: none; height: 100%; margin: 0; border: 0; background: var(--paper); color: var(--ink); padding: 26px 32px 44px; overflow: auto; font-size: 15.5px; line-height: 1.55; }
+#what::backdrop { background: rgba(23,19,14,.45); }
+#what h2 { font: 900 44px/.9 var(--cut); margin: 0 0 16px; }
+#what h3 { font: 700 16px/1.25 var(--ui); margin: 22px 0 5px; }
+#what p { margin: 0 0 10px; } #what li { margin: 0 0 6px; } #what ul { padding-left: 18px; margin: 0; }
+#what table { table-layout: fixed; border-collapse: collapse; width: 100%; font-size: 14.5px; margin: 6px 0 12px; font-variant-numeric: tabular-nums; }
+#what td, #what th { text-align: right; vertical-align: bottom; padding: 5px 0 5px 8px; border-top: 1px solid rgba(23,19,14,.25); font-weight: 400; } #what th { font-weight: 600; border: 0; } #what td:first-child, #what th:first-child { text-align: left; padding-left: 0; }
+#what .x { position: sticky; top: 0; float: right; background: var(--ink); color: var(--paper); border: 0; border-radius: 99px; padding: 8px 16px; cursor: pointer; font-weight: 600; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (max-width: 1180px) and (min-width: 761px) { #say { width: 236px; } h1 { font-size: 96px; } .dek, .game-say p { font-size: 14.5px; } .row { flex-wrap: wrap; } .game-say h2 { font-size: 48px; } :root { --lab: 158px; } .tape .who span { font-size: 13px; } .chips button:not(.pill) { padding: 5px 9px; font-size: 14px; } }
+@media (max-height: 800px) and (min-width: 761px) { .tape, .lane, .strip, .strip svg { height: 44px; } .tape { margin-bottom: 6px; } .row { margin-bottom: 9px; } h1 { font-size: clamp(76px, 8vw, 112px); } #say { top: 48px; } .dek, .game-say p { margin-top: 13px; font-size: 14.5px; line-height: 1.36; } #mine { margin-top: 11px; } .foot { margin-top: 6px; } #desk { padding-bottom: 9px; } #msg { font-size: 28px; } .game-say h2 { font-size: 46px; } }
+@media (max-width: 760px) {
+  :root { --pad: 16px; }
+  body { height: auto; min-height: 100%; display: block; }
+  .bar { font-size: 13px; padding: 12px var(--pad); } .bar .r { gap: 14px; }
+  #wall { padding-top: 46px; }
+  #say { position: relative; left: auto; top: auto; width: auto; padding: 0 var(--pad); }
+  h1 { font-size: min(21.5vw, 92px); line-height: .8; } h1 span { display: inline; }
+  .dek, .game-say p { font-size: 14.5px; margin-top: 10px; } .game-say h2 { font-size: 46px; }
+  #mine { margin-top: 10px; }
+  #stage { position: relative; height: 430px; inset: auto; } #hooks button { min-width: 28px; height: 28px; margin: -14px 0 0 -14px; font-size: 16px; padding: 0 4px; border-width: 2.5px; } #tag { width: 186px; padding: 8px 11px 9px; font-size: 13px; }
+  .row { display: block; margin-bottom: 16px; } #msgForm { max-width: none; margin-bottom: 14px; } #msg { font-size: 27px; } #send { font-size: 22px; padding: 9px 18px 10px; }
+  #langs, #words { gap: 3px; margin-left: -9px; } .words { margin-bottom: 12px; } .chips button:not(.pill) { padding: 6px 9px; font-size: 14px; }
+  .tape { display: block; height: auto; margin-bottom: 10px; } .tape .who { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 3px; } .tape .who b { font-size: 21px; }
+  .lane { height: 46px; } .strip, .strip svg { height: 46px; }
+  .foot { display: block; padding-bottom: 14px; } .foot p { margin-bottom: 8px; min-height: 3em; }
+}
+@media (max-width: 350px) { #theme { display: none; } }
+body.og .bar .r button, body.og .foot, body.og #mine, body.og .weigh, body.og #send { display: none; }
+body.og #msgForm label { font-size: 0; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<header class="bar">
+  <a href="../">← Curio</a>
+  <div class="r"><button id="whatBtn">What is this?</button><span>Curio · No. 088<span id="theme"> · Codes</span></span></div>
+</header>
+<main id="wall">
+  <div id="say">
+    <section id="sayTree">
+      <h1><span>Code</span> <span>Tree</span></h1>
+      <p class="dek">An alphabet, hung as a mobile: common letters big and high, rare ones small and low. To send a letter, drop a ball from the top and punch each turn. Left is a blank, right is a hole.</p>
+      <button class="pill" id="mine">Hang one yourself</button>
+    </section>
+    <section id="sayGame" class="game-say" hidden>
+      <h2>Hang it yourself</h2>
+      <p id="rule"></p>
+      <p id="verdict" aria-live="polite"></p>
+    </section>
+  </div>
+  <div id="stage" tabindex="0" role="group" aria-label="The mobile. Use the arrow keys to walk through its letters."><canvas id="cv"></canvas></div>
+  <div id="hooks"></div>
+  <div id="tag" hidden></div>
+  <p class="sr" id="live" aria-live="polite"></p>
+</main>
+<section id="desk" aria-label="Tapes">
+  <div class="row" id="rowTree">
+    <form id="msgForm" autocomplete="off"><label>Your telegram<input id="msg" maxlength="28" spellcheck="false" autocapitalize="characters" placeholder="Type something"></label><button id="send">Send</button></form>
+    <div class="weigh"><p>Hang the letters by how often they turn up in</p><div class="chips" id="langs"></div></div>
+  </div>
+  <div class="row" id="rowGame" hidden>
+    <div class="words"><p>Word to hang</p><div class="chips" id="words"></div></div>
+    <div class="chips" id="acts"><button class="pill" id="undo">Undo</button><button class="pill" id="again">Start over</button><button class="pill" id="back">Back to the alphabet</button></div>
+  </div>
+  <div id="tapes"></div>
+  <div class="foot"><p id="note"></p><button id="mend" hidden>Mend the tapes</button></div>
+</section>
+<dialog id="what" aria-label="What is this?"><button class="x">Close</button>
+<h2>What is this?</h2>
+<p>A way of spelling with the fewest holes. In a code, short signs should go to common letters and long ones to rare letters, and the question is exactly how to share them out. David Huffman's answer, from 1952, builds the code from the bottom up: take the two rarest letters, join them, treat the pair as one new letter, and repeat until one piece is left.</p>
+<p>Hung from the ceiling, those joins are the beams of a mobile. A letter's code is its way down, one tick for each beam: a blank for left, a hole for right. No letter hangs below another, so the reader always knows when one ends, and the tape needs no gaps.</p>
+<h3>Ticks a letter, over a whole text</h3>
+<table><tr><th></th><th>This mobile</th><th>Morse</th><th>Shannon's floor</th></tr>
+<tr><td>English</td><td>4.11</td><td>8.21</td><td>4.08</td></tr>
+<tr><td>German</td><td>4.08</td><td>7.93</td><td>4.05</td></tr>
+<tr><td>Finnish</td><td>3.91</td><td>8.23</td><td>3.87</td></tr>
+<tr><td>Esperanto</td><td>4.08</td><td>8.73</td><td>4.04</td></tr>
+<tr><td>Hawaiian</td><td>3.28</td><td>8.09</td><td>3.25</td></tr></table>
+<p>The text is the Universal Declaration of Human Rights in each language (10,397 letters and spaces in English, 9,673 in Hawaiian). Accents are taken off and the Hawaiian okina is dropped, so everything fits the plain alphabet. The floor is the entropy of the letter counts: no code that spells letter by letter can average less.</p>
+<h3>Is that fair to Morse?</h3>
+<p>Morse was made for hands and ears, and 54 of every 100 ticks of the English text are silence: one tick inside a letter, three between letters, seven between words. Those gaps are also what make it hard to derail. Spoil one tick of the telegram on the first screen and Morse loses 0.9 letters on average, Braille exactly 1, and the mobile's tape 3.3, with 10 at worst. Click the tapes to try it.</p>
+<p>Braille is written for fingers, not sent as ticks. It is here as the plain alternative, six dots for every letter whatever its frequency. Laid out one dot after another it still beats Morse.</p>
+<h3>Hang it yourself</h3>
+<p>Joining two pieces pushes everything on them one beam lower, so the cost of a join is the number of letters it carries. The total you see is the exact length of the finished tape. “Nothing shorter exists” means among codes that give every letter its own run of ticks. Methods that code many letters together can squeeze out a little more.</p>
+<h3>Where it comes from</h3>
+<ul>
+<li>The method: D. A. Huffman, “A Method for the Construction of Minimum-Redundancy Codes”, <i>Proceedings of the IRE</i>, 1952. His own 13-message example comes out here at the same 3.42 digits a message. He found it in 1951 as a term paper set by Robert Fano in place of a final exam, and told <i>Scientific American</i> in 1991 that the idea struck as he was throwing his notes in the garbage.</li>
+<li>Morse signs and timing: Recommendation ITU-R M.1677-1. This alphabet goes back to Friedrich Gerke's 1848 version for a German line, and of the five languages above German is still the cheapest to send.</li>
+<li>“What hath God wrought” was sent from Washington to Baltimore on 24 May 1844; the Library of Congress keeps the paper tape. It went out in the older American Morse, so its real dots and dashes differ from the ones here.</li>
+<li>Letter counts: the UDHR in XML project by Eric Muller.</li>
+</ul>
+<h3>What is worked out, and what is for show</h3>
+<p>The tree, the codes, the tapes and the way spoiled tapes are read are all computed in the page. Each beam pivots where it balances, counting the letters and ignoring the wire. A shape's area follows its letter's count, except that the rarest are drawn larger so you can read them. Which branch goes left is a free choice, made here so the mobile hangs narrow. The colours, the breeze and the swinging are decoration.</p>
+</dialog>
+<script>
+// Code Tree engine: letter counts -> Huffman tree -> a mobile that hangs level. No DOM in here.
+const CodeEngine = (() => {
+  const AB = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ ';
+  const MORSE = { A: '.-', B: '-...', C: '-.-.', D: '-..', E: '.', F: '..-.', G: '--.', H: '....', I: '..', J: '.---', K: '-.-', L: '.-..', M: '--', N: '-.',
+    O: '---', P: '.--.', Q: '--.-', R: '.-.', S: '...', T: '-', U: '..-', V: '...-', W: '.--', X: '-..-', Y: '-.--', Z: '--..' };
+  const DOTS = { A: '1', B: '12', C: '14', D: '145', E: '15', F: '124', G: '1245', H: '125', I: '24', J: '245', K: '13', L: '123', M: '134', N: '1345',
+    O: '135', P: '1234', Q: '12345', R: '1235', S: '234', T: '2345', U: '136', V: '1236', W: '2456', X: '1346', Y: '13456', Z: '1356' };
+  const SPECIAL = { 'ß': 'ss', 'ẞ': 'SS', 'ł': 'l', 'Ł': 'L', 'æ': 'ae', 'Æ': 'AE', 'ø': 'o', 'Ø': 'O', 'đ': 'd', 'Đ': 'D', 'ı': 'i', 'œ': 'oe', 'Œ': 'OE' };
+  const MAX = 28;
+  // plain capitals and single spaces: accents come off, apostrophes and the okina vanish, everything else is a space
+  function fold(s, keepEnd) {
+    s = String(s).replace(/[ßẞłŁæÆøØđĐıœŒ]/g, c => SPECIAL[c]).replace(/['’ʻ‘`]/g, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z]+/g, ' ');
+    return keepEnd ? s.replace(/^ /, '') : s.trim();
+  }
+  function count(text) { const c = {}; for (const ch of text) c[ch] = (c[ch] || 0) + 1; return c; }
+  const leaf = (ch, w) => ({ ch, w, kids: null }), join = (a, b) => ({ ch: null, w: a.w + b.w, kids: [a, b] });
+  const key = n => n.ch === null ? n.kids.map(key).sort().join('') : n.ch;
+  const leaves = (n, out = []) => { if (n.kids) n.kids.forEach(k => leaves(k, out)); else out.push(n); return out; };
+  // Huffman 1952: join the two lightest, again and again. Ties go to the piece that has waited longest, which keeps the deepest letter as high as it can be.
+  function huffman(counts) {
+    const q = []; let t = 0;
+    for (const ch of AB) if (counts[ch] > 0) q.push({ n: leaf(ch, counts[ch]), t: t++ });
+    if (q.length === 1) return q[0].n;
+    while (q.length > 1) { q.sort((a, b) => a.n.w - b.n.w || a.t - b.t); const a = q.shift(), b = q.shift(); q.push({ n: join(a.n, b.n), t: t++ }); }
+    return q.length ? q[0].n : null;
+  }
+  // left turn = 0 = blank, right turn = 1 = hole. A mobile with a single letter still needs one tick to say it.
+  function codes(root) {
+    const out = {}; if (!root) return out; if (!root.kids) { out[root.ch] = '1'; return out; }
+    (function go(n, s) { if (n.kids) { go(n.kids[0], s + '0'); go(n.kids[1], s + '1'); } else out[n.ch] = s; })(root, '');
+    return out;
+  }
+  const cost = (root, counts) => { const c = codes(root); let t = 0; for (const ch in counts) t += counts[ch] * c[ch].length; return t; };
+
+  // ---- the three tapes: a string of ticks and the letters standing on them
+  function toTree(msg, code) { let s = ''; const at = []; for (const ch of msg) { at.push({ ch, a: s.length, b: s.length + code[ch].length }); s += code[ch]; } return { ticks: s, at }; }
+  function toMorse(msg) {
+    let s = ''; const at = [];
+    msg.split(' ').forEach((w, i) => { if (i) { at.push({ ch: ' ', a: s.length, b: s.length + 7 }); s += '0000000'; }
+      [...w].forEach((ch, j) => { if (j) s += '000'; const a = s.length; s += [...MORSE[ch]].map(c => c === '.' ? '1' : '111').join('0'); at.push({ ch, a, b: s.length }); }); });
+    return { ticks: s, at };
+  }
+  const cell = ch => { let s = ''; for (let d = 1; d <= 6; d++) s += ch !== ' ' && DOTS[ch].includes(d) ? '1' : '0'; return s; };
+  function toBraille(msg) { let s = ''; const at = []; for (const ch of msg) { at.push({ ch, a: s.length, b: s.length + 6 }); s += cell(ch); } return { ticks: s, at }; }
+
+  // ---- and what the far end reads off them
+  function fromTree(s, root) {
+    const at = []; if (!root) return at; if (!root.kids) { for (let i = 0; i < s.length; i++) at.push({ ch: s[i] === '1' ? root.ch : '?', a: i, b: i + 1 }); return at; }
+    let n = root, a = 0; for (let i = 0; i < s.length; i++) { n = n.kids[+s[i]]; if (!n.kids) { at.push({ ch: n.ch, a, b: i + 1 }); n = root; a = i + 1; } }
+    if (n !== root) at.push({ ch: '?', a, b: s.length }); return at;
+  }
+  const UNMORSE = Object.fromEntries(Object.entries(MORSE).map(([k, v]) => [v, k]));
+  function fromMorse(s) {      // one tick on = dot, longer = dash; a silence of 1 is inside a letter, 2-4 ends a letter, 5 or more ends a word
+    const at = []; let sig = '', a = 0, i = 0; const flush = b => { if (sig) at.push({ ch: UNMORSE[sig] || '?', a, b }); sig = ''; };
+    while (i < s.length) { let j = i; while (j < s.length && s[j] === s[i]) j++;
+      if (s[i] === '1') { if (!sig) a = i; sig += j - i === 1 ? '.' : '-'; } else if (j - i >= 2) { flush(i); if (j - i >= 5) at.push({ ch: ' ', a: i, b: j }); }
+      i = j; }
+    flush(s.length); return at;
+  }
+  const UNCELL = Object.fromEntries([...AB].map(ch => [cell(ch), ch]));
+  function fromBraille(s) { const at = []; for (let i = 0; i < s.length; i += 6) at.push({ ch: UNCELL[s.slice(i, i + 6)] || '?', a: i, b: Math.min(i + 6, s.length) }); return at; }
+  const flip = (s, i) => s.slice(0, i) + (s[i] === '1' ? '0' : '1') + s.slice(i + 1);
+  // how many letters of the telegram did not arrive in their place; a Morse letter may gain or lose a tick at either end and still be itself
+  function damage(sent, got, slack = 0) { const same = (p, q) => p.ch === q.ch && Math.abs(p.a - q.a) <= slack && Math.abs(p.b - q.b) <= slack; got.forEach(q => { q.bad = !sent.some(p => same(p, q)); }); return sent.filter(p => !got.some(q => same(p, q))).length; }
+  const entropy = c => { let n = 0, h = 0; for (const k in c) n += c[k]; for (const k in c) if (c[k]) h -= c[k] / n * Math.log2(c[k] / n); return h; };
+  // average ticks a letter (spaces count as letters) over a whole text with these counts
+  function averages(counts, code) {
+    let n = 0, t = 0, m = 0; for (const ch in counts) { const w = counts[ch]; n += w; t += w * code[ch].length; if (ch === ' ') m += w * 4; else m += w * (toMorse(ch).ticks.length + 3); }   // a word gap is 7: 3 already follow the letter
+    return { tree: t / n, morse: m / n, braille: 6 };
+  }
+
+  // ---- hanging it: every beam pivots where it balances, so the arms are as long as the weight on the other side
+  // boxes are relative to the point a piece hangs from: [left, right, top, bottom]
+  const SHAPE = { w: 1.12, h: 1.12 };
+  function measure(n, g, d = 0) {         // g: {r(w), gap, dy, str}
+    if (!n.kids) { const r = g.r(n.w); n.r = r; n.str = g.str; n.box = [[-r * SHAPE.w, r * SHAPE.w, g.str - 2, g.str + 2 * r * SHAPE.h]]; return n.box; }
+    const [L, R] = n.kids, bl = measure(L, g, d + 1), br = measure(R, g, d + 1), drop = k => k.kids ? g.dy : 0;
+    let need = g.min; for (const p of bl) for (const q of br) if (p[2] + drop(L) < q[3] + drop(R) + g.vgap && q[2] + drop(R) < p[3] + drop(L) + g.vgap) need = Math.max(need, p[1] - q[0] + g.gap);
+    n.arm = [need * R.w / n.w, need * L.w / n.w]; n.box = [[-n.arm[0], n.arm[1], -g.bow, 3]];
+    for (const [k, b, x] of [[L, bl, -n.arm[0]], [R, br, n.arm[1]]]) { const y = drop(k); if (y) n.box.push([x - 2, x + 2, 0, y]); for (const p of b) n.box.push([p[0] + x, p[1] + x, p[2] + y, p[3] + y]); }
+    return n.box;
+  }
+  const bounds = b => b.reduce((m, p) => [Math.min(m[0], p[0]), Math.max(m[1], p[1]), Math.min(m[2], p[2]), Math.max(m[3], p[3])], [1e9, -1e9, 1e9, -1e9]);
+  const mirror = n => { if (n.kids) { n.kids.reverse(); n.kids.forEach(mirror); } };
+  // which child goes left is free (any choice is the same length), so pick the turns that let the mobile hang narrow; fixed sizes, so a letter has the same code on every screen
+  function arrange(root) {
+    if (!root || !root.kids) return root; const g = { r: w => Math.max(10, 104 * Math.sqrt(w / root.w)), gap: 9, dy: 46, str: 16, min: 26, vgap: 4, bow: 7 };
+    (function go(n) { if (!n.kids) return; n.kids.forEach(go); let best = null;
+      for (let m = 0; m < 4; m++) { if (m & 1) mirror(n.kids[0]); if (m & 2) mirror(n.kids[1]); const b = bounds(measure(n, g)), s = Math.max(-b[0], b[1]) * 1.3 + (b[1] - b[0]); if (!best || s < best.s - 1e-9) best = { s, m }; if (m & 1) mirror(n.kids[0]); if (m & 2) mirror(n.kids[1]); }
+      if (best.m & 1) mirror(n.kids[0]); if (best.m & 2) mirror(n.kids[1]); })(root);
+    return root;
+  }
+  const depth = n => n.kids ? 1 + Math.max(...n.kids.map(depth)) : 0;
+  // the largest letters that let the whole thing fit a W x H space
+  function fit(root, W, H, o = {}) {
+    const D = Math.max(1, depth(root)), rmin = o.rmin || 9, gap = o.gap || 8, k = o.k || 1; let lo = 10, hi = o.max || 130, got = null;
+    const at = R => { const dy = Math.min(o.dy || 74, Math.max(o.dymin || 26, (H - 2.2 * rmin - 20) / (D + .3))), g = { r: w => Math.max(rmin, R * Math.sqrt(w / root.w)), gap, dy, str: Math.min(20, dy * .36), min: o.min || 24, vgap: 3, bow: 7 }; const b = bounds(measure(root, g)); return { g, b, ok: b[1] - b[0] <= W && b[3] <= H }; };
+    for (let i = 0; i < 22; i++) { const m = (lo + hi) / 2, t = at(m); if (t.ok) { lo = m; got = t; } else hi = m; }
+    const f = at(lo); return { g: f.g, box: f.b, R: lo, ok: f.ok };
+  }
+  // the hanging-it-yourself game: a row of loose pieces, joined two at a time
+  function game(word) { const c = count(word), seen = [...new Set(word)]; return { word, counts: c, best: cost(huffman(c), c), pieces: seen.map(ch => leaf(ch, c[ch])), spent: 0, joins: [] }; }
+  function hook(g, i, j) { const a = g.pieces[i], b = g.pieces[j], n = join(a, b), lo = Math.min(i, j); g.pieces = g.pieces.filter((_, k) => k !== i && k !== j); g.pieces.splice(lo, 0, n); g.spent += n.w; g.joins.push([key(a), key(b)]); return n; }
+  return { AB, MORSE, DOTS, MAX, fold, count, leaf, join, key, leaves, huffman, codes, cost, toTree, toMorse, toBraille, fromTree, fromMorse, fromBraille, flip, damage, entropy, averages, measure, bounds, arrange, depth, fit, mirror, game, hook };
+})();
+if (typeof module !== 'undefined') module.exports = CodeEngine;
+</script>
+<script>
+(() => {
+const E = CodeEngine, COUNTS = {"en":{" ":1722,"A":705,"B":109,"C":292,"D":324,"E":1078,"F":225,"G":165,"H":447,"I":698,"J":15,"K":18,"L":398,"M":189,"N":714,"O":706,"P":152,"Q":16,"R":609,"S":465,"T":803,"U":196,"V":99,"W":75,"X":7,"Y":166,"Z":4},"de":{" ":1604,"A":581,"B":132,"C":321,"D":575,"E":1751,"F":212,"G":381,"H":502,"I":766,"J":35,"K":126,"L":410,"M":163,"N":1067,"O":207,"P":40,"R":795,"S":550,"T":605,"U":515,"V":84,"W":109,"X":1,"Y":2,"Z":119},"fi":{" ":1248,"A":1634,"D":101,"E":858,"G":6,"H":176,"I":1010,"J":219,"K":563,"L":544,"M":234,"N":846,"O":535,"P":139,"R":163,"S":821,"T":881,"U":447,"V":209,"Y":174},"eo":{" ":1569,"A":1060,"B":88,"C":229,"D":219,"E":758,"F":61,"G":142,"H":44,"I":729,"J":467,"K":374,"L":444,"M":133,"N":560,"O":762,"P":209,"R":511,"S":333,"T":423,"U":349,"V":123,"Z":39},"haw":{" ":2320,"A":2053,"E":549,"H":335,"I":667,"K":844,"L":350,"M":249,"N":640,"O":797,"P":260,"T":3,"U":512,"V":22,"W":72}};
+const Q = new URLSearchParams(location.search), FIXED = Q.has('fixed'), OG = Q.has('og'), RM = matchMedia('(prefers-reduced-motion: reduce)').matches, STILL = RM;
+const $ = id => document.getElementById(id), NS = 'http://www.w3.org/2000/svg', svg = (t, a = {}, p) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
+const LANGS = { en: 'English', de: 'German', fi: 'Finnish', eo: 'Esperanto', haw: 'Hawaiian', msg: 'just this telegram' };
+const TITLES = ['Mississippi', 'She sells sea shells', 'What hath God wrought'], WORDS = TITLES.map(w => w.toUpperCase()), COARSE = matchMedia('(pointer: coarse)').matches, RATE = 16;     // ticks a second
+if (OG) document.body.classList.add('og');
+const stage = $('stage'), wall = $('wall'), seed = 7;
+function rng(a) { return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const hash = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+
+// ---- cut-out shapes: one per letter, all with the same area at the same size, hung so that they balance
+const C = { ink: '#17130e', paper: '#fffaf0', tang: '#ff6a13', lemon: '#ffd92e', cobalt: '#2743d9', pink: '#ff9cc2' };
+const PAINT = { ' ': 'ink', A: 'tang', E: 'tang', I: 'tang', O: 'tang', U: 'tang', T: 'paper', N: 'cobalt', S: 'lemon', H: 'pink', R: 'ink', L: 'paper', D: 'cobalt', C: 'lemon', M: 'ink', F: 'pink', Y: 'paper', G: 'cobalt', P: 'lemon', B: 'ink', V: 'pink', W: 'cobalt', K: 'paper', Q: 'lemon', J: 'pink', X: 'ink', Z: 'cobalt' };
+const DARK = { ink: 1, cobalt: 1 };
+function shapeOf(ch) { for (let k = 0; ; k++) { const s = shapeTry(ch, k); if (s.ext[0] <= 113 && s.ext[1] <= 224 || k > 60) return s; } }      // no wider or taller than the engine allows for
+function shapeTry(ch, k) {
+  const r = rng(hash('shape' + ch + (k || '')) ^ seed), kind = ch === ' ' ? 0 : 1 + Math.floor(r() * 3), a = (r() - .5) * 1.5, b = r() * 6.283, N = 60, P = [];
+  for (let i = 0; i < N; i++) { const t = i / N * 2 * Math.PI; let q = 1;
+    if (kind === 1) q = 1 + .15 * Math.cos(2 * t + a) + .08 * Math.cos(3 * t + b);                                    // pebble
+    else if (kind === 2) q = .93 + .42 * Math.pow(Math.abs(Math.cos((t - Math.PI / 2 - a) / 2)), 9) + .05 * Math.cos(2 * t + b);   // fin with one tip, pointing down
+    else if (kind === 3) q = 1 + .13 * Math.cos(3 * (t - Math.PI / 2) + a) + .04 * Math.cos(2 * t + b);               // rounded triangle
+    P.push([q * Math.cos(t), q * Math.sin(t)]); }
+  let A = 0, cx = 0, cy = 0; for (let i = 0; i < N; i++) { const [x, y] = P[i], [u, v] = P[(i + 1) % N], k = x * v - u * y; A += k; cx += (x + u) * k; cy += (y + v) * k; } A /= 2; cx /= 6 * A; cy /= 6 * A;
+  const s = Math.sqrt(Math.PI / A) * 100; let top = 0; const pts = P.map(([x, y]) => [(x - cx) * s, (y - cy) * s]);
+  for (let i = 0; i < N; i++) { const p = pts[i], q = pts[(i + 1) % N]; if (p[1] < 0 && p[0] * q[0] <= 0 && p[0] !== q[0]) top = p[1] + (q[1] - p[1]) * (0 - p[0]) / (q[0] - p[0]); }
+  for (const p of pts) p[1] -= top;
+  let d = ''; for (let i = 0; i < N; i++) { const p = pts[i], q = pts[(i + 1) % N], m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; d += i ? `Q${p[0].toFixed(1)} ${p[1].toFixed(1)} ${m[0].toFixed(1)} ${m[1].toFixed(1)}` : `M${((pts[N - 1][0] + p[0]) / 2).toFixed(1)} ${((pts[N - 1][1] + p[1]) / 2).toFixed(1)}Q${p[0].toFixed(1)} ${p[1].toFixed(1)} ${m[0].toFixed(1)} ${m[1].toFixed(1)}`; }
+  return { d: d + 'Z', mid: -top, ext: pts.reduce((m, p) => [Math.max(m[0], Math.abs(p[0])), Math.max(m[1], p[1])], [0, 0]) };
+}
+const SH = {}; for (const ch of E.AB) SH[ch] = shapeOf(ch);
+
+// ---- state
+const S = { mode: 'tree', lang: 'en', msg: 'WHAT HATH GOD WROUGHT', counts: null, tree: null, code: null, missing: [], sel: null, send: -1, sent: 1e9, t: 0, game: null, picked: -1, word: 0, history: [] };
+const tapes = {};             // key -> {sent, at, ticks, got, flips, el...}
+let W = 1440, H = 600, zone = { x0: 340, x1: 1412, y0: 60, y1: 590 }, geo = null, roots = [], vs = 1, stageTop = 0, ready = false;
+
+// ---- the hanging things: leaves by letter, beams by the letters under them
+const L = {}, B = {}; let order = [];
+function leafEl(ch) {
+  return { ch, x: 0, y: 0, r: 4, px: null, ox: 0, oy: 0, vx: 0, vy: 0, pop: 0, pv: 0, sw: 0, ph: hash('sw' + ch) % 628 / 100, w: .5 + (hash('w' + ch) % 100) / 160 };
+}
+function beam(k) { const h = hash(k); return B[k] || (B[k] = { th: ((h % 1000) / 1000 - .5) * .9, tv: 0, ph: 0, pv: 0, grow: STILL || FIXED ? 1 : .12, gv: 0, a: .2 + (h >> 10) % 100 / 400, w: .28 + (h >> 5) % 100 / 260, p: (h >> 3) % 628 / 100, load: 0 }); }
+const each = (n, f, d = 0) => { f(n, d); if (n.kids) n.kids.forEach(k => each(k, f, d + 1)); };
+// hang a new set of pieces; letters fly from where they are now
+function hangAll(list, g, xs, y0) {
+  geo = g; const live = new Set(), liveB = new Set(); roots = list.map((n, i) => { const old = roots.find(r => E.key(r.n) === E.key(n)); return { n, x: xs[i], y: y0, ox: old && !FIXED && !STILL ? old.x + old.ox - xs[i] : 0, oy: old ? old.oy : 0, vx: 0, vy: 0 }; });
+  roots.forEach(r => each(r.n, n => { if (n.kids) { const k = E.key(n); liveB.add(k); n.b = beam(k); } else { live.add(n.ch); n.l = L[n.ch] || (L[n.ch] = leafEl(n.ch)); n.l.target = n.r; } }));
+  for (const k in B) if (!liveB.has(k)) delete B[k];
+  for (const ch in L) if (!live.has(ch)) delete L[ch];
+  const was = {}; for (const ch in L) was[ch] = L[ch].px === null ? null : [L[ch].px, L[ch].py];
+  pose(); for (const ch in L) { const l = L[ch]; if (FIXED || STILL || !was[ch]) { l.ox = l.oy = 0; if (FIXED || STILL) l.r = l.target; else { l.oy = -90 - l.y * .4; } } else { l.ox = was[ch][0] - l.x; l.oy = was[ch][1] - l.y; } l.vx = l.vy = 0; }
+  order = Object.values(L).sort((a, b) => b.target - a.target);      // big pieces behind, small ones in front
+  pose();
+}
+function pose() {
+  roots.forEach(r => (function go(n, x, y, z) { n.X = x; n.Y = y; n.Z = z;
+    if (!n.kids) { const l = n.l; l.x = x; l.y = y; l.z = z; return; }
+    const b = n.b, th = b.th * (S.mode === 'game' ? .5 : 1), c = Math.cos(th) * b.grow, s = Math.sin(th) * b.grow; n.ends = [];
+    n.kids.forEach((k, i) => { const a = (i ? 1 : -1) * n.arm[i], ex = x + a * c * Math.cos(b.ph), ey = y + a * b.grow * Math.sin(b.ph), ez = z + a * s; n.ends.push([ex, ey]); go(k, ex, ey + (k.kids ? geo.dy : geo.str), ez); });
+  })(r.n, r.x + r.ox, r.y + r.oy, 0));
+}
+
+// ---- one step of time: breeze, tilt, springs
+let wind = { x: -1e4, y: 0, vx: 0, vy: 0 }, grab = null;
+function spring(o, k, c, dt) { o.vx += (-k * o.ox - c * o.vx) * dt; o.vy += (-k * o.oy - c * o.vy) * dt; o.ox += o.vx * dt; o.oy += o.vy * dt; if (Math.abs(o.ox) + Math.abs(o.oy) + Math.abs(o.vx) + Math.abs(o.vy) < .05) o.ox = o.oy = o.vx = o.vy = 0; }
+function tick(dt) {
+  S.t += dt; const t = S.t;
+  for (const k in B) { const b = B[k], rest = STILL ? b.th : b.a * Math.sin(b.w * t + b.p) * 1.5; b.tv += (2.2 * (rest - b.th) - 1.1 * b.tv) * dt; b.th += b.tv * dt; b.pv += (-46 * (b.ph - b.load) - 2.6 * b.pv) * dt; b.ph = clamp(b.ph + b.pv * dt, -.6, .6); b.gv += (70 * (1 - b.grow) - 11 * b.gv) * dt; b.grow += b.gv * dt; b.load *= Math.exp(-dt * 9); }
+  for (const r of roots) if (!(grab && grab.root === r && grab.moved)) spring(r, 90, 14, dt);
+  if (Math.abs(wind.vx) + Math.abs(wind.vy) > 2) roots.forEach(r => each(r.n, n => { if (!n.kids) return; n.ends.forEach((e, i) => { const d = Math.hypot(e[0] - wind.x, e[1] - wind.y); if (d < 130) { const f = (1 - d / 130) * (i ? 1 : -1); n.b.tv += clamp(wind.vx / 900, -1, 1) * f * .5; n.b.pv += clamp(wind.vy / 900, -1, 1) * f * .16; } }); }));
+  wind.vx *= Math.exp(-dt * 12); wind.vy *= Math.exp(-dt * 12);
+  for (const ch in L) { const l = L[ch]; if (grab && grab.leaf === l) { l.vx = l.vy = 0; } else spring(l, 70, 11, dt); l.r += (l.target - l.r) * (1 - Math.exp(-dt * 9)); l.pv += (-260 * l.pop - 13 * l.pv) * dt; l.pop += l.pv * dt; l.sw = STILL ? 0 : .42 * Math.sin(l.w * t + l.ph); }
+  if (S.send >= 0) { const a = S.send, end = Math.max(...Object.values(tapes).map(q => q.sent.length)); S.send = a + dt * RATE; if (S.mode === 'tree') ballTick(a, S.send); if (S.send >= end) { S.send = -1; S.sent = 1e9; } else S.sent = S.send; }
+  if (plus.t > 0) plus.t -= dt;
+}
+// the ball: which letter it is on, which beam, and how far
+function ballAt(u) { const T = tapes.tree; if (!T || u < 0 || u >= T.sent.length || !S.tree.kids) return null; const q = T.sentAt.find(q => u < q.b), i = Math.floor(u); let n = S.tree; for (let k = q.a; k < i; k++) n = n.kids[+T.sent[k]]; const s = +T.sent[i]; return { q, n, s, f: u - i, kid: n.kids[s] }; }
+function ballTick(a, b) { const T = tapes.tree; for (let i = Math.floor(a) + 1; i <= Math.min(Math.floor(b), T.sent.length); i++) { const p = ballAt(i - .5); if (!p) continue; p.n.b.pv += (p.s ? 1 : -1) * 1.5 * Math.min(1, 40 / p.n.arm[p.s]); if (!p.kid.kids) { p.kid.l.pv += 5; } } }
+
+// ---- drawing
+let cv = $('cv'), cx = cv.getContext('2d'), cpu = false, dpr = 1; const f1 = v => v.toFixed(1), WALL = '#90c488', SHADE = '#7cb173'; for (const ch in SH) SH[ch].path = new Path2D(SH[ch].d);
+// a machine without a graphics card paints faster on a plain bitmap
+function plain() { cpu = true; const n = document.createElement('canvas'); n.id = 'cv'; cv.replaceWith(n); cv = n; cx = n.getContext('2d', { willReadFrequently: true, alpha: false }); fitCanvas(); }
+function fitCanvas() { dpr = cpu ? 1 : Math.min(2, devicePixelRatio || 1); const w = Math.round(W * dpr), h = Math.round(H * dpr); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } }
+let plus = { t: 0, x: 0, y: 0 };
+const pivot = n => [n.X, n.Y - geo.bow];
+function arm(n, i) { const [px, py] = pivot(n), [ex, ey] = n.ends[i]; return `M${f1(px)} ${f1(py)}Q${f1(lerp(px, ex, .55))} ${f1(py - (ey - n.Y) * -.3)} ${f1(ex)} ${f1(ey)}`; }
+function drop(n, i) { const k = n.kids[i], [ex, ey] = n.ends[i]; if (k.kids) { const p = pivot(k); return `M${f1(ex)} ${f1(ey)}L${f1(p[0])} ${f1(p[1])}`; } return `M${f1(ex)} ${f1(ey)}L${f1(k.l.x + k.l.ox)} ${f1(k.l.y + k.l.oy + 2)}`; }
+function draw() {
+  pose(); let d = '';
+  roots.forEach(r => { const n = r.n, x = r.x + r.ox, y = r.y + r.oy; d += `M${f1(x)} ${f1(S.mode === 'game' ? zone.y0 - 14 : -20)}L${f1(x)} ${f1(n.kids ? y - geo.bow : y + (n.l.oy || 0))}`;
+    each(n, n => { if (!n.kids) return; for (const i of [0, 1]) { d += arm(n, i) + drop(n, i); const e = n.ends[i]; d += `M${f1(e[0] + 2.4)} ${f1(e[1])}a2.4 2.4 0 1 0 -4.8 0a2.4 2.4 0 1 0 4.8 0`; } }); });
+  if (S.mode === 'game') d += `M${f1(zone.x0 / vs)} ${f1(zone.y0 - 14)}H${f1(zone.x1 / vs)}`;
+  for (const l of order) { l.px = l.x + l.ox; l.py = l.y + l.oy; l.s = l.r * (1 + l.z / 1500 + l.pop * .1) / 100; l.sx = l.s * Math.cos(l.sw); }
+  // the way down to a letter: the one under the ball, or the one you are looking at
+  let way = '', ball = null; const p = S.mode === 'tree' && S.send >= 0 ? ballAt(S.send) : null;
+  if (p) { let n = S.tree; const T = tapes.tree; way = ''; for (let k = p.q.a; n !== p.n; k++) { const i = +T.sent[k]; way += arm(n, i) + drop(n, i); n = n.kids[i]; }
+    const [ax, ay] = pivot(n), [ex, ey] = n.ends[p.s], k = p.kid, to = k.kids ? pivot(k) : [k.l.px, k.l.py + 4]; let x, y; if (p.f < .5) { const u = p.f * 2; x = lerp(ax, ex, u); y = lerp(ay, ey, u * u); } else { const u = p.f * 2 - 1; x = lerp(ex, to[0], u); y = lerp(ey, to[1], u * u); }
+    way += `M${f1(ax)} ${f1(ay)}L${f1(p.f < .5 ? x : ex)} ${f1(p.f < .5 ? y : ey)}` + (p.f < .5 ? '' : `L${f1(x)} ${f1(y)}`); ball = [x, y - 6]; }
+  else { if (S.sel && S.mode === 'tree' && L[S.sel] && S.tree.kids) { let n = S.tree; for (const c of S.code[S.sel]) { way += arm(n, +c) + drop(n, +c); n = n.kids[+c]; } } }
+  const k = dpr * vs, wire = new Path2D(d), T = (x, y, sx, sy) => cx.setTransform(sx * k, 0, 0, sy * k, x * k, y * k); cx.setTransform(1, 0, 0, 1, 0, 0); cx.fillStyle = WALL; cx.fillRect(0, 0, cv.width, cv.height); cx.lineCap = cx.lineJoin = 'round';
+  T(17, 24, 1, 1); cx.strokeStyle = SHADE; cx.lineWidth = 2.6; cx.stroke(wire); cx.fillStyle = SHADE; for (const l of order) { T(l.px + 17, l.py + 24, l.sx, l.s); cx.fill(SH[l.ch].path); }
+  T(0, 0, 1, 1); if (way) { cx.strokeStyle = C.tang; cx.lineWidth = 8; cx.stroke(new Path2D(way)); } cx.strokeStyle = C.ink; cx.lineWidth = 2.6; cx.stroke(wire);
+  cx.textAlign = 'center'; cx.font = "900 128px 'Londrina Solid', Impact, sans-serif";
+  for (const l of order) { const c = PAINT[l.ch], h = SH[l.ch]; T(l.px, l.py, l.sx, l.s); cx.fillStyle = C[c]; cx.fill(h.path); if (l.ch === ' ') { cx.strokeStyle = C.paper; cx.lineWidth = 13; cx.beginPath(); cx.moveTo(-38, h.mid - 6); cx.lineTo(-38, h.mid + 20); cx.lineTo(38, h.mid + 20); cx.lineTo(38, h.mid - 6); cx.stroke(); } else { cx.fillStyle = DARK[c] ? C.paper : C.ink; cx.fillText(l.ch, 0, h.mid + 45); } }
+  T(0, 0, 1, 1); if (ball) { cx.beginPath(); cx.arc(ball[0], ball[1], 9, 0, 7); cx.fillStyle = C.paper; cx.fill(); cx.strokeStyle = C.ink; cx.lineWidth = 3; cx.stroke(); }
+  if (plus.t > 0) { cx.globalAlpha = clamp(plus.t * 2, 0, 1); cx.fillStyle = C.ink; cx.font = "900 30px 'Londrina Solid', Impact, sans-serif"; cx.fillText(plus.s, plus.x, plus.y - 26 * (1 - plus.t / 1.4)); cx.globalAlpha = 1; }
+  placeTag(); placeHooks(); reveal();
+}
+
+// ---- the tag: one letter, its share, and its code both ways
+function dots(bits, cls) { let x = 6, o = ''; for (const c of bits) { o += c === '1' ? `<circle cx="${x}" cy="6" r="5" fill="${C.ink}"/>` : `<circle cx="${x}" cy="6" r="4" fill="none" stroke="${C.ink}" stroke-width="1.6"/>`; x += 13; } return `<svg viewBox="0 0 ${x} 12" width="${x}" height="12">${o}</svg>`; }
+function morseSvg(ch) { let x = 1, o = ''; for (const c of E.MORSE[ch]) { const w = c === '.' ? 9 : 25; o += `<rect x="${x}" y="1.5" width="${w}" height="9" rx="4.5" fill="${C.ink}"/>`; x += w + 6; } return `<svg viewBox="0 0 ${x} 12" width="${x}" height="12">${o}</svg>`; }
+function select(ch) {
+  if (S.sel === ch) return; S.sel = ch; const t = $('tag'); if (!ch) { t.hidden = true; if (STILL || FIXED) draw(); return; }
+  const n = S.counts[ch], tot = Object.values(S.counts).reduce((a, b) => a + b, 0), share = n / tot, code = S.code[ch], where = S.lang === 'msg' ? 'this telegram' : LANGS[S.lang], name = ch === ' ' ? 'Space' : ch;
+  const how = S.missing.includes(ch) ? `Not used in ${where}` : S.lang === 'msg' ? `${n} of ${tot} in this telegram` : share > .01 ? `1 in ${Math.round(1 / share)} in ${where}` : `${n} in ${tot.toLocaleString('en')} in ${where}`;
+  const turns = [...code].map(c => +c ? 'right' : 'left').join(', '), cost = ch === ' ' ? 4 : E.toMorse(ch).ticks.length + 3;
+  t.innerHTML = `<b>${name}</b><p class="how">${how}</p><dl><dt>Here</dt><dd>${dots(code)}</dd><dt></dt><dd>${code.length} tick${code.length > 1 ? 's' : ''}</dd><dt>Morse</dt><dd>${ch === ' ' ? 'a longer silence' : morseSvg(ch)}</dd><dt></dt><dd>${ch === ' ' ? '4 more ticks' : cost + ' ticks with its gap'}</dd></dl>`;
+  t.hidden = false; placeTag(true); $('live').textContent = `${name}: ${how}. ${turns}. ${code.length} ticks here, ${cost} in Morse.`; if (STILL || FIXED) draw();
+}
+let side = null;
+function placeTag(pickSide) {
+  const t = $('tag'); if (t.hidden || !S.sel || !L[S.sel]) return; const l = L[S.sel], w = t.offsetWidth, h = t.offsetHeight, R = l.r * vs * 1.15 + 14, x = l.px * vs, y = (l.py + l.r) * vs, say = $('sayTree').getBoundingClientRect(), wr = wall.getBoundingClientRect();
+  const put = ([sx, sy]) => [clamp(x + (sx > 0 ? R : sx < 0 ? -R - w : -w / 2), 8, W - w - 12), clamp(y + (sy > 0 ? R : sy < 0 ? -R - h : -h / 2), W < 700 ? 4 : 50, H - h - 12)];
+  if (pickSide || !side) { let bs = 1e9; for (const s of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) { const [X, Y] = put(s); let q = 0; for (const c in L) { const m = L[c], r = m.r * vs, mx = m.px * vs, my = (m.py + m.r) * vs; if (mx > X - r && mx < X + w + r && my > Y - r && my < Y + h + r) q += c === S.sel ? 40 : 1 + r / 20; }
+      if (W >= 700 && X < say.right - wr.left && Y + stageTop < say.bottom - wr.top) q += 20; if (q < bs) { bs = q; side = s; } } }
+  const [X, Y] = put(side); t.style.transform = `translate(${X.toFixed(1)}px,${(Y + stageTop).toFixed(1)}px)`;
+}
+
+// ---- tapes
+function tapeRow(k) { const r = document.createElement('div'); r.className = `tape t-${k}`; r.innerHTML = `<div class="who"><b></b><span></span></div><div class="lane"><div class="strip" tabindex="0" role="slider"><svg></svg></div></div>`; $('tapes').appendChild(r);
+  const o = { k, row: r, name: r.querySelector('b'), num: r.querySelector('span'), strip: r.querySelector('.strip'), svg: r.querySelector('svg'), flips: [], cur: -1, sent: '', ticks: '' }; tapes[k] = o;
+  o.strip.addEventListener('click', e => { if (S.send >= 0 || o.lock) return; const x = e.clientX - o.strip.getBoundingClientRect().left; spoil(k, clamp(Math.floor((x - PAD) / PX), 0, o.sent.length - 1)); });
+  o.strip.addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; const i = Math.floor((e.clientX - o.strip.getBoundingClientRect().left - PAD) / PX); cursor(o, i); }); o.strip.addEventListener('pointerleave', () => cursor(o, -1)); o.strip.addEventListener('blur', () => cursor(o, -1));
+  o.strip.addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { cursor(o, clamp(o.cur + (e.key === 'ArrowRight' ? 1 : -1), 0, o.sent.length - 1)); e.preventDefault(); } else if ((e.key === ' ' || e.key === 'Enter') && o.cur >= 0 && S.send < 0 && !o.lock) { spoil(k, o.cur); e.preventDefault(); } });
+  return o; }
+let PX = 6, PAD = 9;
+function cursor(o, i) { if (i < 0 || i >= o.sent.length || o.lock || S.send >= 0) i = -1; o.cur = i; const c = o.curEl; if (c) { c.setAttribute('visibility', i < 0 ? 'hidden' : 'visible'); c.setAttribute('x', PAD + i * PX); } o.strip.setAttribute('aria-valuenow', Math.max(0, i)); }
+const read = (o, s) => o.k === 'morse' ? E.fromMorse(s) : o.k === 'braille' ? E.fromBraille(s) : E.fromTree(s, o.root);
+function load(k, name, enc, extra = {}) { const o = tapes[k]; Object.assign(o, { root: null, lock: false, blank: 0 }, extra, { sent: enc.ticks, sentAt: enc.at, ticks: enc.ticks, flips: [] }); o.name.textContent = name; o.got = read(o, o.ticks); }
+function spoil(k, i) { const o = tapes[k]; o.ticks = E.flip(o.ticks, i); const j = o.flips.indexOf(i); if (j < 0) o.flips.push(i); else o.flips.splice(j, 1); o.got = read(o, o.ticks); o.wrong = E.damage(o.sentAt, o.got, o.k === 'morse' ? 1 : 0); paint(o); noteDamage(o); }
+function noteDamage(o) {
+  const any = Object.values(tapes).some(q => q.flips.length); $('mend').hidden = !any; if (!o.flips.length) return note();
+  const f = o.flips.length, n = o.wrong, w = `${n} letter${n === 1 ? '' : 's'}`, last = o.sentAt[o.sentAt.length - 1], ok = o.got.length && !o.got[o.got.length - 1].bad && o.got[o.got.length - 1].ch === last.ch; let s;
+  if (f > 1) s = `${f} spoiled ticks on this tape, ${w} wrong.`;
+  else if (n === 0) s = 'One spoiled tick, and the message still reads. Lucky.';
+  else if (o.k === 'braille') s = 'One spoiled tick, one wrong letter. Every letter is six ticks, so the rest keep their places.';
+  else if (o.k === 'morse') s = `One spoiled tick, ${w} wrong. The silences put the reader straight again.`;
+  else if (n === 1) s = 'One spoiled tick, one wrong letter this time. Try the ticks beside it.';
+  else s = ok ? `One spoiled tick, ${w} wrong before the reader falls back into step. With no gaps, nothing marks where a letter starts.` : `One spoiled tick, ${w} wrong, all the way to the end. With no gaps, nothing marks where a letter starts.`;
+  $('note').textContent = s;
+}
+function layTapes() {
+  const lane = $('tapes').querySelector('.lane').clientWidth, most = Math.max(...Object.values(tapes).map(o => Math.max(o.sent.length, o.blank || 0)), 1); PAD = W < 700 ? 5 : 9; PX = Math.min(W < 700 ? 9 : 14, (lane - 2 * PAD - 6) / most); Object.values(tapes).forEach(paint);
+}
+function paint(o) {
+  const h = o.row.querySelector('.lane').clientHeight, n = o.ticks.length, w = PAD * 2 + 6 + n * PX, s = o.svg; o.full = w; s.setAttribute('width', w); s.setAttribute('height', h); s.setAttribute('viewBox', `0 0 ${w} ${h}`); s.textContent = '';
+  const yb = h * .72, r = Math.min(PX * .42, h * .15), hh = Math.min(h * .15, 7), at = o.got, small = Math.min(...at.map(q => (q.b - q.a) * PX), 99), fs = clamp(small * (W < 700 ? 1.55 : 1.15), 8.5, h * .37); let on = '', off = '', cut = '';
+  o.curEl = svg('rect', { class: 'cur', y: 0, width: Math.max(PX, 2), height: h, visibility: 'hidden' }, s);
+  if (o.k === 'morse') { let i = 0; while (i < n) { let j = i; while (j < n && o.ticks[j] === o.ticks[i]) j++; if (o.ticks[i] === '1') { const x = PAD + i * PX + PX * .06, ww = (j - i) * PX - PX * .12, q = Math.min(hh, ww / 2); on += `M${f1(x + q)} ${f1(yb - hh)}h${f1(ww - 2 * q)}a${f1(q)} ${f1(hh)} 0 0 1 0 ${f1(2 * hh)}h${f1(-(ww - 2 * q))}a${f1(q)} ${f1(hh)} 0 0 1 0 ${f1(-2 * hh)}z`; } else if (PX > 3) for (let k = i; k < j; k++) off += dot(PAD + (k + .5) * PX, yb, 1); i = j; } }
+  else for (let i = 0; i < n; i++) { const x = PAD + (i + .5) * PX; if (o.ticks[i] === '1') on += slot(x, yb, Math.min(PX * .34, 5), hh); else if (PX > 3) off += dot(x, yb, Math.min(1.3, r)); }
+  at.forEach((q, i) => { const x = PAD + (q.a + q.b) / 2 * PX; if (o.k !== 'morse' && q.a) cut += `M${f1(PAD + q.a * PX)} 5V${h - 5}`; if (q.bad) svg('rect', { class: 'badbox', x: f1(PAD + q.a * PX), y: 3, width: f1(Math.max(4, (q.b - q.a) * PX - 1)), height: f1(h * .42) }, s); const t = svg('text', { x: f1(x), y: f1(h * .38), 'font-size': f1(fs) }, s); t.textContent = q.ch === ' ' ? '_' : q.ch; if (q.ch === ' ') t.setAttribute('opacity', q.bad ? 1 : .4); if (q.bad) t.setAttribute('class', 'bad'); });
+  svg('path', { class: 'off', d: off }, s); svg('path', { class: 'on', d: on }, s); if (PX > 2.6) svg('path', { class: 'cut', d: cut }, s);
+  o.flips.forEach(i => svg('rect', { class: 'hit', x: f1(PAD + i * PX - Math.max(0, 7 - PX) / 2), y: f1(yb - hh - 3), width: f1(Math.max(7, PX)), height: f1(2 * hh + 6), rx: 3 }, s));
+  const st = o.strip; st.setAttribute('aria-valuemin', 0); st.setAttribute('aria-valuemax', Math.max(0, n - 1)); st.setAttribute('aria-valuenow', 0); st.setAttribute('aria-label', `${o.name.textContent}: ${n} ticks, reads ${at.map(q => q.ch).join('')}. Arrows choose a tick, Enter spoils it.`); o.shown = -1; reveal();
+}
+const slot = (x, y, r, h) => { const s = Math.max(0, h - r); return `M${f1(x - r)} ${f1(y - s)}a${r.toFixed(2)} ${r.toFixed(2)} 0 0 1 ${(2 * r).toFixed(2)} 0v${f1(2 * s)}a${r.toFixed(2)} ${r.toFixed(2)} 0 0 1 ${(-2 * r).toFixed(2)} 0z`; };
+function dot(x, y, r, ry = r) { return `M${f1(x - r)} ${f1(y)}a${r.toFixed(2)} ${ry.toFixed(2)} 0 1 0 ${(2 * r).toFixed(2)} 0a${r.toFixed(2)} ${ry.toFixed(2)} 0 1 0 ${(-2 * r).toFixed(2)} 0`; }
+function reveal() { for (const k in tapes) { const o = tapes[k], n = o.lock ? 0 : o.blank ? o.blank : Math.min(o.sent.length, Math.floor(S.send >= 0 ? S.sent : 1e9)); if (n === o.shown) continue; o.shown = n; o.strip.style.width = (n >= o.sent.length && !o.blank ? o.full : PAD + n * PX + 6) + 'px'; o.strip.style.visibility = n || S.send >= 0 ? 'visible' : 'hidden'; o.svg.style.visibility = o.blank ? 'hidden' : ''; const full = n >= o.sent.length && !o.blank && n; o.num.textContent = o.lock ? 'shown when you finish' : `${n} tick${n === 1 ? '' : 's'}` + (full && S.mode === 'tree' ? k === 'braille' ? ', 6 a letter' : k === 'tree' ? `, ${Math.round(100 * n / tapes.morse.sent.length)}% of Morse` : '' : ''); } }
+
+// ---- the alphabet mobile
+function rebuild() {
+  const m = S.msg, own = S.lang === 'msg' && m; S.counts = own ? E.count(m) : { ...COUNTS[S.lang === 'msg' ? 'en' : S.lang] }; S.missing = own ? [] : [...new Set(m)].filter(c => !S.counts[c]); S.missing.forEach(c => { S.counts[c] = 1; });
+  S.tree = E.arrange(E.huffman(S.counts)); S.code = E.codes(S.tree); S.sel = null; $('tag').hidden = true; hang(); telegram();
+}
+function hang() {
+  const w = zone.x1 - zone.x0, h = zone.y1 - zone.y0, small = W < 700, o = small ? { rmin: 6.5, gap: 3, min: 14, max: 90, dy: 66 } : { rmin: 9, gap: 8, min: 24, max: Math.min(150, h * .21, w * .125) }, f = E.fit(S.tree, w, h, o); vs = 1;
+  const bw = f.box[1] - f.box[0], x = small ? zone.x0 + (w - bw) / 2 - f.box[0] : clamp(zone.x0 + w * .5, zone.x0 - f.box[0], zone.x1 - f.box[1]); S.fit = f; hangAll([S.tree], f.g, [x], zone.y0);
+}
+function telegram() {
+  const m = S.msg; $('tapes').classList.toggle('none', !m);
+  load('morse', 'Morse', E.toMorse(m || ' ')); load('braille', 'Braille', E.toBraille(m)); load('tree', 'This mobile', E.toTree(m, S.code), { root: S.tree }); if (!m) { load('morse', 'Morse', { ticks: '', at: [] }); }
+  S.send = -1; S.sent = 1e9; layTapes(); note(); $('mend').hidden = true;
+}
+function note() {
+  const n = $('note'); if (S.mode === 'game') { n.textContent = ''; return; } if (!S.msg) { n.textContent = 'Type a telegram: letters and spaces, up to 28.'; return; }
+  const list = S.missing.length === 1 ? S.missing[0] : S.missing.slice(0, -1).join(', ') + ' and ' + S.missing[S.missing.length - 1];
+  if (S.lang === 'msg') n.textContent = 'Made to measure, and the shortest tape here. But the far end can only read it with a copy of this mobile, and that has to be sent first.';
+  else { const a = E.averages(COUNTS[S.lang], E.codes(S.missing.length ? E.arrange(E.huffman(COUNTS[S.lang])) : S.tree)); n.textContent = (S.missing.length ? `${LANGS[S.lang]} does without ${list}; ${S.missing.length > 1 ? 'they hang' : 'it hangs'} at the bottom, just in case. ` : `Over a whole ${LANGS[S.lang]} text: ${a.tree.toFixed(1)} ticks a letter here, ${a.morse.toFixed(1)} in Morse. `) + (COARSE ? 'Tap' : 'Click') + ' a tape to spoil one tick.'; }
+}
+function send() { if (!S.msg) return; Object.values(tapes).forEach(o => { if (o.flips.length) { o.flips = []; o.ticks = o.sent; o.got = read(o, o.ticks); paint(o); } }); $('mend').hidden = true; note(); select(null); if (STILL) { S.send = -1; S.sent = 1e9; reveal(); return; } S.send = 0; S.sent = 0; }
+
+// ---- hang one yourself
+function startGame(i) { S.mode = 'game'; S.word = i; S.game = E.game(WORDS[i]); S.history = []; S.picked = -1; S.sel = null; $('tag').hidden = true; S.send = -1; S.sent = 1e9; modeUI(); layGame(); }
+function layGame() {
+  const g = S.game, n = g.word.length, k = g.counts, m = Object.keys(k).length, w = zone.x1 - zone.x0, h = zone.y1 - zone.y0 - 24, small = W < 700;
+  const btn = small ? 15 : 20, rmin = small ? 9 : 14; let R = small ? 74 : 124; while (R > 20 && Object.values(k).reduce((a, c) => a + 2 * Math.max(btn, E_W * Math.max(rmin, R * Math.sqrt(c / n))) + (small ? 4 : 14), 0) > w) R -= 1;
+  const dy = clamp((h - R * 1.6) / Math.max(2, m - 1.5), 20, small ? 56 : 74), G = { r: v => Math.max(rmin, R * Math.sqrt(v / n)), gap: small ? 6 : 12, dy, str: Math.min(20, dy * .4), min: small ? 26 : 40, vgap: 3, bow: 7 };
+  const bs = g.pieces.map(p => { const b = E.bounds(E.measure(p, G)); b[0] = Math.min(b[0], -btn); b[1] = Math.max(b[1], btn); return b; }), tot = bs.reduce((a, b) => a + b[1] - b[0], 0), deep = Math.max(...bs.map(b => b[3])) + 34, slack = small ? 3 : 12; vs = Math.min(1, w / (tot + slack * bs.length), h / deep); const room = Math.max(0, w / vs - tot), step = room / bs.length; let x = zone.x0 / vs + step / 2; const xs = bs.map(b => { const v = x - b[0]; x += b[1] - b[0] + step; return v; });
+  g.bounds = bs; hangAll(g.pieces, G, xs, zone.y0 + 34); gameUI(); draw();
+}
+const E_W = 1.12;
+function gameUI() {
+  const g = S.game, done = g.pieces.length === 1, m = E.toMorse(g.word), best = E.arrange(E.huffman(g.counts)), won = done && g.spent === g.best;
+  $('rule').textContent = `Pick two pieces and they share a beam. Everything on it drops one step, so each letter there costs one more tick. Make the tape for ${g.word} as short as you can.`;
+  $('verdict').textContent = done ? (won ? `${g.spent} ticks. Nothing shorter exists. Did you always join the two lightest? That is Huffman's whole method.` : `${g.spent} ticks, but ${g.best} is possible. What you join first ends up lowest. Which two can you best afford down there?`) : '';
+  $('rule').hidden = done; size();
+  load('morse', 'Morse', m, { lock: false }); load('braille', done ? 'Yours' : 'Yours so far', done ? E.toTree(g.word, E.codes(g.pieces[0])) : { ticks: '', at: [] }, { root: done ? g.pieces[0] : null, blank: done ? 0 : g.spent, k: 'tree' }); load('tree', 'Shortest', E.toTree(g.word, E.codes(best)), { root: best, k: 'tree', lock: !done }); layTapes(); note();
+  $('undo').disabled = !S.history.length; $('again').disabled = !S.history.length; hooks(); [...$('words').children].forEach((b, i) => b.setAttribute('aria-pressed', i === S.word));
+}
+function hooks() { const box = $('hooks'); box.textContent = ''; if (S.mode !== 'game' || S.game.pieces.length < 2) return; S.game.pieces.forEach((p, i) => { const b = document.createElement('button'), names = E.leaves(p).map(l => l.ch === ' ' ? 'space' : l.ch).join(', '); b.textContent = p.w; b.setAttribute('aria-label', `${names}: ${p.w} of ${S.game.word.length} letters`); b.setAttribute('aria-pressed', i === S.picked); b.onclick = () => pick(i); box.appendChild(b); }); placeHooks(); }
+function placeHooks() { if (S.mode !== 'game') return; const k = $('hooks').children, sr = stageTop; for (let i = 0; i < k.length && roots[i]; i++) { const r = roots[i]; k[i].style.transform = `translate(${((r.x + r.ox) * vs).toFixed(1)}px,${((zone.y0 - 14) * vs + sr).toFixed(1)}px)`; } }
+function pick(i) { if (S.game.pieces.length < 2) return; if (S.picked === i) S.picked = -1; else if (S.picked < 0) { S.picked = i; roots[i].vy += STILL ? 0 : 120; } else return joinTwo(S.picked, i); [...$('hooks').children].forEach((b, j) => b.setAttribute('aria-pressed', j === S.picked)); if (STILL || FIXED) draw(); }
+function joinTwo(i, j) { const g = S.game; S.history.push({ pieces: g.pieces, spent: g.spent, joins: g.joins.slice() }); const lo = Math.min(i, j), hi = Math.max(i, j), n = E.hook(g, lo, hi); S.picked = -1; layGame(); if (g.pieces.length === 1 && g.spent === g.best && !STILL) Object.values(L).forEach((l, i) => { l.pv += 3 + i % 4; }); const r = roots[g.pieces.indexOf(n)]; plus.x = r.x + 34; plus.y = r.y - 16; plus.t = STILL ? 0 : 1.4; plus.s = `+${n.w}`; $('live').textContent = `Joined: ${n.w} more ticks, ${g.spent} so far.`; if (STILL || FIXED) draw(); const f = $('hooks').children[g.pieces.indexOf(n)]; if (f && kb) f.focus(); else if (kb) $('again').focus(); }
+function undo() { const h = S.history.pop(); if (!h) return; Object.assign(S.game, h); S.picked = -1; layGame(); }
+function modeUI() { const g = S.mode === 'game'; $('sayTree').hidden = $('rowTree').hidden = g; $('sayGame').hidden = $('rowGame').hidden = !g; stage.classList.toggle('game', g); stage.setAttribute('aria-label', g ? 'The pieces, hanging from a rail. Use the number buttons to join two.' : 'The mobile. Use the arrow keys to walk through its letters.'); $('mend').hidden = true; if (!g) $('hooks').textContent = ''; size(); }
+function leaveGame() { S.mode = 'tree'; S.game = null; S.picked = -1; tapes.braille.k = 'braille'; modeUI(); rebuild(); draw(); }
+
+// ---- hands
+let kb = false; addEventListener('keydown', () => { kb = true; }, true); addEventListener('pointerdown', () => { kb = false; }, true);
+const at = e => { const r = stage.getBoundingClientRect(); return [(e.clientX - r.left) / vs, (e.clientY - r.top) / vs]; };
+function leafAt(x, y, slop = 6) { let best = null; for (const ch in L) { const l = L[ch], d = Math.hypot(x - l.px, y - (l.py + l.r)) - l.r * 1.04; if (d < slop && (!best || d < best.d)) best = { l, d }; } return best && best.l; }
+const rootOf = l => roots.findIndex(r => E.leaves(r.n).some(n => n.l === l));
+function rootAt(x, y, not = -1) { let best = -1, bd = 1e9; roots.forEach((r, i) => { if (i === not) return; const b = S.game.bounds[i], cx = r.x + r.ox, dx = Math.max(cx + b[0] - x, x - cx - b[1], 0), dy = Math.max(zone.y0 - 30 - y, y - r.y - b[3], 0), d = Math.hypot(dx, dy); if (d < bd) { bd = d; best = i; } }); return bd < 26 ? best : -1; }
+stage.addEventListener('pointerdown', e => {
+  const [x, y] = at(e), l = leafAt(x, y, e.pointerType === 'touch' ? 14 : 6);
+  if (S.mode === 'game') { const i = l ? rootOf(l) : rootAt(x, y); if (i >= 0 && roots.length > 1) { grab = { root: roots[i], i, x, y, moved: false }; stage.setPointerCapture(e.pointerId); } return; }
+  if (l) { if (e.pointerType !== 'touch') { grab = { leaf: l, x, y, moved: false }; stage.setPointerCapture(e.pointerId); } if (S.send < 0) select(l.ch); } else select(null);
+});
+stage.addEventListener('pointermove', e => {
+  const [x, y] = at(e); if (e.pointerType !== 'touch' || grab) { if (wind.x > -9e3) { wind.vx = lerp(wind.vx, (x - wind.x) * 60, .4); wind.vy = lerp(wind.vy, (y - wind.y) * 60, .4); } wind.x = x; wind.y = y; }
+  if (grab) { const dx = x - grab.x, dy = y - grab.y; if (Math.hypot(dx, dy) > 6) grab.moved = true; if (!grab.moved) return;
+    if (grab.root) { grab.root.ox = dx; grab.root.oy = dy; grab.root.vx = grab.root.vy = 0; const j = rootAt(x, y, grab.i); [...$('hooks').children].forEach((b, k) => b.setAttribute('aria-pressed', k === grab.i || k === j)); if (STILL || FIXED) draw(); }
+    else { const l = grab.leaf, m = Math.hypot(dx, dy), s = 70 * (1 - Math.exp(-m / 90)) / (m || 1); l.ox = dx * s; l.oy = dy * s; let n = S.tree; for (const c of S.code[l.ch]) { n.b.load = clamp((+c ? 1 : -1) * dy * s / (90 + n.arm[+c]), -.4, .4); n.b.tv += (+c ? -1 : 1) * dx * s / 9000; n = n.kids[+c]; } } return; }
+  if (S.mode === 'tree' && e.pointerType !== 'touch' && S.send < 0) { const l = leafAt(x, y); if (l) select(l.ch); else if (S.sel) select(null); stage.style.cursor = l ? 'pointer' : 'default'; } else if (S.mode === 'game') stage.style.cursor = rootAt(x, y) >= 0 && roots.length > 1 ? 'grab' : 'default';
+});
+function up(e) { if (!grab) return; const g = grab; grab = null; if (g.root) { const [x, y] = at(e); if (!g.moved) pick(g.i); else { const j = e.type === 'pointerup' ? rootAt(x, y, g.i) : -1; if (j >= 0) joinTwo(g.i, j); else { S.picked = -1; if (STILL || FIXED) { g.root.ox = g.root.oy = 0; } hooks(); } } if (STILL || FIXED) draw(); } }
+stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up); stage.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch' && S.mode === 'tree' && !grab && !kb && S.send < 0) select(null); wind.x = -1e4; });
+stage.addEventListener('keydown', e => { if (S.mode !== 'tree' || S.send >= 0) return; const o = Object.keys(S.counts).sort((a, b) => S.counts[b] - S.counts[a] || (a < b ? -1 : 1)), i = o.indexOf(S.sel); if (e.key === 'ArrowRight' || e.key === 'ArrowDown') select(o[(i + 1) % o.length]); else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') select(o[(i + o.length - (i < 0 ? 0 : 1)) % o.length]); else if (e.key === 'Escape') select(null); else return; e.preventDefault(); });
+stage.addEventListener('blur', () => { if (kb) select(null); });
+$('msg').addEventListener('input', e => { const raw = e.target.value; S.msg = E.fold(raw); if (S.lang === 'msg' || S.missing.length || [...S.msg].some(c => !COUNTS[S.lang][c])) rebuild(); else telegram(); if (STILL || FIXED) draw(); });
+$('msgForm').addEventListener('submit', e => { e.preventDefault(); $('msg').value = S.msg; send(); });
+$('mend').onclick = () => { Object.values(tapes).forEach(o => { o.flips = []; o.ticks = o.sent; o.got = read(o, o.ticks); paint(o); }); $('mend').hidden = true; note(); };
+for (const k in LANGS) { const b = document.createElement('button'); b.textContent = LANGS[k]; b.dataset.k = k; b.setAttribute('aria-pressed', k === S.lang); b.onclick = () => { S.lang = k; [...$('langs').children].forEach(q => q.setAttribute('aria-pressed', q === b)); rebuild(); if (STILL || FIXED) draw(); }; $('langs').appendChild(b); }
+WORDS.forEach((w, i) => { const b = document.createElement('button'); b.textContent = TITLES[i]; b.onclick = () => startGame(i); $('words').appendChild(b); });
+$('mine').onclick = () => startGame(0); $('undo').onclick = undo; $('again').onclick = () => startGame(S.word); $('back').onclick = leaveGame;
+const dlg = $('what'); $('whatBtn').onclick = () => dlg.showModal(); dlg.querySelector('.x').onclick = () => dlg.close(); dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+
+// ---- sizes
+function size() {
+  const r = stage.getBoundingClientRect(); W = r.width; H = r.height; stageTop = r.top - wall.getBoundingClientRect().top; fitCanvas(); const small = W < 700, s = small ? 0 : $('say').getBoundingClientRect().right - r.left + 24;
+  zone = small ? { x0: 8, x1: W - 8, y0: S.mode === 'game' ? 40 : 30, y1: H - 8 } : { x0: s, x1: W - 28, y0: S.mode === 'game' ? 84 : 74, y1: H - 18 };
+}
+function resize() { const a = W, b = H; size(); if (Math.abs(a - W) + Math.abs(b - H) < 1 && ready) return draw(); if (S.mode === 'game') layGame(); else { hang(); layTapes(); } draw(); }
+
+// ---- run
+let last = 0, slow = []; window.__frame = 0;
+function frame(now) { requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000 || 1 / 60); last = now; if (!cpu && slow) { slow.push(dt); if (slow.length === 24) { slow.sort((a, b) => a - b); if (slow[12] > .036) plain(); slow = []; } } let k = Math.ceil(dt / .017); for (let i = 0; i < k; i++) tick(dt / k); draw(); }
+const state = () => ready ? { ready, mode: S.mode, lang: S.lang, msg: S.msg, sending: S.send >= 0, sel: S.sel, W, H, zone, vs, code: S.code, counts: S.counts, missing: S.missing, dy: geo.dy,
+  tapes: Object.fromEntries(Object.entries(tapes).map(([k, o]) => [k, { name: o.name.textContent, sent: o.sent, ticks: o.ticks, reads: o.got.map(q => q.ch).join(''), wrong: o.flips.length ? o.wrong : 0, flips: o.flips.slice(), shown: o.shown, width: o.strip.offsetWidth }])), px: PX, pad: PAD,
+  leaves: Object.values(L).map(l => ({ ch: l.ch, x: l.px * vs, y: (l.py + l.r) * vs, r: l.r * vs })), beams: roots.flatMap(r => { const o = []; each(r.n, n => { if (n.kids) o.push({ k: E.key(n), arm: n.arm, w: n.kids.map(q => q.w) }); }); return o; }),
+  game: S.game && { word: S.game.word, best: S.game.best, spent: S.game.spent, joins: S.game.joins, pieces: S.game.pieces.map(p => ({ k: E.key(p), w: p.w })), picked: S.picked, hooks: roots.map(r => [(r.x + r.ox) * vs, (zone.y0 - 14) * vs]) } } : { ready: false };
+window.codetree = { state, engine: E, counts: COUNTS, shapes: SH, tickAt: (k, i) => { const r = tapes[k].strip.getBoundingClientRect(); return [r.left + PAD + (i + .5) * PX, r.top + r.height * .7]; } };
+window.step = (n = 1) => { for (let i = 0; i < n; i++) { tick(1 / 60); window.__frame++; } draw(); window.__state = state(); return window.__frame; };
+async function boot() {
+  try { await Promise.race([Promise.all([document.fonts.load("900 40px 'Londrina Solid'", 'ABC'), document.fonts.load("400 16px 'Wix Madefor Text'", 'abc')]), new Promise(r => setTimeout(r, 2500))]); } catch (e) { /* the fallback face will do */ }
+  for (const k of ['morse', 'braille', 'tree']) tapeRow(k); $('msg').value = S.msg; size(); rebuild(); ready = true; draw(); new ResizeObserver(resize).observe(wall);
+  if (FIXED) { window.__state = state(); return; } if (STILL) return;
+  last = performance.now(); requestAnimationFrame(frame); setTimeout(() => { if (S.mode === 'tree' && S.send < 0 && !S.sel) send(); }, 1300);
+}
+boot();
+})();
+</script>
+</body>
+</html>
