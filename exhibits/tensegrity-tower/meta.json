@@ -1,0 +1,11 @@
+{
+ "slug": "tensegrity-tower",
+ "title": "Pole Star",
+ "no": "089",
+ "date": "2026-12-27",
+ "kind": "Tensegrity · floating compression",
+ "blurb": "A twelve-metre tower at dusk whose 27 poles never touch: 150 cables hold every one of them in the air. Pull a pole and the whole tower sways, wind it down to a third of its height, or look up inside at the star. Cut any one cable and it stays up. Then find two that bring it down.",
+ "color": "#a8c0d8",
+ "exhibit": "poleStar",
+ "lane": "3d"
+}
