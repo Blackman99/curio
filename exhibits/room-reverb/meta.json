@@ -1,0 +1,11 @@
+{
+ "slug": "room-reverb",
+ "title": "Slow Clap",
+ "no": "090",
+ "date": "2026-12-28",
+ "kind": "Room acoustics · slow-motion echo",
+ "blurb": "One hand-clap in a room, slowed sixty times and drawn in light, without a sound. Clap at one end of an oval and every echo meets again at the listener. Then hang six metres of curtain to quiet the place: along the sides it hardly matters, and in the right spot it takes nearly nine tenths.",
+ "color": "#a0f068",
+ "exhibit": "slowClap",
+ "lane": "web"
+}

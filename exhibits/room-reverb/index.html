@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slow Clap · Curio No. 090</title>
+<meta name="description" content="One hand-clap in a room, slowed sixty times. Watch it spread, bounce and gather again, then hang six metres of curtain where it does the most good.">
+<meta property="og:title" content="Slow Clap · Curio No. 090">
+<meta property="og:description" content="One hand-clap in a room, slowed sixty times. Clap at one end of an oval and every echo meets again at the other.">
+<meta property="og:image" content="https://blackman99.github.io/curio/room-reverb/og.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Slow Clap · Curio No. 090">
+<meta name="twitter:description" content="One hand-clap in a room, slowed sixty times. Clap at one end of an oval and every echo meets again at the other.">
+<meta name="twitter:image" content="https://blackman99.github.io/curio/room-reverb/og.png">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,400..900&family=Radio+Canada+Big:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root { --bg: #160d20; --ink: #f1e9f8; --dim: #ab98c0; --lime: #a8ff60; --violet: #a479ff; --line: rgba(171,152,192,.34);
+  --disp: 'Anybody', 'Arial Black', Impact, sans-serif; --ui: 'Radio Canada Big', 'Helvetica Neue', Arial, sans-serif; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; }
+body { background: var(--bg); color: var(--ink); font: 400 16px/1.45 var(--ui); -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; padding: 0; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; border-radius: 4px; }
+#stage { position: fixed; inset: 0; overflow: hidden; }
+#gl, #over { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#over { pointer-events: none; }
+#app { position: fixed; inset: 0; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; padding: 18px 40px 26px; pointer-events: none; }
+#app a, #app button, #room, #ear { pointer-events: auto; }
+.bar { display: flex; justify-content: space-between; align-items: center; gap: 20px; font-size: 14px; }
+.bar a { text-decoration: none; padding: 5px 0; } .bar button { padding: 5px 0; }
+.bar a:hover, .bar button:hover { text-decoration: underline; text-underline-offset: 5px; }
+.bar .no { color: var(--dim); } .bar i { font-style: normal; } .bar > * { white-space: nowrap; }
+
+header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: end; gap: 12px 34px; margin-top: 8px; }
+h1 { margin: 0; font: 900 clamp(40px, 4.9vw, 78px)/.86 var(--disp); white-space: nowrap; letter-spacing: -.02em; }
+h1 i { font-style: normal; font-stretch: 150%; font-variation-settings: 'wdth' 150; } h1 b { font-weight: 900; font-stretch: 50%; font-variation-settings: 'wdth' 50; color: var(--lime); letter-spacing: 0; }
+#say { margin: 0; max-width: 34em; font-size: 17px; line-height: 1.4; min-height: 2.8em; display: flex; align-items: flex-end; text-wrap: pretty; }
+#live { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+#rooms { display: flex; gap: 4px; }
+#rooms button { width: 62px; height: 46px; display: grid; place-items: center; border-radius: 10px; color: var(--dim); }
+#rooms svg { width: 46px; height: 28px; overflow: visible; } #rooms path { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linejoin: round; } #rooms circle { fill: currentColor; }
+#rooms button:hover { color: var(--ink); } #rooms button[aria-pressed=true] { color: var(--lime); } #rooms button[aria-pressed=true] path { fill: rgba(168,255,96,.13); }
+
+#room { position: relative; margin: 12px 0 8px; touch-action: none; user-select: none; -webkit-user-select: none; cursor: crosshair; min-height: 0; }
+#room.mouse:focus-visible { outline: 0; } #room.wall { cursor: grab; } #room.busy { cursor: grabbing; } #room.ear { cursor: grab; } #room.no { cursor: default; }
+#tag { position: absolute; left: 0; top: 0; padding: 4px 10px 5px; border-radius: 99px; background: var(--ink); color: #1b1026; font-size: 14px; font-weight: 500; line-height: 1.25; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .18s; }
+#tag.on { opacity: 1; }
+
+footer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 300px) auto; gap: 0 34px; align-items: end; }
+footer figure { margin: 0; min-width: 0; } figcaption { font-size: 14px; color: var(--dim); display: flex; justify-content: space-between; gap: 12px; white-space: nowrap; } figcaption b { font-weight: 500; color: var(--ink); } figcaption i { font-style: normal; }
+#ear, #left { display: block; width: 100%; height: 92px; touch-action: none; } #ear { cursor: ew-resize; }
+.act { display: flex; flex-direction: column; align-items: stretch; gap: 8px; width: 148px; }
+.act button { border: 1.5px solid var(--line); border-radius: 99px; padding: 7px 14px 8px; font-weight: 500; font-size: 15px; line-height: 1.2; white-space: nowrap; }
+.act button:hover { border-color: var(--ink); } .act button[aria-pressed=true] { background: var(--violet); border-color: var(--violet); color: #160d20; }
+.act button:disabled { opacity: .45; cursor: default; border-color: var(--line); }
+
+#what { position: fixed; z-index: 9; right: 0; top: 0; bottom: 0; width: min(560px, 100%); background: #f1e9f8; color: #22152f; padding: 26px 34px 40px; overflow-y: auto; transform: translateX(102%); visibility: hidden; transition: transform .35s cubic-bezier(.2,.8,.2,1), visibility 0s .35s; overscroll-behavior: contain; }
+#what.open { transform: none; visibility: visible; transition: transform .35s cubic-bezier(.2,.8,.2,1); }
+#what h2 { font: 800 30px/1 var(--disp); font-stretch: 75%; margin: 4px 0 16px; } #what h3 { font-size: 17px; font-weight: 600; margin: 24px 0 6px; } #what p { margin: 0 0 12px; } #what a { color: #5a22c9; } #what li { margin: 0 0 7px; } #what ul { padding-left: 20px; margin: 0 0 12px; }
+#what table { border-collapse: collapse; width: 100%; font-size: 15px; margin: 4px 0 14px; } #what th { text-align: left; font-weight: 600; } #what td, #what th { padding: 6px 10px 6px 0; border-bottom: 1px solid rgba(34,21,47,.18); vertical-align: top; } #what td + td, #what th + th { text-align: right; padding-right: 0; padding-left: 10px; }
+#shut { float: right; font-weight: 600; padding: 6px 0 6px 16px; }
+#what :focus-visible { outline-color: #5a22c9; }
+
+@media (max-height: 760px) and (min-width: 761px) { #ear, #left { height: 72px; } h1 { font-size: clamp(36px, 4.3vw, 60px); } #app { padding: 12px 34px 16px; } #say { font-size: 16px; } .act button { padding: 5px 14px 6px; } .act { gap: 6px; } }
+@media (min-width: 761px) and (max-width: 1120px) { header { grid-template-columns: auto minmax(0, 1fr); } #say { grid-column: 1 / -1; grid-row: 2; align-items: flex-start; } #rooms { justify-self: end; } footer { grid-template-columns: minmax(0, 1fr) minmax(0, 210px) auto; gap: 0 22px; } }
+@media (max-width: 760px) {
+  #app { padding: 10px 16px 14px; } .bar { font-size: 13px; }
+  header { grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px; margin-top: 4px; align-items: center; } h1 { font-size: clamp(22px, 7.3vw, 36px); }
+  #say { grid-column: 1 / -1; grid-row: 2; font-size: 15px; line-height: 1.35; min-height: 4.05em; align-items: flex-start; }
+  #rooms { justify-self: end; gap: 0; } #rooms button { width: clamp(29px, 9.4vw, 42px); height: 40px; } #rooms svg { width: 30px; height: 19px; } #rooms path { stroke-width: 3; }
+  #room { margin: 6px 0; }
+  footer { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 8px 16px; } #ear, #left { height: 56px; } figcaption { font-size: 12.5px; } figcaption i { display: none; }
+  .act { grid-column: 1 / -1; flex-direction: row; width: auto; } .act button { flex: 1; padding: 8px 6px 9px; }
+  #what { padding: 20px 20px 40px; }
+}
+@media (max-width: 760px) and (max-height: 700px) { #ear, #left { height: 42px; } .act button { padding: 5px 6px 6px; } #say { font-size: 14px; } }
+.og .bar, .og footer, .og #say, .og #rooms { display: none; } .og #app { padding: 0; display: block; } .og header { position: absolute; left: 44px; top: 40px; margin: 0; display: block; } .og h1 { font-size: 118px; line-height: .8; } .og h1 b { display: block; font-size: 168px; margin-top: 18px; }
+@media (max-width: 400px) { .bar i { display: none; } header { gap: 4px 6px; } .act { gap: 6px; } .act button { font-size: 13.5px; padding-left: 2px; padding-right: 2px; } #app { padding-left: 14px; padding-right: 14px; } #rooms button { width: 29px; } #rooms svg { width: 24px; height: 16px; } }
+@media (max-width: 345px) { #clock { display: none; } }
+.fixed *, .fixed { transition: none !important; animation: none !important; }
+@media (prefers-reduced-motion: reduce) { *, #what, #what.open { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="gl"></canvas><canvas id="over"></canvas></div>
+<div id="app">
+  <nav class="bar"><a href="../">← Curio</a><span class="no">Curio · No. 090<i> · Room acoustics</i></span><button id="ask" type="button" aria-expanded="false" aria-controls="what">What is this?</button></nav>
+  <header>
+    <h1 aria-label="Slow Clap"><i>Slow</i> <b>Clap</b></h1>
+    <p id="say"></p><p id="live" role="status" aria-live="polite"></p>
+    <div id="rooms" role="group" aria-label="Rooms"></div>
+  </header>
+  <div id="room" tabindex="0" role="application" aria-label="Plan of the room. Arrow keys move the clap, Enter claps, H hangs curtain on the nearest wall."><span id="tag"></span></div>
+  <footer>
+    <figure><figcaption><b>What reaches the ear</b><span id="clock"></span></figcaption><canvas id="ear" role="slider" tabindex="0" aria-label="Moment shown, in thousandths of a second" aria-valuemin="0" aria-valuemax="300" aria-valuenow="0"></canvas></figure>
+    <figure><figcaption><b>Clap left<i> in the room</i></b><span>● at 0.2 s</span></figcaption><canvas id="left" role="img" aria-label=""></canvas></figure>
+    <div class="act"><button id="play" type="button">Pause</button><button id="build" type="button" aria-pressed="false">Build a wall</button><button id="strip" type="button">Clear the walls</button></div>
+  </footer>
+</div>
+<aside id="what" aria-label="What is this?"><button id="shut" type="button">Close</button><h2>A clap you can watch</h2>
+<p>You are looking down on the floor plan of a room, about 22 metres long. Someone claps once. Green is air squeezed a little above normal pressure, violet is air a little below it, and time runs 60 times slower than in life. Nothing here makes a sound.</p>
+<p>Your browser works out the pressure at up to 259,200 points, 16,169 times for every second of room time, from the wave equation. The two charts are the same sum run ahead to the end.</p>
+<h3>Why the oval is special</h3>
+<p>The clap and the listener start on the two foci of an ellipse. Any straight route from one focus to the wall and on to the other is exactly as long as the oval itself, 22.2 metres, so echoes from all round the wall arrive in the same instant, about 65 thousandths of a second after the clap. In this room it presses on the ear 13 times harder than the clap heard straight across the floor.</p>
+<h3>Where the curtain goes</h3>
+<p>You have six metres of heavy curtain for a wall nearly 55 metres round. Hang it along the sides and most of the clap is still there after a fifth of a second. Hang three metres at each end and only 12% is left. A sound that leaves one focus passes through the other, then the first again, and each pass swings it closer to the long axis. Soon nearly all of it is running from end to end.</p>
+<table><tr><th>Left after 0.2 s in the oval</th><th>waves</th><th>straight rays</th></tr>
+<tr><td>Bare walls</td><td>90%</td><td>92%</td></tr>
+<tr><td>Three metres of curtain on each side</td><td>79%</td><td>87%</td></tr>
+<tr><td>Three metres of curtain at each end</td><td>12%</td><td>2%</td></tr></table>
+<p>The last column treats sound as straight lines, like light. Real waves spread as they go, so some slips past the curtain.</p>
+<p>The “best” figure for each room comes from trying six metres of curtain in one piece all round the walls, then the best pairs of three-metre pieces. A better arrangement may exist.</p>
+<h3>The man who moved the cushions</h3>
+<p>The study of echoes in rooms began with a bad lecture hall at Harvard. Wallace Sabine sounded an organ pipe, stopped it, and timed how long he could still hear the room: 5.62 seconds when it was empty. Then he carried in seat cushions from the nearby Sanders Theatre, a few at a time over several nights, until the hall was lined with them and the sound lasted 1.14 seconds. He also photographed sound waves crossing small models of theatres, pictures very like the ones here.</p>
+<h3>What is simplified</h3>
+<ul>
+<li>The room is flat. A real one has a floor and a ceiling that take and return sound as well, so these rooms ring longer than real ones would.</li>
+<li>The clap is a round puff of pressure about 30 centimetres wide. A real clap has finer detail and higher notes.</li>
+<li>Each wall takes the same share at every pitch: 2% for painted brick and 72% for heavy velour hung in folds, both measured near 1,000 hertz, when sound hits it square on. At a slant the share changes, and the page works that out.</li>
+<li>Brightness follows the strongest wave in the room, so a faint echo late on still shows. The chart on the right gives the true amount.</li>
+<li>The blue-green glow is where a wave has just been. It is there for the eye.</li>
+</ul>
+<h3>Sources</h3>
+<ul>
+<li>W. C. Sabine, <a href="https://archive.org/details/collectedpaperso00sabiuoft">Collected Papers on Acoustics</a> (Harvard, 1922): the cushions in “Reverberation”, the photographs in “Theatre Acoustics” and “Whispering Galleries”.</li>
+<li>Painted brick: the <a href="https://www.sfu.ca/sonic-studio-webdav/cmns/Handbook5/handbook/Absorption_Coefficient.html">Handbook for Acoustic Ecology</a>, 1,024 Hz, which credits Sabine. Velour: the table of coefficients in F. A. Everest’s Master Handbook of Acoustics, 1 kHz.</li>
+</ul>
+</aside>
+<script id="engine">/* Slow Clap: the two-dimensional wave equation on a grid of 3 cm cells, stepped at the Courant limit
+   (each new value is half the sum of the four neighbours minus the old value), with walls that take a set share of what hits them. */
+(function (root) {
+'use strict';
+const W = 800, H = 450, N = W * H, DX = 0.03, C = 343, LAM2 = 0.5, LAM = Math.sqrt(0.5), DT = DX * LAM / C;
+const AIR = 0, WALL = 1, CURTAIN = 2;
+const ALPHA = { 1: 0.02, 2: 0.72 };
+/* share taken at normal incidence -> wall admittance (times rho c) */
+function beta(a) { const r = Math.sqrt(1 - a); return (1 - r) / (1 + r); }
+const BETA = [0, beta(ALPHA[1]), beta(ALPHA[2])];
+
+const CX = 12, CY = 6.75;
+/* rooms are given as distance to the nearest wall in metres, positive on the floor */
+const EA = 11.1, EB = 6, EF = Math.sqrt(EA * EA - EB * EB), RR = 6.05;
+const PILLARS = []; for (let i = 0; i < 6; i++) for (const s of [-1, 1]) PILLARS.push([3.6 + i * 2.55, CY + s * 2.35, 0.42]);
+const FW = Math.sqrt(3.8 * 3.8 + 13.9 * 13.9), min = Math.min, max = Math.max, abs = Math.abs, sqrt = Math.sqrt;
+const ROOMS = {
+  ellipse: { name: 'Whispering oval', clap: [CX - EF, CY], ear: [CX + EF, CY], sd: (x, y) => { const p = (x - CX) / EA, q = (y - CY) / EB, r = sqrt(p * p + q * q), g = sqrt(p * p / (EA * EA) + q * q / (EB * EB)); return r < .2 ? 4 : (1 - r) * r / g; } },
+  round: { name: 'Round gallery', clap: [CX - 5.55, CY + 0.6], ear: [CX + 5.2, CY - 2.2], sd: (x, y) => RR - sqrt((x - CX) * (x - CX) + (y - CY) * (y - CY)) },
+  hall: { name: 'Shoebox hall', clap: [3.6, CY], ear: [17.4, CY - 1.9], sd: (x, y) => min(x - 1.2, 22.8 - x, y - 1.35, 12.15 - y) },
+  church: { name: 'Pillared church', clap: [4.9, CY + 0.2], ear: [18.6, CY - 3.1], sd: (x, y) => {
+    const q = abs(y - CY), nave = min(x - 1, 19.3 - x, 4.3 - q), apse = min(x - 17, 3.6 - sqrt((x - 19.2) * (x - 19.2) + q * q)), tr = min(x - 13.6, 17.2 - x, 6.15 - q); let d = max(nave, apse, tr);
+    for (const p of PILLARS) d = min(d, sqrt((x - p[0]) * (x - p[0]) + (y - p[1]) * (y - p[1])) - p[2]); return d; } },
+  fan: { name: 'Fan theatre', clap: [3.3, CY], ear: [14.9, CY + 2.6], sd: (x, y) => { const q = abs(y - CY); return min(x - 1.6, ((x - 1.6) * 3.8 - (q - 2.2) * 13.9) / FW, 11.9 - sqrt((x - 5.2) * (x - 5.2) + q * q)); } }
+};
+
+function make() {
+  let u = new Float32Array(N), v = new Float32Array(N);
+  const cell = new Uint8Array(N), drawn = new Uint8Array(N);
+  let spans = new Int32Array(0), bIdx = new Int32Array(0), bK = new Float64Array(0), bG = new Float64Array(0), bS = new Float64Array(0), bT = new Float64Array(4096), curtain = 0, area = 0, perim = 0;
+  let step = 0, room = 'ellipse', e0 = 0, claps = 0;
+
+  function setRoom(k) {
+    room = k; const f = ROOMS[k].sd; drawn.fill(0);
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) cell[j * W + i] = (i > 1 && j > 1 && i < W - 2 && j < H - 2 && f((i + .5) * DX, (j + .5) * DX) > 0) ? AIR : WALL;
+    u.fill(0); v.fill(0); e0 = 0; step = 0; claps = 0; rebuild();
+  }
+  /* slope of the blurred plan gives the wall's direction: a slanted wall is a staircase here, longer than the real one by |nx|+|ny| */
+  function stretch(i, j) {
+    let gx = 0, gy = 0;
+    for (let b = -4; b <= 4; b++) for (let a = -4; a <= 4; a++) { if (a * a + b * b > 18) continue; const x = i + a, y = j + b; if (x < 0 || y < 0 || x >= W || y >= H) continue; if (cell[y * W + x] === AIR) { gx += a; gy += b; } }
+    const l = Math.sqrt(gx * gx + gy * gy); return l < 1e-9 ? 1 : (Math.abs(gx) + Math.abs(gy)) / l;
+  }
+  function rebuild() {
+    const sp = [], bi = [], bk = [], bt = []; area = 0;
+    for (let j = 1; j < H - 1; j++) {
+      let s = -1;
+      for (let i = 1; i < W; i++) {
+        const k = j * W + i, a = i < W - 1 && cell[k] === AIR;
+        if (a && s < 0) s = k; else if (!a && s >= 0) { sp.push(s, k); s = -1; }
+        if (!a) { u[k] = 0; v[k] = 0; continue; }
+        area++; const K = (cell[k - 1] === AIR) + (cell[k + 1] === AIR) + (cell[k - W] === AIR) + (cell[k + W] === AIR);
+        if (K < 4) { bi.push(k); bk.push(K); bt.push(stretch(i, j)); }
+      }
+    }
+    spans = Int32Array.from(sp); bIdx = Int32Array.from(bi); bK = Float64Array.from(bk); bS = Float64Array.from(bt); area *= DX * DX; if (bIdx.length > bT.length) bT = new Float64Array(2 * bIdx.length); dress();
+  }
+  /* what each stretch of wall is made of */
+  function dress() {
+    const n = bIdx.length; bG = new Float64Array(n); curtain = 0; perim = 0;
+    for (let i = 0; i < n; i++) { const k = bIdx[i]; let g = 0, c = 0; for (const q of [k - 1, k + 1, k - W, k + W]) { const m = cell[q]; if (m !== AIR) { g += BETA[m]; if (m === CURTAIN) c++; } } bG[i] = g * LAM / 2 / bS[i]; curtain += c / bS[i]; perim += (4 - bK[i]) / bS[i]; }
+    curtain *= DX; perim *= DX;
+  }
+  /* a clap: a round bump of pressure 24 cm across, at rest, added to whatever is already ringing */
+  const SIG = 4;
+  function clap(x, y, amp) {
+    const ci = x / DX - .5, cj = y / DX - .5, R = 18, A = amp === undefined ? 1 : amp;
+    const i0 = Math.max(1, Math.ceil(ci - R)), i1 = Math.min(W - 2, Math.floor(ci + R)), j0 = Math.max(1, Math.ceil(cj - R)), j1 = Math.min(H - 2, Math.floor(cj + R));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const k = j * W + i; if (cell[k] !== AIR) continue;
+      const r2 = ((i - ci) * (i - ci) + (j - cj) * (j - cj)) / (SIG * SIG), g = A * Math.exp(-r2 / 2);
+      u[k] += g; v[k] += g + 0.5 * LAM2 * g * (r2 - 2) / (SIG * SIG);
+    }
+    claps++; e0 = energy();
+  }
+  /* one tick: b holds the field before a, and becomes the field after it */
+  function air(a, b, S, n) { for (let s = 0; s < n; s += 2) { let k = S[s], l = a[k - 1], m = a[k]; const e = S[s + 1]; for (; k < e; k++) { const r = a[k + 1]; b[k] = 0.5 * (l + r + a[k - W] + a[k + W]) - b[k]; l = m; m = r; } } }   /* carrying the neighbour along is nine times faster in Chrome than reading it again */
+  function edge(a, b, B, K, G, T, n) { for (let i = 0; i < n; i++) { const k = B[i], g = G[i]; T[i] = ((2 - LAM2 * K[i]) * a[k] + LAM2 * (a[k - 1] + a[k + 1] + a[k - W] + a[k + W]) - (1 - g) * b[k]) / (1 + g); } }
+  function run(n) { for (let q = 0; q < n; q++) { edge(u, v, bIdx, bK, bG, bT, bIdx.length); air(u, v, spans, spans.length); for (let i = 0; i < bIdx.length; i++) v[bIdx[i]] = bT[i]; const t = u; u = v; v = t; step++; } }
+  /* the grid's own energy: motion plus squeeze; exactly constant between perfectly hard walls */
+  function energy() {
+    let e = 0; const S = spans;
+    for (let s = 0; s < S.length; s += 2) for (let k = S[s], z = S[s + 1]; k < z; k++) {
+      const a = u[k], b = v[k], d = a - b; e += d * d;
+      if (k + 1 < z) e += LAM2 * (u[k + 1] - a) * (v[k + 1] - b);
+      if (cell[k + W] === AIR) e += LAM2 * (u[k + W] - a) * (v[k + W] - b);
+    }
+    return e;
+  }
+  const idx = (x, y) => Math.max(0, Math.min(H - 1, Math.floor(y / DX))) * W + Math.max(0, Math.min(W - 1, Math.floor(x / DX)));
+  /* brushes: x, y, r in metres */
+  function paint(x, y, r, kind) {
+    const i0 = Math.max(0, Math.floor((x - r) / DX)), i1 = Math.min(W - 1, Math.ceil((x + r) / DX)), j0 = Math.max(0, Math.floor((y - r) / DX)), j1 = Math.min(H - 1, Math.ceil((y + r) / DX)); let ch = 0;
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const dx = (i + .5) * DX - x, dy = (j + .5) * DX - y; if (dx * dx + dy * dy > r * r) continue; const k = j * W + i;
+      if (kind === 'wall') { if (cell[k] === AIR && i > 1 && j > 1 && i < W - 2 && j < H - 2) { cell[k] = WALL; drawn[k] = 1; ch++; } else if (cell[k] !== AIR && cell[k] !== WALL) { cell[k] = WALL; ch++; } }
+      else if (kind === 'erase') { if (drawn[k]) { cell[k] = AIR; drawn[k] = 0; ch++; } else if (cell[k] > WALL) { cell[k] = WALL; ch++; } }
+      else if (cell[k] !== AIR && cell[k] !== CURTAIN) { cell[k] = CURTAIN; ch++; }
+    }
+    return ch;
+  }
+  setRoom('ellipse');
+  return { setRoom, rebuild, dress, clap, run, energy, paint, idx, cell, drawn,
+    clear() { u.fill(0); v.fill(0); e0 = 0; step = 0; claps = 0; }, coef: () => ({ idx: bIdx, K: bK, G: bG }),
+    get u() { return u; }, get v() { return v; }, get step() { return step; }, get room() { return room; }, get e0() { return e0; }, get spans() { return spans; },
+    get curtain() { return curtain; }, get area() { return area; }, get perim() { return perim; }, get claps() { return claps; }, get walls() { return bIdx.length; } };
+}
+root.ClapEngine = { W, H, N, DX, DT, C, AIR, WALL, CURTAIN, ALPHA, BETA, ROOMS, PILLARS, EA, EB, EF, CX, CY, make };
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>'use strict';
+/* one full-window pass: page, floor, field, long exposure, walls */
+function makeView(canvas, E) {
+  const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: true });
+  if (!gl) return null;
+  const VS = `#version 300 es
+  in vec2 p; void main() { gl_Position = vec4(p, 0., 1.); }`;
+  const FS = `#version 300 es
+  precision highp float; precision highp sampler2D;
+  uniform sampler2D F, S; uniform vec4 box; uniform vec2 res; uniform float turn, gain, cell, bloom; out vec4 o;
+  const vec2 G = vec2(800., 450.);
+  const vec3 PAGE = vec3(.0865, .0510, .1255), FLOOR = vec3(.128, .078, .192), LIME = vec3(.66, 1., .376), VIO = vec3(.42, .16, .98), BONE = vec3(.93, .895, .965);
+  vec2 cub(vec2 uv) { vec2 x = uv * G - .5, f = fract(x), i = floor(x); return i + f * f * (3. - 2. * f) * .55 + f * .45; }
+  vec2 fld(vec2 g) { return texture(F, (cub(g / G) + .5) / G).rg; }
+  float sd(vec2 g) { return texture(S, g / G).r; }
+  void main() {
+    vec2 q = vec2(gl_FragCoord.x, res.y - gl_FragCoord.y); q = (q - box.xy) / box.zw;             /* 0..1 over the plan as it lies on screen */
+    vec2 g = (turn > .5 ? vec2(1. - q.y, q.x) : q) * G;                                           /* grid cells */
+    vec3 c = PAGE; float s = -99.;
+    vec2 m = clamp(g, vec2(1.), G - 1.); float out_ = length(g - m);
+    if (out_ < 40.) {
+      s = sd(m) - out_; float aa = max(cell, .35);
+      vec2 up = turn > .5 ? vec2(.7071, -.7071) : vec2(-.7071, -.7071);                           /* where the lamp is, in grid axes */
+      float shade = smoothstep(-3., 15., sd(clamp(m + up * 9., vec2(1.), G - 1.)));
+      vec3 fl = FLOOR * mix(.45, 1.1, shade);
+      vec2 md = (fract(g * .03 + .5) - .5) / .03; fl += vec3(.13, .10, .17) * smoothstep(1.2 + aa, .5, length(md));
+      vec2 f = fld(m); float h = .9 + .35 * aa;
+      float ex = fld(m + vec2(h, 0.)).r - fld(m - vec2(h, 0.)).r, ey = fld(m + vec2(0., h)).r - fld(m - vec2(0., h)).r;
+      vec3 n = normalize(vec3(-vec2(ex, ey) / h * gain * 2.6, 1.)); vec3 L = normalize(vec3(up, .8));
+      float a = f.r * gain, pos = 1. - exp(-max(a, 0.) * 3.1), neg = 1. - exp(-max(-a, 0.) * 3.);
+      float lit = dot(n, L) / L.z, sp = pow(max(dot(n, normalize(L + vec3(0., 0., 1.))), 0.), 46.) * smoothstep(.02, .3, abs(a));
+      float tr = f.g; vec3 w = fl + (mix(vec3(.10, .07, .52), vec3(.05, .62, .50), smoothstep(.08, .7, tr)) * tr * .95 + vec3(.45, .6, .1) * tr * tr * tr * .5) * (.6 + .4 * shade);
+      if (bloom > .5) { float b = 0., b2 = 0.; for (int i = 0; i < 8; i++) { float q = float(i) * .7854; vec2 r = vec2(cos(q), sin(q)); b += abs(texture(F, (m + r * 5.5) / G).r); b2 += abs(texture(F, (m + r * 12.) / G).r); } w += LIME * vec3(.8, 1., 1.) * (1. - exp(-(b * .055 + b2 * .035) * gain)) * .55; }
+      w = mix(w, VIO * (.55 + .45 * lit), neg * .92); w = mix(w, LIME * (.5 + .5 * lit), pos * .97);
+      w += (LIME * .35 + .3) * sp * .5 + vec3(.9, 1., .75) * max(0., pos - .75) * 1.1;
+      vec2 gs = vec2(sd(m + vec2(1.5, 0.)) - sd(m - vec2(1.5, 0.)), sd(m + vec2(0., 1.5)) - sd(m - vec2(0., 1.5))); gs /= max(length(gs), .001);
+      vec2 near = fld(clamp(m + gs * (max(-s, 0.) + 2.2), vec2(1.), G - 1.)); float hit = clamp(abs(near.r) * gain * 1.25, 0., 1.);
+      float t = 11.; float bev = dot(gs, up) * (smoothstep(-3.4, -.2, s) - smoothstep(-t + 3.4, -t + .2, s));
+      vec3 wall = BONE * (.82 + .24 * bev) * (.86 + .14 * smoothstep(-t, 0., s)); wall = mix(wall, LIME * 1.05, hit * smoothstep(-t, 0., s) * .95);
+      float far = smoothstep(-t - 8., -t, s); vec3 page = PAGE * (1. - .4 * far) + LIME * hit * far * far * .16;
+      c = mix(page, wall, smoothstep(-t - aa * .5, -t + aa * .5, s)); c = mix(c, w, smoothstep(-aa * .5, aa * .5, s));
+    }
+    o = vec4(pow(c, vec3(1.)) + (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5) / 255., 1.);
+  }`;
+  const mk = (t, src) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) || 'shader'); return s; };
+  const pr = gl.createProgram(); gl.attachShader(pr, mk(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, mk(gl.FRAGMENT_SHADER, FS)); gl.bindAttribLocation(pr, 0, 'p'); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error('link');
+  gl.useProgram(pr); const U = n => gl.getUniformLocation(pr, n), at = {}; for (const n of ['box', 'res', 'turn', 'gain', 'cell', 'bloom']) at[n] = U(n); gl.uniform1i(U('F'), 0); gl.uniform1i(U('S'), 1);
+  const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  const tex = (unit, inf, fmt) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); gl.texStorage2D(gl.TEXTURE_2D, 1, inf, E.W, E.H); return (d) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, E.W, E.H, fmt, gl.FLOAT, d); }; };
+  const field = tex(0, gl.RG16F, gl.RG), plan = tex(1, gl.R16F, gl.RED);
+  const info = gl.getExtension('WEBGL_debug_renderer_info'); let name = String(gl.getParameter(gl.RENDERER)); if (info && !/ANGLE|SwiftShader|llvmpipe/i.test(name)) name = String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL));
+  return { name, field, plan, draw(v) { gl.viewport(0, 0, canvas.width, canvas.height); gl.uniform4f(at.box, v.x * v.dpr, v.y * v.dpr, v.w * v.dpr, v.h * v.dpr); gl.uniform2f(at.res, canvas.width, canvas.height); gl.uniform1f(at.turn, v.turn ? 1 : 0); gl.uniform1f(at.gain, v.gain); gl.uniform1f(at.cell, E.W / ((v.turn ? v.h : v.w) * v.dpr)); gl.uniform1f(at.bloom, v.bloom); gl.drawArrays(gl.TRIANGLES, 0, 3); }, lost: () => gl.isContextLost() };
+}
+/* no graphics chip: the same picture worked out in plain pixels, one per grid cell, then enlarged */
+function makeFlat(canvas, E, why) {
+  const { W, H, N } = E, g = canvas.getContext('2d', { willReadFrequently: true, alpha: false }), sm = document.createElement('canvas'); sm.width = W; sm.height = H; const c = sm.getContext('2d', { willReadFrequently: true }), im = c.createImageData(W, H), D = im.data;
+  const clamp = (x, a, b) => x < a ? a : x > b ? b : x, ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  const base = new Float32Array(3 * N), lamp = new Float32Array(N), POS = new Float32Array(1025), NEG = new Float32Array(1025), TR = new Float32Array(3 * 257); let F = null, turn = null, floor = new Int32Array(0), rim = new Int32Array(0), into = new Int32Array(0), near = new Float32Array(0);
+  for (let i = 0; i <= 1024; i++) { POS[i] = 1 - Math.exp(-i / 512 * 3.1); NEG[i] = 1 - Math.exp(-i / 512 * 3); }
+  for (let i = 0; i <= 256; i++) { const t = i / 256, m = ss(.08, .7, t); for (let q = 0; q < 3; q++) TR[3 * i + q] = 255 * (([.10, .07, .52][q] * (1 - m) + [.05, .62, .50][q] * m) * t * .95 + [.45, .6, .1][q] * t * t * t * .5); }
+  let S = null; function bake() {
+    const up = turn ? [.7071, -.7071] : [-.7071, -.7071], fl = [], rm = [], io = [], nr = [], at = (i, j) => S[clamp(j | 0, 1, H - 2) * W + clamp(i | 0, 1, W - 2)];
+    for (let j = 0, k = 0; j < H; j++) for (let i = 0; i < W; i++, k++) { const s = S[k], p = 4 * k, b = 3 * k; let r = 22, gg = 13, bl = 32;
+      if (s > -20) { const x0 = at(i + 1.5, j) - at(i - 1.5, j), y0 = at(i, j + 1.5) - at(i, j - 1.5), l = Math.max(.001, Math.hypot(x0, y0)), gx = x0 / l, gy = y0 / l, cover = clamp(s + .5, 0, 1), far = ss(-19, -11, s), bev = (gx * up[0] + gy * up[1]) * (ss(-3.4, -.2, s) - 1 + ss(-10.8, -7.6, s)), w = (.82 + .24 * bev) * (.86 + .14 * ss(-11, 0, s)), e = clamp(s + 11.5, 0, 1); r = 22 * (1 - .4 * far); gg = 13 * (1 - .4 * far); bl = 32 * (1 - .4 * far); r += (237 * w - r) * e; gg += (228 * w - gg) * e; bl += (246 * w - bl) * e;
+        if (cover > 0) { const sh = ss(-3, 15, at(i + up[0] * 9, j + up[1] * 9)), m = .45 + .65 * sh, mx = ((i + .5) * .03 + .5) % 1 - .5, my = ((j + .5) * .03 + .5) % 1 - .5, d = ss(2.1, .5, Math.hypot(mx, my) / .03); lamp[k] = .6 + .4 * sh; r += (32.6 * m + 33 * d - r) * cover; gg += (19.9 * m + 25 * d - gg) * cover; bl += (49 * m + 43 * d - bl) * cover; if (s >= .5) fl.push(k); }
+        if (s < .5) { const q = clamp(Math.round(i + gx * (Math.max(0, -s) + 2.2)), 1, W - 2), v = clamp(Math.round(j + gy * (Math.max(0, -s) + 2.2)), 1, H - 2); if (s > -12) { rm.push(k); io.push(v * W + q); nr.push(ss(-11, 0, s) * .95); } } }
+      base[b] = r; base[b + 1] = gg; base[b + 2] = bl; D[p] = r; D[p + 1] = gg; D[p + 2] = bl; D[p + 3] = 255; }
+    floor = Int32Array.from(fl); rim = Int32Array.from(rm); into = Int32Array.from(io); near = Float32Array.from(nr); }
+  return { name: why || 'canvas 2d', field(d) { F = d; }, plan(d) { S = d; turn = null; }, lost: () => false, draw(v) {
+    if (turn !== v.turn) { turn = v.turn; bake(); } const G = v.gain, ux = (turn ? 1 : -1) * G * .95, uy = -G * .95, n = floor.length, Y = 2 * W;
+    for (let z = 0; z < n; z++) { const k = floor[z], q = 2 * k, p = 4 * k, b = 3 * k, a = F[q] * G, t = 3 * ((F[q + 1] * 256) | 0), m = lamp[k]; let r = base[b] + TR[t] * m, g_ = base[b + 1] + TR[t + 1] * m, bl = base[b + 2] + TR[t + 2] * m;
+      if (a > .004 || a < -.004) { let lit = 1 - (F[q + 2] - F[q - 2]) * ux - (F[q + Y] - F[q - Y]) * uy; lit = lit < .25 ? .25 : lit > 1.9 ? 1.9 : lit; if (a > 0) { const w = POS[a >= 2 ? 1024 : (a * 512) | 0] * .97, h = .5 + .5 * lit, x = w > .75 ? (w - .75) * 250 : 0; r += (168 * h - r) * w + x; g_ += (255 * h - g_) * w + x; bl += (96 * h - bl) * w + x * .8; } else { const w = NEG[a <= -2 ? 1024 : (-a * 512) | 0] * .92, h = .55 + .45 * lit; r += (107 * h - r) * w; g_ += (41 * h - g_) * w; bl += (250 * h - bl) * w; } }
+      D[p] = r; D[p + 1] = g_; D[p + 2] = bl; }
+    for (let z = 0; z < rim.length; z++) { const k = rim[z], p = 4 * k, b = 3 * k; let h = Math.abs(F[2 * into[z]]) * G * 1.25; h = (h > 1 ? 1 : h) * near[z]; D[p] = base[b] + (176 - base[b]) * h; D[p + 1] = base[b + 1] + (255 - base[b + 1]) * h; D[p + 2] = base[b + 2] + (100 - base[b + 2]) * h; }
+    c.putImageData(im, 0, 0); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#160d20'; g.fillRect(0, 0, canvas.width, canvas.height); const q = v.dpr;
+    if (v.turn) g.setTransform(0, -v.h * q / W, v.w * q / H, 0, v.x * q, (v.y + v.h) * q); else g.setTransform(v.w * q / W, 0, 0, v.h * q / H, v.x * q, v.y * q); g.drawImage(sm, 0, 0); } };
+}
+
+(() => {
+const E = ClapEngine, { W, H, N, DX, DT } = E, $ = id => document.getElementById(id), Q = new URLSearchParams(location.search);
+const FIXED = Q.has('fixed'), OG = Q.has('og'), STILL = !FIXED && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SLOW = 60, T_END = .3, N_END = Math.round(T_END / DT), T_MARK = .2, N_MARK = Math.round(T_MARK / DT), CLOTH = 6, ES = 16, PER = 1 / 60 / SLOW / DT;
+if (FIXED) document.documentElement.classList.add('fixed'); if (OG) document.documentElement.classList.add('og');
+const stage = $('stage'), room = $('room'), over = $('over'), earC = $('ear'), leftC = $('left'), tag = $('tag');
+const sim = E.make(); let view = null, flat = false, glc = $('gl'), why = '';
+if (!Q.has('flat')) try { view = makeView(glc, E); } catch (e) { view = null; }
+if (view && /SwiftShader|llvmpipe|Software/i.test(view.name) && !Q.has('gl')) { why = 'canvas 2d, for ' + view.name; view = null; }      /* a graphics chip played by the processor is slower than plain pixels */
+if (!view) { flat = true; const c = glc.cloneNode(); glc.replaceWith(c); glc = c; view = makeFlat(glc, E, why); }
+const soft = flat || Q.has('gl'), two = c => c.getContext('2d', { willReadFrequently: soft }), ox = two(over);
+
+/* ---- the plan: distance to the wall for the renderer, outlines for the cloth */
+const plan = new Float32Array(N), field = new Float32Array(2 * N), CL = 20; let loops = [];
+function edt(f, n, d, v, z) { let k = 0; v[0] = 0; z[0] = -1e20; z[1] = 1e20; for (let q = 1; q < n; q++) { let s; do { const r = v[k]; s = (f[q] + q * q - f[r] - r * r) / (2 * q - 2 * r); } while (s <= z[k] && --k > -1); k++; v[k] = q; z[k] = s; z[k + 1] = 1e20; } k = 0; for (let q = 0; q < n; q++) { while (z[k + 1] < q) k++; const r = v[k]; d[q] = (q - r) * (q - r) + f[r]; } }
+const base = new Float32Array(N); let baseRoom = '';
+function dist(x0, y0, x1, y1) {                                                   /* signed distance in cells; built walls are measured only inside the box that changed */
+  if (baseRoom !== sim.room) { baseRoom = sim.room; const f = E.ROOMS[sim.room].sd; for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) base[j * W + i] = Math.max(-CL, Math.min(CL, f((i + .5) * DX, (j + .5) * DX) / DX)); }
+  if (!S.walls) { plan.set(base); return; }
+  const X0 = Math.max(0, x0 - 2 * CL), Y0 = Math.max(0, y0 - 2 * CL), X1 = Math.min(W, x1 + 2 * CL), Y1 = Math.min(H, y1 + 2 * CL), w = X1 - X0, h = Y1 - Y0, m = Math.max(w, h) + 1;
+  const f = new Float64Array(m), d = new Float64Array(m), v = new Int32Array(m), z = new Float64Array(m + 1), out = new Float32Array(w * h);
+  for (const sg of [1, -1]) { const a = new Float64Array(w * h); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) a[j * w + i] = (sim.drawn[(j + Y0) * W + i + X0] === 0) === (sg > 0) ? 1e6 : 0;
+    for (let i = 0; i < w; i++) { for (let j = 0; j < h; j++) f[j] = a[j * w + i]; edt(f, h, d, v, z); for (let j = 0; j < h; j++) a[j * w + i] = d[j]; }
+    for (let j = 0; j < h; j++) { for (let i = 0; i < w; i++) f[i] = a[j * w + i]; edt(f, w, d, v, z); for (let i = 0; i < w; i++) if (d[i] > 0) out[j * w + i] += sg * Math.min(CL, Math.sqrt(d[i]) - .5); } }
+  const G = [.06, .24, .4, .24, .06], t = new Float32Array(w * h), cl = (x, n) => x < 0 ? 0 : x >= n ? n - 1 : x;
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { let s = 0; for (let q = -2; q <= 2; q++) s += G[q + 2] * out[j * w + cl(i + q, w)]; t[j * w + i] = s; } for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { let s = 0; for (let q = -2; q <= 2; q++) s += G[q + 2] * t[cl(j + q, h) * w + i]; out[j * w + i] = s; }
+  const a0 = X0 ? X0 + CL : 0, b0 = Y0 ? Y0 + CL : 0, a1 = X1 < W ? X1 - CL : W, b1 = Y1 < H ? Y1 - CL : H;
+  for (let j = b0; j < b1; j++) for (let i = a0; i < a1; i++) { const k = j * W + i; plan[k] = Math.min(base[k], out[(j - Y0) * w + i - X0]); }
+}
+function outlines() {                                                             /* marching squares on the smoothed distance, joined into loops, metres */
+  const seg = new Map(), pt = new Map(), key = (i, j, e) => (j * W + i) * 2 + e, P = plan;
+  const cross = (i, j, e) => { const k = key(i, j, e); if (!pt.has(k)) { const a = P[j * W + i], b = e ? P[(j + 1) * W + i] : P[j * W + i + 1], t = a / (a - b); pt.set(k, e ? [(i + .5) * DX, (j + .5 + t) * DX] : [(i + .5 + t) * DX, (j + .5) * DX]); } return k; };
+  for (let j = 0; j < H - 1; j++) for (let i = 0; i < W - 1; i++) {
+    const a = P[j * W + i] > 0, b = P[j * W + i + 1] > 0, c = P[(j + 1) * W + i + 1] > 0, d = P[(j + 1) * W + i] > 0, n = a + b + c + d; if (n === 0 || n === 4) continue;
+    const T = () => cross(i, j, 0), B = () => cross(i, j + 1, 0), L = () => cross(i, j, 1), R = () => cross(i + 1, j, 1), add = (p, q) => seg.set(p, q);   /* air on the left as you walk */
+    if (a && !b && !c && !d) add(L(), T()); else if (b && !a && !c && !d) add(T(), R()); else if (c && !a && !b && !d) add(R(), B()); else if (d && !a && !b && !c) add(B(), L());
+    else if (!a && b && c && d) add(T(), L()); else if (a && !b && c && d) add(R(), T()); else if (a && b && !c && d) add(B(), R()); else if (a && b && c && !d) add(L(), B());
+    else if (a && b) add(L(), R()); else if (c && d) add(R(), L()); else if (b && c) add(T(), B()); else if (a && d) add(B(), T()); else if (a && c) { add(L(), T()); add(R(), B()); } else { add(T(), R()); add(B(), L()); }
+  }
+  loops = []; while (seg.size) { const st = seg.keys().next().value; let k = st; const L = []; while (seg.has(k)) { const n = seg.get(k); seg.delete(k); L.push(pt.get(k)); k = n; } if (L.length > 12) loops.push(even(L)); }
+}
+function even(L) {                                                                /* one point every 4 cm, with the inward direction */
+  const n = L.length; let s = 0; const S = [0]; for (let i = 0; i < n; i++) { const a = L[i], b = L[(i + 1) % n]; s += Math.hypot(b[0] - a[0], b[1] - a[1]); S.push(s); }
+  const m = Math.max(12, Math.round(s / .04)), P = []; for (let q = 0, i = 0; q < m; q++) { const t = s * q / m; while (S[i + 1] < t) i++; const a = L[i], b = L[(i + 1) % n], f = (t - S[i]) / Math.max(1e-9, S[i + 1] - S[i]); P.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]); }
+  return P.map((p, i) => { const a = P[(i - 3 + m) % m], b = P[(i + 3) % m], x = b[0] - a[0], y = b[1] - a[1], l = Math.hypot(x, y) || 1; return [p[0], p[1], y / l, -x / l]; }).map(p => { const i = Math.floor((p[0] + p[2] * .12) / DX), j = Math.floor((p[1] + p[3] * .12) / DX); if (sim.cell[j * W + i] !== 0) { p[2] = -p[2]; p[3] = -p[3]; } return p; });
+}
+const clothAt = p => { for (const d of [.03, .05, .08, .11]) { const i = Math.floor((p[0] - p[2] * d) / DX), j = Math.floor((p[1] - p[3] * d) / DX), c = sim.cell[j * W + i]; if (c === 2) return true; if (c === 1) return false; } return false; };
+function rebuilt(box) { sim.rebuild(); dist(...(box || [0, 0, W, H])); outlines(); view.plan(plan); }
+
+/* ---- the forecast: the same clap run to the end in a worker, for the two charts */
+let bare = null, now = null, jobs = 0, wk = null; const EN = Math.floor(N_END / ES) + 1;
+function runner(e, job, post, more) { e.setRoom(job.room); if (job.cells) { e.cell.set(job.cells); e.rebuild(); } e.clap(job.clap[0], job.clap[1]); const k = e.idx(job.ear[0], job.ear[1]); let n = 0, ear = new Float32Array(N_END + 1), en = new Float32Array(EN); ear[0] = e.u[k]; en[0] = 1; const go = () => { const to = Math.min(N_END, n + 400); while (n < to) { e.run(1); n++; ear[n] = e.u[k]; if (n % ES === 0) en[n / ES] = e.energy() / e.e0; } post({ id: job.id, n, ear, en }); if (n < N_END) more(go); }; go(); }
+if (!FIXED && !Q.has('noworker')) try {
+  const src = $('engine').textContent + `;const N_END=${N_END},ES=${ES},EN=${EN};${runner};const e=ClapEngine.make();let cur=0;onmessage=m=>{cur=m.data.id;const id=cur;runner(e,m.data,p=>{if(id===cur)postMessage(p)},g=>setTimeout(()=>{if(id===cur)g()},0))};postMessage({up:1})`;
+  wk = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' }))); wk.onmessage = m => { if (!m.data.up) got(m.data); }; wk.onerror = () => { wk = null; forecast(); };
+} catch (e) { wk = null; }
+let spare = null;
+function forecast() {
+  const id = ++jobs, bareNow = sim.curtain === 0 && !built(); now = { id, n: 0, ear: null, en: null, bare: bareNow, key: key() }; const job = { id, room: sim.room, cells: sim.cell.slice(), clap: S.clap.slice(), ear: S.ear.slice() };
+  if (wk) wk.postMessage(job); else { spare = spare || E.make(); runner(spare, job, got, g => { if (FIXED) g(); else setTimeout(() => { if (id === jobs) g(); }, 0); }); }
+}
+const key = () => sim.room + S.clap + S.ear, built = () => S.walls;
+function got(d) { if (!now || d.id !== now.id) return; now.n = d.n; now.ear = d.ear; now.en = d.en; if (now.bare && d.n >= N_END) bare = { key: now.key, ear: d.ear.slice(), en: d.en.slice() }; charts(); if (d.n >= N_MARK && !now.told) { now.told = true; judged(); } }
+
+/* ---- state */
+const GOAL = {"ellipse": 12, "round": 17, "hall": 43, "church": 30, "fan": 18};                                                              /* best share we found by hanging 6 m of cloth, per room, rounded up */
+const S = { clap: [0, 0], ear: [0, 0], playing: true, building: false, walls: false, seek: -1, hover: null, hung: false }; let gain = 1, peak = 1, frame = 0, acc = 0, flash = 0;
+const LINES = { ellipse: 'One clap, slowed 60 times. Tap the floor to clap somewhere else.', round: 'Clapped beside the wall, the sound runs around the edge of the room.', hall: 'Flat walls pass the clap back and forth between them.', church: 'Twelve pillars, and every one sends back an echo of its own.', fan: 'The curved back wall gathers the clap and sends it towards the stage.' };
+let spoken = ''; function say(t) { if (t === spoken) return; spoken = t; $('say').textContent = t; $('live').textContent = t; }
+function restart(keepTrail) { sim.clear(); sim.clap(S.clap[0], S.clap[1]); if (!keepTrail) for (let k = 1; k < 2 * N; k += 2) field[k] *= .35; peak = 1; gain = .9; acc = 0; S.seek = -1; }
+function clapAt(x, y) { S.clap = [x, y]; restart(); forecast(); if (!S.walls && sim.curtain === 0) say(sim.room !== 'ellipse' || atHome() ? LINES[sim.room] : atHome(1) ? 'It works from this end too: the echoes gather at the other.' : 'From here the echoes fold over each other and never gather at one point.'); if (!S.playing && !STILL) play(true); if (STILL) seek(.05); dirty = true; }
+function enter(k) { sim.setRoom(k); S.walls = false; S.hung = false; const R = E.ROOMS[k]; S.clap = R.clap.slice(); S.ear = R.ear.slice(); rebuilt(); field.fill(0); restart(); bare = null; forecast(); say(LINES[k]); document.querySelectorAll('#rooms button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k)); tools(); if (STILL) seek(k === 'ellipse' ? .0615 : .045); dirty = true; }
+function play(v) { S.playing = v; $('play').textContent = v ? 'Pause' : 'Play'; }
+function tools() { $('build').setAttribute('aria-pressed', S.building); $('strip').disabled = !(S.walls || sim.curtain > 0); room.classList.toggle('build', S.building); }
+function seek(t) { const n = Math.max(0, Math.min(N_END, Math.round(t / DT))); if (n < sim.step) { restart(true); } S.seek = n; dirty = true; }
+const pc = v => v >= .095 ? Math.round(v * 100) + '%' : (v * 100).toFixed(1) + '%';
+const shareAt = (r, n) => { const q = Math.min(EN - 1, n / ES), i = Math.floor(q), f = q - i; return i + 1 < EN ? r.en[i] * (1 - f) + r.en[i + 1] * f : r.en[i]; };
+function judged() {
+  const v = shareAt(now, N_MARK), g = GOAL[sim.room], c = sim.curtain; if (S.walls && c === 0) { say('Your walls are up. ' + pc(v) + ' of the clap is left after a fifth of a second.'); return; }
+  if (c <= 0) return; const L = pc(v) + ' is left after a fifth of a second' + (bare && bare.key === now.key ? ', against ' + pc(shareAt(bare, N_MARK)) + ' with bare walls.' : '.');
+  if (S.walls) { say(L); return; }
+  say(v * 100 <= g + 2 ? L + (sim.room === 'ellipse' ? ' The echoes all end up running end to end, so the ends are the spot.' : ' That is about the best six metres can do.') : L + ' Six metres in the right place can get it to ' + g + '%.');
+}
+
+/* ---- where things are on screen */
+const V = { x: 0, y: 0, w: 1, h: 1, dpr: 1, turn: false, gain: 1, W: 0, H: 0 };
+function layout() {
+  const sw = stage.clientWidth, sh = stage.clientHeight, r = room.getBoundingClientRect(), turn = r.height > r.width * 1.05, a = turn ? H / W : W / H; let w = r.width, h = w / a; if (h > r.height) { h = r.height; w = h * a; }
+  if (OG) { w = 1236; h = w / a; }
+  Object.assign(V, { bloom: soft ? 0 : 1, w, h, turn, x: OG ? sw - w + 22 : r.left + (r.width - w) / 2, y: OG ? sh - h + 14 : r.top + (r.height - h) / 2, dpr: Math.min(soft ? 1 : 2, window.devicePixelRatio || 1), W: sw, H: sh, rx: r.left, ry: r.top });
+  const pw = Math.round(sw * V.dpr), ph = Math.round(sh * V.dpr); if (glc.width !== pw || glc.height !== ph) { glc.width = pw; glc.height = ph; } const od = Math.min(soft ? 1.5 : 2, window.devicePixelRatio || 1); V.od = od; if (over.width !== Math.round(sw * od) || over.height !== Math.round(sh * od)) { over.width = Math.round(sw * od); over.height = Math.round(sh * od); }
+  for (const c of [earC, leftC]) { const b = c.getBoundingClientRect(), x = Math.round(b.width * od), y = Math.round(b.height * od); if (c.width !== x || c.height !== y) { c.width = x; c.height = y; } } charts(); dirty = true;
+}
+const toWorld = (px, py) => { const a = (px - V.x) / V.w, b = (py - V.y) / V.h; return V.turn ? [(1 - b) * W * DX, a * H * DX] : [a * W * DX, b * H * DX]; };
+const toScreen = (x, y) => { const a = x / (W * DX), b = y / (H * DX); return V.turn ? [V.x + b * V.w, V.y + (1 - a) * V.h] : [V.x + a * V.w, V.y + b * V.h]; };
+const px = () => (V.turn ? V.h : V.w) / (W * DX);                                   /* screen pixels in a metre */
+const sdAt = (x, y) => { const i = Math.floor(x / DX), j = Math.floor(y / DX); return i < 0 || j < 0 || i >= W || j >= H ? -CL : plan[j * W + i]; };
+function nearWall(x, y, reach) { let b = reach, hit = null; for (const L of loops) for (const p of L) { const d = Math.hypot(p[0] - x, p[1] - y); if (d < b) { b = d; hit = p; } } return hit; }
+
+/* ---- hands */
+let drag = null, dirty = true, touch = false; const REACH = () => Math.max(.42, Math.min(.95, (touch ? 24 : 15) / px()));
+function what(x, y) { const e = Math.hypot(x - S.ear[0], y - S.ear[1]), s = sdAt(x, y); if (e < Math.max(.55, (touch ? 26 : 18) / px())) return { k: 'ear' }; if (S.building) return s > 0 ? { k: 'build' } : { k: 'none' }; const p = nearWall(x, y, REACH()); if (p) return { k: 'wall', p }; return s > 3 ? { k: 'floor' } : { k: 'none' }; }
+const full = () => sim.curtain >= CLOTH - .05;
+function hang(p, mode) { if (mode === 'curtain') { if (full()) return false; const n = sim.paint(p[0] - p[2] * .045, p[1] - p[3] * .045, .07, 'curtain'); if (n) sim.dress(); return n > 0; } const i = Math.floor(p[0] / DX), j = Math.floor(p[1] / DX); let n = 0; for (let b = -8; b <= 8; b++) for (let a = -8; a <= 8; a++) { const k = (j + b) * W + i + a; if (a * a + b * b < 60 && sim.cell[k] === 2) { sim.cell[k] = 1; n++; } } if (n) sim.dress(); return n > 0; }
+function strokeWall(a, b, mode) { let ch = false; const d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(d / .05)); for (let q = 0; q <= n; q++) { const p = nearWall(a[0] + (b[0] - a[0]) * q / n, a[1] + (b[1] - a[1]) * q / n, REACH() * 1.7); if (p && clothAt(p) !== (mode === 'curtain')) ch = hang(p, mode) || ch; } return ch; }
+function down(e) {
+  if (drag || (e.button !== undefined && e.button > 0)) return; touch = e.pointerType === 'touch'; const [x, y] = toWorld(e.clientX, e.clientY), w = what(x, y); if (w.k === 'none') return; e.preventDefault(); room.focus({ preventScroll: true }); try { room.setPointerCapture(e.pointerId); } catch (_) {}
+  drag = { id: e.pointerId, k: w.k, at: [x, y], from: [e.clientX, e.clientY], moved: false, ch: false };
+  if (w.k === 'wall') { drag.mode = clothAt(w.p) ? 'off' : 'curtain'; if (drag.mode === 'curtain' && full()) { say('All six metres are up. Drag over a curtain to take it down again.'); drag.mode = 'none'; } else drag.ch = strokeWall([x, y], [x, y], drag.mode); }
+  room.classList.add('busy'); dirty = true; hint(e.clientX, e.clientY);
+}
+function move(e) {
+  const [x, y] = toWorld(e.clientX, e.clientY); if (!drag) { if (e.pointerType === 'touch') return; touch = false; const w = what(x, y); S.hover = w.k === 'wall' ? w.p : null; room.className = 'mouse ' + (S.building ? 'build ' : '') + ({ wall: 'wall', ear: 'ear', none: 'no' }[w.k] || ''); hint(e.clientX, e.clientY, w); dirty = true; return; }
+  if (e.pointerId !== drag.id) return; if (Math.hypot(e.clientX - drag.from[0], e.clientY - drag.from[1]) > 5) drag.moved = true;
+  if (drag.k === 'ear') { const s = sdAt(x, y); if (s > 6) { S.ear = [x, y]; if (performance.now() - (drag.t || 0) > 160) { drag.t = performance.now(); forecast(); } } }
+  else if (drag.k === 'wall' && drag.mode !== 'none') { drag.ch = strokeWall(drag.at, [x, y], drag.mode) || drag.ch; if (drag.mode === 'curtain') S.hung = true; }
+  else if (drag.k === 'build' && drag.moved) { const [ax, ay] = drag.at, n = Math.max(1, Math.ceil(Math.hypot(x - ax, y - ay) / .06)); let b = [W, H, 0, 0], ch = 0; for (let q = 0; q <= n; q++) { const X = ax + (x - ax) * q / n, Y = ay + (y - ay) * q / n; if (Math.hypot(X - S.clap[0], Y - S.clap[1]) < .5 || Math.hypot(X - S.ear[0], Y - S.ear[1]) < .5) continue; ch += sim.paint(X, Y, .13, 'wall'); const i = Math.floor(X / DX), j = Math.floor(Y / DX); b = [Math.min(b[0], i - 6), Math.min(b[1], j - 6), Math.max(b[2], i + 6), Math.max(b[3], j + 6)]; } if (ch) { S.walls = true; rebuilt(b); drag.ch = true; } }
+  drag.at = [x, y]; hint(e.clientX, e.clientY); dirty = true;
+}
+function up(e) {
+  if (!drag || (e && e.pointerId !== drag.id)) return; const d = drag; drag = null; room.classList.remove('busy'); if (d.k === 'floor' && !d.moved) { clapAt(d.at[0], d.at[1]); flash = 1; } else if (d.k === 'ear') { forecast(); }
+  else if (d.ch) { if (sim.curtain === 0 && !S.walls) say(LINES[sim.room]); else say('Listening to the room…'); restart(); forecast(); if (STILL) seek(.0615); } tag.classList.remove('on'); tools(); dirty = true;
+}
+function hint(cx, cy, w) {
+  let t = ''; if (drag) { if (drag.k === 'wall') t = drag.mode === 'off' ? sim.curtain.toFixed(1) + ' m up' : (CLOTH - Math.min(CLOTH, sim.curtain)).toFixed(1) + ' m of curtain left'; } else if (w) { if (w.k === 'wall') t = clothAt(w.p) ? 'Drag to take the curtain down' : full() ? 'All six metres are up' : S.hung ? '' : 'Drag along the wall to hang curtain'; else if (w.k === 'ear') t = 'Drag the listener'; else if (w.k === 'build') t = S.walls ? '' : 'Drag to build a wall'; }
+  if (!t) { tag.classList.remove('on'); return; } tag.textContent = t; tag.classList.add('on'); const r = tag.getBoundingClientRect(), bx = V.rx, by = V.ry; let x = cx + 16, y = cy + 18; if (touch) { x = cx - r.width / 2; y = cy - 62; } x = Math.max(8, Math.min(V.W - r.width - 8, x)); y = Math.max(8, Math.min(V.H - r.height - 8, y)); tag.style.transform = `translate(${x - bx}px, ${y - by}px)`;
+}
+room.addEventListener('pointerdown', down); room.addEventListener('pointermove', move); room.addEventListener('pointerup', up); room.addEventListener('pointercancel', e => { if (drag && drag.k === 'floor') drag.moved = true; up(e); });
+room.addEventListener('pointerleave', e => { if (!drag && e.pointerType !== 'touch') { S.hover = null; tag.classList.remove('on'); dirty = true; } });
+room.addEventListener('pointerdown', () => room.classList.add('mouse'), true); addEventListener('keydown', () => room.classList.remove('mouse'), true);
+room.addEventListener('keydown', e => {
+  const st = e.shiftKey ? 1 : .25, a = { ArrowLeft: [-st, 0], ArrowRight: [st, 0], ArrowUp: [0, -st], ArrowDown: [0, st] }[e.key];
+  if (a) { e.preventDefault(); const c = S.cur || S.clap, d = V.turn ? [-a[1], a[0]] : a, x = c[0] + d[0], y = c[1] + d[1]; if (sdAt(x, y) > 6) S.cur = [x, y]; dirty = true; }
+  else if (e.key === 'Enter') { e.preventDefault(); const c = S.cur || S.clap; clapAt(c[0], c[1]); S.cur = null; }
+  else if (e.key === 'h' || e.key === 'H') { const c = S.cur || S.clap, p = nearWall(c[0], c[1], 30); if (p) { const on = clothAt(p); let ch = false; for (const L of loops) for (const q of L) if (Math.hypot(q[0] - p[0], q[1] - p[1]) < .5 && clothAt(q) === on) ch = hang(q, on ? 'off' : 'curtain') || ch; if (ch) { say('Listening to the room…'); restart(); forecast(); tools(); } else say('All six metres are up. Press H beside a curtain to take it down.'); dirty = true; } }
+});
+
+/* ---- buttons */
+const ICON = { ellipse: ['M23 1C36 1 45 7 45 14S36 27 23 27 1 21 1 14 10 1 23 1Z', ''], round: ['M23 1A13 13 0 1 1 22.9 1Z', ''], hall: ['M2 3H44V25H2Z', ''], church: ['M2 6H26V2H33V6H37A8 8 0 0 1 37 22H33V26H26V22H2Z', [8, 13, 18].flatMap(x => [11, 17].map(y => `<circle cx="${x}" cy="${y}" r="1.5"/>`)).join('')], fan: ['M3 10L32 2Q46 14 32 26L3 18Z', ''] };
+$('rooms').innerHTML = Object.keys(E.ROOMS).map(k => `<button type="button" data-k="${k}" aria-pressed="false" title="${E.ROOMS[k].name}" aria-label="${E.ROOMS[k].name}"><svg viewBox="0 0 46 28" aria-hidden="true"><path d="${ICON[k][0]}"/>${ICON[k][1]}</svg></button>`).join('');
+$('rooms').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { S.building = false; enter(b.dataset.k); if (!S.playing && !STILL) play(true); } });
+$('play').addEventListener('click', () => { if (STILL && !S.playing) { restart(); } play(!S.playing); });
+$('build').addEventListener('click', () => { S.building = !S.building; tools(); if (S.building) say('Drag across the floor to build a wall, then let go to hear it.'); else say(LINES[sim.room]); });
+$('strip').addEventListener('click', () => { const c = S.clap.slice(), e = S.ear.slice(), k = sim.room; sim.setRoom(k); S.walls = false; S.clap = c; S.ear = e; rebuilt(); restart(); forecast(); say(LINES[k]); tools(); dirty = true; });
+let from = null; function sheet(v) { $('what').classList.toggle('open', v); $('ask').setAttribute('aria-expanded', v); if (v) { from = document.activeElement; $('shut').focus({ preventScroll: true }); } else if (from) from.focus({ preventScroll: true }); }
+$('ask').addEventListener('click', () => sheet(!$('what').classList.contains('open'))); $('shut').addEventListener('click', () => sheet(false)); addEventListener('keydown', e => { if (e.key === 'Escape' && $('what').classList.contains('open')) sheet(false); });
+let scrub = null; const earT = e => { const b = earC.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - b.left) / b.width)) * T_END; };
+earC.addEventListener('pointerdown', e => { scrub = { was: S.playing }; play(false); seek(earT(e)); try { earC.setPointerCapture(e.pointerId); } catch (_) {} }); earC.addEventListener('pointermove', e => { if (scrub) seek(earT(e)); });
+for (const t of ['pointerup', 'pointercancel']) earC.addEventListener(t, () => { if (scrub) { const w = scrub.was; scrub = null; if (w) S.resume = true; } });
+earC.addEventListener('keydown', e => { const d = { ArrowRight: .005, ArrowLeft: -.005, PageUp: .05, PageDown: -.05 }[e.key]; if (d) { e.preventDefault(); play(false); seek((S.seek >= 0 ? S.seek : sim.step) * DT + d); } });
+
+/* ---- the two charts */
+const loud = e => { if (loud.e !== e || !loud.v || loud.n !== now.n) { let m = .02; for (let i = 0; i < e.length; i++) { const a = Math.abs(e[i]); if (a > m) m = a; } loud.e = e; loud.v = m; loud.n = now.n; } return loud.v; };
+function charts() {
+  const od = V.od || 1, n = sim.step, X = T_END; let c = two(earC), w = earC.width / od, h = earC.height / od; if (!w) return; c.setTransform(od, 0, 0, od, 0, 0); c.clearRect(0, 0, w, h);
+  const base = h * .5, A = h * .47, ref = bare && bare.key === (now && now.key) ? bare.ear : now && now.ear, top = ref ? loud(ref) : 1, sc = v => Math.sign(v) * A * Math.min(1, Math.pow(Math.abs(v) / top, .62)), col = Math.floor(w);
+  c.fillStyle = 'rgba(171,152,192,.4)'; c.fillRect(0, base - .5, w, 1);
+  const wave = (r, fp, fn, lim) => { for (const s of [1, -1]) { c.beginPath(); c.moveTo(0, base); for (let i = 0; i <= col; i++) { const a = Math.floor(i / col * N_END), b = Math.min(N_END, Math.floor((i + 1) / col * N_END)); let m = 0; for (let k = a; k <= b && k <= lim; k++) { const v = r.ear[k] * s; if (v > m) m = v; } c.lineTo(i, base - s * sc(m) * s * s); } c.lineTo(w, base); c.closePath(); c.fillStyle = s > 0 ? fp : fn; c.fill(); } };
+  if (now && now.ear) { wave(now, 'rgba(168,255,96,.42)', 'rgba(164,121,255,.5)', now.n); c.save(); c.beginPath(); c.rect(0, 0, Math.min(1, n / N_END) * w, h); c.clip(); wave(now, '#a8ff60', '#a479ff', now.n); c.restore(); }
+  const xh = Math.min(1, n / N_END) * w; c.fillStyle = '#f1e9f8'; c.fillRect(Math.min(w - 1.5, xh - .75), 0, 1.5, h);
+  $('clock').textContent = Math.min(T_END, n * DT).toFixed(3) + ' s'; earC.setAttribute('aria-valuenow', Math.round(Math.min(T_END, n * DT) * 1000));
+  c = two(leftC); w = leftC.width / od; h = leftC.height / od; c.setTransform(od, 0, 0, od, 0, 0); c.clearRect(0, 0, w, h); if (!w) return; const Y = v => h - 1 - v * (h - 3), px_ = i => i * ES / N_END * w, showBare = bare && now && !now.bare && bare.key === now.key;
+  if (now && now.en) { const m = Math.floor(now.n / ES); c.beginPath(); c.moveTo(0, h); for (let i = 0; i <= m; i++) c.lineTo(px_(i), Y(now.en[i])); c.lineTo(px_(m), h); c.closePath(); c.fillStyle = 'rgba(168,255,96,.42)'; c.fill(); c.save(); c.clip(); c.fillStyle = '#a8ff60'; c.fillRect(0, 0, xhl(w, n), h); c.restore(); }
+  if (showBare) { c.beginPath(); for (let i = 0; i < EN; i++) c[i ? 'lineTo' : 'moveTo'](px_(i), Y(bare.en[i])); c.strokeStyle = '#f1e9f8'; c.lineWidth = 1.5; c.setLineDash([2, 4]); c.stroke(); c.setLineDash([]); }
+  c.fillStyle = 'rgba(171,152,192,.4)'; c.fillRect(0, h - 1, w, 1);
+  if (now && now.en && now.n >= N_END) { const v = shareAt(now, N_MARK), x = T_MARK / X * w, y = Y(v), big = h > 60 ? 24 : 18; c.fillStyle = '#f1e9f8'; c.beginPath(); c.arc(x, y, 4, 0, 7); c.fill(); c.font = `800 ${big}px Anybody, 'Arial Black', sans-serif`; c.textAlign = 'left'; const up_ = v < .62, ty = up_ ? Math.max(big, y - 9) : y + big + 4, tx = Math.min(x + 3, w - c.measureText(pc(v)).width - 3); c.lineWidth = 5; c.strokeStyle = '#160d20'; c.lineJoin = 'round'; if (up_ && showBare) { c.strokeText(pc(v), tx, ty); } c.fillStyle = up_ ? '#f1e9f8' : '#160d20'; c.fillText(pc(v), tx, ty); leftC.setAttribute('aria-label', pc(v) + ' of the clap is left after 200 thousandths of a second'); }
+}
+const xhl = (w, n) => Math.min(1, n / N_END) * w;
+
+/* ---- cloth, listener, hands: drawn over the picture */
+function overlay() {
+  const c = ox, d = V.od, k = px(); c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, V.W, V.H); c.lineJoin = c.lineCap = 'round';
+  for (const L of loops) { const m = L.length, on = L.map(clothAt); if (!on.some(Boolean)) continue; let s0 = on.indexOf(false); if (s0 < 0) s0 = 0; let run = [];
+    const flush = () => { if (run.length > 3) { const n = run.length, folds = Math.max(2, Math.round(n * .04 / .34)); const at = (i, off) => { const p = run[i]; return toScreen(p[0] + p[2] * off, p[1] + p[3] * off); }; c.beginPath(); for (let i = 0; i < n; i++) { const q = at(i, .14 + .11 * Math.sin(i / (n - 1) * folds * 2 * Math.PI)); c[i ? 'lineTo' : 'moveTo'](q[0], q[1]); } c.strokeStyle = 'rgba(10,4,18,.5)'; c.lineWidth = Math.max(3.6, .25 * k); c.stroke(); c.strokeStyle = '#a479ff'; c.lineWidth = Math.max(2.4, .14 * k); c.stroke(); c.strokeStyle = 'rgba(232,216,255,.75)'; c.lineWidth = Math.max(.8, .035 * k); c.stroke(); } run = []; };
+    for (let q = 0; q <= m; q++) { const i = (s0 + q) % m; if (on[i] && q < m) run.push(L[i]); else { flush(); } } }
+  if (S.hover && !drag) { const p = toScreen(S.hover[0], S.hover[1]); c.beginPath(); c.arc(p[0], p[1], 9, 0, 7); c.strokeStyle = '#a479ff'; c.lineWidth = 3; c.stroke(); }
+  /* the clap: two hands from above */
+  const [hx, hy] = toScreen(S.clap[0], S.clap[1]), t = sim.step * DT, open_ = Math.min(1, t / .012), r = Math.max(9, .3 * k), gap = r * (.42 + .75 * open_);
+  for (const s of [-1, 1]) { c.save(); c.translate(hx + s * gap, hy); c.rotate(s * .3); c.beginPath(); c.ellipse(0, 0, r * .42, r * 1.05, 0, 0, 7); c.fillStyle = '#f1e9f8'; c.fill(); c.strokeStyle = 'rgba(22,13,32,.75)'; c.lineWidth = 1.5; c.stroke(); c.restore(); }
+  if (S.cur) { const p = toScreen(S.cur[0], S.cur[1]); c.beginPath(); c.arc(p[0], p[1], r * 1.3, 0, 7); c.strokeStyle = '#f1e9f8'; c.lineWidth = 2; c.setLineDash([3, 5]); c.stroke(); c.setLineDash([]); }
+  /* the listener: shoulders, head, ears; lights up with what arrives */
+  const [ex, ey] = toScreen(S.ear[0], S.ear[1]), v = Math.min(1, Math.abs(sim.u[sim.idx(S.ear[0], S.ear[1])]) * 4), R = Math.max(9, .33 * k), face = Math.atan2(hy - ey, hx - ex); c.save(); c.translate(ex, ey); c.rotate(face);
+  if (v > .3) { const g = c.createRadialGradient(0, 0, R * .6, 0, 0, R * 7 * v); g.addColorStop(0, `rgba(216,255,150,${.95 * v})`); g.addColorStop(.35, `rgba(168,255,96,${.5 * v})`); g.addColorStop(1, 'rgba(168,255,96,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, R * 7 * v, 0, 7); c.fill(); }
+  if (v > .08) { c.beginPath(); c.arc(0, 0, R * (1.5 + 2.2 * v), 0, 7); c.strokeStyle = `rgba(241,233,248,${.75 * v})`; c.lineWidth = 1.5 + 3 * v; c.stroke(); }
+  c.fillStyle = '#f1e9f8'; c.strokeStyle = '#160d20'; c.lineWidth = Math.max(1.5, R * .14); c.beginPath(); c.ellipse(-R * .25, 0, R * .55, R * 1.5, 0, 0, 7); c.fillStyle = '#a479ff'; c.fill(); c.stroke();
+  c.fillStyle = '#f1e9f8'; for (const s of [-1, 1]) { c.beginPath(); c.arc(0, s * R * .82, R * .26, 0, 7); c.fill(); c.stroke(); } c.beginPath(); c.arc(0, 0, R * .8, 0, 7); c.fill(); c.stroke(); c.beginPath(); c.moveTo(R * .7, -R * .2); c.lineTo(R * 1.05, 0); c.lineTo(R * .7, R * .2); c.fillStyle = '#f1e9f8'; c.fill(); c.restore();
+}
+
+/* ---- time */
+function trail(dec) { const u = sim.u, sp = sim.spans; let m = 0; const g = gain; for (let s = 0; s < sp.length; s += 2) for (let k = sp[s], e = sp[s + 1]; k < e; k++) { const a = u[k], b = a < 0 ? -a : a, q = 2 * k; field[q] = a; if (b > m) m = b; let t = field[q + 1] * dec; const w = b * g; if (w > t) t = w > 1 ? 1 : w; field[q + 1] = t; } return m; }
+function wipe() { const c = sim.cell; for (let k = 0; k < N; k++) if (c[k] !== 0) { field[2 * k] = 0; field[2 * k + 1] = 0; } }
+function gains() { let m = 0; const u = sim.u, sp = sim.spans; for (let s = 0; s < sp.length; s += 2) for (let k = sp[s], e = sp[s + 1]; k < e; k += 3) { const a = u[k]; if (a > m) m = a; else if (-a > m) m = -a; } peak += (m - peak) * (m > peak ? .022 : .12); gain = Math.min(9, .95 / Math.pow(Math.max(peak, .004), .82)); }
+let g3 = 0; const gains3 = () => { if (++g3 % 2 === 0) gains(); }; let lastT = 0, ended = 0;
+function tick(dt) {
+  if (S.seek >= 0) { const left = S.seek - sim.step, q = Math.min(left, soft ? 60 : 130); if (q > 0) { let r = q; while (r > 0) { const s = Math.min(r, 3); sim.run(s); r -= s; gains3(); trail(.9866); } } if (sim.step >= S.seek) { S.seek = -1; if (S.resume) { S.resume = false; play(true); } } dirty = true; }
+  else if (S.playing && !drag) {
+    if (sim.step >= N_END) { ended += dt; if (ended > .7) { ended = 0; restart(); } return; } ended = 0;
+    acc += Math.min(dt, .034) / SLOW / DT; const n = Math.min(N_END - sim.step, Math.floor(acc)); acc -= n; if (n > 0) { let r = n; while (r > 0) { const q = Math.min(2, r); sim.run(q); r -= q; if (r === 0) gains(); trail(q === 2 ? .991 : .9955); } dirty = true; }
+  } else if (dirty) { trail(1); }
+}
+const atHome = far => { const R = E.ROOMS.ellipse, p = far ? R.ear : R.clap; return Math.hypot(S.clap[0] - p[0], S.clap[1] - p[1]) < .35; };
+function focusLine() { if (sim.room === 'ellipse' && !S.walls && sim.curtain === 0) { const t = sim.step * DT, R = E.ROOMS.ellipse, home = atHome() && Math.hypot(S.ear[0] - R.ear[0], S.ear[1] - R.ear[1]) < .45; if (home && t > .0585) say('Every route by way of an oval wall is the same length, so the first echoes all reach the listener at once.'); else if (home && t < .03 && !S.building) say(LINES.ellipse); } }
+function draw() { if (V.W !== stage.clientWidth || V.H !== stage.clientHeight) layout(); wipe(); view.field(field); V.gain = gain; view.draw(V); overlay(); charts(); if (S.playing) focusLine(); dirty = false; }
+let first = 0; function loop(t) { requestAnimationFrame(loop); const dt = Math.min(.1, (t - (lastT || t)) / 1000); lastT = t; tick(dt); if (dirty && !document.hidden) draw(); }
+
+/* ---- begin */
+function start() {
+  layout(); play(!STILL); enter('ellipse');
+  if (FIXED) { S.playing = true; const go = Math.round((OG ? .0385 : .0405) / DT); while (sim.step < go) { sim.run(Math.min(2, go - sim.step)); gains3(); trail(.991); } draw(); window.__frame = 0; window.step = n => { for (let i = 0; i < (n || 1); i++) { tick(1 / 60); window.__frame++; } draw(); window.__state = window.slowclap.state(); return window.__frame; }; window.__state = window.slowclap.state(); }
+  else { draw(); requestAnimationFrame(loop); }
+  new ResizeObserver(() => { layout(); if (FIXED) draw(); }).observe(stage); new ResizeObserver(() => { layout(); if (FIXED) draw(); }).observe(room);
+  if (document.fonts && document.fonts.load) Promise.all([document.fonts.load("900 40px 'Anybody'"), document.fonts.load("500 16px 'Radio Canada Big'")]).then(() => { layout(); if (FIXED) draw(); }).catch(() => {});
+  glc.addEventListener('webglcontextlost', e => { e.preventDefault(); const c = glc.cloneNode(); glc.replaceWith(c); location.reload(); });
+  ready = true;
+}
+let ready = false;
+window.slowclap = { state: () => ready || FIXED && sim ? { ready, room: sim.room, step: sim.step, t: sim.step * DT, share: sim.e0 ? sim.energy() / sim.e0 : 0, curtain: sim.curtain, clap: S.clap.slice(), ear: S.ear.slice(), playing: S.playing, building: S.building, walls: S.walls, seek: S.seek, renderer: view.name, flat, worker: !!wk, forecast: now ? { n: now.n, end: N_END, mark: now.n >= N_MARK ? shareAt(now, N_MARK) : null } : null, bare: bare ? shareAt(bare, N_MARK) : null, say: spoken, gain, turn: V.turn } : { ready: false },
+  toScreen, toWorld, wallNear: (x, y) => nearWall(x, y, 30), cells: () => { const o = []; let c = sim.cell[0], n = 0; for (let k = 0; k < N; k++) { if (sim.cell[k] === c) n++; else { o.push([c, n]); c = sim.cell[k]; n = 1; } } o.push([c, n]); return o; },
+  field: () => Array.from(sim.u), chart: () => now && now.ear ? { ear: Array.from(now.ear), en: Array.from(now.en), n: now.n } : null, loops: () => loops.map(L => L.length), what: (x, y) => what(...toWorld(x, y)).k, seek };
+start();
+})();
+</script>
+</body>
+</html>
