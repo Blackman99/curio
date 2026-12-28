@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Islands Adrift · Curio No. 091</title>
+<meta name="description" content="Fifty small islands of birds and one big one, each floating wherever its colour genes are. No colour is better, yet the small ones run aground. Tie them together, send a storm, turn the wind.">
+<meta property="og:title" content="Islands Adrift · Curio No. 091">
+<meta property="og:description" content="Genetic drift, taken literally: fifty small islands of paper birds float between a yellow shore and a pink one, steered by nothing but luck.">
+<meta property="og:image" content="https://blackman99.github.io/curio/mendel-garden/og.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Islands Adrift · Curio No. 091">
+<meta name="twitter:description" content="Genetic drift, taken literally: fifty small islands of paper birds float between a yellow shore and a pink one, steered by nothing but luck.">
+<meta name="twitter:image" content="https://blackman99.github.io/curio/mendel-garden/og.png">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Grandstander:wght@500;600;700&family=Rammetto+One&display=swap" rel="stylesheet">
+<style>
+:root { --ink: #143c46; --sky: #fff0d2; --card: #fffaf0; --yel: #ffc833; --pnk: #ff6c9c; --deep: #0f5a65; --disp: 'Rammetto One', 'Arial Rounded MT Bold', 'Arial Black', sans-serif; --ui: 'Grandstander', 'Trebuchet MS', 'Comic Sans MS', sans-serif; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; }
+body { background: var(--sky); color: var(--ink); font: 500 17px/1.42 var(--ui); -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; padding: 0; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: 6px; }
+#sea { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: default; }
+#sea canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#sea:focus-visible { outline-offset: -5px; }
+#sea.island { cursor: pointer; } #sea.tying { cursor: crosshair; }
+#top { position: fixed; inset: 0 0 auto; padding: 14px 34px 0; pointer-events: none; }
+#top a, #top button, #sock { pointer-events: auto; }
+.bar { display: flex; justify-content: space-between; align-items: center; gap: 18px; font-size: 15px; }
+.bar > * { white-space: nowrap; } .bar a { text-decoration: none; } .bar a:hover, .bar button:hover { text-decoration: underline; text-underline-offset: 4px; }
+.head { display: grid; grid-template-columns: auto minmax(0, 1fr) 270px; align-items: center; gap: 8px 30px; margin-top: 4px; }
+h1 { margin: 0; font: 400 clamp(34px, 3.9vw, 60px)/1.14 var(--disp); letter-spacing: -.01em; white-space: nowrap; }
+h1 i { font-style: normal; display: inline-block; }
+#say { margin: 0; max-width: 31em; font-size: 18px; min-height: 4.26em; display: flex; align-items: center; text-wrap: pretty; }
+#live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#tools { display: flex; justify-content: flex-end; gap: 20px; height: 112px; padding-right: 12px; }
+#sock, #cloud { position: relative; width: 128px; height: 112px; touch-action: none; }
+#sock { cursor: ew-resize; } #cloud { cursor: grab; z-index: 6; } #cloud.held { cursor: grabbing; }
+#sock svg, #cloud svg { position: absolute; left: 0; top: 0; width: 128px; height: 88px; overflow: visible; }
+#sock span, #cloud span { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; font-size: 14px; line-height: 1.25; white-space: nowrap; }
+#cloud.held span { visibility: hidden; } .pole { stroke: var(--ink); } .knob { fill: var(--ink); }
+.count { position: fixed; text-align: center; pointer-events: none; line-height: 1.12; font-size: 15px; }
+.count b { display: block; font: 400 46px/1 var(--disp); }
+#tray { position: fixed; inset: auto 0 0; padding: 10px 34px 16px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px 26px; color: var(--sky); pointer-events: none; }
+#tray button { pointer-events: auto; background: var(--card); color: var(--ink); font-weight: 600; font-size: 16px; padding: 8px 15px 6px; border-radius: 5px 8px 6px 9px; box-shadow: 0 2px 5px rgba(4, 30, 38, .45); white-space: nowrap; }
+#tray button:hover { background: #fff; } #tray button:active { transform: translateY(1px); } #tray button:disabled { opacity: .5; cursor: default; }
+#tray button.go { background: var(--pnk); } #tray button.go:hover { background: #ff83ac; }
+#tray :focus-visible { outline-color: var(--sky); }
+#gen { margin: 0; font: 400 19px/1.1 var(--disp); white-space: nowrap; min-width: 10.3em; } #hint { margin: 0; font-size: 15.5px; line-height: 1.3; text-wrap: pretty; }
+.btns { display: flex; gap: 9px; flex-wrap: wrap; justify-content: flex-end; }
+.call { animation: call 1.5s ease-in-out infinite; } @keyframes call { 50% { transform: rotate(-1.4deg) scale(1.05); } }
+.sheet { position: fixed; background: var(--card); color: var(--ink); box-shadow: 0 12px 44px rgba(4, 34, 44, .5), 0 2px 6px rgba(4, 34, 44, .3); border-radius: 7px 11px 8px 12px; visibility: hidden; opacity: 0; transform: translateY(14px) rotate(-.5deg); transition: opacity .18s, transform .22s, visibility 0s .22s; z-index: 8; }
+.sheet.open { visibility: visible; opacity: 1; transform: rotate(-.5deg); transition: opacity .18s, transform .22s; }
+#nest { left: 50%; bottom: 84px; width: min(660px, calc(100vw - 24px)); margin-left: calc(min(660px, 100vw - 24px) / -2); padding: 16px 22px 16px; }
+#nest h2 { margin: 0 70px 6px 0; font: 400 21px/1.2 var(--disp); } #nest canvas { display: block; width: 100%; height: 178px; } #nest p { margin: 8px 0 12px; min-height: 2.84em; font-size: 16.5px; }
+.sheet .btn { background: var(--deep); color: var(--sky); font-weight: 600; padding: 9px 16px 7px; border-radius: 5px 8px 6px 9px; } .sheet .btn:hover { background: #0b4753; }
+.shut { position: absolute; right: 18px; top: 14px; text-decoration: underline; text-underline-offset: 4px; }
+#what { inset: 24px 24px 24px auto; width: min(620px, calc(100vw - 28px)); overflow: auto; padding: 26px 34px 34px; font-size: 17px; line-height: 1.5; transform: translateX(20px); } #what.open { transform: none; }
+#what h2 { margin: 0 70px 12px 0; font: 400 27px/1.15 var(--disp); } #what h3 { margin: 24px 0 5px; font: 400 17.5px/1.25 var(--disp); } #what p { margin: 0 0 11px; } #what li { margin: 0 0 7px; } #what ul { padding-left: 20px; margin: 0; }
+#what table { border-collapse: collapse; width: 100%; margin: 4px 0 12px; font-size: 16px; } #what td, #what th { text-align: right; padding: 5px 0 4px 12px; border-top: 1.5px solid rgba(20, 60, 70, .22); font-weight: 500; vertical-align: top; } #what th:first-child, #what td:first-child { text-align: left; padding-left: 0; } #what thead th { border: 0; font-weight: 600; } #what th, #what td + td { white-space: nowrap; }
+@media (max-width: 1180px) { .head { grid-template-columns: minmax(0, 1fr) 262px; } #say { grid-column: 1; min-height: 2.84em; font-size: 16.5px; max-width: 46em; } #tools { grid-column: 2; grid-row: 1 / span 2; } #hint { display: none; } #tray { grid-template-columns: auto 1fr; } }
+@media (max-width: 940px) and (min-width: 701px) { #say { min-height: 4.26em; } }
+@media (max-height: 760px) and (min-width: 701px) { h1 { font-size: clamp(32px, 3.5vw, 46px); } #say { font-size: 16.5px; } #top { padding-top: 10px; } .head { margin-top: 0; } #tools { height: 98px; } #sock, #cloud { height: 98px; width: 116px; } #sock svg, #cloud svg { width: 116px; height: 78px; } .count b { font-size: 38px; } .count { font-size: 14px; } #tray { padding: 7px 34px 11px; } }
+@media (max-width: 700px) {
+  #top { padding: 10px 14px 0; } .bar { font-size: 14px; gap: 10px; } .head { display: block; margin-top: 4px; } h1 { font-size: clamp(28px, 8.9vw, 38px); } #say { font-size: 15.5px; line-height: 1.32; min-height: 5.28em; align-items: flex-start; margin-top: 2px; }
+  #tools { position: fixed; left: 14px; right: 14px; bottom: 100px; height: 74px; justify-content: space-between; padding: 0; z-index: 5; } #sock, #cloud { width: 104px; height: 74px; } #sock svg, #cloud svg { height: 58px; width: 88px; left: 8px; } #sock span, #cloud span { font-size: 13px; color: var(--sky); } .pole { stroke: var(--sky); } .knob { fill: var(--sky); } #thread { display: none; }
+  #tray { padding: 0 12px 12px; display: block; } #tray .btns { justify-content: space-between; gap: 7px; } #tray button { padding: 9px 9px 7px; font-size: 14.5px; flex: 1 1 auto; } #gen { font-size: 15px; line-height: 1.25; position: fixed; left: 50%; width: 104px; margin-left: -52px; bottom: 122px; text-align: center; min-width: 0; white-space: normal; } #tray #tie { flex-basis: 54%; } #tray #tie.go { flex-basis: 100%; }
+  .count { font-size: 11px; line-height: 1.05; } .count b { font-size: 25px; }
+  #nest { bottom: 10px; padding: 14px 14px 14px; } #nest h2 { font-size: 17px; } #nest canvas { height: 170px; } #nest p { font-size: 15.5px; min-height: 4.2em; }
+  #what { inset: 10px 10px 10px 10px; width: auto; padding: 20px 18px 26px; font-size: 16px; } #what h2 { font-size: 23px; }
+}
+@media (max-width: 384px) { .bar .no i { display: none; } }
+@media (max-width: 350px) { #gen { font-size: 13px; width: 90px; margin-left: -45px; } #tray button { font-size: 13.5px; padding: 8px 6px 6px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+.fixed *, .fixed { transition: none !important; animation: none !important; } .og .bar, .og #tray, .og #tools, .og #say { visibility: hidden; } .og #top { padding-top: 0; } .og .head { margin-top: -4px; } .og h1 { font-size: 82px; }
+</style>
+</head>
+<body>
+<div id="sea" tabindex="0" role="application" aria-label="A paper sea with one big island and fifty small ones. An island floats toward the yellow shore on the left or the pink shore on the right according to its birds' genes. Arrow keys choose an island, Enter shows its last hatch, T ties it to the big island, S sends a storm."></div>
+<header id="top">
+  <div class="bar"><a href="../">← Curio</a><span class="no">Curio · No. 091<i> · Genetic drift</i></span><button id="ask" type="button">What is this?</button></div>
+  <div class="head"><h1 aria-label="Islands Adrift">Islands Adrift</h1><p id="say"></p>
+    <div id="tools">
+      <button id="cloud" type="button" aria-label="Storm. Drag onto an island, or press to send it to the big one"><svg viewBox="0 0 128 88" aria-hidden="true"><path d="M64 -40V26" stroke="#143c46" stroke-width="1.4" id="thread"/><path d="M22 70C6 70 4 50 20 47C18 28 42 20 51 33C60 14 92 18 91 40C110 34 122 52 110 64C106 70 100 70 94 70Z" fill="#5b5480"/><path d="M26 70C16 69 16 57 28 57C31 47 48 46 54 55C64 45 82 50 82 60C92 58 98 66 92 70Z" fill="#7b73a3"/><g stroke="#5b5480" stroke-width="3.4" stroke-linecap="round"><path d="M36 76l-3 9M54 76l-3 9M72 76l-3 9M90 76l-3 9"/></g></svg><span>Storm: drag me</span></button>
+      <div id="sock" role="slider" tabindex="0" aria-label="Wind: which colour gets a small advantage" aria-valuemin="-5" aria-valuemax="5" aria-valuenow="0" aria-valuetext="No wind"><svg viewBox="0 0 128 88" aria-hidden="true"><path class="pole" d="M64 88V12" stroke-width="4" stroke-linecap="round"/><g id="cone"></g><circle class="knob" cx="64" cy="11" r="5"/></svg><span id="windy">No wind</span></div>
+    </div>
+  </div>
+</header>
+<div class="count" id="cy"><b>0</b>only yellow</div>
+<div class="count" id="cp"><b>0</b>only pink</div>
+<footer id="tray"><p id="gen">Generation 0</p><p id="hint">Drag from island to island to tie them. Swipe across a string to cut it. Tap an island to see its last hatch.</p>
+  <div class="btns"><button id="tie" type="button">Tie all to the big island</button><button id="cut" type="button">Cut the strings</button><button id="play" type="button">Pause</button><button id="fast" type="button" aria-pressed="false">Faster</button><button id="again" type="button">Start again</button></div></footer>
+<div id="live" aria-live="polite"></div>
+<section class="sheet" id="nest" role="dialog" aria-labelledby="nh"><h2 id="nh"></h2><canvas id="hatch" aria-hidden="true"></canvas><p id="luck"></p><button class="btn" id="next" type="button">Next generation</button><button class="shut" id="close" type="button">Close</button></section>
+<section class="sheet" id="what" role="dialog" aria-label="What is this?"><button class="shut" id="shut" type="button">Close</button>
+<h2>Luck at the helm</h2>
+<p>Every bird here carries two colour genes. Its body shows one and its wing shows the other. A chick gets two genes drawn at random from its parents, and nothing in the draw favours yellow or pink.</p>
+<p>An island floats at its share of pink genes. If a third of the genes are pink, a third of the open water lies to its left. (At generation 0 all fifty share one spot, so they are fanned out until the first hatch.)</p>
+<p>A random draw is never quite even, so the share wobbles, and each generation starts from wherever the last one stopped. From half and half, the usual wobble is 8 points with 20 birds and 1 with 1,000. When it touches an end, one colour is gone and there is nothing left to draw but the other. Biologists call this genetic drift.</p>
+<table><thead><tr><th></th><th>20 birds</th><th>1,000 birds</th></tr></thead><tbody>
+<tr><td>Generations until one colour is left, on average</td><td>54</td><td>2,770</td></tr>
+<tr><td>Aground by generation 100</td><td>89%</td><td>almost none</td></tr>
+<tr><td>Ends up all pink</td><td>50%</td><td>50%</td></tr>
+<tr><td>Loses pink although pink is 2% better off</td><td>31%</td><td>almost never</td></tr></tbody></table>
+<h3>What your hands can do</h3>
+<ul>
+<li><b>Tie a string.</b> The two islands swap one bird a generation, picked at random. A small island tied to a big one that stays near half and half is aground less than 1% of the time. Alone, it ends up there for good. One visitor does nearly as much for a flock of 200 as for a flock of 20. The idea goes back to Sewall Wright, and conservationists call it one migrant per generation. Mills and Allendorf (1996) treat one as the minimum and suggest up to ten for real populations.</li>
+<li><b>Send a storm.</b> One bird in a hundred lives, never fewer than two, and the flock then doubles each generation until the island is full. For the big island, one storm shakes the genes as much as 201 quiet generations.</li>
+<li><b>Turn the windsock.</b> Each gene of the favoured colour gets a 1 to 5% better chance of being drawn. The big island follows the wind. The small ones feel it too, and at 2% they still lose the better colour 31 times in 100.</li>
+<li><b>Tap an island.</b> You see its last hatch, with a thread from every chick to the birds that gave it its two genes. Faded parents raised no chick.</li>
+</ul>
+<h3>The flies that did this first</h3>
+<p>In 1956 Peter Buri published an experiment with 107 bottles of fruit flies. Every generation each bottle was started again from 16 flies, eight of each sex, and an eye-colour gene began at one half in all of them. After 19 generations the gene had vanished from 30 bottles and taken over 28.</p>
+<p>With 16 flies, the rule on this page expects about 25 bottles to finish by then, and he had 58. Real parents do not all breed equally well. Buri worked out that his bottles drifted as if each held about nine flies, and with nine the rule gives 57.</p>
+<h3>Computed, and for show</h3>
+<p>The model is the Wright–Fisher one, run bird by bird: 2,000 birds and 4,000 draws a generation. As in the textbook version, generations never overlap, any two birds can pair, and one bird may even be both parents. The figures in the table are exact answers for that model, worked out separately, and the islands on screen are single runs of it.</p>
+<p>Where a bird sits, when it hops and how it flies along a string are decoration. Few real birds get their colour from one gene this simply.</p>
+<h3>Sources</h3>
+<p>P. Buri, “Gene frequency in small populations of mutant Drosophila”, Evolution 10, 367–402 (1956). M. Kimura and T. Ohta, “The average number of generations until fixation of a mutant gene in a finite population”, Genetics 61 (1969). L. S. Mills and F. W. Allendorf, “The one-migrant-per-generation rule in conservation and management”, Conservation Biology 10 (1996). Whitlock and McCaulley (Heredity 82, 1999) explain why the rule should be used with care outside a model. Only Buri was read in the original; the rest come from abstracts and later summaries.</p>
+
+</section>
+<script>
+/* Wright–Fisher birds on islands. Every bird carries two colour genes; a chick takes one from each of two parents, drawn from a hat. */
+const DriftEngine = (() => {
+  const mix = h => { h = Math.imul(h ^ (h >>> 16), 0x85EBCA6B); h = Math.imul(h ^ (h >>> 13), 0xC2B2AE35); return (h ^ (h >>> 16)) >>> 0; };
+  const key = (seed, a, b, c) => { let h = mix((seed ^ 0x9E3779B9) >>> 0); h = mix((h ^ Math.imul(a + 1, 0x9E3779B1)) >>> 0); h = mix((h ^ Math.imul(b + 1, 0x85EBCA77)) >>> 0); return mix((h ^ Math.imul(c + 1, 0xC2B2AE3D)) >>> 0); };
+  const stream = k => { let s = k >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+  const HATCH = 1, FERRY = 2, STORM = 3, SMALL = 50, BIG = 1000, LITTLE = 20;
+
+  function island(cap) {                                    // a quarter of the birds all yellow, a quarter all pink, half two-tone
+    const g = new Uint8Array(cap * 2); for (let i = 0; i < cap; i++) { const q = i * 4 / cap | 0; g[2 * i] = q > 1 ? 1 : 0; g[2 * i + 1] = q === 3 || q === 1 ? 1 : 0; }
+    return { cap, n: cap, g, was: new Uint8Array(cap * 2), wasN: 0, from: new Uint16Array(cap * 2), storms: 0 };
+  }
+  function world(seed, small = SMALL, big = BIG, little = LITTLE) {   // island 0 is the big one
+    const isl = [island(big)]; for (let i = 0; i < small; i++) isl.push(island(little));
+    return { seed: seed >>> 0, gen: 0, wind: 0, isl, ties: [], log: [] };
+  }
+  const pink = I => { let k = 0; for (let i = 0; i < 2 * I.n; i++) k += I.g[i]; return k; };
+  const share = I => pink(I) / (2 * I.n);
+  const kinds = I => { const c = [0, 0, 0]; for (let i = 0; i < I.n; i++) c[I.g[2 * i] + I.g[2 * i + 1]]++; return c; };
+
+  const pinks = new Uint16Array(4096), yellows = new Uint16Array(4096);
+  function hatch(W, i) {
+    const I = W.isl[i], old = 2 * I.n, n = Math.min(I.cap, I.n < I.cap ? I.n * 2 : I.cap), g = I.g, u = stream(key(W.seed, i, W.gen, HATCH));
+    let np = 0, ny = 0; for (let k = 0; k < old; k++) if (g[k]) pinks[np++] = k; else yellows[ny++] = k;
+    I.was.set(g); I.wasN = I.n;
+    const wp = W.wind > 0 ? 1 + W.wind / 100 : 1, wy = W.wind < 0 ? 1 - W.wind / 100 : 1, a = np * wp, all = a + ny * wy;
+    for (let c = 0; c < 2 * n; c++) {                       // each gene of each chick: one draw from the hat
+      const t = u() * all; let k;
+      if (t < a) k = pinks[Math.min(np - 1, Math.floor(t / wp))]; else k = yellows[Math.min(ny - 1, Math.floor((t - a) / wy))];
+      I.from[c] = k;
+    }
+    for (let c = 0; c < 2 * n; c++) g[c] = I.was[I.from[c]];
+    I.n = n;
+  }
+  const flights = [];
+  function step(W) {
+    W.gen++; flights.length = 0;
+    for (const [a, b] of W.ties) {                          // one bird goes over each way
+      const A = W.isl[a], B = W.isl[b], u = stream(key(W.seed, a * 64 + b, W.gen, FERRY)), i = Math.floor(u() * A.n), j = Math.floor(u() * B.n);
+      const p = A.g[2 * i], q = A.g[2 * i + 1], r = B.g[2 * j], s = B.g[2 * j + 1];
+      A.g[2 * i] = r; A.g[2 * i + 1] = s; B.g[2 * j] = p; B.g[2 * j + 1] = q; flights.push([a, b, p, q, r, s]);
+    }
+    for (let i = 0; i < W.isl.length; i++) hatch(W, i);
+    return flights;
+  }
+  const at = (W, a, b) => W.ties.findIndex(t => (t[0] === a && t[1] === b) || (t[0] === b && t[1] === a));
+  function tie(W, a, b) { if (a === b || at(W, a, b) >= 0) return false; W.ties.push(a < b ? [a, b] : [b, a]); W.log.push([W.gen, 'tie', a, b]); return true; }
+  function cut(W, a, b) { const k = at(W, a, b); if (k < 0) return false; W.ties.splice(k, 1); W.log.push([W.gen, 'cut', a, b]); return true; }
+  function blow(W, w) { w = Math.max(-5, Math.min(5, Math.round(w))); if (w === W.wind) return false; W.wind = w; W.log.push([W.gen, 'wind', w]); return true; }
+  const left = I => Math.max(2, Math.round(I.cap / 100));
+  function storm(W, i) {                                    // ten of the thousand live through it, two of the twenty
+    const I = W.isl[i], m = Math.min(I.n, left(I)), u = stream(key(W.seed, i * 256 + I.storms, W.gen, STORM)), g = I.g; I.storms++;
+    for (let k = 0; k < m; k++) { const j = k + Math.floor(u() * (I.n - k)), a = g[2 * k], b = g[2 * k + 1]; g[2 * k] = g[2 * j]; g[2 * k + 1] = g[2 * j + 1]; g[2 * j] = a; g[2 * j + 1] = b; }
+    const lost = I.n - m; I.n = m; I.wasN = 0; W.log.push([W.gen, 'storm', i]); return lost;
+  }
+  return { world, island, step, hatch, tie, cut, blow, storm, share, pink, kinds, key, stream, mix, tied: (W, a, b) => at(W, a, b) >= 0, SMALL, BIG, LITTLE };
+})();
+
+</script>
+<script>
+(() => {
+/* paper: cut shapes, birds, waves, hills. Everything is drawn once into small canvases, then moved about. */
+const INK = '#143c46', CREAM = '#fff3dc', YEL = ['#ffc833', '#f2a50c'], PNK = ['#ff6c9c', '#de2f70'];
+const SEA = ['#8fd3c4', '#6cc3b7', '#4fb2aa', '#38a09c', '#268d8d', '#197a7e', '#116770', '#0f5a65', '#0d505c', '#0b4753', '#0a3f4b', '#093844'];
+const HILL = ['#1f6b4a', '#2c7a4c', '#185c4a', '#38824a', '#226049'];
+const rnd = s => DriftEngine.stream(DriftEngine.mix(s >>> 0)), TAU = Math.PI * 2, clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t;
+let soft = false;                                            // no graphics card: keep every canvas in plain memory
+const sheet = (w, h, k) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w * k)); c.height = Math.max(1, Math.ceil(h * k)); const g = c.getContext('2d', soft ? { willReadFrequently: true } : undefined); g.scale(k, k); return [c, g]; };
+let GRAIN = null;
+function grain() {                                         // paper fibre: faint flecks, tiled
+  if (GRAIN) return GRAIN; const n = 220, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'), u = rnd(11), im = g.createImageData(n, n);
+  for (let i = 0; i < n * n; i++) { const v = u(); im.data[4 * i] = im.data[4 * i + 1] = im.data[4 * i + 2] = v > .5 ? 255 : 0; im.data[4 * i + 3] = Math.abs(v - .5) * 30; }
+  g.putImageData(im, 0, 0); g.lineWidth = .7;
+  for (let i = 0; i < 90; i++) { const x = u() * n, y = u() * n, a = u() * TAU, l = 4 + u() * 9; g.strokeStyle = u() > .5 ? 'rgba(255,255,255,.13)' : 'rgba(20,40,50,.07)'; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * l * .5 + 1.5, y + Math.sin(a) * l * .5, x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
+  return GRAIN = c;
+}
+function cutout(g, path, fill, o = {}) {                   // one piece of card: shadow, colour, a lit top edge, grain
+  g.save(); g.shadowColor = o.shade || 'rgba(8,38,48,.38)'; g.shadowBlur = (o.blur ?? 7) * (o.k || 1); g.shadowOffsetY = (o.dy ?? 1) * (o.k || 1); g.fillStyle = fill; g.fill(path); g.restore();
+  g.save(); g.clip(path); g.fillStyle = g.createPattern(grain(), 'repeat'); g.fillRect(o.x ?? -50, o.y ?? -400, o.w ?? 4000, o.h ?? 1400);
+  g.translate(0, .8); g.strokeStyle = `rgba(255,255,255,${o.lit ?? .34})`; g.lineWidth = o.edge ?? 1.8; g.stroke(path); g.restore();
+}
+/* a bird: the body shows one of its two colour genes, the wing the other. Unit box about 1.3 wide. */
+function bird(g, body, wing, up) {
+  const B = new Path2D('M-.72 .1 C-.5 -.02 -.34 -.3 0 -.33 C.16 -.34 .2 -.5 .4 -.46 C.55 -.43 .56 -.31 .56 -.27 L.74 -.19 L.55 -.13 C.5 .2 .24 .42 -.06 .4 C-.32 .38 -.48 .24 -.72 .1 Z');
+  const W = new Path2D(up ? 'M.2 -.02 C.12 -.5 -.2 -.86 -.52 -.92 C-.52 -.5 -.42 -.06 -.1 .1 C.06 .16 .2 .1 .2 -.02 Z' : 'M.24 -.1 C.02 -.24 -.4 -.2 -.82 .12 C-.56 .26 -.2 .32 .06 .2 C.2 .13 .28 .02 .24 -.1 Z');
+  g.fillStyle = body ? PNK[0] : YEL[0]; g.fill(B); g.fillStyle = wing ? PNK[1] : YEL[1]; g.fill(W); g.lineWidth = .045; g.strokeStyle = 'rgba(255,255,255,.5)'; g.stroke(W);
+  g.fillStyle = INK; g.beginPath(); g.arc(.37, -.28, .062, 0, TAU); g.fill();
+}
+/* atlas: 4 kinds (yellow-yellow, yellow-pink, pink-yellow, pink-pink) x facing x wings folded or up */
+function atlas(size, k) {
+  const s = Math.ceil(size * 1.7 * k) / k, [c, g] = sheet(s * 4, s * 4, k);
+  for (let kind = 0; kind < 4; kind++) for (let f = 0; f < 2; f++) for (let up = 0; up < 2; up++) {
+    g.save(); g.translate((kind + .5) * s, (f + 2 * up + .5) * s); g.scale(f ? -size : size, size); g.save(); g.shadowColor = 'rgba(4,28,30,.55)'; g.shadowBlur = .09 * size * k; g.shadowOffsetY = .07 * size * k; bird(g, kind >> 1, kind & 1, up); g.restore(); bird(g, kind >> 1, kind & 1, up); g.restore();
+  }
+  return { c, s, px: s * k };
+}
+const stamp = (g, A, kind, flip, up, x, y, z = 1) => { const w = A.s * z; g.drawImage(A.c, kind * A.px, (flip + 2 * up) * A.px, A.px, A.px, x - w / 2, y - w / 2, w, w); };
+/* hills: a hump with a wobbly scissor line, and somewhere for every bird to sit */
+function profile(w, h, seed) { const u = rnd(seed), a = u() * TAU, b = u() * TAU, skew = (u() - .5) * .22; return x => { const t = x / (w / 2); if (Math.abs(t) >= 1) return 0; const s = t + skew * (1 - t * t); return h * Math.pow(1 - Math.pow(Math.abs(s), 2.5), .62) * (.955 + .03 * Math.sin(a + t * 7) + .015 * Math.sin(b + t * 17)); }; }
+function hump(w, f, base) { const p = new Path2D(), n = Math.max(18, w / 9 | 0); p.moveTo(-w / 2, base); for (let i = 0; i <= n; i++) { const x = -w / 2 + w * i / n; p.lineTo(x, -f(x)); } p.lineTo(w / 2, base); p.closePath(); return p; }
+function hill(w, h, seed, k, tone, big) {
+  const f = profile(w, h, seed), pad = 16, [c, g] = sheet(w + 2 * pad, h + 2 * pad + 12, k); g.translate(w / 2 + pad, h + pad); const o = { k, x: -w, y: -h - 30, w: 2 * w, h: h + 80 };
+  const u = rnd(seed + 5), leaf = (x, y, l, a, col) => { g.save(); g.translate(x, y); g.rotate(a); const p = new Path2D(`M0 0 C${l * .3} ${-l * .45} ${l * .3} ${-l * .8} 0 ${-l} C${-l * .3} ${-l * .8} ${-l * .3} ${-l * .45} 0 0 Z`); g.fillStyle = col; g.fill(p); g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = .8; g.beginPath(); g.moveTo(0, -l * .1); g.lineTo(0, -l * .86); g.stroke(); g.restore(); };
+  const tufts = big ? 15 : 2; for (let i = 0; i < tufts; i++) { const x = (big ? (i + .5) / tufts - .5 + (u() - .5) * .04 : (u() - .5) * .7) * w * .9, y = -f(x) + 3, l = (big ? w / 32 : w / 10) * (1 + u() * .6); for (let j = -1; j < 2; j++) leaf(x, y, l * (j ? .8 : 1), j * .62 + (u() - .5) * .3, HILL[(tone + 1 + (j & 1)) % 5]); }
+  cutout(g, hump(w, f, 14), HILL[tone], o);
+  if (big) { cutout(g, hump(w * .985, x => f(x) * .66, 14), '#1a6148', { ...o, blur: 5, lit: .2 }); cutout(g, hump(w * .97, x => f(x) * .34, 14), '#155546', { ...o, blur: 5, lit: .18 }); }
+  cutout(g, hump(w * (big ? 1.02 : 1.08), x => Math.max(0, (big ? 9 : 4.6) * (1 - Math.pow(Math.abs(x) / (w * .54), 4))) + (big ? 1.6 : .8) * Math.sin(x * (big ? .11 : .3) + seed), 14), '#ffe3ae', { ...o, blur: 3, lit: .5 });
+  return { c, f, w, h, ox: w / 2 + pad, oy: h + pad, cw: c.width / k, ch: c.height / k };
+}
+function perches(H, n, d, foot) {                           // hexagonal rows inside the hump; tighten until everyone has a seat
+  const fit = s => { const P = []; for (let j = 0; ; j++) { const y = foot + s * .5 + j * s * .86; if (y > H.h) break; for (let x = -H.w / 2 + (j % 2 ? s / 2 : 0); x < H.w / 2; x += s) if (H.f(x) - y > s * .52 && H.f(x - s * .45) > y && H.f(x + s * .45) > y && Math.abs(x) < H.w / 2 - s * .5) P.push([x, -y]); } return P; };
+  let lo = d * .4, hi = d * 2; for (let i = 0; i < 22; i++) { const m = (lo + hi) / 2; if (fit(m).length >= n) lo = m; else hi = m; } const P = fit(lo), u = rnd(n * 7 + (H.w | 0)); while (P.length > n) P.splice(u() * P.length | 0, 1);
+  P.forEach(p => { p[0] += (u() - .5) * lo * .26; p[1] += (u() - .5) * lo * .22; }); P.sort((a, b) => a[1] - b[1]); return { P, s: lo };
+}
+function strip(W, h, k, col, period, amp, seed, deep) {     // a band of scalloped waves, wider than the screen so it can sway
+  const over = 40, top = 14, [c, g] = sheet(W + 2 * over, h + top, k), u = rnd(seed), p = new Path2D(); let x = -period * u(); p.moveTo(-10, h + top + 20); p.lineTo(-10, top + amp);
+  while (x < W + 2 * over + period) { const w = period * (.86 + .28 * u()), a = amp * (.8 + .4 * u()); p.bezierCurveTo(x + w * .2, top + amp - a * 1.25, x + w * .8, top + amp - a * 1.25, x + w, top + amp); x += w; }
+  p.lineTo(W + 2 * over + 90, h + top + 20); p.closePath(); cutout(g, p, col, { k, blur: 8, dy: -1, lit: .42, edge: 2.2, x: -60, y: -20, w: W + 260, h: h + 80 });
+  g.save(); g.clip(p); g.lineCap = 'round'; g.lineWidth = 1.6; for (let i = 0; i < W * h / 5200; i++) { const sx = u() * (W + 2 * over), sy = top + amp + 9 + u() * (h - 16), l = 7 + u() * 13; g.strokeStyle = deep ? 'rgba(255,255,255,.1)' : 'rgba(255,255,255,.26)'; g.beginPath(); g.moveTo(sx, sy); g.quadraticCurveTo(sx + l / 2, sy - 3.5, sx + l, sy); g.stroke(); } g.restore();
+  return { c, over, top: top + amp * .55, w: c.width / k, h: c.height / k };
+}
+function headland(side, w, rise, k, col, seed) {            // one tongue of coast; mirrored for the pink side
+  const pad = 14, [c, g] = sheet(w + pad * 2, rise + pad * 2 + 24, k), u = rnd(seed), a = u() * TAU, b = u() * TAU, n = 26, p = new Path2D(); if (side) { g.translate(w + pad * 2, 0); g.scale(-1, 1); }
+  g.translate(0, rise + pad); p.moveTo(-20, 24); p.lineTo(-20, -rise); for (let i = 0; i <= n; i++) { const t = i / n, y = rise * (Math.pow(1 - Math.pow(t, 2.1), .72)) * (.93 + .05 * Math.sin(a + t * 6) + .03 * Math.sin(b + t * 15)); p.lineTo(t * w, -y); } p.lineTo(w + 1, 24); p.closePath();
+  cutout(g, p, col, { k, x: -30, y: -rise - 30, w: w + 90, h: rise + 90, lit: .5 });
+  g.save(); g.clip(p); g.fillStyle = 'rgba(255,255,255,.28)'; for (let i = 0; i < w * rise / 900; i++) { const x = u() * w * .92, y = -u() * rise * .9 - 2, r = 1.1 + u() * 1.3; g.beginPath(); g.ellipse(x, y, r * 1.7, r, u() * 3, 0, TAU); g.fill(); } g.restore();
+  return { c, w: c.width / k, h: c.height / k, oy: rise + pad, pad, side };
+}
+const E = DriftEngine, $ = s => document.querySelector(s), Q = new URLSearchParams(location.search), FIXED = Q.has('fixed'), OG = Q.has('og'), ALL = E.SMALL + 1;
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches, cv = $('#sea'); let paper, G;
+function canvas(cpu) { soft = cpu; GRAIN = null; const c = document.createElement('canvas'); c.setAttribute('aria-hidden', 'true'); G = c.getContext('2d', cpu ? { willReadFrequently: true } : undefined); if (paper) paper.replaceWith(c); else cv.append(c); paper = c; }
+const weak = () => { if (Q.has('cpu')) return true; try { const g = document.createElement('canvas').getContext('webgl'); if (!g) return true; let n = String(g.getParameter(g.RENDERER)); if (/^(WebKit|Mozilla)/.test(n)) { const x = g.getExtension('WEBGL_debug_renderer_info'); if (x) n = String(g.getParameter(x.UNMASKED_RENDERER_WEBGL)); } const l = g.getExtension('WEBGL_lose_context'); if (l) l.loseContext(); return /swiftshader|llvmpipe|softpipe|basic render|software/i.test(n); } catch (_) { return true; } };
+if (FIXED) document.documentElement.classList.add('fixed'); if (OG) document.documentElement.classList.add('og');
+const NUM = new Intl.NumberFormat('en-US'), pct = v => Math.round(v * 100), few = n => n < 11 ? ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'][n] : String(n);
+let W = 0, H = 0, K = 1, L = null, lite = false, T = 0, frames = 0, ready = false;
+let world, isl = [], playing = !still, fast = false, clock = 0, held = false, focus = -1, hover = -1, drag = null, card = -1, cardT = 1;
+let air = [], blown = [], strings = new Map(), rain = null, news = { kind: '', gen: -99 }, ash = [0, 0], dirtyBg = true;
+let guests = [], dice = rnd(5);                                          // for perches and scraps of paper only, never for the genes
+
+/* ---------- layout ---------- */
+function layout() {
+  W = innerWidth; H = innerHeight; const small = W <= 700; K = lite ? 1 : Math.min(devicePixelRatio || 1, small ? 3 : 2);
+  const cw = Math.round(W * K), ch = Math.round(H * K); if (paper.width !== cw || paper.height !== ch) { paper.width = cw; paper.height = ch; }
+  const hh = OG ? 128 : $('#say').getBoundingClientRect().bottom + (small ? 2 : 6), tray = small ? $('#tools').getBoundingClientRect().height + 100 + 20 : $('#tray').getBoundingClientRect().height + 6, bh = OG ? 40 : tray;
+  const coast = small ? 46 : clamp(W * .118, 100, 220), sea = W - 2 * coast, avail = H - hh - bh - (small ? 26 : 34), a = small ? { w: 43.8, h: 35 } : { w: 54, h: 28.4 };
+  const d = small ? Math.min(avail * .34 / 35, sea * .64 / 43.8) : Math.min(avail / 70, sea * .5 / 54), bw = a.w * d, bigH = a.h * d, rest = avail - bigH, R = clamp(Math.round(rest / (small ? sea * .128 : 7.4 * d)), 6, 10), pitch = rest / R, ds = Math.min(d * (small ? 2.2 : 1.6), pitch / 6.5, sea / (small ? 54 : 78)), sw = 8.7 * ds, sh = 5.1 * ds;
+  const y0 = H - bh - rest, Y = Array.from({ length: R + 1 }, (_, r) => y0 + r * pitch);
+  L = { saw: [$('#say').getBoundingClientRect().bottom, $('#tray').getBoundingClientRect().height], small, coast, sea, hh, bh, d, ds, bw, bigH, R, pitch, sw, sh, Y };
+  L.birds = atlas(ds * .98, K);
+  const B = hill(bw, bigH, 3, K, 0, true), hs = [0, 1, 2, 3, 4, 5].map(i => hill(sw * (1 + .05 * Math.sin(i * 2.2)), sh * (1 + .07 * Math.cos(i * 1.7)), 20 + i, K, [1, 3, 4, 1, 3, 2][i], false));
+  const pb = B.seats = perches(B, E.BIG, d, 11);
+  L.birdsBig = atlas(Math.min(d * 1.02, pb.s * 1.12), K); L.hills = [B, ...hs];
+  L.strips = Y.map((y, r) => strip(W, r === R ? bh + 40 : pitch + 34, K, SEA[Math.round(r * (SEA.length - 4) / R) + (r === R ? 2 : 0)], small ? 26 : 40, small ? 5 : 8, 40 + r, r > R / 2));
+  L.capes = Y.map((y, r) => [0, 1].map(s => headland(s, coast * (r ? .92 + .14 * Math.sin(r * 2.7 + s * 2) : 1.02), r ? pitch * (1.02 + .1 * Math.sin(r * 1.9 + s)) : Math.min(bigH * .8, small ? 96 : 230), K, (s ? ['#ff6c9c', '#f4588b', '#ff7fa9'] : ['#ffc833', '#f8b91f', '#ffd35c'])[r % 3], 70 + r * 2 + s)));
+  background(); isl.forEach((v, i) => seat(v, i)); for (const v of isl) { v.x = v.tx = 0; } aim(true);
+  const t = y0 - Math.min(bigH * .8, small ? 96 : 230) * .8; [['#cy', 'left'], ['#cp', 'right']].forEach(([s, side]) => { const e = $(s).style; e[side] = '0px'; e.width = coast * .88 + 'px'; e.top = Math.min(t + (small ? 20 : 34), y0 - $(s).offsetHeight - 5) + 'px'; });
+}
+function background() {
+  const [c, g] = sheet(W, H, K); g.fillStyle = '#fff0d2'; g.fillRect(0, 0, W, H); const p = new Path2D(), r = Math.min(L.bigH * 1.02, W * .3); p.arc(W * .5, L.Y[0] - L.bigH * .12, r, 0, TAU); cutout(g, p, '#fffaf0', { k: K, blur: 9, shade: 'rgba(160,110,40,.25)' });
+  const puff = (x, y, s) => { const q = new Path2D(); q.moveTo(x - 60 * s, y); q.bezierCurveTo(x - 78 * s, y - 24 * s, x - 38 * s, y - 34 * s, x - 28 * s, y - 24 * s); q.bezierCurveTo(x - 20 * s, y - 54 * s, x + 24 * s, y - 50 * s, x + 26 * s, y - 24 * s); q.bezierCurveTo(x + 44 * s, y - 36 * s, x + 78 * s, y - 20 * s, x + 60 * s, y); q.closePath(); cutout(g, q, '#fffdf7', { k: K, blur: 6, shade: 'rgba(160,110,40,.28)' }); };
+  puff(L.coast + L.sea * .1, L.Y[0] - L.bigH * .36, L.d / 9); puff(L.coast + L.sea * .93, L.Y[0] - L.bigH * .55, L.d / 11); g.fillStyle = g.createPattern(grain(), 'repeat'); g.globalAlpha = .6; g.fillRect(0, 0, W, H); L.bg = c;
+}
+function seat(v, i) { v.hill = i ? 1 + (i * 7 + (i >> 2)) % 6 : 0; const h = L.hills[v.hill]; v.P = (h.seats ||= perches(h, E.LITTLE, L.ds, 4.6)).P; v.path = null; v.row = i ? 1 + (i - 1) % L.R : 0; v.y = L.Y[v.row] + (i ? 5 : 6); v.w = L.hills[v.hill].w; v.h = L.hills[v.hill].h; }
+
+/* ---------- what each perch shows: only as many birds change seats as the counts demand ---------- */
+function face(i) {
+  const cap = world.isl[i].cap, u = rnd(900 + i), order = Array.from({ length: cap }, (_, k) => k); for (let k = cap - 1; k > 0; k--) { const j = u() * (k + 1) | 0; [order[k], order[j]] = [order[j], order[k]]; }
+  return { x: 0, tx: 0, vx: 0, y: 0, ph: u() * TAU, order, kind: new Int8Array(cap).fill(-1), flip: Uint8Array.from({ length: cap }, () => u() < .5 ? 1 : 0), pop: new Float32Array(cap).fill(1), beat: Uint16Array.from({ length: cap }, () => u() * 997 | 0), dock: -1 };
+}
+function sync(i, quiet) {
+  const I = world.isl[i], v = isl[i], c = E.kinds(I), have = [0, 0, 0], free = [], cls = k => (k >> 1) + (k & 1);
+  for (let r = 0; r < I.cap; r++) { const p = v.order[r], k = v.kind[p]; if (r >= I.n) { if (k >= 0) { v.kind[p] = -1; if (!quiet && !still) fling(v, i, p, k); } } else if (k < 0) free.push(p); else have[cls(k)]++; }
+  const put = (p, t) => { v.kind[p] = t === 1 ? 1 + (dice() * 2 | 0) : t ? 3 : 0; if (!quiet && !still && !lite) v.pop[p] = 0; };
+  const need = c.map((n, t) => n - have[t]); let t = 0;
+  for (const p of free) { while (need[t] <= 0 && t < 2) t++; put(p, t); need[t]--; }
+  let j = dice() * I.n | 0; for (let s = 0; s < I.n && need.some(n => n > 0); s++) { j = (j + 337) % I.n; if (I.n % 337 === 0) j = s; const p = v.order[j], a = cls(v.kind[p]); if (need[a] < 0) { const b = need.findIndex(n => n > 0); need[a]++; need[b]--; put(p, b); } }
+}
+function aim(jump) {
+  const q = new Map(); ash = [0, 0];
+  for (let i = 0; i < ALL; i++) { const v = isl[i], p = v.share = E.share(world.isl[i]), side = p === 0 ? 0 : p === 1 ? 1 : -1; if (side < 0) v.dock = -1; else if (v.dock < 0) v.dock = world.gen + i / 100; v.side = side; if (i && side >= 0) { ash[side]++; const k = v.row * 2 + side; q.has(k) || q.set(k, []); q.get(k).push(v); } v.tx = L.coast + p * (L.sea - v.w) + v.w / 2; }
+  for (const [k, a] of q) { a.sort((s, t) => t.dock - s.dock); const step = Math.min(L.sw * .34, (L.coast - L.sw * .42) / Math.max(1, a.length - 1)); a.forEach((v, j) => { const o = L.sw * .1 + j * step; v.tx += k & 1 ? o : -o; }); }
+  if (!world.gen) for (let i = 1; i < ALL; i++) { const n = Math.ceil((E.SMALL - (isl[i].row - 1)) / L.R), k = (i - 1) / L.R | 0; isl[i].tx += (k - (n - 1) / 2) * L.sw * .24; }      // before the first hatch all fifty share one spot: fan them out like cards
+  if (jump) for (const v of isl) { v.x = v.tx; v.vx = 0; }
+}
+function fling(v, i, p, k) { if (blown.length > 1100) return; const s = v.P[p]; blown.push({ x: v.x + s[0], y: v.y + s[1], vx: (dice() - .28) * 560, vy: -140 - dice() * 520, r: dice() * TAU, w: (dice() - .5) * 13, k, big: !i, t: 0, life: 1.1 + dice() * .9 }); }
+
+/* ---------- the model, one generation at a time ---------- */
+function tick() {
+  const F = guests = E.step(world), g = world.gen; for (let i = 0; i < ALL; i++) sync(i); aim(still);
+  if (!still && air.length < 700) for (const f of F) { if (fast && dice() > .25) continue; const u0 = -dice() * .12; air.push({ a: f[0], b: f[1], k: f[2] * 2 + f[3], u: u0 }, { a: f[1], b: f[0], k: f[4] * 2 + f[5], u: u0 }); }
+  if (g % (fast ? 6 : 1) === 0 || still) words();
+}
+function begin(seed) { world = E.world(seed); isl = world.isl.map((_, i) => face(i)); strings.clear(); air = []; blown = []; clock = 0; news = { kind: '', gen: -99 }; dice = rnd(seed + 5); for (let i = 0; i < ALL; i++) sync(i, true); }
+function restart(seed) { guests = []; const old = isl.map(v => [v.x, v.kind, v.ph]); const wind = world.wind; begin(seed); if (wind) { E.blow(world, 0); } sock(0); isl.forEach((v, i) => { seat(v, i); v.x = old[i][0]; v.ph = old[i][2]; }); aim(still); words(); buttons(); }
+const key2 = (a, b) => a < b ? a * 64 + b : b * 64 + a;
+function tie(a, b, wait = 0) { if (!E.tie(world, a, b)) return false; strings.set(key2(a, b), { a: Math.min(a, b), b: Math.max(a, b), from: a, grow: still || FIXED ? 1 : -wait }); news = { kind: a && b ? 'pair' : 'tie', gen: world.gen, a, b }; words(); buttons(); return true; }
+function cut(a, b) { if (!E.cut(world, a, b)) return false; strings.delete(key2(a, b)); air = air.filter(f => key2(f.a, f.b) !== key2(a, b)); news = { kind: 'cut', gen: world.gen }; words(); buttons(); return true; }
+function tieAll() { let n = 0; for (let i = 1; i < ALL; i++) if (tie(i, 0, n * .05)) n++; news = { kind: 'all', gen: world.gen, was: ash[0] + ash[1] }; words(); }
+function cutAll() { for (const s of [...strings.values()]) cut(s.a, s.b); }
+function hit(i) { const v = isl[i], before = v.share, n = world.isl[i].n, lost = E.storm(world, i); sync(i); aim(still); news = { kind: 'storm', gen: world.gen, i, before, after: isl[i].share, left: n - lost, n }; words(); if (card === i) shut(); }
+function wind(w) { if (E.blow(world, w)) { news = { kind: 'wind', gen: world.gen }; words(); } sock(world.wind); }
+
+/* ---------- words ---------- */
+let lastSay = '';
+function words() {
+  const g = world.gen, s = ash[0] + ash[1], w = world.wind, col = w > 0 ? 'Pink' : 'Yellow', B = isl[0], bp = pct(B.share), ago = g - news.gen; let t;
+  if (news.kind === 'storm' && ago < (news.i ? 26 : 45)) {
+    if (news.i) t = `${few(news.left)} birds lived through the storm on that small island. It went from ${pct(news.before)}% pink to ${pct(news.after)}%, and two parents is a very small hat to draw from.`;
+    else t = `${few(news.left)} birds of ${NUM.format(news.n)} lived through it. The big island was ${pct(news.before)}% pink before the storm and is ${bp}% now: a small flock again, until it refills.`;
+  } else if (news.kind === 'all' && ago < 60 && world.ties.length === E.SMALL) t = news.was > 4 && ago > 8 ? `${news.was} islands were aground when you tied them. Now it is ${s}. One visiting bird a generation brings the lost colour back.` : 'Every small island now swaps one bird a generation with the big one. One in, one out, chosen by luck.';
+  else if (world.ties.length === E.SMALL) t = `With one visitor a generation, ${s ? `only ${s} of 50 small islands ${s === 1 ? 'is' : 'are'}` : 'none of the 50 small islands is'} aground. They still wander, and they come back.`;
+  else if (w && g > 3) t = `${col} genes now have a ${Math.abs(w)}% better chance of being passed on. The big island sails for the ${col.toLowerCase()} shore; small ones still end up on either.`;
+  else if (news.kind === 'cut' && ago < 30 && !world.ties.length) t = 'No visitors any more. Each island is alone with its own luck again.';
+  else if (world.ties.length && ago < 60) t = `${few(world.ties.length)} ${world.ties.length === 1 ? 'string' : 'strings'} up. Along each one a bird flies over and a bird flies back, every generation.`;
+  else if (g < 9) t = 'Fifty islands of 20 birds and one of 1,000. Every one starts half yellow, half pink, and floats to wherever its genes are.';
+  else if (s < 12) t = `Neither colour is better. Each chick just draws two genes from the parents, like tickets from a hat. ${s ? `Already ${s} small ${s === 1 ? 'island has' : 'islands have'} run aground.` : 'Small islands lurch about.'}`;
+  else t = `${s} of 50 small islands have run aground: one colour is gone, and it cannot come back by itself. The big island is ${B.side < 0 ? `still ${bp}% pink` : 'aground too'}.`;
+  if (t !== lastSay) { $('#say').textContent = t; if (t.replace(/\d+/g, '#') !== lastSay.replace(/\d+/g, '#')) $('#live').textContent = t; lastSay = t; }
+  $('#gen').textContent = `Generation ${NUM.format(g)}`; [['#cy', 0, 'yellow'], ['#cp', 1, 'pink']].forEach(([q, k]) => { $(q + ' b').textContent = ash[k]; });
+  $('#tie').classList.toggle('call', s >= 38 && !world.ties.length && !w);
+}
+function buttons() { const n = world.ties.length; $('#cut').hidden = !n; $('#tie').disabled = [...Array(E.SMALL)].every((_, k) => E.tied(world, 0, k + 1)); $('#tie').classList.toggle('go', !n); $('#play').textContent = playing ? 'Pause' : 'Play'; $('#fast').setAttribute('aria-pressed', fast); $('#fast').textContent = fast ? 'Slower' : 'Faster'; }
+function sock(w) {
+  const n = 5, len = 12.5 + Math.abs(w) * .7, a0 = w ? Math.PI / 2 - Math.sign(w) * (Math.PI / 2 * Math.min(1, .5 + Math.abs(w) * .13)) : Math.PI / 2; let x = 64, y = 15, a = a0, out = '', r = 10;
+  for (let i = 0; i < n; i++) { const b = a + (w ? .06 * Math.sign(w) * i : 0), x2 = x + Math.cos(b) * len, y2 = y + Math.sin(b) * len, r2 = r - 1.25, nx = -Math.sin(b), ny = Math.cos(b); out += `<path d="M${x + nx * r} ${y + ny * r}L${x2 + nx * r2} ${y2 + ny * r2}L${x2 - nx * r2} ${y2 - ny * r2}L${x - nx * r} ${y - ny * r}Z" fill="${i % 2 ? '#fffaf0' : w > 0 ? '#ff6c9c' : w < 0 ? '#ffc833' : '#38a09c'}" stroke="#143c46" stroke-width="1.6" stroke-linejoin="round"/>`; x = x2; y = y2; r = r2; a = b; }
+  $('#cone').innerHTML = out; const t = w ? `${w > 0 ? 'Pink' : 'Yellow'} +${Math.abs(w)}%` : 'Wind: drag me'; $('#windy').textContent = t; const s = $('#sock'); s.setAttribute('aria-valuenow', w); s.setAttribute('aria-valuetext', w ? `${w > 0 ? 'Pink' : 'Yellow'} genes ${Math.abs(w)}% better off` : 'No wind');
+}
+
+/* ---------- drawing ---------- */
+const peg = i => { const v = isl[i]; return i ? [v.x, v.y + v.bob - v.h * .97] : [v.x, v.y + v.bob - v.h - 9 * L.d / 9]; };
+const along = (A, B, u) => { const s = Math.hypot(A[0] - B[0], A[1] - B[1]) * .14 + 8, mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2 + s, v = 1 - u; return [v * v * A[0] + 2 * u * v * mx + u * u * B[0], v * v * A[1] + 2 * u * v * my + u * u * B[1]]; };
+function island(i) {
+  const v = isl[i], hl = L.hills[v.hill], A = i ? L.birds : L.birdsBig, c = Math.cos(v.tilt), s = Math.sin(v.tilt), I = world.isl[i];
+  G.setTransform(K * c, K * s, -K * s, K * c, K * v.x, K * (v.y + v.bob));
+  if (i === hover || i === focus || (drag && (drag.i === i || drag.to === i))) { G.strokeStyle = '#fffaf0'; G.lineWidth = 7; G.lineJoin = 'round'; v.path ||= hump(hl.w, hl.f, 14); G.stroke(v.path); }
+  G.drawImage(hl.c, -hl.ox, -hl.oy, hl.cw, hl.ch);
+  const f = T * 2.2 | 0;
+  for (let k = 0; k < I.cap; k++) { const q = v.kind[k]; if (q < 0) continue; const p = v.P[k], z = v.pop[k]; const up = (z < 1 || (!still && (f + v.beat[k]) % 47 === 0)) ? 1 : 0; if (z < 1) { const e = 1 - (1 - z) * (1 - z), o = .35 + .65 * e + .28 * Math.sin(z * Math.PI); stamp(G, A, q, v.flip[k], up, p[0], p[1] - Math.sin(z * Math.PI) * L.d * .5, o); } else stamp(G, A, q, v.flip[k], up, p[0], p[1]); }
+  if (!i) flag(v);
+}
+function flag(v) {
+  const s = L.d / 9, y = -v.h + 4, top = -v.h - 40 * Math.max(s, L.small ? .8 : 0), dir = world.wind < 0 ? -1 : 1, w = (L.small ? 64 : 92) * Math.max(s, L.small ? .9 : .8), h = (L.small ? 17 : 21) * Math.max(s, L.small ? .9 : .8), wag = still ? 0 : Math.sin(T * 2.4) * 2; G.strokeStyle = INK; G.lineWidth = 2.6; G.beginPath(); G.moveTo(0, y); G.lineTo(0, top); G.stroke();
+  G.fillStyle = 'rgba(8,38,48,.25)'; G.beginPath(); G.moveTo(0, top + 3); G.lineTo(dir * w, top + 3 + wag); G.lineTo(dir * (w - 7), top + h / 2 + 3 + wag); G.lineTo(dir * w, top + h + 3 + wag); G.lineTo(0, top + h + 3); G.fill();
+  G.fillStyle = '#fffaf0'; G.beginPath(); G.moveTo(0, top); G.lineTo(dir * w, top + wag); G.lineTo(dir * (w - 7), top + h / 2 + wag); G.lineTo(dir * w, top + h + wag); G.lineTo(0, top + h); G.fill();
+  G.fillStyle = INK; G.font = `600 ${h * .64}px Grandstander, sans-serif`; G.textAlign = 'center'; G.textBaseline = 'middle'; G.fillText(`${NUM.format(world.isl[0].n)} birds`, dir * (w - 5) / 2, top + h * .56 + wag / 2);
+}
+function tag(i) {
+  const v = isl[i], n = world.isl[i].n, a = `${NUM.format(n)} birds, ${v.side < 0 ? pct(v.share) + '% pink' : v.side ? 'only pink' : 'only yellow'}`; G.setTransform(K, 0, 0, K, 0, 0); G.font = '600 14.5px Grandstander, sans-serif'; const w = G.measureText(a).width + 20, x = clamp(v.x - w / 2, 6, W - w - 6), y = i ? v.y - v.h - 34 : v.y - v.h * .5;
+  G.fillStyle = 'rgba(8,38,48,.3)'; G.fillRect(x + 1, y + 3, w, 25); G.fillStyle = '#fffaf0'; G.fillRect(x, y, w, 25); G.fillStyle = INK; G.textAlign = 'center'; G.textBaseline = 'middle'; G.fillText(a, x + w / 2, y + 14);
+}
+function draw() {
+  G.setTransform(1, 0, 0, 1, 0, 0); G.drawImage(L.bg, 0, 0); const put = (o, x, y) => G.drawImage(o.c, x, y, o.w, o.h), sea = still ? 0 : 1;
+  const cape = r => { G.setTransform(K, 0, 0, K, 0, 0); const [a, b] = L.capes[r]; put(a, 0, L.Y[r] + (r ? 4 : 6) - a.oy); put(b, W - b.w, L.Y[r] + (r ? 4 : 6) - b.oy); };
+  const wave = r => { G.setTransform(K, 0, 0, K, 0, 0); const s = L.strips[r]; put(s, -s.over + sea * Math.sin(T * (.42 + r * .05) + r * 1.7) * 13, L.Y[r] - s.top + sea * Math.sin(T * .9 + r * 1.1) * 1.4); };
+  cape(0); island(0); wave(0);
+  for (let r = 1; r <= L.R; r++) { cape(r); L.order[r].forEach(island); if (r === L.R) lines(); wave(r); if (r < L.R) buoy(r); }
+  for (const b of blown) { const A = b.big ? L.birdsBig : L.birds, c = Math.cos(b.r) * K, s = Math.sin(b.r) * K; G.setTransform(c, s, -s, c, K * b.x, K * b.y); G.globalAlpha = clamp((b.life - b.t) * 3, 0, 1); stamp(G, A, b.k, 0, 1, 0, 0, 1.15); } G.globalAlpha = 1;
+  if (rain) { G.setTransform(K, 0, 0, K, 0, 0); G.strokeStyle = 'rgba(91,84,128,.75)'; G.lineWidth = 2.6; G.lineCap = 'round'; const u = rnd(77); G.beginPath(); const v = isl[rain.i], y0 = rain.y + 16, y1 = v.y - 6, sp = Math.max(46, v.w * .46); for (let k = 0; k < 46; k++) { const x = v.x + (u() - .5) * 2 * sp, ph = (u() + T * 2.6) % 1, y = lerp(y0, y1, ph); G.moveTo(x, y); G.lineTo(x - 5, y + 15); } G.stroke(); }
+  const h = drag || card >= 0 ? -1 : hover >= 0 ? hover : focus; if (h >= 0) tag(h);
+}
+function buoy(r) {                                          // half and half: a float on every wave, halfway between the shores
+  const y = L.Y[r] + (L.small ? 6 : 9), x = W / 2, b = still ? 0 : Math.sin(T * 1.4 + r) * 1.5, q = L.small ? 3.6 : 5.6; G.setTransform(K, 0, 0, K, 0, 0); G.fillStyle = 'rgba(4,30,38,.3)'; G.beginPath(); G.ellipse(x, y + q * .8 + b, q * 1.3, q * .45, 0, 0, TAU); G.fill(); G.fillStyle = '#ffc833'; G.beginPath(); G.arc(x, y + b, q, Math.PI / 2, Math.PI * 1.5); G.fill(); G.fillStyle = '#ff6c9c'; G.beginPath(); G.arc(x, y + b, q, -Math.PI / 2, Math.PI / 2); G.fill(); G.strokeStyle = '#fffaf0'; G.lineWidth = 1.4; G.beginPath(); G.arc(x, y + b, q, 0, TAU); G.stroke();
+  if (r === L.R - 1 && !L.small) { G.fillStyle = 'rgba(255,240,210,.85)'; G.font = '500 13.5px Grandstander, sans-serif'; G.textAlign = 'left'; G.textBaseline = 'middle'; G.fillText('half and half', x + 11, y + 2 + b); }
+}
+function lines() {
+  G.setTransform(K, 0, 0, K, 0, 0); G.lineCap = 'round'; const curve = (A, B) => { const s = Math.hypot(A[0] - B[0], A[1] - B[1]) * .14 + 8; G.moveTo(A[0], A[1]); G.quadraticCurveTo((A[0] + B[0]) / 2, (A[1] + B[1]) / 2 + s, B[0], B[1]); };
+  for (const [col, w, o] of [['rgba(6,40,50,.28)', 2.4, 1.6], ['#fff6e2', 1.5, 0]]) { G.strokeStyle = col; G.lineWidth = w; G.beginPath(); for (const s of strings.values()) { if (s.grow <= 0) continue; const A = peg(s.from), Z = peg(s.from === s.a ? s.b : s.a), B = s.grow < 1 ? [lerp(A[0], Z[0], s.grow), lerp(A[1], Z[1], s.grow) - Math.sin(s.grow * Math.PI) * 40] : Z; curve([A[0], A[1] + o], [B[0], B[1] + o]); } G.stroke(); }
+  if (drag && drag.i >= 0 && drag.far) { const A = peg(drag.i), B = drag.to >= 0 ? peg(drag.to) : [drag.x, drag.y]; G.strokeStyle = '#fff6e2'; G.lineWidth = 2.6; G.setLineDash([7, 6]); G.beginPath(); curve(A, B); G.stroke(); G.setLineDash([]); }
+  if (drag && drag.i < 0 && drag.trail.length > 1) { G.strokeStyle = '#fffaf0'; G.lineWidth = 3; G.beginPath(); drag.trail.forEach((p, k) => k ? G.lineTo(p[0], p[1]) : G.moveTo(p[0], p[1])); G.stroke(); }
+  for (const f of air) { if (f.u < 0) continue; const A = peg(f.a), B = peg(f.b), p = along(A, B, f.u); stamp(G, L.birds, f.k, B[0] < A[0] ? 1 : 0, (T * 9 + f.u * 23 | 0) & 1, p[0], p[1] - 5 - Math.sin(f.u * Math.PI) * 9, 1.12); }
+}
+
+/* ---------- motion ---------- */
+const reach = (A, B) => Math.max(120, Math.hypot(A[0] - B[0], A[1] - B[1]));
+function move(dt) {
+  T += dt; const e = 1 - Math.exp(-dt * (fast ? 14 : 6.5));
+  if (rain && (rain.t += dt) > .32 && !rain.done) { rain.done = true; hit(rain.i); } if (rain && rain.t > 1.15) { rain = null; home(); }
+  for (let i = 0; i < ALL; i++) { const v = isl[i], x = v.x; v.x += (v.tx - v.x) * e; v.vx = lerp(v.vx, (v.x - x) / Math.max(dt, .001), .2); v.bob = still ? 0 : Math.sin(T * 1.25 + v.ph) * (i ? 1.9 : 1.2); v.tilt = still ? 0 : Math.sin(T * .9 + v.ph * 2) * (i ? .022 : .004) + clamp(v.vx * .0007, -.12, .12) * (i ? 1 : .15); for (let k = 0; k < v.pop.length; k++) if (v.pop[k] < 1) v.pop[k] = Math.min(1, v.pop[k] + dt * 4.6); }
+  for (const s of strings.values()) if (s.grow < 1) s.grow = Math.min(1, s.grow + dt * 2.2);
+  for (const f of air) f.u += dt * 330 / reach(peg(f.a), peg(f.b)) * (fast ? 2 : 1); air = air.filter(f => f.u < 1);
+  for (const b of blown) { b.t += dt; b.vy += 420 * dt; b.vx *= 1 - .9 * dt; b.vy *= 1 - .9 * dt; b.x += b.vx * dt + Math.sin(b.t * 9 + b.w) * .8; b.y += b.vy * dt; b.r += b.w * dt; } blown = blown.filter(b => b.t < b.life);
+  if (cardT < 1) { cardT = Math.min(1, cardT + dt * 1.5); drawCard(); }
+}
+function run(dt) { if (playing && !held && card < 0) { clock += dt * (fast ? 40 : 5); let n = 0; while (clock >= 1 && n++ < 8) { clock -= 1; tick(); } if (clock > 2) clock = 0; } move(dt); }
+let last = 0, slow = [], gate = 0;
+function loop(t) {
+  requestAnimationFrame(loop); const raw = (t - last) / 1000; last = t; if (!L) return; run(Math.min(.05, Math.max(.001, raw))); draw(); frames++;
+  if (!lite && frames > 20 && gate < 40) { slow.push(raw * 1000); gate++; if (gate === 40) { slow.sort((a, b) => a - b); if (slow[20] > 30) { lite = true; canvas(true); lay(); aim(true); } } }
+}
+
+/* ---------- the hatch: who was whose parent ---------- */
+const hv = $('#hatch'), hg = hv.getContext('2d');
+function open(i) { words(); card = i; cardT = 1; focus = i; const n = $('#nest').style; n.left = n.right = n.marginLeft = ''; if (W > 1100 && i) { n.marginLeft = '0'; if (isl[i].x > W / 2) n.left = '34px'; else { n.left = 'auto'; n.right = '34px'; } } $('#nest').classList.add('open'); drawCard(); $('#next').focus({ preventScroll: true }); }
+function shut() { card = -1; $('#nest').classList.remove('open'); if (document.activeElement && $('#nest').contains(document.activeElement)) cv.focus({ preventScroll: true }); }
+function drawCard() {
+  if (card < 0) return; const I = world.isl[card], r = hv.getBoundingClientRect(), w = hv.clientWidth, h = hv.clientHeight, k = Math.min(3, devicePixelRatio || 1); if (hv.width !== Math.round(w * k) || hv.height !== Math.round(h * k)) { hv.width = Math.round(w * k); hv.height = Math.round(h * k); }
+  hg.setTransform(k, 0, 0, k, 0, 0); hg.clearRect(0, 0, w, h); $('#nh').textContent = card ? `A small island, generation ${NUM.format(world.gen)}` : `The big island, generation ${NUM.format(world.gen)}`;
+  const n = I.n, m = I.wasN; if (!m) { $('#luck').textContent = world.gen ? 'The storm has just passed and nothing has hatched yet. Press Next generation.' : 'Nothing has hatched yet. Press Next generation and see which parents get lucky.'; }
+  const sort = (g, n) => { const a = Array.from({ length: n }, (_, j) => j); a.sort((p, q) => g[2 * p] + g[2 * p + 1] - g[2 * q] - g[2 * q + 1] || p - q); const at = []; a.forEach((b, j) => at[b] = j); return at; };
+  const y1 = 24, y2 = h - 22, row = (g, n, y, z, alpha) => { const at = sort(g, n), s = (w - 12) / n, size = Math.min(23, s * .8), xs = b => 6 + (at[b] + .5) * s; if (n > 60) { for (let b = 0; b < n; b++) { hg.fillStyle = [YEL[0], '#e9793f', PNK[0]][g[2 * b] + g[2 * b + 1]]; hg.globalAlpha = alpha; hg.fillRect(xs(b) - s / 2, y - 13, s + .4, 26); } } else for (let b = 0; b < n; b++) { hg.save(); hg.globalAlpha = alpha; hg.translate(xs(b), y); hg.scale(size * z, size * z); bird(hg, g[2 * b], g[2 * b + 1], 0); hg.restore(); } hg.globalAlpha = 1; return xs; };
+  if (!m) { row(I.g, n, h / 2, 1, 1); return; }
+  const e = cardT < 1 ? 1 - Math.pow(1 - cardT, 3) : 1, px = (() => { const at = sort(I.was, m), s = (w - 12) / m; return b => 6 + (at[b] + .5) * s; })(), cx = (() => { const at = sort(I.g, n), s = (w - 12) / n; return b => 6 + (at[b] + .5) * s; })();
+  const kids = new Map(), dense = n > 60, off = dense ? 0 : Math.min(23, (w - 12) / n * .8) * .2; hg.lineWidth = dense ? .8 : 2.2; hg.globalAlpha = dense ? .16 : .85;
+  for (let c = 0; c < 2 * n; c++) { const b = I.from[c] >> 1, x1 = px(b), x2 = cx(c >> 1) + (c & 1 ? off : -off), ya = y1 + (dense ? 14 : 13), yb = lerp(ya, y2 - (dense ? 14 : 13), e); (kids.get(b) || kids.set(b, new Set()).get(b)).add(c >> 1); hg.strokeStyle = I.was[I.from[c]] ? '#ff4f88' : '#f0ab10'; hg.beginPath(); hg.moveTo(x1, ya); hg.bezierCurveTo(x1, lerp(ya, yb, .5), lerp(x1, x2, e), lerp(ya, yb, .5), lerp(x1, x2, e), yb); hg.stroke(); }
+  hg.globalAlpha = 1; row(I.was, m, y1, 1, 1); if (e > .55) row(I.g, n, y2, clamp((e - .55) / .4, .1, 1), 1);
+  if (!dense && m <= 60) for (let b = 0; b < m; b++) if (!kids.has(b)) { hg.fillStyle = 'rgba(255,250,240,.66)'; hg.fillRect(px(b) - (w - 12) / m / 2, y1 - 16, (w - 12) / m, 29); }
+  let best = 0; kids.forEach(s => best = Math.max(best, s.size)); let a = 0, z = 0; for (let j = 0; j < 2 * m; j++) a += I.was[j]; for (let j = 0; j < 2 * n; j++) z += I.g[j]; const pa = pct(a / 2 / m), pz = pct(z / 2 / n), none = m - kids.size, v1 = guests.filter(f => f[0] === card || f[1] === card).length;
+  const say = a === 0 || a === 2 * m ? `Every parent carries only ${a ? 'pink' : 'yellow'}, so every chick does too. Only a visitor could bring the other colour back.` : `Top row, parents; bottom row, chicks. ${none ? `${few(none)[0] + few(none).slice(1)} of ${NUM.format(m)} parents raised no chick` : 'Every parent raised a chick'}, and one raised ${best < 11 ? few(best).toLowerCase() : best}. Pink ${pa === pz ? `stayed at ${pz}%` : `went from ${pa}% to ${pz}%`}.${v1 ? ` ${v1 === 1 ? 'One parent' : few(v1) + ' parents'} had just flown in.` : ''}`;
+  if ($('#luck').textContent !== say) $('#luck').textContent = say;
+}
+
+/* ---------- hands ---------- */
+function find(x, y, slop = 0) {
+  let best = -1, bd = 1e9; for (let i = ALL - 1; i > 0; i--) { const v = isl[i], dx = Math.abs(x - v.x), top = v.y - v.h - 5 - slop, bot = v.y + 5 + slop; if (dx < v.w / 2 + 2 + slop && y > top && y < bot) { const d = Math.hypot(x - v.x, y - (v.y - v.h / 2)); if (d < bd) { bd = d; best = i; } } }
+  if (best < 0) { const v = isl[0], t = v.y - y; if (t > -4 && t < L.hills[0].f(x - v.x) + 6) best = 0; } return best;
+}
+const cross = (a, b, c, d) => { const o = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]); return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0; };
+function snip(p, q) { for (const s of [...strings.values()]) { const A = peg(s.a), B = peg(s.b); let a = A; for (let k = 1; k <= 14; k++) { const b = along(A, B, k / 14); if (cross(p, q, a, b)) { cut(s.a, s.b); break; } a = b; } } }
+cv.addEventListener('pointerdown', e => { if (e.button) return; const x = e.clientX, y = e.clientY, i = find(x, y, e.pointerType === 'touch' ? 9 : 0); if (card >= 0) { shut(); if (i < 0) return; } focus = -1; drag = { i, x, y, sx: x, sy: y, far: false, to: -1, trail: [[x, y]], id: e.pointerId }; if (i >= 0) held = true; try { cv.setPointerCapture(e.pointerId); } catch (_) { } });
+cv.addEventListener('pointermove', e => {
+  const x = e.clientX, y = e.clientY; if (!drag || drag.id !== e.pointerId) { if (e.pointerType !== 'touch') { hover = find(x, y); cv.className = hover >= 0 ? 'island' : ''; } return; }
+  if (!drag.far && Math.hypot(x - drag.sx, y - drag.sy) > 9) drag.far = true;
+  if (drag.i >= 0) { drag.x = x; drag.y = y; if (drag.far) { cv.className = 'tying'; const t = find(x, y, e.pointerType === 'touch' ? 10 : 3); drag.to = t === drag.i ? -1 : t; } }
+  else { const p = drag.trail[drag.trail.length - 1]; if (Math.hypot(x - p[0], y - p[1]) > 4) { snip(p, [x, y]); drag.trail.push([x, y]); if (drag.trail.length > 9) drag.trail.shift(); } }
+});
+const drop = e => { if (!drag || drag.id !== e.pointerId) return; const d = drag; drag = null; held = false; cv.className = ''; if (e.type === 'pointercancel') return; if (d.i >= 0 && !d.far) open(d.i); else if (d.i >= 0 && d.to >= 0) tie(d.i, d.to); };
+cv.addEventListener('pointerup', drop); cv.addEventListener('pointercancel', drop); cv.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') hover = -1; });
+cv.addEventListener('keydown', e => {
+  const k = e.key; if (k.startsWith('Arrow')) { e.preventDefault(); const o = isl.map((v, i) => [v.x + v.row * .01, i]).sort((a, b) => a[0] - b[0]).map(p => p[1]), n = o.indexOf(focus), s = k === 'ArrowRight' || k === 'ArrowDown' ? 1 : -1; focus = focus < 0 ? 0 : o[(n + s + o.length) % o.length]; const v = isl[focus]; $('#live').textContent = `${focus ? 'Small island' : 'The big island'}, ${pct(v.share)}% pink${v.side < 0 ? '' : ', aground'}`; }
+  else if (k === 'Enter' && focus >= 0) { e.preventDefault(); open(focus); } else if ((k === 't' || k === 'T') && focus > 0) { if (!tie(focus, 0)) cut(focus, 0); } else if ((k === 's' || k === 'S') && focus >= 0) strike(focus); else if (k === ' ') { e.preventDefault(); $('#play').click(); }
+});
+cv.addEventListener('blur', () => { if (card < 0) focus = -1; });
+/* the cloud */
+const cloud = $('#cloud'); let puff = null;
+const home = () => { cloud.style.transition = still || FIXED ? 'none' : 'transform .5s ease-out'; cloud.style.transform = ''; cloud.classList.remove('held'); $('#thread').style.opacity = 1; };
+const lift = (dx, dy) => { cloud.style.transition = 'none'; cloud.style.transform = `translate(${dx}px, ${dy}px)`; $('#thread').style.opacity = 0; };
+function strike(i) { if (rain) return; const b = cloud.getBoundingClientRect(), m = /translate\((.+)px, (.+)px\)/.exec(cloud.style.transform), ox = m ? +m[1] : 0, oy = m ? +m[2] : 0, v = isl[i], y = Math.max(40, v.y - v.h - (i ? 66 : 4)); cloud.style.transition = still || FIXED ? 'none' : 'transform .28s ease-out'; cloud.classList.add('held'); $('#thread').style.opacity = 0; cloud.style.transform = `translate(${v.x - (b.left + b.width / 2 - ox)}px, ${y - (b.top + 44 - oy)}px)`; if (still) { hit(i); setTimeout(home, 500); } else rain = { i, y, t: -.12 }; }
+cloud.addEventListener('pointerdown', e => { if (e.button || rain) return; e.preventDefault(); puff = { x: e.clientX, y: e.clientY, far: false, id: e.pointerId }; cloud.setPointerCapture(e.pointerId); });
+cloud.addEventListener('pointermove', e => { if (!puff || puff.id !== e.pointerId) return; const dx = e.clientX - puff.x, dy = e.clientY - puff.y; if (Math.hypot(dx, dy) > 6) { puff.far = true; cloud.classList.add('held'); } if (puff.far) { lift(dx, dy); hover = under(e.clientX, e.clientY); } });
+const under = (x, y) => { const a = find(x, y, 6); return a >= 0 ? a : find(x, y + 46, 8); };
+cloud.addEventListener('pointerup', e => { if (!puff || puff.id !== e.pointerId) return; const far = puff.far; puff = null; if (!far) { strike(0); return; } const i = under(e.clientX, e.clientY); hover = -1; if (i >= 0) strike(i); else home(); });
+cloud.addEventListener('pointercancel', () => { puff = null; hover = -1; home(); }); cloud.addEventListener('click', e => { if (e.detail === 0) strike(0); });
+/* the windsock */
+const sk = $('#sock'); let tug = false; const pull = e => { const r = sk.getBoundingClientRect(); wind(clamp(Math.round((e.clientX - r.left - r.width / 2) / 13), -5, 5)); };
+sk.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); sk.focus({ preventScroll: true }); tug = true; sk.setPointerCapture(e.pointerId); pull(e); }); sk.addEventListener('pointermove', e => { if (tug) pull(e); }); ['pointerup', 'pointercancel'].forEach(t => sk.addEventListener(t, () => tug = false));
+sk.addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (d) { e.preventDefault(); wind(world.wind + d); } if (e.key === 'Home') { e.preventDefault(); wind(-5); } if (e.key === 'End') { e.preventDefault(); wind(5); } });
+/* the buttons */
+$('#tie').onclick = tieAll; $('#cut').onclick = () => { cutAll(); $('#tie').focus({ preventScroll: true }); }; $('#play').onclick = () => { playing = !playing; if (card >= 0) shut(); words(); buttons(); }; $('#fast').onclick = () => { fast = !fast; buttons(); }; $('#again').onclick = () => { if (card >= 0) shut(); restart((world.seed + 1) >>> 0); if (!still) playing = true; buttons(); };
+$('#next').onclick = () => { tick(); words(); cardT = still ? 1 : 0; drawCard(); }; $('#close').onclick = shut;
+let back = null; const what = $('#what'); $('#ask').onclick = () => { back = document.activeElement; what.classList.add('open'); $('#shut').focus({ preventScroll: true }); }; const closeWhat = () => { what.classList.remove('open'); (back || $('#ask')).focus({ preventScroll: true }); }; $('#shut').onclick = closeWhat;
+addEventListener('keydown', e => { if (e.key === 'Escape') { if (what.classList.contains('open')) closeWhat(); else if (card >= 0) shut(); } });
+
+/* ---------- start ---------- */
+function rowsOf() { L.order = Array.from({ length: L.R + 1 }, () => []); for (let i = 1; i < ALL; i++) L.order[isl[i].row].push(i); }
+function lay() { layout(); rowsOf(); }
+window.adrift = {
+  state: () => ready ? { ready, seed: world.seed, gen: world.gen, wind: world.wind, ties: world.ties.map(t => t.slice()), playing, fast, lite, soft, card, focus, hover, still, aground: ash.slice(), big: { n: world.isl[0].n, pink: E.pink(world.isl[0]) }, small: world.isl.slice(1).map(I => [I.n, E.pink(I)]), air: air.length, blown: blown.length, raining: !!rain, settled, say: lastSay, frames } : { ready: false },
+  log: () => JSON.parse(JSON.stringify(world.log)), genes: () => world.isl.map(I => Array.from(I.g.subarray(0, 2 * I.n)).join('')),
+  where: i => { const v = isl[i]; return { x: v.x, y: v.y - v.h / 2, w: v.w, h: v.h, base: v.y, row: v.row, tx: v.tx }; }, seen: i => { const c = [0, 0, 0]; for (const k of isl[i].kind) if (k >= 0) c[(k >> 1) + (k & 1)]++; return c; }, find, layout: () => ({ ...L, bg: 0, hills: 0, strips: 0, capes: 0, order: 0, birds: 0, birdsBig: 0 })
+};
+function start() {
+  const seed = Q.has('seed') ? (+Q.get('seed') >>> 0) : FIXED ? 7 : (Math.random() * 1e6) >>> 0; canvas(weak()); begin(seed); sock(0); words(); buttons(); lay();
+  const warm = Q.has('at') ? Math.min(5000, +Q.get('at') || 0) : FIXED ? 44 : still ? 60 : 0;
+  for (let k = 0; k < warm; k++) { if (FIXED && !Q.has('at') && k === 34) [4, 9, 17, 23, 31, 38, 46].forEach(i => { E.tie(world, i, 0); strings.set(key2(i, 0), { a: 0, b: i, from: i, grow: 1 }); }); E.step(world); }
+  if (warm) { for (let i = 0; i < ALL; i++) sync(i, true); aim(true); if (FIXED) for (const s of strings.values()) for (let k = 0; k < 3; k++) { air.push({ a: s.a, b: s.b, k: dice() * 4 | 0, u: dice() }, { a: s.b, b: s.a, k: dice() * 4 | 0, u: dice() }); } words(); buttons(); }
+  lay(); aim(true); move(0); draw(); ready = true;
+  if (FIXED) { window.step = (n = 1) => { for (let k = 0; k < n; k++) run(1 / 60); draw(); frames += n; window.__frame = frames; window.__state = adrift.state(); return frames; }; window.__frame = 0; window.__state = adrift.state(); }
+  else requestAnimationFrame(t => { last = t; loop(t); });
+}
+let rs = 0; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(() => { lay(); aim(true); move(0); draw(); if (card >= 0) drawCard(); }, 60); });
+let settled = false; start(); Promise.allSettled(['600 14px Grandstander', '500 14px Grandstander', '400 40px "Rammetto One"'].map(f => document.fonts.load(f))).then(() => { const top = $('#say').getBoundingClientRect().bottom, bar = $('#tray').getBoundingClientRect().height; if (FIXED || Math.abs(top - L.saw[0]) + Math.abs(bar - L.saw[1]) > 3) { const x = isl.map(v => v.x / W); lay(); aim(true); if (!FIXED) isl.forEach((v, i) => v.x = x[i] * W); } if (FIXED) move(0); draw(); settled = true; });
+})();
+
+</script>
+</body>
+</html>
