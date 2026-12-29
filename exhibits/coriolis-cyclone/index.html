@@ -1,0 +1,581 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crooked Throw · Curio No. 092</title>
+<meta name="description" content="One roundabout, one throw, two cameras. From the ground the ball flies straight; on the ride it bends away from your friend. Learn to throw crooked, then swap the ride for a planet, and the planet for a sink.">
+<meta property="og:title" content="Crooked Throw · Curio No. 092">
+<meta property="og:description" content="One roundabout, one throw, two cameras. From the ground the ball flies straight. On the ride it bends. Throw it to your friend anyway.">
+<meta property="og:image" content="https://blackman99.github.io/curio/coriolis-cyclone/og.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Crooked Throw · Curio No. 092">
+<meta name="twitter:description" content="One roundabout, one throw, two cameras. From the ground the ball flies straight. On the ride it bends. Throw it to your friend anyway.">
+<meta name="twitter:image" content="https://blackman99.github.io/curio/coriolis-cyclone/og.png">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Golos+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root { --blue: #2a1fd0; --deep: #160d86; --page: #ffdbe8; --pink: #ff86b7; --red: #ff3b1f;
+  --big: 'Dela Gothic One', 'Arial Black', Impact, sans-serif; --ui: 'Golos Text', 'Helvetica Neue', Arial, sans-serif; --m: 32px; --gap: 12px; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; }
+body { background: var(--page); color: var(--blue); font: 400 17px/1.45 var(--ui); -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; border-radius: 4px; }
+#page { position: fixed; inset: 0; padding: 0 var(--m); display: grid; grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--gap); overflow: hidden; }
+nav { grid-column: 1 / 3; position: relative; z-index: 4; display: flex; justify-content: space-between; align-items: center; gap: 20px; height: 48px; font-size: 15px; font-weight: 500; white-space: nowrap; }
+nav a, nav button { text-decoration: none; padding: 8px 0; } nav a:hover, nav button:hover { text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 2px; }
+h1 { grid-column: 1 / 3; margin: 0; pointer-events: none; font: 400 100px/1 var(--big); letter-spacing: -.015em; white-space: nowrap; height: 1.12em; display: flex; align-items: flex-end; justify-content: space-between; padding-bottom: .11em; }
+h1 span { display: inline-block; } h1 .bent i { display: inline-block; font-style: normal; transform-origin: 50% 90%; }
+#stage { grid-column: 1 / 3; position: relative; touch-action: none; user-select: none; -webkit-user-select: none; min-height: 0; }
+#gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#paneL, #paneR { position: absolute; top: 0; bottom: 0; } #paneL { left: 0; width: calc(50% - var(--gap) / 2); cursor: grab; } #paneR { right: 0; width: calc(50% - var(--gap) / 2); cursor: crosshair; }
+.hold #paneL { cursor: grabbing; } .storm #paneL, .storm #paneR { cursor: move; } .sink #paneL, .sink #paneR { cursor: grab; }
+#tag { position: absolute; left: 0; top: 0; background: var(--blue); color: #fff; font-weight: 600; font-size: 15px; padding: 3px 10px 4px; border-radius: 99px; white-space: nowrap; pointer-events: none; visibility: hidden; }
+#dial { position: absolute; left: 50%; top: 50%; width: 168px; height: 168px; margin: -84px 0 0 -84px; border-radius: 50%; background: var(--page); touch-action: none; cursor: grab; z-index: 3; }
+#dial svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; } #dial:active { cursor: grabbing; }
+#dial p { position: absolute; inset: 0; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-size: 13px; line-height: 1.2; font-weight: 500; pointer-events: none; }
+#dial b { font: 400 40px/1 var(--big); margin-bottom: 4px; }
+.storm #dial p, .sink #dial p { justify-content: flex-end; bottom: -46px; } .storm #dial b, .sink #dial b { font-size: 20px; margin: 0; background: var(--blue); color: #fff; border-radius: 99px; padding: 6px 14px 8px; white-space: nowrap; }
+footer { grid-column: 1 / 3; display: grid; grid-template-columns: 1fr auto 1fr; column-gap: 44px; padding: 16px 0 22px; align-items: start; }
+.cap h2 { font: 400 25px/1.1 var(--big); margin: 0 0 6px; letter-spacing: -.005em; white-space: nowrap; } .cap p { margin: 0; min-height: 2.9em; max-width: 31em; text-wrap: pretty; }
+#capL { padding-right: 20px; } #capR { padding-left: 0; position: relative; }
+#sets { display: flex; gap: 0; border: 3px solid var(--blue); border-radius: 99px; padding: 3px; margin-top: 2px; }
+#sets button { font-weight: 600; font-size: 16px; padding: 9px 24px 10px; border-radius: 99px; white-space: nowrap; } #sets button:hover { background: #ffc2d9; } #sets button[aria-pressed=true] { background: var(--blue); color: #fff; }
+#under { display: flex; justify-content: center; align-items: center; gap: 16px; height: 34px; font-weight: 500; font-size: 15px; } #dots { display: flex; gap: 7px; } #dots i { width: 13px; height: 13px; border-radius: 50%; border: 3px solid var(--blue); } #dots i.on { background: var(--red); border-color: var(--red); }
+#show { font-weight: 600; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; white-space: nowrap; } #show:hover { color: var(--deep); text-decoration-thickness: 3px; }
+#live { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+
+#what { position: fixed; z-index: 20; inset: 0; background: rgba(22,13,134,.55); display: none; justify-content: flex-end; }
+#what.open { display: flex; }
+#what article { width: min(660px, 100%); height: 100%; overflow: auto; background: #fff; padding: 40px 46px 64px; font-size: 16.5px; line-height: 1.6; }
+#what h2 { font: 400 34px/1.1 var(--big); margin: 0 0 22px; } #what h3 { font: 600 18px/1.35 var(--ui); margin: 30px 0 6px; }
+#what p { margin: 0 0 14px; } #what ul { margin: 0 0 14px; padding-left: 1.1em; } #what li { margin-bottom: 8px; }
+#shut { float: right; border: 3px solid var(--blue); border-radius: 99px; padding: 6px 18px 8px; font-size: 15px; font-weight: 600; } #shut:hover { background: var(--blue); color: #fff; }
+
+@media (max-width: 1180px) and (min-width: 761px) { footer { column-gap: 24px; } .cap h2 { font-size: 20px; } .cap p { font-size: 15.5px; } #sets button { padding: 8px 13px 9px; font-size: 15px; } #capL { padding-right: 0; } #dial { transform: scale(.82); } }
+@media (max-height: 700px) and (min-width: 761px) { :root { --m: 24px; } nav { height: 38px; } .cap p { font-size: 15px; line-height: 1.4; } .cap h2 { font-size: 20px; margin-bottom: 3px; } footer { padding: 10px 0 12px; } #under { height: 28px; } #dial { transform: scale(.74); } }
+@media (max-width: 760px), (max-width: 1100px) and (max-aspect-ratio: 1/1) {
+  :root { --m: 14px; --gap: 0px; } body { font-size: 15px; line-height: 1.38; }
+  #page { grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr); } nav, h1, #stage, footer { grid-column: 1; }
+  nav { height: 40px; font-size: 13.5px; gap: 10px; }
+  #paneL, #paneR { left: 0; right: 0; width: 100%; top: auto; bottom: auto; }
+  #dial { transform: scale(.62); left: auto; right: -20px; }
+  footer { display: flex; flex-direction: column; padding: 8px 0 12px; gap: 8px; } #capR { order: 1; } footer > :nth-child(2) { order: 2; display: flex; align-items: center; justify-content: space-between; gap: 10px; } #sets { margin: 0; } #sets button { padding: 9px 13px 10px; font-size: 15px; } #under { flex: 1; justify-content: flex-end; gap: 12px; height: auto; } #dots { gap: 5px; } #dots i { width: 12px; height: 12px; } #show { padding: 9px 0; }
+  #capL { position: absolute; padding: 0; z-index: 2; pointer-events: none; } .cap h2 { font-size: 18px; margin-bottom: 2px; } #capR p { min-height: 2.76em; } #capL h2 { font-size: 16px; } #capL p { min-height: 2.76em; font-size: 14.5px; }
+  #what article { padding: 26px 20px 48px; font-size: 16px; } #what h2 { font-size: 27px; }
+}
+@media (max-width: 760px) and (max-height: 700px) { nav { height: 34px; } #capR p { font-size: 14px; } footer { padding: 6px 0 8px; gap: 6px; } }
+@media (max-width: 370px) { .no { display: none; } #sets button { padding: 7px 9px 8px; font-size: 14px; } #under { gap: 9px; font-size: 14px; } #capL h2 { font-size: 13.5px; } #capL p { font-size: 13px; } .cap h2 { font-size: 16.5px; } #capR p { font-size: 13.5px; min-height: 2.76em; } }
+@media (max-width: 340px) { #sets button { padding: 7px 7px 8px; font-size: 13.5px; } #sets { border-width: 2px; padding: 2px; } #under { gap: 7px; font-size: 13.5px; } #dots { gap: 3px; } #dots i { width: 10px; height: 10px; border-width: 2px; } #dial { transform: scale(.52); right: -31px; } #capL h2 { font-size: 13px; } #capR p { min-height: 4.14em; } }
+.og nav, .og footer { display: none; } .og #page { --m: 30px; grid-template-rows: auto minmax(0, 1fr) 30px; } .og h1 { height: 1.36em; }
+@media (min-width: 761px) and (max-width: 1100px) and (max-aspect-ratio: 1/1) { :root { --m: 28px; } body { font-size: 18px; } nav { height: 52px; font-size: 16px; } .cap h2 { font-size: 24px; } #capL h2 { font-size: 24px; } #capL p, #capR p { font-size: 17.5px; } #dial { transform: scale(.8); right: 10px; } footer { padding: 14px 0 22px; gap: 14px; } #sets button { padding: 10px 26px 11px; font-size: 17px; } #under { font-size: 17px; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<div id="page">
+<nav><a href="../">← Curio</a><span class="no">Curio · No. 092 · Turning worlds</span><button id="ask" type="button">What is this?</button></nav>
+<h1 aria-label="Crooked Throw"><span class="bent" aria-hidden="true"><i>C</i><i>r</i><i>o</i><i>o</i><i>k</i><i>e</i><i>d</i></span><span aria-hidden="true">Throw</span></h1>
+<main id="stage">
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <div id="paneL"></div><div id="paneR" tabindex="0" role="application" aria-label="The ride seen from the ride. Arrow keys aim, Enter throws."></div>
+  <div id="dial" tabindex="0" role="slider" aria-label="How fast the ride turns" aria-valuemin="-12" aria-valuemax="12" aria-valuenow="4"><svg viewBox="0 0 168 168" aria-hidden="true"></svg><p><b></b><span></span></p></div>
+  <div id="tag"></div>
+</main>
+<footer>
+  <section class="cap" id="capL"><h2></h2><p></p></section>
+  <div><div id="sets" role="group" aria-label="What is turning"><button type="button" data-set="ride" aria-pressed="true">Ride</button><button type="button" data-set="storm" aria-pressed="false">Planet</button><button type="button" data-set="sink" aria-pressed="false">Sink</button></div>
+  <div id="under"><span id="dots" role="img"><i></i><i></i><i></i><i></i></span><button id="show" type="button">Show me</button></div></div>
+  <section class="cap" id="capR"><h2></h2><p></p></section>
+</footer>
+<p id="live" aria-live="polite"></p>
+</div>
+<div id="what" role="dialog" aria-modal="true" aria-labelledby="whatT"><article><button id="shut" type="button">Close</button><h2 id="whatT">What is this?</h2>
+<p>One playground, seen by two cameras straight overhead. The left camera is fixed above the ground. The right one is bolted to the roundabout and turns with it. Both show the same ball at the same moment, at half speed.</p>
+<p>From the ground, a ball in the air has nothing pushing it sideways, so it flies straight. On the ride, the same ball swerves. The yellow paint it drips settles the matter: the curve really is there on the deck, because the deck turned while the ball flew over it.</p>
+<h3>Things to try</h3>
+<ul>
+<li>Tap or drag on the right-hand ride to throw. The further from you, the harder. Four catches finish the game, and the last one you throw to yourself.</li>
+<li>Drag the left-hand ride to push it round, or turn the dial. At zero, both cameras agree.</li>
+<li>On the planet, drag the storm about, and drag the globe to cross the equator.</li>
+<li>Stir the sink either way.</li>
+</ul>
+<h3>Why it bends</h3>
+<p>Thrown straight across at 4.6 metres a second, the ball needs one second. At five turns a minute the ride swings 31° in that second, and the ball ends 2.3 m to the right of the aim. Turn the ride the other way and it goes left.</p>
+<p>Riders who insist that they are standing still need two extra forces to explain it: one outwards, and one sideways that grows with speed. The sideways one is named after Gaspard-Gustave de Coriolis. Neither appears in this page's code for the throw. The ball goes straight and the right-hand camera turns.</p>
+<h3>From a ride to a storm</h3>
+<p>Any patch of the Earth away from the equator turns about its own middle like a slow roundabout: once a day at the poles, once in 2.9 days at 20°, never at the equator. Air drawn into a low takes a day or two to get there, plenty of time for the ground to turn under it. So it misses to the right in the north and to the left in the south, and ends up going round.</p>
+<p>The turning does not make the storm. Warm sea and rising air do, and they are not modelled here. But without the turning nothing organises: the <a href="https://www.hko.gov.hk/en/education/tropical-cyclone/intensity/00150-why-do-tropical-cyclones-always-form-more-than-5-degrees-of-latitude-away-from-the-equator.html">Hong Kong Observatory</a> notes that almost all tropical cyclones form more than 5° from the equator. Typhoon Vamei, in 2001, managed it within 1.5°.</p>
+<h3>And your sink?</h3>
+<p>It is over too soon. In the 20 seconds this one takes to empty, the planet turns it by about 0.06° at the latitude of Boston. In perfectly still water that would add 0.14 mm a second at the edge of the plughole, where the water is already rushing in at 71. Any leftover swirl from the tap wins easily.</p>
+<p>With enough patience the planet does show. In 1962 Ascher Shapiro at MIT filled a tank six inches deep, let it stand for 24 hours and drained it through a hole three-eighths of an inch wide. After a while it turned anticlockwise, up to once every three or four seconds. A team in Sydney repeated it and got clockwise.</p>
+<h3>What is worked out, and what is drawn</h3>
+<ul>
+<li>The throw is exact, without air drag. The lob is always just high enough to come down at the rim. A second calculation, done the riders' way with both extra forces, lands every one of 400 test throws in the same place.</li>
+<li>The storm is 2,300 parcels of air drawn to a fixed low about 40 hPa deep, with friction, on a patch of sea 2,000 km across. One second on the page is an hour and a half. It is a sketch of the winds, not a forecast model.</li>
+<li>The sink is an idealised flow: straight in, plus whatever turn you give it. Its share from the planet is included, and you cannot see it.</li>
+<li>The children, trees, islands and colours are made up.</li>
+</ul>
+<h3>Sources</h3>
+<ul>
+<li>James F. Price, <a href="https://www.whoi.edu/science/PO/people/jprice/class/aCt.pdf">notes on the Coriolis force</a>, Woods Hole Oceanographic Institution, version 3.3, 2006. Read in part, including the merry-go-round sections.</li>
+<li>Shapiro's experiment as told by <a href="https://www.technologyreview.com/2012/10/24/183079/verifying-a-vortex/">MIT Technology Review</a>, and the Sydney one by <a href="https://time.com/archive/6628210/hydrodynamics-the-bathtub-vortex">Time</a>. The papers themselves, Shapiro in <i>Nature</i> 196 (1962) and Trefethen and others in <i>Nature</i> 207 (1965), are behind a paywall and were not read.</li>
+</ul>
+</article></div>
+<script>/* Crooked Throw, the physics. Only + - * / and square roots, so any machine gets the same numbers.
+   A throw never meets a Coriolis force: in the air the ball keeps one straight velocity, and the ride turns underneath it. */
+(() => {
+const PI = Math.PI, TAU = 2 * PI, G = 9.81;
+const wrap = a => { a = a - TAU * Math.floor(a / TAU + .5); return a; };
+const sin0 = x => { const y = x * x; return x * (1 - y / 6 * (1 - y / 20 * (1 - y / 42 * (1 - y / 72 * (1 - y / 110 * (1 - y / 156 * (1 - y / 210 * (1 - y / 272)))))))); };
+const sin = a => { a = wrap(a); if (a > PI / 2) a = PI - a; else if (a < -PI / 2) a = -PI - a; return sin0(a); };
+const cos = a => sin(a + PI / 2);
+const rpm = n => n * TAU / 60;
+
+/* ---------- the ride: metres and seconds, seen from straight above, x right and y up, anticlockwise positive ---------- */
+const HANDS = 2.55, DECK = 3, REACH = .5, TMAX = 2.4, HAND = .95, FLOOR = .3;      // hands above the deck, deck above the ground
+const turn = (x, y, a) => { const c = cos(a), s = sin(a); return [x * c - y * s, x * s + y * c]; };
+/* let go at ride angle th with velocity (ax, ay) relative to the ride, both in the ride's own axes; seat is an angle on the ride */
+function launch(th, w, seat, ax, ay) {
+  const px = HANDS * cos(seat), py = HANDS * sin(seat), p = turn(px, py, th), a = turn(ax, ay, th), u = [a[0] - w * p[1], a[1] + w * p[0]];
+  const pu = p[0] * u[0] + p[1] * u[1], uu = u[0] * u[0] + u[1] * u[1]; let T = pu < 0 ? -2 * pu / uu : 1e9, kind = 'rim', up;
+  if (T > TMAX) { kind = pu < 0 ? 'short' : 'out'; up = G * (kind === 'short' ? TMAX : .7) / 2; } else up = G * T / 2;   // a lob just high enough to come down at the rim
+  if (kind !== 'rim') { const drop = kind === 'short' ? HAND : HAND + FLOOR; T = (up + Math.sqrt(up * up + 2 * G * drop)) / G; }
+  return { th, w, seat, a: [ax, ay], p, u, up, T, kind };
+}
+const at = (f, t) => [f.p[0] + f.u[0] * t, f.p[1] + f.u[1] * t, HAND + f.up * t - G * t * t / 2];
+const onRide = (f, t) => { const q = at(f, t); return turn(q[0], q[1], -(f.th + f.w * t)); };
+function judge(f, friend) {                                 // where it comes down, how far from the friend, and how far off the aim
+  const e = onRide(f, f.T), q = [HANDS * cos(friend), HANDS * sin(friend)], o = [HANDS * cos(f.seat), HANDS * sin(f.seat)], n = Math.sqrt(f.a[0] * f.a[0] + f.a[1] * f.a[1]);
+  const dx = e[0] - q[0], dy = e[1] - q[1], miss = Math.sqrt(dx * dx + dy * dy), bend = ((e[0] - o[0]) * f.a[1] - (e[1] - o[1]) * f.a[0]) / n;   // + is to the right of the aim
+  return { x: e[0], y: e[1], miss, bend, caught: f.kind === 'rim' && miss <= REACH };
+}
+/* the throw that does arrive, T seconds later */
+function solve(w, from, to, T) { const a = HANDS * cos(from), b = HANDS * sin(from), e = turn(HANDS * cos(to), HANDS * sin(to), w * T); return [(e[0] - a) / T + w * b, (e[1] - b) / T - w * a]; }
+
+/* ---------- the planet: a low 1,000 km across the round, air drawn in from all sides ---------- */
+const SPIN = 7.2921e-5, SEA = 1000;                         // rad/s, km
+const f0 = lat => 2 * SPIN * sin(lat * PI / 180);
+function mulberry(a) { return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const LOW = { deep: 3500, wide: 260, drag: 5.5e-5, eye: 26 }; // pressure drop over air density (m2/s2, about 40 hPa), km, 1/s, km
+function storm(seed, n) {
+  const S = { n, r: mulberry(seed), x: new Float64Array(n), y: new Float64Array(n), u: new Float64Array(n), v: new Float64Array(n), born: new Float64Array(n), cx: 0, cy: 0, lat: 18, t: 0, th: 0, eaten: 0 };
+  for (let i = 0; i < n; i++) { let x, y; do { x = S.r() * 2 - 1; y = S.r() * 2 - 1; } while (x * x + y * y > 1); S.x[i] = x * SEA; S.y[i] = y * SEA; }
+  return S;
+}
+function rim(S, i) { let x, y, d; do { x = S.r() * 2 - 1; y = S.r() * 2 - 1; d = x * x + y * y; } while (d > 1 || d < .01); d = SEA * (.94 + .06 * S.r()) / Math.sqrt(d); S.x[i] = x * d; S.y[i] = y * d; S.u[i] = S.v[i] = 0; S.born[i] = S.t; }
+function blow(S, dt) {
+  const f = f0(S.lat), h = f * dt / 2, c = (1 - h * h) / (1 + h * h), s = 2 * h / (1 + h * h), k = 1 - LOW.drag * dt, w2 = LOW.wide * LOW.wide, g = 2 * LOW.deep / (w2 * 1000) * dt;
+  for (let i = 0; i < S.n; i++) {
+    const dx = S.x[i] - S.cx, dy = S.y[i] - S.cy, r2 = dx * dx + dy * dy, q = 1 + r2 / w2, a = g / (q * q); let u = S.u[i] - a * dx, v = S.v[i] - a * dy;
+    const u1 = (u * c + v * s) * k, v1 = (v * c - u * s) * k;                   // the Coriolis turn: to the right when f > 0
+    S.u[i] = u1; S.v[i] = v1; const x = S.x[i] + u1 * dt / 1000, y = S.y[i] + v1 * dt / 1000; S.x[i] = x; S.y[i] = y;
+    if (r2 < LOW.eye * LOW.eye) { S.eaten++; rim(S, i); } else if (x * x + y * y > SEA * SEA * 1.02) rim(S, i);
+  }
+  S.t += dt; S.th += f / 2 * dt;
+}
+/* how the air goes round the low: mean angular momentum about its centre, inside the given radius, in m2/s per kilogram, with 1e6 taken out */
+function round(S, R) { let m = 0, k = 0, n = 0; for (let i = 0; i < S.n; i++) { const dx = S.x[i] - S.cx, dy = S.y[i] - S.cy, d = Math.sqrt(dx * dx + dy * dy); if (d < R && d > 1) { m += (dx * S.v[i] - dy * S.u[i]) / d; k -= (dx * S.u[i] + dy * S.v[i]) / d; n++; } } return n ? [m / n, k / n, n] : [0, 0, 0]; }
+
+/* ---------- the sink: 40 cm across, 20 s to empty ---------- */
+const BASIN = .2, EMPTY = 20, FLOW = BASIN * BASIN / (2 * EMPTY), PLUG = .014, CORE = .022;
+function sink(seed, n) {
+  const S = { n, r: mulberry(seed), x: new Float64Array(n), y: new Float64Array(n), born: new Float64Array(n), stir: 0, lat: 50, t: 0, th: 0, eaten: 0 };
+  for (let i = 0; i < n; i++) { let x, y; do { x = S.r() * 2 - 1; y = S.r() * 2 - 1; } while (x * x + y * y > 1); S.x[i] = x * BASIN; S.y[i] = y * BASIN; }
+  return S;
+}
+function drift(S, x, y, W) { const r2 = x * x + y * y, o = (S.stir + W * (BASIN * BASIN - r2)) / (r2 + CORE * CORE), i = -FLOW / (r2 + 1e-6); return [i * x - o * y, i * y + o * x]; }   // straight in, plus whatever turning the water was given
+function drain(S, dt) {
+  const W = SPIN * sin(S.lat * PI / 180);
+  for (let i = 0; i < S.n; i++) {
+    const a = drift(S, S.x[i], S.y[i], W), b = drift(S, S.x[i] + a[0] * dt / 2, S.y[i] + a[1] * dt / 2, W), x = S.x[i] + b[0] * dt, y = S.y[i] + b[1] * dt; S.x[i] = x; S.y[i] = y;
+    if (x * x + y * y < PLUG * PLUG) { S.eaten++; let p, q, d; do { p = S.r() * 2 - 1; q = S.r() * 2 - 1; d = p * p + q * q; } while (d > 1 || d < .01); d = BASIN * .985 / Math.sqrt(d); S.x[i] = p * d; S.y[i] = q * d; S.born[i] = S.t; }
+  }
+  S.stir *= 1 - dt / 14; S.t += dt; S.th += W * dt;
+}
+window.ThrowEngine = { PI, TAU, G, HANDS, DECK, REACH, TMAX, HAND, FLOOR, SPIN, SEA, LOW, BASIN, EMPTY, FLOW, PLUG, CORE, sin, cos, rpm, turn, launch, at, onRide, judge, solve, f0, storm, blow, round, sink, drain, drift, mulberry };
+})();
+</script>
+<script type="module">(() => {
+/* The picture: one playground, one sun, two cameras straight overhead. The left camera stays put; the right one is bolted to the ride. */
+const INK = { ground: '#ff86b7', groundS: '#dc4590', pale: '#ffa6cb', paleS: '#e55c9f', white: '#ffffff', whiteS: '#c3b6ff', blue: '#2a1fd0', blueS: '#160d86', blue2: '#4136ef', blue2S: '#1f1599',
+  red: '#ff3b1f', redS: '#b81350', sun: '#ffe81a', sunS: '#f2a33a', lilac: '#8d84ff', lilacS: '#4b3fd6', skinA: '#8b4a2f', skinAS: '#4f2140', skinB: '#f4b78f', skinBS: '#c56a80', hairA: '#1b1266', hairB: '#c2461f' };
+const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255), KN = 10, DOTS = 640, BITS = 90;
+
+function makeScene(canvas, T, lite) {
+  const R = new T.WebGLRenderer({ canvas, antialias: !lite, alpha: true, powerPreference: 'high-performance' }); R.autoClear = false; R.setClearColor(0, 0); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap; R.shadowMap.autoUpdate = false; R.debug.checkShaderErrors = false;
+  const scene = new T.Scene(), sunDir = new T.Vector3(.62, .58, .78).normalize(), sun = new T.DirectionalLight(0xffffff, 1); sun.castShadow = true; sun.position.copy(sunDir).multiplyScalar(20); scene.add(sun, sun.target);
+  { const c = sun.shadow.camera; c.left = c.bottom = -6.6; c.right = c.top = 6.6; c.near = 5; c.far = 36; const m = lite ? 1024 : R.capabilities.maxTextureSize >= 8192 && !matchMedia('(pointer: coarse)').matches ? 4096 : 2048; sun.shadow.mapSize.set(m, m); sun.shadow.bias = -.0012; sun.shadow.normalBias = .02; sun.shadow.radius = 1.6; }
+
+  /* a two-colour printing ink: one flat colour in the light, another in the shade, nothing between */
+  const ink = new T.ShaderMaterial({ lights: true, side: T.DoubleSide, uniforms: T.UniformsUtils.merge([T.UniformsLib.lights, { uSun: { value: sunDir.clone() } }]),
+    vertexShader: `#include <common>
+#include <shadowmap_pars_vertex>
+attribute vec3 aBase, aShade; varying vec3 vB, vS, vN;
+void main(){
+#include <beginnormal_vertex>
+#include <defaultnormal_vertex>
+#include <begin_vertex>
+#include <project_vertex>
+#include <worldpos_vertex>
+#include <shadowmap_vertex>
+vN = inverseTransformDirection(transformedNormal, viewMatrix); vB = aBase; vS = aShade; }`,
+    fragmentShader: `#include <common>
+#include <packing>
+#include <lights_pars_begin>
+#include <shadowmap_pars_fragment>
+#include <shadowmask_pars_fragment>
+uniform vec3 uSun; varying vec3 vB, vS, vN;
+void main(){ vec3 n = normalize(vN); if (n.z < 0.) n = -n; float d = dot(n, uSun), e = max(fwidth(d), .004), l = smoothstep(.16 - e, .16 + e, d) * smoothstep(.3, .7, getShadowMask()); gl_FragColor = vec4(mix(vS, vB, l), 1.); }` });
+
+  const M4 = new T.Matrix4(), Qn = new T.Quaternion(), Eu = new T.Euler(), V1 = new T.Vector3(), V2 = new T.Vector3(), N3 = new T.Matrix3();
+  function press() {                                          // collect shapes, print them as one mesh
+    const P = [], N = [], B = [], S = []; const o = {
+      add(g, col, x = 0, y = 0, z = 0, r = [0, 0, 0], s = 1) { g = g.index ? g.toNonIndexed() : g; const [b, d] = Array.isArray(col) ? col.map(hex) : [hex(INK[col]), hex(INK[col + 'S'])]; Qn.setFromEuler(Eu.set(r[0], r[1], r[2])); V1.set(x, y, z); Array.isArray(s) ? V2.set(...s) : V2.set(s, s, s); M4.compose(V1, Qn, V2); N3.getNormalMatrix(M4);
+        const p = g.attributes.position, n = g.attributes.normal; for (let i = 0; i < p.count; i++) { V1.fromBufferAttribute(p, i).applyMatrix4(M4); P.push(V1.x, V1.y, V1.z); V1.fromBufferAttribute(n, i).applyMatrix3(N3).normalize(); N.push(V1.x, V1.y, V1.z); B.push(...b); S.push(...d); } return o; },
+      rod(a, b, r, col, k = 7) { V1.set(...a); V2.set(...b); const d = V2.clone().sub(V1), L = d.length(), g = new T.CapsuleGeometry(r, L, 3, k); const q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize()), e = new T.Euler().setFromQuaternion(q); return o.add(g, col, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, [e.x, e.y, e.z]); },
+      done(cast = true, rec = true) { const g = new T.BufferGeometry(); for (const [k, a] of [['position', P], ['normal', N], ['aBase', B], ['aShade', S]]) g.setAttribute(k, new T.Float32BufferAttribute(a, 3)); const m = new T.Mesh(g, ink); m.castShadow = cast; m.receiveShadow = rec; m.frustumCulled = false; return m; } }; return o;
+  }
+  const box = new T.BoxGeometry(1, 1, 1), ball = new T.SphereGeometry(1, 18, 12), disc = (r, n = 48) => new T.CircleGeometry(r, n), ring = (a, b, n = 72, t0 = 0, t1 = Math.PI * 2) => new T.RingGeometry(a, b, n, 1, t0, t1), cyl = (r, h, n = 20) => new T.CylinderGeometry(r, r, h, n).rotateX(Math.PI / 2);
+  const flat = pts => { const s = new T.Shape(); pts.forEach((p, i) => i ? s.lineTo(p[0], p[1]) : s.moveTo(p[0], p[1])); return new T.ShapeGeometry(s); };
+  let sd = 5; const rnd = () => { sd = sd + 0x6D2B79F5 | 0; let t = Math.imul(sd ^ sd >>> 15, 1 | sd); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const sets = {}, turning = {}; for (const k of ['ride', 'storm', 'sink']) { sets[k] = new T.Group(); turning[k] = new T.Group(); sets[k].add(turning[k]); scene.add(sets[k]); }
+
+  /* ----- the playground ----- */
+  { const g = press(), h = press(); g.add(new T.PlaneGeometry(30, 30), 'ground');
+    const paint = (geo, x, y, r = 0, c = 'pale', z = .004) => g.add(geo, c, x, y, z, [0, 0, r]);
+    paint(disc(4.1, 80), 0, 0); paint(disc(1.6), 4.6, -3.2); paint(ring(1.42, 1.5), 4.6, -3.2, 0, 'white', .008); paint(ring(3.62, 3.7, 100), 0, 0, 0, 'white', .008);
+    paint(new T.PlaneGeometry(.07, 16), -5.15, 0, .16, 'white', .008); paint(ring(1.5, 1.57, 60, 0, Math.PI), -5.15, .4, .16 - Math.PI / 2, 'white', .008); paint(new T.PlaneGeometry(16, .07), 0, 5.35, .05, 'white', .008);
+    { const c = Math.cos(-.62), s = Math.sin(-.62), X = -4.15, Y = -3.05; const sq = (u, v, k) => { const w = .5, l = .045; for (const [a, b, p, q] of [[u, v + w / 2, w + l, l], [u, v - w / 2, w + l, l], [u - w / 2, v, l, w], [u + w / 2, v, l, w]]) paint(new T.PlaneGeometry(p, q), X + a * c - b * s, Y + a * s + b * c, -.62, 'white', .008); if (k) paint(new T.PlaneGeometry(w - .05, w - .05), X + u * c - v * s, Y + u * s + v * c, -.62, 'red', .007); };
+      sq(0, -1); sq(0, -.5, 1); sq(-.25, 0); sq(.25, 0); sq(0, .5); sq(-.25, 1, 1); sq(.25, 1); }                // hopscotch
+    const tree = (x, y, r, col) => { for (let i = 0; i < 7; i++) { const a = i / 6 * 6.283, k = i === 6 ? 0 : .52; h.add(ball, col, x + Math.cos(a) * r * k, y + Math.sin(a) * r * k, r * (i === 6 ? 1.75 : 1.3), [0, 0, 0], r * (i === 6 ? .66 : .56)); } };
+    tree(3.78, 2.72, .6, 'red'); tree(2.75, 3.95, .55, 'red'); tree(4.85, 3.55, .62, 'red'); tree(5.0, .75, .55, 'red'); tree(-2.3, 4.6, .62, 'red'); tree(-6.1, 2.6, .8, 'red'); tree(.75, -4.75, .62, 'red'); tree(-1.2, 6.2, .7, 'red'); tree(6.6, -.6, .7, 'red'); tree(-6.6, -1.2, .7, 'red');
+    const bench = (x, y, a) => { const c = Math.cos(a), s = Math.sin(a), at = (u, v, w, p, q, r, col = 'white') => h.add(box, col, x + u * c - v * s, y + u * s + v * c, w, [0, 0, a], [p, q, r]); for (const v of [-.16, 0, .16]) at(0, v, .44, 1.5, .12, .05); at(0, .27, .75, 1.5, .04, .16); at(-.6, 0, .21, .07, .4, .42); at(.6, 0, .21, .07, .4, .42); };
+    bench(-3.72, 2.62, .85); bench(2.4, -4.5, 3.6);
+    const person = (x, y, a, top, hair, k = 1.35) => { const c = Math.cos(a), s = Math.sin(a), q = (u, v, w) => [x + (u * c - v * s) * k, y + (u * s + v * c) * k, w * k]; h.rod(q(-.08, 0, .06), q(-.08, .02, .5), .065 * k, 'blue'); h.rod(q(.08, .06, .06), q(.08, 0, .5), .065 * k, 'blue'); h.add(ball, top, ...q(0, 0, .72), [0, 0, a], [.19 * k, .12 * k, .27 * k]); h.rod(q(-.19, 0, .86), q(-.26, .1, .55), .045 * k, top); h.rod(q(.19, 0, .86), q(.24, .2, .62), .045 * k, top); h.add(ball, hair, ...q(0, 0, 1.13), [0, 0, 0], .15 * k); };
+    person(-2.95, 3.28, -.9, 'sun', ['#1b1266', '#0d0740']); person(4.35, -1.6, 1.2, 'blue2', ['#c2461f', '#7d1c3c'], 1.05); person(4.75, -3.55, .3, 'white', ['#1b1266', '#0d0740'], .95);
+    h.add(new T.TorusGeometry(.62, .09, 8, 40), 'white', 3.75, -2.72, .1); g.add(disc(.6), 'sun', 3.75, -2.72, .05); h.add(cyl(.13, .2, 14), 'red', 3.58, -2.6, .12); h.add(box, 'blue2', 3.95, -2.9, .1, [0, 0, .5], [.3, .1, .06]);     // sandpit
+    for (let i = 0; i < 9; i++) { const x = -2.3 + rnd() * 1.8, y = -4.5 + rnd() * .8, a = rnd() * 6; h.add(ball, i % 3 ? 'white' : 'lilac', x, y, .12, [0, 0, a], [.13, .065, .07]); h.add(ball, i % 3 ? 'white' : 'lilac', x + Math.cos(a) * .12, y + Math.sin(a) * .12, .2, [0, 0, 0], .045); }   // pigeons
+    h.rod([-.6, 4.2, 0], [-.6, 4.2, 1.9], .06, 'white'); h.rod([1.4, 4.4, 0], [1.4, 4.4, 1.9], .06, 'white'); h.rod([-.6, 4.2, 1.9], [1.4, 4.4, 1.9], .06, 'white');
+    for (const k of [.33, .67]) { const x = -.6 + 2 * k, y = 4.2 + .2 * k; h.add(box, 'sun', x, y, .5, [0, 0, .1], [.42, .2, .05]); for (const e of [-.18, .18]) h.rod([x + e * .94, y + e * .1, .5], [x + e * .94, y + e * .1, 1.9], .013, 'white', 4); }      // swings
+    sets.ride.add(g.done(false), h.done()); }
+
+  /* ----- the ride ----- */
+  const FL = .3; let armsA, armsB, upA, upB, kidB, headA, headB; { const d = press(); for (let i = 0; i < 12; i++) d.add(ring(.34, 2.93, 8, i * Math.PI / 6, Math.PI / 6), i % 2 ? 'blue2' : 'blue', 0, 0, FL); d.add(new T.CylinderGeometry(3, 3, FL, 96, 1, true).rotateX(Math.PI / 2), 'blue', 0, 0, FL / 2); d.add(new T.TorusGeometry(2.96, .055, 8, 120), 'white', 0, 0, FL); d.add(cyl(.34, .16, 32), 'white', 0, 0, FL + .06); d.add(cyl(.17, .3, 24), 'red', 0, 0, FL + .1);
+    for (const a of [Math.PI / 4, 3 * Math.PI / 4, 5 * Math.PI / 4, 7 * Math.PI / 4]) { const c = Math.cos(a), s = Math.sin(a), q = (r, z) => [c * r, s * r, FL + z], arc = 13; let p = q(1.35, 0); for (let i = 0; i <= arc; i++) { const t = i / arc, r = 1.35 + 1.45 * t, z = .82 * Math.pow(Math.sin(Math.PI * t), .42), n = q(r, i === arc ? 0 : z); if (i) d.rod(p, n, .042, 'white', 6); p = n; } }
+    turning.ride.add(d.done());
+    const kid = (seat, top, skin, hair, brim) => { const g = new T.Group(), b = press(), q = (u, v, w) => [u, v, w]; b.rod(q(-.08, 0, .07), q(-.08, 0, .46), .06, 'white'); b.rod(q(.08, 0, .07), q(.08, 0, .46), .06, 'white'); b.add(ball, 'red', -.08, .06, .05, [0, 0, 0], [.07, .13, .05]); b.add(ball, 'red', .08, .06, .05, [0, 0, 0], [.07, .13, .05]); b.add(ball, top, 0, 0, .68, [0, 0, 0], [.23, .15, .28]); b.rod(q(-.17, 0, .82), q(.17, 0, .82), .075, top); g.add(b.done());
+      const h = press(); h.add(ball, skin, 0, .02, 0, [0, 0, 0], [.155, .165, .17]); h.add(ball, hair, 0, -.025, .035, [0, 0, 0], [.172, .165, .165]); if (brim) { h.add(ball, brim, 0, -.015, .06, [0, 0, 0], [.18, .175, .16]); h.add(ball, brim, 0, .15, .05, [0, 0, 0], [.13, .13, .03]); } const head = h.done(); head.position.set(0, .03, 1.08); g.add(head);
+      const arm = (hx, hy, hz) => { const a = press(); for (const e of [-1, 1]) { a.rod(q(e * .2, .02, .82), q(e * (hx + .06), hy * .55, (hz + .82) / 2 - .04), .05, top); a.rod(q(e * (hx + .06), hy * .55, (hz + .82) / 2 - .04), q(e * hx, hy, hz), .042, skin); a.add(ball, skin, e * hx, hy, hz, [0, 0, 0], .062); } return a.done(); };
+      const out = arm(.12, .3, .93), up = arm(.27, .06, 1.42); g.add(out, up); up.visible = false; g.scale.setScalar(1.18); g.position.set(2.82 * Math.cos(seat), 2.82 * Math.sin(seat), FL); g.rotation.z = seat + Math.PI / 2; turning.ride.add(g); return [g, out, up, head]; };
+    let g; [g, armsA, upA, headA] = kid(-Math.PI / 2, 'red', 'skinA', ['#1b1266', '#0d0740'], null); [kidB, armsB, upB, headB] = kid(Math.PI / 2, 'white', 'skinB', ['#c2461f', '#7d1c3c'], 'white'); }
+  const ballG = press(); ballG.add(ball, 'sun', 0, 0, 0, [0, 0, 0], .15); ballG.add(new T.TorusGeometry(.148, .014, 6, 28), 'red', 0, 0, 0, [.5, .4, 0]); const ballM = ballG.done(); sets.ride.add(ballM);
+
+  /* dots: paint on the deck, chalk in the air, confetti */
+  const dots = (n, geo, layer, cast) => { const g = geo.clone(), m = new T.InstancedMesh(g, ink, n), b = new T.InstancedBufferAttribute(new Float32Array(3 * n), 3), s = new T.InstancedBufferAttribute(new Float32Array(3 * n), 3); g.setAttribute('aBase', b); g.setAttribute('aShade', s); m.count = 0; m.frustumCulled = false; m.receiveShadow = true; m.castShadow = !!cast; m.layers.set(layer); let k = 0;
+    return { m, start() { k = 0; }, put(x, y, z, r, c, d, e, q = 1) { if (k >= n) return; e ? Qn.setFromEuler(Eu.set(e[0], e[1], e[2])) : Qn.identity(); M4.compose(V1.set(x, y, z), Qn, V2.set(r, r * q, r)); m.setMatrixAt(k, M4); b.setXYZ(k, ...c); s.setXYZ(k, ...d); k++; }, end() { m.count = k; m.visible = k > 0; m.instanceMatrix.needsUpdate = b.needsUpdate = s.needsUpdate = true; } }; };
+  const paint = dots(DOTS, disc(1, 14), 0), line = dots(60, disc(1, 20), 1), aim = dots(60, new T.PlaneGeometry(1, 1), 2), bits = dots(BITS, new T.PlaneGeometry(1, 1), 0, true); turning.ride.add(paint.m, aim.m); sets.ride.add(line.m, bits.m);
+  const C = Object.fromEntries(Object.entries(INK).map(([k, v]) => [k, hex(v)]));
+
+  /* ----- a round of tropical sea, with the stars standing still behind it ----- */
+  { const g = press(), s = press(); g.add(new T.PlaneGeometry(30, 30), 'ground'); for (let i = 0; i < 90; i++) { const a = rnd() * 6.283, r = 3.3 + Math.sqrt(rnd()) * 5, k = .05 + .13 * rnd() * rnd(), p = []; for (let j = 0; j < 8; j++) { const q = j * Math.PI / 4, w = j % 2 ? k * .34 : k * 1.5; p.push([Math.cos(q) * w, Math.sin(q) * w]); } g.add(flat(p), 'white', r * Math.cos(a), r * Math.sin(a), .01); } sets.storm.add(g.done(false, true));
+    s.add(cyl(3, .3, 128), 'blue', 0, 0, .15); const w = .014; for (let i = -5; i <= 5; i++) { const x = i * .55, l = 2 * Math.sqrt(9 - x * x) - .04; s.add(new T.PlaneGeometry(w, l), 'blue2', x, 0, .304); s.add(new T.PlaneGeometry(l, w), 'blue2', 0, x, .304); }
+    const isle = (x, y, r, n) => { const p = []; for (let i = 0; i < n; i++) { const a = i / n * 6.283, k = r * (.62 + .55 * rnd()); p.push([x + Math.cos(a) * k * 1.25, y + Math.sin(a) * k]); } s.add(flat(p), 'pale', 0, 0, .308); }; [[-2.1, .55, .3, 11], [-1.62, .95, .2, 9], [-1.2, 1.2, .13, 8], [-2.35, .05, .12, 7], [1.75, -1.55, .36, 12], [2.2, -1.1, .16, 8], [1.3, -2.0, .13, 7], [.35, 2.25, .2, 9], [.75, 2.4, .1, 6], [-.5, -2.45, .16, 8]].forEach(q => isle(...q)); s.add(new T.TorusGeometry(2.99, .045, 8, 128), 'white', 0, 0, .3); turning.storm.add(s.done(true, true)); }
+
+  /* ----- a bathroom sink ----- */
+  { const g = press(), s = press(); g.add(new T.PlaneGeometry(30, 30), 'ground'); for (let i = -9; i <= 9; i++) { g.add(new T.PlaneGeometry(.045, 30), 'pale', i * 1.02 + .5, 0, .005); g.add(new T.PlaneGeometry(30, .045), 'pale', 0, i * 1.02 + .2, .005); }
+    const prof = [[2.9, .02], [2.96, .3], [3.06, .42], [3.2, .46], [3.36, .42], [3.46, .28], [3.48, 0]].map(p => new T.Vector2(p[0], p[1])); g.add(new T.LatheGeometry(prof, 128).rotateX(Math.PI / 2), 'white'); g.add(disc(2.93, 96), 'blue2', 0, 0, .06);
+    s.add(disc(.3, 40), 'white', 0, 0, .075); s.add(disc(.215, 40), 'blue', 0, 0, .08); for (let i = 0; i < 3; i++) s.add(new T.PlaneGeometry(.43, .045), 'white', 0, 0, .085, [0, 0, i * Math.PI / 3]);
+    const tap = press(); tap.rod([0, 3.12, 1.0], [0, 1.95, 1.0], .15, 'white', 14); tap.rod([0, 3.12, 0], [0, 3.12, 1.0], .2, 'white', 14); tap.rod([0, 1.95, 1.0], [0, 1.9, .72], .15, 'white', 14); for (const e of [-1, 1]) { const X = e * 1.02, Y = 3.0; tap.rod([X, Y, 0], [X, Y, .7], .14, 'white', 14); for (const a of [.4, .4 + Math.PI / 2]) tap.rod([X - Math.cos(a) * .27, Y - Math.sin(a) * .27, .78], [X + Math.cos(a) * .27, Y + Math.sin(a) * .27, .78], .075, 'white', 10); tap.add(ball, e < 0 ? 'red' : 'lilac', X, Y, .86, [0, 0, 0], [.11, .11, .05]); }
+    tap.add(box, 'sun', 3.62, -2.72, .14, [0, 0, .5], [.95, .58, .26]); tap.add(ball, 'white', 3.58, -2.68, .28, [0, 0, .5], [.3, .16, .03]); tap.rod([-4.3, -1.6, .08], [-3.35, -3.1, .08], .065, 'red', 10); tap.add(box, 'white', -3.42, -2.99, .2, [0, 0, -1.007], [.34, .13, .16]); tap.add(new T.TorusGeometry(.34, .06, 10, 40), 'white', -3.5, 2.78, .7); tap.add(cyl(.34, .7, 36), 'red', -3.5, 2.78, .35); tap.add(disc(.3), ['#b81350', '#8c0d45'], -3.5, 2.78, .705); tap.rod([-3.62, 2.66, .5], [-3.35, 3.0, 1.15], .045, 'sun', 8);
+    sets.sink.add(g.done(true, true), tap.done()); turning.sink.add(s.done(false, true)); }
+
+  /* ----- streaks: every parcel drags its own last few positions; seen from outside, those positions turn with the planet ----- */
+  function streaks(n, group, z) {
+    const g = new T.InstancedBufferGeometry(), kn = [], idx = []; for (let j = 0; j < KN; j++) kn.push(j, -1, j, 1); for (let j = 0; j < KN - 1; j++) idx.push(2 * j, 2 * j + 1, 2 * j + 2, 2 * j + 1, 2 * j + 3, 2 * j + 2);
+    g.setAttribute('position', new T.Float32BufferAttribute(new Float32Array(KN * 6), 3)); g.setAttribute('aK', new T.Float32BufferAttribute(kn, 2)); g.setIndex(idx); const buf = new T.InstancedInterleavedBuffer(new Float32Array(n * KN * 2), KN * 2, 1); buf.setUsage(T.DynamicDrawUsage); for (let q = 0; q < KN / 2; q++) g.setAttribute('h' + q, new T.InterleavedBufferAttribute(buf, 4, q * 4)); g.instanceCount = n;
+    const m = new T.ShaderMaterial({ side: T.DoubleSide, uniforms: { uW: { value: 0 }, uAge: { value: 0 }, uGap: { value: 1 }, uZ: { value: z }, uWide: { value: .03 }, uBand: { value: new T.Vector2(1, 2) }, a: { value: new T.Color().setRGB(...C.lilac) }, b: { value: new T.Color().setRGB(1, 1, 1) }, c: { value: new T.Color().setRGB(...C.sun) } },
+      vertexShader: `attribute vec2 aK; attribute vec4 h0, h1, h2, h3, h4; uniform float uW, uAge, uGap, uZ, uWide; uniform vec2 uBand; uniform vec3 a, b, c; varying vec3 vC;
+vec2 raw(int k){ vec4 h = k < 2 ? h0 : k < 4 ? h1 : k < 6 ? h2 : k < 8 ? h3 : h4; return (k & 1) == 0 ? h.xy : h.zw; }
+float age(int k){ return k == 0 ? 0. : (float(k - 1) + uAge) * uGap; }
+vec2 pt(int k){ vec2 p = raw(k); float t = -uW * age(k), s = sin(t), q = cos(t); return vec2(p.x * q - p.y * s, p.x * s + p.y * q); }
+void main(){ int k = int(aK.x + .5); vec2 p = pt(k), d = k == 0 ? p - pt(2) : k == ${KN - 1} ? pt(k - 1) - p : pt(k - 1) - pt(k + 1); float l = length(d); d = l > 1e-5 ? d / l : vec2(0.); float w = uWide * (1. - aK.x / ${KN - 1}.) * (k == 0 ? .55 : 1.);
+ p += vec2(-d.y, d.x) * aK.y * w; float v = length(raw(0) - raw(2)) / age(2); vC = v < uBand.x ? a : v < uBand.y ? b : c; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, uZ, 1.); }`,
+      fragmentShader: 'varying vec3 vC; void main(){ gl_FragColor = vec4(vC, 1.); }' });
+    const mesh = new T.Mesh(g, m); mesh.frustumCulled = false; group.add(mesh); return { m, buf, g };
+  }
+  const air = streaks(lite ? 1100 : 2300, turning.storm, .33), water = streaks(lite ? 700 : 1300, turning.sink, .068);
+
+  /* ----- two cameras ----- */
+  const camL = new T.OrthographicCamera(-1, 1, 1, -1, 1, 60), camR = camL.clone(); camL.position.z = camR.position.z = 30; camL.layers.enable(1); camR.layers.enable(2);
+  let W = 1, H = 1, dpr = 1, P = []; const pt = [];
+  return {
+    kind: 'gl', renderer: R, air, water, C,
+    size(w, h, d, panes) { W = w; H = h; dpr = d; P = panes; R.setPixelRatio(d); R.setSize(w, h, false); panes.forEach((p, i) => { const c = i ? camR : camL, s = p.s; c.left = -p.cx / s; c.right = (p.w - p.cx) / s; c.top = p.cy / s; c.bottom = -(p.h - p.cy) / s; c.updateProjectionMatrix(); }); },
+    draw(V) {
+      for (const k in sets) sets[k].visible = k === V.set; const tg = turning[V.set]; tg.rotation.z = V.th;
+      if (V.set === 'ride') {
+        paint.start(); for (const t of V.paint) for (let i = 0; i < t.n; i++) paint.put(t.p[3 * i], t.p[3 * i + 1], FL + .006 + .0006 * t.k, t.p[3 * i + 2], t.old ? C.lilac : C.sun, t.old ? C.lilacS : C.sunS); paint.end();
+        line.start(); for (const q of V.line) line.put(q[0], q[1], 1.9, q[2], C.white, C.white); line.end();
+        aim.start(); if (V.aim) { const { x, y, dx, dy, len } = V.aim, a = Math.atan2(dy, dx); for (let d = .42; d < len; d += .24) aim.put(x + dx * d, y + dy * d, FL + .02, .13, C.white, C.white, [0, 0, a], .34); } aim.end();
+        bits.start(); for (const b of V.bits) bits.put(b.x, b.y, b.z, .1, C[b.c], C[b.c + 'S'], [b.r, b.r * .7, b.a], .6); bits.end();
+        ballM.visible = V.ball.on; ballM.position.set(V.ball.x, V.ball.y, V.ball.z + FL); ballM.scale.setScalar(1 + .16 * Math.max(0, V.ball.z)); ballM.rotation.set(V.ball.spin, V.ball.spin * .6, 0);
+        kidB.visible = !V.solo; upA.visible = V.upA; armsA.visible = !V.upA; upB.visible = V.upB; armsB.visible = !V.upB; headA.rotation.z = V.lookA; headB.rotation.z = V.lookB;
+      } else { const q = V.set === 'storm' ? air : water, u = q.m.uniforms; q.buf.needsUpdate = true; u.uAge.value = V.age; u.uGap.value = V.gap; u.uBand.value.set(...V.band); u.uWide.value = V.wide; }
+      R.setScissorTest(false); R.clear(); R.setScissorTest(true); R.shadowMap.needsUpdate = true;
+      P.forEach((p, i) => { const y = H - p.y - p.h; R.setViewport(p.x, y, p.w, p.h); R.setScissor(p.x, y, p.w, p.h); R.clearDepth(); camR.rotation.z = V.th; if (V.set !== 'ride') (V.set === 'storm' ? air : water).m.uniforms.uW.value = i ? 0 : V.w; R.render(scene, i ? camR : camL); });
+    },
+    ok: () => !R.getContext().isContextLost()
+  };
+}
+/* The same scene without a graphics chip: flat shapes on a 2D canvas, for software renderers and for browsers without WebGL. */
+function makeFlat(canvas) {
+  const x = canvas.getContext('2d', { willReadFrequently: true }), N = { storm: 900, sink: 600 }, TAU = Math.PI * 2, mk = n => ({ g: { instanceCount: n }, buf: { array: new Float32Array(n * KN * 2) } }), air = mk(N.storm), water = mk(N.sink); let W = 1, H = 1, d = 1, P = [], S = {};
+  const dot = (c, a, b, r) => { x.fillStyle = c; x.beginPath(); x.arc(a, b, r, 0, TAU); x.fill(); }, L = [-.72, -.67];                    // where shadows fall, per metre of height
+  /* the things that never move are drawn once per window size, big enough to be turned */
+  function still(set, s) {
+    const key = set + s.toFixed(2); if (S[key]) return S[key]; const R = 5.6, c = document.createElement('canvas'), k = s * d; c.width = c.height = Math.ceil(2 * R * k); const o = x, g = c.getContext('2d', { willReadFrequently: true }); g.scale(k, -k); g.translate(R, -R);
+    const D = (q, a, b, r) => { g.fillStyle = q; g.beginPath(); g.arc(a, b, r, 0, TAU); g.fill(); }, O = (q, a, b, r, w, t0 = 0, t1 = TAU) => { g.strokeStyle = q; g.lineWidth = w; g.beginPath(); g.arc(a, b, r, t0, t1); g.stroke(); }, B = (q, a, b, w, h, r = 0) => { g.save(); g.translate(a, b); g.rotate(r); g.fillStyle = q; g.fillRect(-w / 2, -h / 2, w, h); g.restore(); }; g.fillStyle = INK.ground; g.fillRect(-R, -R, 2 * R, 2 * R); let sd = 5; const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+    if (set === 'ride') { D(INK.pale, 0, 0, 4.1); D(INK.pale, 4.6, -3.2, 1.6); O(INK.white, 4.6, -3.2, 1.46, .08); O(INK.white, 0, 0, 3.66, .08); B(INK.white, -5.15, 0, .07, 16, .16); O(INK.white, -5.15, .4, 1.53, .07, .16 - 1.57, .16 + 1.57); B(INK.white, 0, 5.35, 16, .07, .05); D(INK.white, 3.75, -2.72, .7); D(INK.sun, 3.75, -2.72, .55);
+      const cs = Math.cos(-.62), sn = Math.sin(-.62); for (const [u, v, f] of [[0, -1], [0, -.5, 1], [-.25, 0], [.25, 0], [0, .5], [-.25, 1, 1], [.25, 1]]) { const a = -4.15 + u * cs - v * sn, b = -3.05 + u * sn + v * cs; B(INK.white, a, b, .545, .545, -.62); B(f ? INK.red : INK.ground, a, b, .455, .455, -.62); }
+      const T = [[3.78, 2.72, .72], [2.75, 3.95, .62], [4.85, 3.4, .7], [-2.3, 4.6, .7], [.75, -4.75, .7], [5, .75, .5]]; for (const [a, b, r] of T) for (let i = 0; i < 12; i++) D(INK.groundS, a + L[0] * r * 1.4 * i / 11, b + L[1] * r * 1.4 * i / 11, r * .95); for (const [a, b, r] of T) { D(INK.redS, a - r * .06, b - r * .06, r); D(INK.red, a + r * .1, b + r * .09, r * .84); }
+      B(INK.groundS, -3.98, 2.38, 1.5, .5, .85); B(INK.white, -3.72, 2.62, 1.5, .44, .85); B(INK.groundS, 2.15, -4.74, 1.5, .5, 3.6); B(INK.white, 2.4, -4.5, 1.5, .44, 3.6); }
+    if (set === 'storm') for (let i = 0; i < 90; i++) { const a = rnd() * TAU, r = 3.3 + 2.4 * rnd(), k = .05 + .13 * rnd() * rnd(); g.fillStyle = INK.white; g.beginPath(); for (let j = 0; j < 8; j++) { const q = j * TAU / 8, w = j % 2 ? k * .34 : k * 1.5; g.lineTo(r * Math.cos(a) + Math.cos(q) * w, r * Math.sin(a) + Math.sin(q) * w); } g.fill(); }
+    if (set === 'sink') { for (let i = -6; i <= 6; i++) { B(INK.pale, i * 1.02 + .5, 0, .045, 20); B(INK.pale, 0, i * 1.02 + .2, 20, .045); } D(INK.groundS, -.3, -.28, 3.48); D(INK.whiteS, 0, 0, 3.48); D(INK.white, .02, .02, 3.42); D(INK.blue2, 0, 0, 2.95); }
+    if (set !== 'ride') { } return S[key] = { c, R };
+  }
+  function deck(set, s) {
+    const key = 'deck' + set + s.toFixed(2); if (S[key]) return S[key]; const R = 3.1, c = document.createElement('canvas'), k = s * d; c.width = c.height = Math.ceil(2 * R * k); const g = c.getContext('2d', { willReadFrequently: true }); g.scale(k, -k); g.translate(R, -R); const D = (q, a, b, r) => { g.fillStyle = q; g.beginPath(); g.arc(a, b, r, 0, TAU); g.fill(); };
+    if (set === 'ride') { D(INK.white, 0, 0, 3.02); for (let i = 0; i < 12; i++) { g.fillStyle = i % 2 ? INK.blue2 : INK.blue; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 2.92, i * TAU / 12, (i + 1) * TAU / 12 + .01); g.fill(); } g.lineCap = 'round'; for (const a of [1, 3, 5, 7]) { const q = a * TAU / 8; g.lineWidth = .1; g.strokeStyle = INK.white; g.beginPath(); g.moveTo(1.35 * Math.cos(q), 1.35 * Math.sin(q)); g.lineTo(2.8 * Math.cos(q), 2.8 * Math.sin(q)); g.stroke(); } D(INK.white, 0, 0, .34); D(INK.red, 0, 0, .17); }
+    if (set === 'storm') { D(INK.white, 0, 0, 3.03); D(INK.blue, 0, 0, 2.94); g.strokeStyle = INK.blue2; g.lineWidth = .016; for (let i = -5; i <= 5; i++) { const l = Math.sqrt(8.6 - i * i * .3025); g.beginPath(); g.moveTo(i * .55, -l); g.lineTo(i * .55, l); g.moveTo(-l, i * .55); g.lineTo(l, i * .55); g.stroke(); } for (const [a, b, r] of [[-2.1, .55, .3], [-1.62, .95, .2], [-1.2, 1.2, .13], [1.75, -1.55, .36], [2.2, -1.1, .16], [.35, 2.25, .2], [-.5, -2.45, .16]]) { g.fillStyle = INK.pale; g.beginPath(); for (let i = 0; i < 9; i++) { const q = i * TAU / 9, w = r * (.75 + .3 * Math.sin(i * 2.3 + a * 9)); g.lineTo(a + Math.cos(q) * w * 1.25, b + Math.sin(q) * w); } g.fill(); } }
+    if (set === 'sink') { D(INK.white, 0, 0, .3); D(INK.blue, 0, 0, .215); g.strokeStyle = INK.white; g.lineWidth = .045; for (let i = 0; i < 3; i++) { const q = i * TAU / 6; g.beginPath(); g.moveTo(-.215 * Math.cos(q), -.215 * Math.sin(q)); g.lineTo(.215 * Math.cos(q), .215 * Math.sin(q)); g.stroke(); } }
+    return S[key] = { c, R };
+  }
+  function stamp(q, s) { x.save(); x.scale(1, -1); x.drawImage(q.c, -q.R, -q.R, 2 * q.R, 2 * q.R); x.restore(); }
+  function kid(a, top, skin, hair, up) { const c = Math.cos(a), s = Math.sin(a), q = (u, v) => [2.82 * c + u * -s * -1 - v * c, 2.82 * s + u * c * -1 - v * s]; const arm = (e) => { const [p0, p1] = q(e * .2, .02), [r0, r1] = q(e * (up ? .27 : .12), up ? .06 : .3); x.strokeStyle = skin; x.lineWidth = .09; x.lineCap = 'round'; x.beginPath(); x.moveTo(p0, p1); x.lineTo(r0, r1); x.stroke(); }; arm(-1); arm(1); x.save(); x.translate(...q(0, 0)); x.rotate(a + Math.PI / 2); x.fillStyle = top; x.beginPath(); x.ellipse(0, 0, .25, .15, 0, 0, TAU); x.fill(); x.restore(); dot(skin, ...q(0, .06), .16); dot(hair, ...q(0, .0), .16); }
+  return {
+    kind: 'flat', air, water,
+    size(w, h, q, panes) { W = w; H = h; d = Math.min(q, 1.25); canvas.width = Math.round(w * d); canvas.height = Math.round(h * d); P = panes; S = {}; },
+    draw(V) {
+      x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, canvas.width, canvas.height);
+      P.forEach((p, i) => {
+        x.save(); x.setTransform(d, 0, 0, d, p.x * d, p.y * d); x.beginPath(); x.rect(0, 0, p.w, p.h); x.clip(); x.translate(p.cx, p.cy); x.scale(p.s, -p.s); if (i) x.rotate(-V.th); stamp(still(V.set, p.s)); const turned = f => { x.save(); x.rotate(V.th); f(); x.restore(); };
+        if (V.set === 'ride') {
+          dot(INK.groundS, L[0] * .3, L[1] * .3, 3.02); turned(() => { stamp(deck('ride', p.s)); for (const t of V.paint) { x.fillStyle = t.old ? INK.lilac : INK.sun; for (let k = 0; k < t.n; k++) { const r = t.p[3 * k + 2]; if (r) { x.beginPath(); x.arc(t.p[3 * k], t.p[3 * k + 1], r, 0, TAU); x.fill(); } } }
+            if (i && V.aim) { const a = V.aim; x.strokeStyle = INK.white; x.lineWidth = .045; x.setLineDash([.13, .11]); x.lineCap = 'butt'; x.beginPath(); x.moveTo(a.x + a.dx * .36, a.y + a.dy * .36); x.lineTo(a.x + a.dx * a.len, a.y + a.dy * a.len); x.stroke(); x.setLineDash([]); } });
+          const sh = (a, h) => { const c = 2.82 * Math.cos(a + V.th), s = 2.82 * Math.sin(a + V.th); x.strokeStyle = INK.blueS; x.lineWidth = .3; x.lineCap = 'round'; x.beginPath(); x.moveTo(c, s); x.lineTo(c + L[0] * h, s + L[1] * h); x.stroke(); }; sh(-Math.PI / 2, 1.1); if (!V.solo) sh(Math.PI / 2, 1.1);
+          turned(() => { kid(-Math.PI / 2, INK.red, INK.skinA, INK.hairA, V.upA); if (!V.solo) kid(Math.PI / 2, INK.white, INK.skinB, INK.hairB, V.upB); }); if (!i) for (const q of V.line) dot(INK.white, q[0], q[1], q[2]);
+          if (V.ball.on) { const b = V.ball, h = Math.max(0, b.z); dot(INK.blueS, b.x + L[0] * h, b.y + L[1] * h, .15); dot(INK.sun, b.x, b.y, .15 * (1 + .16 * h)); } for (const b of V.bits) { x.fillStyle = INK[b.c]; x.fillRect(b.x - .05, b.y - .03, .1 * Math.abs(Math.cos(b.a)) + .02, .06); }
+        } else { const h = V.hist, w = i ? 0 : V.w, dot3 = V.set === 'storm'; if (dot3) dot(INK.groundS, L[0] * .3, L[1] * .3, 3.03); turned(() => { stamp(deck(V.set, p.s)); const g = V.gap, path = [[], [], []]; for (let n = 0; n < V.n; n++) { const o = n * KN * 2, v = Math.hypot(h[o] - h[o + 4], h[o + 1] - h[o + 5]) / ((1 + V.age) * g); path[v < V.band[0] ? 0 : v < V.band[1] ? 1 : 2].push(o); }
+            const T = []; for (let j = 0; j < KN; j++) { const a = j ? -w * (j - 1 + V.age) * g : 0; T.push([Math.cos(a), Math.sin(a)]); } x.lineWidth = V.wide * 1.5; x.lineCap = 'butt'; x.lineJoin = 'round'; [INK.lilac, INK.white, INK.sun].forEach((c, q) => { x.strokeStyle = c; x.beginPath(); for (const o of path[q]) for (let j = 0; j < KN - 1; j++) { const a = h[o + 2 * j], b = h[o + 2 * j + 1], X = a * T[j][0] - b * T[j][1], Y = a * T[j][1] + b * T[j][0]; j ? x.lineTo(X, Y) : x.moveTo(X, Y); } x.stroke(); }); });
+          if (!dot3) { x.lineCap = 'round'; x.strokeStyle = INK.blue; x.lineWidth = .3; x.beginPath(); x.moveTo(-.72, 2.6); x.lineTo(-.72, 1.25); x.stroke(); x.strokeStyle = INK.whiteS; x.lineWidth = .42; x.beginPath(); x.moveTo(0, 3.2); x.lineTo(0, 1.95); x.stroke(); x.strokeStyle = INK.white; x.lineWidth = .3; x.beginPath(); x.moveTo(.04, 3.2); x.lineTo(.04, 1.98); x.stroke(); for (const e of [-1, 1]) { dot(INK.white, e * 1.02, 3, .3); dot(e < 0 ? INK.red : INK.lilac, e * 1.02, 3, .12); } } }
+        x.restore();
+      });
+    }, ok: () => true
+  };
+}
+/* Crooked Throw, the page: hands, dial, words, clock. */
+const E = window.ThrowEngine, $ = id => document.getElementById(id), Q = new URLSearchParams(location.search), PI = Math.PI;
+const FIXED = Q.has('fixed'), OG = Q.has('og'), STILL = matchMedia('(prefers-reduced-motion: reduce)').matches, clamp = (v, a, b) => v < a ? a : v > b ? b : v, ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+const body = document.body, stage = $('stage'), dial = $('dial'), tag = $('tag'); if (OG) body.classList.add('og');
+const SLOW = .5, HOUR = 5400, ME = -PI / 2, PAL = PI / 2, PACE = 1.7, WARM = 700;      // half speed; one second of the planet is an hour and a half
+const TILT = .2, LEVELS = [5, 9, -9, 12];
+
+const tall = matchMedia('(max-width: 760px), (max-width: 1100px) and (max-aspect-ratio: 1/1)'), side = () => !tall.matches;
+let set = 'ride', W = 1, H = 1, panes = [], scene = null, frame = 0;
+let th = 0, spin = LEVELS[0], goal = LEVELS[0], level = 0, wins = 0, demo = true, rest = 0;
+let fly = null, now = 0, begun = 0, phase = 'ready', held = 0, bits = [], paint = [], line = [], aim = null, last = null, log = [], misses = 0, spinner = 0, wave = [0, 0];
+let lat = 20, S = null, B = null, hist = null, since = 0; let GAP = 8;
+window.crooked = { state: () => ({ ready: false }) };
+
+/* ---------- where things are on the screen ---------- */
+function layout() {
+  W = stage.clientWidth; H = stage.clientHeight; const wide = side(), g = wide ? 12 : 0;
+  if (wide) { const w = Math.floor((W - g) / 2), s = Math.min(w, H) / 6.5, k = OG ? 1.02 : 1; panes = [{ x: 0, y: 0, w, h: H, cx: w / 2, cy: H / 2, s: s * k }, { x: W - w, y: 0, w, h: H, cx: w / 2, cy: H / 2, s: s * k }]; }
+  else { const cap = $('capL').offsetHeight + 12, h1 = Math.floor((H - cap) * .45), h2 = H - cap - h1; panes = [{ x: 0, y: 0, w: W, h: h1, cx: W / 2, cy: h1 / 2, s: Math.min(W, h1) / 6.5 }, { x: 0, y: h1 + cap, w: W, h: h2, cx: W / 2, cy: h2 / 2, s: Math.min(W, h2) / 6.5 }]; dial.style.top = h1 + cap / 2 + 'px'; const c = $('capL'), r = stage.getBoundingClientRect(); c.style.top = r.top + h1 + 6 + 'px'; const m = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--m')); c.style.left = m + 'px'; c.style.right = m + (innerWidth > 760 ? 170 : innerWidth > 340 ? 120 : 98) + 'px'; }
+  if (wide) { dial.style.top = ''; $('capL').removeAttribute('style'); }
+  for (const [k, p] of [['paneL', panes[0]], ['paneR', panes[1]]]) { const s = $(k).style; if (wide) s.top = s.height = ''; else { s.top = p.y + 'px'; s.height = p.h + 'px'; } }
+  const soft = scene && scene.lite; if (scene) scene.size(W, H, soft ? Math.min(.7, 1000 / W) : Math.min(devicePixelRatio || 1, W * H > 2.2e6 ? 1.5 : 2), panes);
+}
+function title() { const h = document.querySelector('h1'), w = h.clientWidth; h.style.fontSize = '100px'; let n = 0; for (const s of h.children) n += s.getBoundingClientRect().width; const wide = side(), f = Math.min((w - (wide ? 0 : 0)) / (n + 36) * 100, wide ? innerHeight * (OG ? .24 : .182) : 999); h.style.fontSize = f + 'px'; h.style.justifyContent = f < (w / (n + 36) * 100) - 1 ? 'flex-start' : 'space-between'; h.style.gap = '.34em';
+  h.querySelectorAll('.bent i').forEach((e, i) => { const t = i / 6; e.style.transform = `translateY(${(-.105 * Math.sin(PI * t * .95) + .02 * t).toFixed(3)}em) rotate(${(-8 + 17 * t).toFixed(1)}deg)`; }); }
+
+/* pointer -> metres on the ground, or on the ride */
+function spot(e) { const r = stage.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, right = side() ? x > W / 2 : y > panes[1].y - 1, p = panes[right ? 1 : 0], u = (x - p.x - p.cx) / p.s, v = -(y - p.y - p.cy) / p.s; const d = right ? [u, v] : E.turn(u, v, -th); return { x, y, right, u, v, d }; }
+function screen(pane, u, v) { const p = panes[pane]; return [p.x + p.cx + u * p.s, p.y + p.cy - v * p.s]; }
+
+/* ---------- the throw ---------- */
+const mePos = [E.HANDS * E.cos(ME), E.HANDS * E.sin(ME)], solo = () => level === 3, friend = () => solo() ? ME : PAL;
+function toss(ax, ay, mine) {
+  const w = E.rpm(spin), f = E.launch(th, w, ME, ax, ay); for (const p of paint) p.old = true; paint.push({ p: new Float32Array(3 * 130), n: 0, k: paint.length ? paint[paint.length - 1].k + 1 : 0, old: false, mine }); if (paint.length > 4) paint.shift();
+  fly = f; fly.mine = !!mine; now = 0; begun = th; line = []; phase = 'air'; last = null; aim = { a: [ax, ay], len: Math.max(.9, 2 * E.HANDS * ay / Math.hypot(ax, ay)) }; if (mine) { demo = false; misses++; }
+  log.push({ th, w, seat: ME, a: [ax, ay], T: f.T, kind: f.kind, to: friend(), level, mine: !!mine }); words();
+}
+function drip(t) {                                          // paint falls straight down onto whatever part of the ride is underneath
+  const P = paint[paint.length - 1], want = Math.floor(t / fly.T * 128); while (P.n <= want && P.n < 129) { const s = P.n / 128 * fly.T, g = E.at(fly, s), d = E.turn(g[0], g[1], -(begun + (th - begun) * (t > 0 ? s / t : 0))), i = P.n; P.p[3 * i] = d[0]; P.p[3 * i + 1] = d[1]; P.p[3 * i + 2] = Math.hypot(d[0], d[1]) > 2.93 ? 0 : .05 + .018 * Math.sin(i * 1.7) * Math.sin(i * .61) + (i % 23 === 9 ? .03 : 0); P.n++; }
+  const n = Math.floor(t / .055); while (line.length <= n && line.length < 60) { const g = E.at(fly, line.length * .055); line.push([g[0], g[1], .066]); }
+}
+function land() {
+  const L = log[log.length - 1], turned = th - begun; fly.w = turned / fly.T; last = E.judge(fly, friend()); Object.assign(L, { turned, miss: last.miss, bend: last.bend, caught: last.caught, end: [last.x, last.y] }); now = 0;
+  if (last.caught) { phase = 'caught'; held = 0; wave[solo() ? 0 : 1] = 1; const need = LEVELS[level], c = Math.abs(spin) >= Math.abs(need) * .9 && spin * need > 0; last.counts = c; if (c) { wins = Math.max(wins, level + 1); misses = 0; } party(); }
+  else { phase = 'loose'; const g = E.at(fly, fly.T); spinner = 0; loose = { x: g[0], y: g[1], z: g[2], u: fly.u[0], v: fly.u[1], w: fly.up - E.G * fly.T, stuck: false }; }
+  words();
+}
+let loose = null;
+function roll(dt) {
+  const b = loose; if (b.stuck) { const d = E.turn(b.dx, b.dy, th); b.x = d[0]; b.y = d[1]; return; }
+  b.w -= E.G * dt; b.x += b.u * dt; b.y += b.v * dt; b.z += b.w * dt; const on = Math.hypot(b.x, b.y) < 3, floor = on ? .15 : .15 - E.FLOOR; if (b.z < floor && b.w < 0) { b.z = floor; b.w = b.w < -1 ? -b.w * .5 : 0; b.u *= .55; b.v *= .55; if (on) { b.stuck = true; const d = E.turn(b.x, b.y, -th); b.dx = d[0]; b.dy = d[1]; } }
+}
+const conf = E.mulberry(92); function party() { bits = []; const s = friend(), p = E.turn(2.4 * E.cos(s), 2.4 * E.sin(s), th); for (let i = 0; i < 70; i++) { const a = conf() * 6.283, v = 1 + 3.2 * conf(); bits.push({ x: p[0], y: p[1], z: 1.4, u: Math.cos(a) * v, v: Math.sin(a) * v, w: 3 + 3 * conf(), a: conf() * 6, r: conf() * 6, c: ['white', 'sun', 'red', 'lilac'][i % 4] }); } }
+function ready() { phase = 'ready'; fly = null; now = 0; aim = null; wave = [0, 0]; }
+function next() { const c = last && last.counts; ready(); last = null; if (c && level < 3) { level++; goal = LEVELS[level]; paint = []; line = []; words(); face(); } else if (c) words(); }
+function hold() { const d = E.turn(mePos[0], mePos[1], th); return { x: d[0], y: d[1], z: E.HAND, on: true, spin: 0 }; }
+
+function rideTick() {
+  const dt = SLOW / 60; if (spin !== goal) { const d = goal - spin; spin = Math.abs(d) < .06 ? goal : spin + clamp(d * .06, -.25, .25); } const w = E.rpm(spin);
+  if (!STILL || FIXED) {
+    if (phase === 'air') { const left = fly.T - now; if (left <= dt) { th += w * left; now = fly.T; drip(now); land(); th += w * (dt - left); } else { now += dt; th += w * dt; drip(now); } }
+    else { th += w * dt; now += dt; if (phase === 'loose') { roll(dt); spinner += .12; if (now > 1.7 && !last.kept) { last.kept = true; } if (now > (demo ? 1.5 : 2.4)) ready(); } else if (phase === 'caught' && now > 1.15) next(); else if (phase === 'ready' && demo && now > .55) toss(0, 4.6, false); }
+  }
+  for (const b of bits) { b.w -= 5 * dt; b.u *= .97; b.v *= .97; if (b.w < -1.1) b.w = -1.1; b.x += b.u * dt; b.y += b.v * dt; b.z += b.w * dt; b.a += .1; b.r += .13; if (b.z < .03) b.z = .03; } if (bits.length && now > 1.6) bits = [];
+}
+/* with motion turned off a throw is a finished drawing: both paths, start to end */
+function still() { for (let k = 1; k <= 200; k++) { now = fly.T * k / 200; th = begun + fly.w * now; drip(now); } land(); if (phase === 'loose') { const u = fly.u; for (let k = 0; k < 120; k++) roll(1 / 120); } bits = []; now = 0; }
+
+/* ---------- air and water ---------- */
+function reseed() { const q = set === 'storm' ? scene.air : scene.water, n = q.g.instanceCount; if (set === 'storm') { S = E.storm(7, n); S.lat = lat; } else { B = E.sink(7, n); B.lat = lat; } hist = q.buf.array; GAP = set === 'storm' ? 10 : 24; const X = set === 'storm' ? S : B, k = set === 'storm' ? 3 / E.SEA : 3 / E.BASIN; for (let i = 0; i < n; i++) for (let j = 0; j < KN; j++) { hist[(i * KN + j) * 2] = X.x[i] * k; hist[(i * KN + j) * 2 + 1] = X.y[i] * k; } since = 0; }
+function flow() {
+  const st = set === 'storm', X = st ? S : B, k = st ? 3 / E.SEA : 3 / E.BASIN, t0 = X.t; X.lat = lat; st ? E.blow(X, HOUR / 60) : E.drain(X, 1 / 60); since++; const push = since >= GAP; if (push) since = 0;
+  for (let i = 0, o = 0; i < X.n; i++, o += KN * 2) { const x = X.x[i] * k, y = X.y[i] * k; if (X.born[i] === t0 && t0 > 0) { for (let j = 0; j < KN * 2; j += 2) { hist[o + j] = x; hist[o + j + 1] = y; } continue; } if (push) { hist.copyWithin(o + 4, o + 2, o + KN * 2 - 2); hist[o + 2] = x; hist[o + 3] = y; } hist[o] = x; hist[o + 1] = y; }
+}
+function settle(n) { for (let i = 0; i < n; i++) flow(); }
+function tick() { frame++; if (set === 'ride') rideTick(); else if (!STILL || FIXED) flow(); }
+
+/* ---------- the dial on the seam: turns a minute, or latitude ---------- */
+function face() {
+  const svg = dial.firstElementChild, b = dial.querySelector('b'), s = dial.querySelector('span');
+  if (set === 'ride') {
+    const a = -goal / 12 * 140, r = 70, pt = (d, R = r) => [84 + R * Math.sin(d * PI / 180), 84 - R * Math.cos(d * PI / 180)], [x, y] = pt(a), [x0, y0] = pt(-140), [x1, y1] = pt(140), [z0, z1] = pt(0);
+    svg.innerHTML = `<path d="M${x0} ${y0}A${r} ${r} 0 1 1 ${x1} ${y1}" fill="none" stroke="#ffb3d1" stroke-width="13" stroke-linecap="round"/><path d="M${z0} ${z1}A${r} ${r} 0 0 ${a < 0 ? 0 : 1} ${x} ${y}" fill="none" stroke="#2a1fd0" stroke-width="13" stroke-linecap="round"/><circle cx="${x}" cy="${y}" r="15" fill="#ff3b1f" stroke="#ffdbe8" stroke-width="4"/>`;
+    b.textContent = Math.abs(goal); s.innerHTML = goal ? `turns a minute<br>${goal > 0 ? 'anticlockwise' : 'clockwise'}` : 'standing still'; dial.setAttribute('aria-label', 'Turns a minute, anticlockwise is positive'); dial.setAttribute('aria-valuemin', -12); dial.setAttribute('aria-valuemax', 12); dial.setAttribute('aria-valuenow', goal); dial.setAttribute('aria-valuetext', goal ? `${Math.abs(goal)} turns a minute, ${goal > 0 ? 'anticlockwise' : 'clockwise'}` : 'standing still');
+  } else {
+    const R = 74, tilt = TILT, el = d => { const p = d * PI / 180, y = R * Math.sin(p) * Math.cos(tilt), rx = R * Math.cos(p), ry = rx * Math.sin(tilt); return `<path d="M${84 - rx} ${84 - y}A${rx} ${ry} 0 0 0 ${84 + rx} ${84 - y}" fill="none" stroke="${d ? '#4136ef' : '#8d84ff'}" stroke-width="${d ? 2 : 4}"/>`; }, p = lat * PI / 180, sy = 84 - R * Math.sin(p) * Math.cos(tilt) + R * Math.cos(p) * Math.sin(tilt);
+    const arm = (k, m) => `<path d="M${84 + k * 4} ${sy}q${m * k * 15} ${-k * m * 0 - 10 * k} ${m * k * 21} ${5 * k}" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`, m = lat < 0 ? -1 : 1;
+    svg.innerHTML = `<circle cx="84" cy="84" r="80" fill="#2a1fd0"/>${[-60, -40, -20, 0, 20, 40, 60].map(el).join('')}<g>${Math.abs(lat) < 5 ? '' : arm(1, m) + arm(-1, m)}<circle cx="84" cy="${sy}" r="11" fill="#ff3b1f" stroke="#fff" stroke-width="4"/></g>`;
+    b.textContent = lat ? `${Math.abs(lat)}° ${lat > 0 ? 'north' : 'south'}` : 'Equator'; s.textContent = ''; dial.setAttribute('aria-label', 'Latitude'); dial.setAttribute('aria-valuemin', -60); dial.setAttribute('aria-valuemax', 60); dial.setAttribute('aria-valuenow', lat); dial.setAttribute('aria-valuetext', b.textContent);
+  }
+}
+function dialTo(v) { if (set === 'ride') { goal = clamp(Math.round(v), -12, 12); if (STILL) spin = goal; } else { lat = clamp(Math.round(v), -60, 60); if (STILL && !FIXED) { reseed(); settle(WARM); } } face(); words(); }
+
+/* ---------- words ---------- */
+let said = ''; const m1 = v => v.toFixed(1);
+function put(el, h, p) { const a = el.children; if (a[0].textContent !== h) a[0].textContent = h; if (a[1].textContent !== p) a[1].textContent = p; }
+function words() {
+  let l, r; const bent = goal > 0 ? 'right' : 'left';
+  if (set === 'ride') {
+    l = ['From the ground, straight', solo() ? 'The ride brings you round to meet the ball.' : goal ? 'The ball keeps its line. Your friend gets carried off.' : last && phase !== 'air' && Math.abs(last.bend) > .05 ? 'Stopped. Both cameras will agree on the next throw.' : 'The ride stands still, so both cameras agree.'];
+    const ask = [`Tap where to throw. The further away, the harder.`, 'Twice as fast now. Aim further off.', 'Now the ride goes the other way.', 'Your friend has gone home. Throw it so that you catch it yourself.'][level];
+    if (phase === 'air') r = [goal ? `On the ride, it bends ${bent}` : 'On the ride, straight too', demo ? 'Aimed straight at your friend. Watch the paint it drips.' : 'Yellow paint: where it went. White dashes: where you aimed.'];
+    else if (last && last.caught) { const a = Math.round(Math.abs(Math.atan2(log[log.length - 1].a[0], log[log.length - 1].a[1]) * 180 / PI)), s = log[log.length - 1].a[0] > 0 ? 'right' : 'left'; r = ['Caught!', solo() ? 'Out, round and back into your own hands.' : !last.counts ? `Now do it at ${Math.abs(LEVELS[level])} turns a minute${LEVELS[level] < 0 ? ', clockwise' : ''}.` : a < 4 ? 'Straight across, and it arrived.' : `You threw ${a}° to the ${s} of your friend, and it came to them.`]; }
+    else if (last) r = [last.x === last.x && fly && fly.kind === 'rim' ? `Missed by ${m1(last.miss)} m` : fly && fly.kind === 'out' ? 'Off the ride' : 'Too soft', demo ? `It bent ${m1(Math.abs(last.bend))} m to the ${last.bend > 0 ? 'right' : 'left'}. Now you: tap where to throw.` : fly.kind === 'rim' ? `It ended ${m1(Math.abs(last.bend))} m to the ${last.bend > 0 ? 'right' : 'left'} of your aim.` : fly.kind === 'out' ? 'That one went over the side.' : 'It came down before it got across.'];
+    else if (wins === 4) r = ['Four out of four', 'Now try a bigger ride: press Planet.'];
+    else r = [solo() ? 'Play catch with yourself' : 'Throw it to your friend', ask];
+  } else if (set === 'storm') {
+    const d = lat ? 23.934 / 24 / Math.abs(Math.sin(lat * PI / 180)) : 0, n = lat > 0;
+    l = ['From space', !lat ? 'On the equator the sea does not turn like a ride at all.' : `The sea is a ride too: one turn in ${d > 9.95 ? Math.round(d) : m1(d)} days, ${n ? 'anticlockwise' : 'clockwise'}.`];
+    r = !lat ? ['Straight in', 'Nothing bends, so nothing goes round. Cyclones almost never form here.'] : Math.abs(lat) < 5 ? ['Hardly a bend', 'Almost no cyclone has ever formed within 5° of the equator.'] : [n ? 'Anticlockwise' : 'Clockwise', `Air rushes in to the low from every side. Each stream bends ${n ? 'right' : 'left'}, and together they go round.`];
+  } else {
+    const t = Math.abs(20 * E.SPIN * Math.sin(lat * PI / 180) * 180 / PI); l = ['From space', lat ? `It empties in 20 seconds. The planet turns it ${t.toFixed(t < .01 ? 3 : 2)}° meanwhile.` : 'It empties in 20 seconds. On the equator the planet does not turn it at all.'];
+    const c = B ? B.stir : 0; r = Math.abs(c) > 2.5e-4 ? [c > 0 ? 'Anticlockwise, your way' : 'Clockwise, your way', 'The water keeps the turn you gave it, north or south. The planet has no say.'] : ['Straight down', 'North or south makes no difference to a sink. Drag round the plughole to stir it.'];
+  }
+  put($('capL'), ...l); put($('capR'), ...r); const say = r.join('. '); if (say !== said && phase !== 'air') { said = say; if (!demo || set !== 'ride') $('live').textContent = say; }
+  [...$('dots').children].forEach((e, i) => e.classList.toggle('on', i < wins)); $('dots').setAttribute('aria-label', `${wins} of 4 catches made`); $('dots').style.display = $('show').style.display = set === 'ride' ? '' : 'none';
+}
+
+/* ---------- switching the ride for something bigger, or smaller ---------- */
+function change(to) {
+  if (to === set && scene) return; set = to; body.classList.toggle('storm', to === 'storm'); body.classList.toggle('sink', to === 'sink'); document.querySelectorAll('#sets button').forEach(b => b.setAttribute('aria-pressed', b.dataset.set === to)); drag = null; body.classList.remove('hold'); tag.style.visibility = 'hidden';
+  $('paneR').setAttribute('aria-label', to === 'ride' ? 'The ride seen from the ride. Arrow keys aim, Enter throws.' : to === 'storm' ? 'The storm seen from the planet. Arrow keys move the low.' : 'The sink. Left and right arrow keys stir it.');
+  if (to !== 'ride') { reseed(); if (STILL && !FIXED) settle(WARM); } face(); words(); if (!side()) layout();
+}
+
+/* ---------- hands ---------- */
+let drag = null, keyAim = null;
+function aimAt(d) { const x = d[0] - mePos[0], y = d[1] - mePos[1], l = Math.hypot(x, y), v = clamp(l * PACE, 0, 9), k = l > 1e-6 ? v / l : 0; return { a: [x * k, y * k], v, len: v / PACE }; }
+function showAim(a, X, Y) { aim = { a: a.a, len: a.len, live: true }; tag.textContent = m1(a.v) + ' m/s'; tag.style.visibility = a.v > .5 ? 'visible' : 'hidden'; const w = tag.offsetWidth; tag.style.transform = `translate(${clamp(X - w / 2, 2, W - w - 2)}px, ${Math.max(2, Y - 44)}px)`; }
+stage.addEventListener('pointerdown', e => {
+  if (e.button || e.target.closest('#dial')) return; const s = spot(e); if (s.y < 0 || s.y > H) return; stage.setPointerCapture(e.pointerId); drag = { id: e.pointerId, ...s, t: 0 };
+  if (set === 'ride') { if (s.right) { if (phase === 'air') { drag = null; return; } if (phase === 'caught') next(); if (phase !== 'ready') ready(); demo = false; last = null; words(); showAim(aimAt(s.d), s.x, s.y); } else body.classList.add('hold'); }
+  else { body.classList.add('hold'); if (set === 'storm') pull(s.d); }
+  e.preventDefault(); if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+});
+stage.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return; const s = spot(e), p = panes[drag.right ? 1 : 0], u = (s.x - p.x - p.cx) / p.s, v = -(s.y - p.y - p.cy) / p.s, d = drag.right ? [u, v] : E.turn(u, v, -th);
+  if (set === 'ride') { if (drag.right) showAim(aimAt(d), s.x, s.y); else { const r = Math.max(.6, u * u + v * v); demo = false; push((drag.u * (v - drag.v) - drag.v * (u - drag.u)) / r); } }
+  else if (set === 'storm') pull(d); else stir((drag.u * (v - drag.v) - drag.v * (u - drag.u)));
+  drag.u = u; drag.v = v; drag.d = d;
+});
+function drop(e) { if (!drag || e.pointerId !== drag.id) return; const g = drag; drag = null; body.classList.remove('hold'); tag.style.visibility = 'hidden'; if (set !== 'ride' || !g.right) return; if (e.type === 'pointercancel') { aim = null; return; } const a = aimAt(g.d); if (a.v < .5) { aim = null; return; } fire(a.a); }
+stage.addEventListener('pointerup', drop); stage.addEventListener('pointercancel', drop);
+function fire(a) { if (phase !== 'ready') ready(); toss(a[0], a[1], true); if (STILL && !FIXED) { still(); words(); } }
+let pushed = 0; function push(da) { pushed += da * 3.8; const n = Math.trunc(pushed); if (n) { pushed -= n; dialTo(goal + n); } }
+function pull(d) { const l = Math.hypot(d[0], d[1]), k = l > 1.9 ? 1.9 / l : 1; S.cx = d[0] * k / 3 * E.SEA; S.cy = d[1] * k / 3 * E.SEA; if (STILL && !FIXED) { const c = [S.cx, S.cy]; reseed(); [S.cx, S.cy] = c; settle(WARM); } }
+function stir(k) { B.stir = clamp(B.stir + k * 9e-4, -.006, .006); if (STILL && !FIXED) settle(90); words(); }
+$('paneR').addEventListener('keydown', e => {
+  const k = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key]; if (!k && e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault();
+  if (set === 'storm') { if (k) pull([S.cx / E.SEA * 3 + k[0] * .3, S.cy / E.SEA * 3 + k[1] * .3]); return; } if (set === 'sink') { if (k) stir(-(k[0] || k[1]) * 1.6); return; }
+  demo = false; if (phase === 'air') return; if (k) { if (phase !== 'ready') { phase === 'caught' ? next() : ready(); } last = null; keyAim = keyAim || [0, .9]; keyAim = [clamp(keyAim[0] + k[0] * .25, -4, 4), clamp(keyAim[1] + k[1] * .25, -2.6, 4)]; words(); const q = screen(1, ...keyAim); showAim(aimAt(keyAim), ...q); $('live').textContent = `Aim ${Math.round(Math.atan2(keyAim[0], keyAim[1] - mePos[1]) * 180 / PI)} degrees, ${m1(aimAt(keyAim).v)} metres a second`; }
+  else { keyAim = keyAim || [0, .9]; tag.style.visibility = 'hidden'; if (phase === 'caught') next(); fire(aimAt(keyAim).a); }
+});
+let turnFrom = null;
+dial.addEventListener('pointerdown', e => { if (e.button) return; dial.setPointerCapture(e.pointerId); turnFrom = e.pointerId; e.preventDefault(); e.stopPropagation(); dial.focus({ preventScroll: true }); demo = false; dialAt(e); });
+dial.addEventListener('pointermove', e => { if (turnFrom === e.pointerId) dialAt(e); }); for (const k of ['pointerup', 'pointercancel']) dial.addEventListener(k, () => { turnFrom = null; });
+function dialAt(e) { const r = dial.getBoundingClientRect(), k = 168 / r.width, x = (e.clientX - r.left - r.width / 2) * k, y = (e.clientY - r.top - r.height / 2) * k; if (set === 'ride') { if (Math.hypot(x, y) < 14) return; dialTo(-clamp(Math.atan2(x, -y) * 180 / PI, -140, 140) / 140 * 12); } else { let b = 0, bd = 1e9; for (let l = -60; l <= 60; l++) { const p = l * PI / 180, sy = -74 * Math.sin(p) * Math.cos(TILT) + 74 * Math.cos(p) * Math.sin(TILT), d = Math.abs(sy - y); if (d < bd) { bd = d; b = l; } } dialTo(Math.abs(b) < 3 ? 0 : b); } }
+dial.addEventListener('keydown', e => { const k = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 5, PageDown: -5 }[e.key]; const big = set === 'ride' ? 1 : 2, v = set === 'ride' ? goal : lat; if (k) dialTo(v + k * big); else if (e.key === 'Home') dialTo(set === 'ride' ? -12 : -60); else if (e.key === 'End') dialTo(set === 'ride' ? 12 : 60); else return; demo = false; e.preventDefault(); });
+$('sets').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { demo = false; change(b.dataset.set); } });
+$('show').addEventListener('click', () => { demo = false; if (phase === 'air') return; if (phase === 'caught') next(); spin = goal; const w = E.rpm(spin), T = solo() ? 1.7 : .95; fire(solo() && Math.abs(goal) < 3 ? [0, 1] : E.solve(w, ME, friend(), T)); });
+const what = $('what'); function open(on) { what.classList.toggle('open', on); (on ? $('shut') : $('ask')).focus({ preventScroll: true }); if (on) what.firstElementChild.scrollTop = 0; } $('ask').onclick = () => open(true); $('shut').onclick = () => open(false); what.addEventListener('pointerdown', e => { if (e.target === what) open(false); });
+addEventListener('keydown', e => { if (!what.classList.contains('open')) return; if (e.key === 'Escape') open(false); if (e.key === 'Tab') { const f = [...what.querySelectorAll('button, a[href]')], i = f.indexOf(document.activeElement), n = e.shiftKey ? (i <= 0 ? f.length - 1 : i - 1) : (i + 1) % f.length; f[n].focus(); e.preventDefault(); } });
+
+/* ---------- drawing ---------- */
+const look = { a: 0, b: 0 };
+function draw() {
+  let V; if (set === 'ride') {
+    let b; if (phase === 'air') { const g = E.at(fly, now); b = { x: g[0], y: g[1], z: g[2], on: true, spin: now * 9 }; } else if (phase === 'loose') b = { x: loose.x, y: loose.y, z: loose.z, on: true, spin: spinner }; else if (phase === 'caught') { const s = friend(), d = E.turn(2.62 * E.cos(s), 2.62 * E.sin(s), th); b = { x: d[0], y: d[1], z: 1.5, on: true, spin: 0 }; } else b = hold();
+    const d = E.turn(b.x, b.y, -th), la = clamp(Math.atan2(-(d[0] - 0), d[1] + 2.82), -1.2, 1.2), lb = clamp(Math.atan2(d[0], 2.82 - d[1]), -1.2, 1.2); look.a = phase === 'ready' ? 0 : la; look.b = phase === 'ready' ? 0 : lb;
+    V = { set, th, paint, line, bits, ball: b, solo: solo(), upA: !!wave[0], upB: !!wave[1], lookA: look.a, lookB: look.b, aim: aim && Math.hypot(...aim.a) > .3 ? { x: mePos[0], y: mePos[1], dx: aim.a[0] / Math.hypot(...aim.a), dy: aim.a[1] / Math.hypot(...aim.a), len: Math.max(aim.len, aim.live ? 0 : aim.len) } : null };
+  } else { const st = set === 'storm', X = st ? S : B; V = { set, th: X.th, hist, n: X.n, low: st ? [S.cx * 3 / E.SEA, S.cy * 3 / E.SEA] : [0, 0], w: st ? E.f0(lat) / 2 : 0, age: since / GAP, gap: GAP * (st ? HOUR / 60 : 1 / 60), band: st ? [3.9e-5, 8.4e-5] : [.13, .42], wide: st ? .03 : .034 }; }
+  if (scene) scene.draw(V);
+}
+let lastT = 0, acc = 0, slow = 0, seen = 0;
+function loop(t) { requestAnimationFrame(loop); const d = Math.min(100, t - lastT || 16.7); lastT = t; acc += d; let n = 0; while (acc >= 16.5 && n < 5) { acc -= 1000 / 60; tick(); n++; } if (n === 5) acc = 0; if (acc < -20) acc = 0; if (set === 'sink' && frame % 30 === 0) words(); if (n) draw(); }
+
+/* ---------- start ---------- */
+async function start() {
+  await Promise.race([Promise.all(['400 100px "Dela Gothic One"', '400 17px "Golos Text"', '600 17px "Golos Text"'].map(f => document.fonts.load(f, 'Crooked'))), new Promise(r => setTimeout(r, 2500))]).catch(() => 0); face(); words(); title(); layout();
+  let gl = null, soft = Q.has('soft'); try { const c = document.createElement('canvas'), g = !Q.has('nogl') && c.getContext('webgl2'); if (g) { gl = g; const x = g.getExtension('WEBGL_debug_renderer_info'), n = String(g.getParameter(g.RENDERER)) + ' ' + (x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : ''); soft = soft || /swiftshader|llvmpipe|software|basic render/i.test(n); (g.getExtension('WEBGL_lose_context') || { loseContext() { } }).loseContext(); } } catch (e) { gl = null; }
+  if (gl && !(soft && !Q.has('forcegl'))) try { const T = await import('../assets/vendor/three.module.min.js'); scene = makeScene($('gl'), T, soft); scene.lite = soft; } catch (e) { console.info('three.js unavailable, drawing flat'); scene = null; const n = $('gl').cloneNode(); $('gl').replaceWith(n); }
+  if (!scene) scene = makeFlat($('gl')); layout();
+  const at = Q.get('set'); if (FIXED || STILL) {
+    if (at && at !== 'ride') { change(at); if (Q.has('lat')) dialTo(+Q.get('lat')); if (FIXED) settle(WARM); }
+    else { level = 1; spin = goal = LEVELS[1]; demo = false; th = .35; phase = 'ready'; const run = (a, b, upto) => { toss(a, b, false); if (upto >= 1) { still(); ready(); } else { for (let k = 1; k <= 80; k++) { now = fly.T * upto * k / 80; th = begun + fly.w * now; drip(now); } } }; run(-2.5, 5.2, 1); th += .5; run(-1.2, 5.4, 1); th = -.1; run(0, 4.6, FIXED ? .8 : 1); if (!FIXED) { toss(0, 4.6, false); still(); log = []; } face(); words(); }
+  } else if (at) change(at);
+  if (document.fonts.ready) await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1500))]); title(); layout(); draw();
+  addEventListener('resize', () => { title(); layout(); draw(); }); new ResizeObserver(() => { layout(); draw(); }).observe(stage);
+  window.crooked = Object.assign(api, { state });
+  if (FIXED) { window.__frame = 0; window.step = n => { for (let i = 0; i < n; i++) tick(); window.__frame += n; draw(); window.__state = state(); return window.__frame; }; draw(); window.__state = state(); }
+  else if (STILL) { for (const k of ['pointermove', 'pointerup', 'pointerdown', 'keydown', 'click']) addEventListener(k, () => { draw(); }); }
+  else requestAnimationFrame(loop);
+}
+const api = { log: () => log, engine: E, where: (pane, u, v) => { const r = stage.getBoundingClientRect(), q = screen(pane, u, v); return [q[0] + r.left, q[1] + r.top]; }, friendAngle: friend, sim: () => set === 'storm' ? S : B, panes: () => panes };
+function state() { const o = { ready: true, set, th, spin, goal, level, wins, phase, demo, throws: log.length, kind: scene.kind + (scene.lite ? ' lite' : ''), last: last && { miss: last.miss, bend: last.bend, caught: last.caught, counts: !!last.counts }, lat, frame, ball: null, right: $('capR').textContent, left: $('capL').textContent }; if (phase === 'air') o.ball = E.at(fly, now); if (set === 'storm') { const r = E.round(S, 400); Object.assign(o, { around: r[0], inward: r[1], low: [S.cx, S.cy], turned: S.th, simt: S.t }); } if (set === 'sink') { const q = [0, 0]; for (let i = 0; i < B.n; i++) { const v = E.drift(B, B.x[i], B.y[i], 0), d = Math.hypot(B.x[i], B.y[i]) + 1e-9; q[0] += (B.x[i] * v[1] - B.y[i] * v[0]) / d; } Object.assign(o, { stir: B.stir, around: q[0] / B.n, turned: B.th }); } return o; }
+start();
+})();
+</script>
+</body>
+</html>
