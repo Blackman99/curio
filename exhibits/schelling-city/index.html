@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>One in Three · Curio No. 094</title>
+<meta name="description" content="A pixel city where every house only wants one neighbour in three to match it. The unhappy ones grow legs and walk away, and the whole city splits in two. Can you put it back together?">
+<meta property="og:title" content="One in Three · a city that splits itself">
+<meta property="og:description" content="Every house only wants one neighbour in three to match it. The unhappy ones get up and walk, and the city splits in two. Can you put it back together?">
+<meta property="og:image" content="https://blackman99.github.io/curio/schelling-city/og.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="One in Three · a city that splits itself">
+<meta name="twitter:description" content="Every house only wants one neighbour in three to match it. The unhappy ones get up and walk, and the city splits in two.">
+<meta name="twitter:image" content="https://blackman99.github.io/curio/schelling-city/og.png">
+<meta name="theme-color" content="#f3f6ea">
+<link rel="icon" href="../assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Handjet:wght@400..800&family=Tiny5&display=swap">
+<style>
+/* a 0 without its bar, cut from Handjet: copyright 2018 The Handjet Project Authors (github.com/rosettatype/Handjet), SIL Open Font License 1.1 */
+@font-face { font-family: Zero; font-weight: 500; unicode-range: U+30; src: url(data:font/woff;base64,d09GRgABAAAAAANAAAoAAAAABEQAAgDFAAAAAAAAAAAAAAAAAAAAAAAAAABPUy8yAAABbAAAAEQAAABg0te6eWNtYXAAAAHAAAAAKQAAADQADQCDZ2x5ZgAAAfgAAACpAAABkMin9qZoZWFkAAAA9AAAADYAAAA2MRZLIGhoZWEAAAEsAAAAIAAAACQnYwQNaG10eAAAAbAAAAAQAAAAECfZBOBsb2NhAAAB7AAAAAoAAAAKAS0AbW1heHAAAAFMAAAAHQAAACAAgRLDbmFtZQAAAqQAAACHAAAAug+dEyZwb3N0AAADLAAAABMAAAAg/TMB4AABAAAAAgDFUN47v18PPPUAAx/gAAAAAN9hlbMAAAAA51xDLf/Q/9ALcBTQAAAABgACAAAAAAAAeJxjYGRgkFH40cDAwKvw/8K/DO4CBqAICmABAIneBZh4nGNgZGBgYGE4wMAixMCQwADiIYAEAxMAHM4BVwAAAHicY2Dhfcj4hYGVgUFkh7ACAwNTCoTm1mB8wMmABhiROUHBIQwMBxgMGAxkFH40MDCoFfDD1fAziCwAUgoMAgBG6wrVDSABsA0gAbANIAGwAHj/0HicY2BgYGJgYGAGYhEgyQimWRgUgDQLEIL4Bv//Q8j/l8B8BgBROQaNAAAAAAAAAABlAG0AyAAAeJytz7ENwjAQBdA7m2BFEUoUUVLQIdGQdAhRsAkZgRHYgBWYIGIDPIJHuII9Dts/ooIOydLT1/l0d6r80FBdloE2ZK0nShZ36K6QhSVZDpAl/swZssSOnCFL7MwZspQDMmSpTsiQZbFGhiw1IdfT/GaaD61vPfaMurRn6/VziZkTx71nGjSYxjS0ozPd6Enk9kXfHUyfOIItWIE/17rxNX59Pwtv3iNkugAAAHicXY47DsIwEERflDS0nCAlNDGkQnSIhjJFLsAnSohEbMVOwY1yTMYu0Wq1fqPZWQMZW3KyYgOs6isWx5eZNz0DgZKaA0dOerVSOs0bdyZejKLoaOS3iZ6JLyyag7QZL96lpKBkzxmj6pUfHQsPKm1ZPlJjik+ZQReC/uFE5u+eYf8DL2seyAB4nGNgZgCDvwaMDxiwAAAu+wISAA==) format('woff'); }
+@font-face { font-family: Zero; font-weight: 600; unicode-range: U+30; src: url(data:font/woff;base64,d09GRgABAAAAAANAAAoAAAAABGQAAgDFAAAAAAAAAAAAAAAAAAAAAAAAAABPUy8yAAABbAAAAEQAAABg0zu6eWNtYXAAAAHAAAAAKQAAADQADQCDZ2x5ZgAAAfgAAACsAAABsDk7YEpoZWFkAAAA9AAAADYAAAA2MRZLIGhoZWEAAAEsAAAAIAAAACQnYwRVaG10eAAAAbAAAAAQAAAAEChRBCBsb2NhAAAB7AAAAAoAAAAKAT0AbW1heHAAAAFMAAAAHQAAACAAgRLDbmFtZQAAAqQAAACHAAAAug+dEyZwb3N0AAADLAAAABMAAAAg/TMB4AABAAAAAgDFbd9pB18PPPUAAx/gAAAAAN9hlbMAAAAA51xDLf+g/6ALoBUAAAAABgACAAAAAAAAeJxjYGRgkFH40cDAwKvwf8G/DdwLGIAiKIAFAI8GBeB4nGNgZGBgYGE4wMAixMCQwADiIYAEAxMAHM4BVwAAAHicY2DhfcgUwcDKwCCyQ1iBgYEpBUJzazA+4GRAA4zInKDgEAaGAwwGDAYyCj8aGBjUCvjhavgZRBYAKQUGAQAP0wo6DSABgA0gAYANIAGAAPD/oHicY2BgYGJgYGAGYhEgyQimWRgUgDQLEIL4Bv//Q8j/l8B8BgBROQaNAAAAAAAAAABlAG0A2AAAeJy1zzEOgkAQBdAZEAkSw4ZgT2gsFUJhyU3co3ADr7A3Yfu9xJzC0nXZT+yMldXLz85k/nrPszelORGdKU0tRTMD8xmysKwWGrKEyZghS9iIGbKEzZghS6GRIUs5IUOWY4sMWSpCrrb7arsPU1tb9Azma8/a+s9Pkj1x6L3zxptkSia60J0etBDlt6y/Du3Qr45qjHZtF21U0//5XTs+OPd6um/+HHgDY2xrxHicXY47DsIwEERflDS0nCAlNDGkQnSIhjJFLsAnSohEbMVOwY1yTMYu0Wq1fqPZWQMZW3KyYgOs6isWx5eZNz0DgZKaA0dOerVSOs0bdyZejKLoaOS3iZ6JLyyag7QZL96lpKBkzxmj6pUfHQsPKm1ZPlJjik+ZQReC/uFE5u+eYf8DL2seyAB4nGNgZgCDvwaMDxiwAAAu+wISAA==) format('woff'); }
+@font-face { font-family: Zero; font-weight: 700; unicode-range: U+30; src: url(data:font/woff;base64,d09GRgABAAAAAANIAAoAAAAABGQAAgDFAAAAAAAAAAAAAAAAAAAAAAAAAABPUy8yAAABbAAAAEQAAABg05+6WmNtYXAAAAHAAAAAKQAAADQADQCDZ2x5ZgAAAfgAAACxAAABsCE8ekpoZWFkAAAA9AAAADYAAAA2MRdLIGhoZWEAAAEsAAAAIAAAACQnYwSdaG10eAAAAbAAAAAQAAAAECjJA2Bsb2NhAAAB7AAAAAoAAAAKAT0AbW1heHAAAAFMAAAAHQAAACAAgRLDbmFtZQAAAqwAAACHAAAAug+dEyZwb3N0AAADNAAAABMAAAAg/TMB4AABAAAAAgDFnCM2NV8PPPUAAx/gAAAAAN9hlbMAAAAA51xDLf9w/3AL0BUwAAEABgACAAAAAAAAeJxjYGRgkFH40cDAwKvwv+DfD+4LDEARFMACAJQuBih4nGNgZGBgYGE4wMAixMCQwADiIYAEAxMAHM4BVwAAAHicY2DhfcS0h4GVgUFkh7ACAwNTCoTm1mB8wMmABhiROUHBIQwMCxgMGAxkFH40MDCoFfDD1fAziCwAUgoMAgAvnAp/DSABUA0gAVANIAFQAWj/cHicY2BgYGJgYGAGYhEgyQimWRgUgDQLEIL4Bv//Q8j/l8B8BgBROQaNAAAAAAAAAABlAG0A2AAAeJy1z8ENgkAQBdAZEAkhBkLwvuHiUSAcPFqCHUgJlGAHWIKduCVQwhy3Ctfd/cSb8WT28PKzM5kZa/lip3zZt3SgONZE3uQB0xtkYfFmI2RxlSFDFtcRMmRxnSFDlmxEhiz5GRmy7BQyZCkIuVjnl+t8GOtKY09n6vestP1cEm2J3d4bO9kpco+OdKWZnkTpKenaXvWddyiHYKOaYF3W3Z//74ZbY16L+ebPgjft3G/EAAAAeJxdjjsOwjAQRF+UNLScICU0MaRCdIiGMkUuwCdKiERsxU7BjXJMxi7RarV+o9lZAxlbcrJiA6zqKxbHl5k3PQOBkpoDR056tVI6zRt3Jl6Mouho5LeJnokvLJqDtBkv3qWkoGTPGaPqlR8dCw8qbVk+UmOKT5lBF4L+4UTm755h/wMvax7IAHicY2BmAIO/BowPGLAAAC77AhIA) format('woff'); }
+@font-face { font-family: Zero; font-weight: 800; unicode-range: U+30; src: url(data:font/woff;base64,d09GRgABAAAAAAM8AAoAAAAABHQAAgDFAAAAAAAAAAAAAAAAAAAAAAAAAABPUy8yAAABbAAAAEQAAABg1AO6emNtYXAAAAHAAAAAKQAAADQADQCDZ2x5ZgAAAfgAAAClAAABwIpsHx5oZWFkAAAA9AAAADYAAAA2MRZLIGhoZWEAAAEsAAAAIAAAACQnYwTlaG10eAAAAbAAAAAQAAAAEClBAqBsb2NhAAAB7AAAAAoAAAAKAUUAbW1heHAAAAFMAAAAHQAAACAAgRLDbmFtZQAAAqAAAACHAAAAug+dEyZwb3N0AAADKAAAABMAAAAg/TMB4AABAAAAAgDFx/3tDV8PPPUAAx/gAAAAAN9hlbMAAAAA51xDLf9A/0AMABVgAAAABgACAAAAAAAAeJxjYGRgkFH40cDAwKvw3+G/Aw8DA1AEBbAAAHGABHJ4nGNgZGBgYGE4wMAixMCQwADiIYAEAxMAHM4BVwAAAHicY2DhfcSswMDKwCCyQ1iBgYEpBUJzazA+4GRAA4zInKDgEAaGAwwGDAYyCj8aGBjUCvjhavgZRBYAKQUGAQD8lQoEDSABIA0gASANIAEgAeD/QHicY2BgYGJgYGAGYhEgyQimWRgUgDQLEIL4Bv//Q8j/l8B8BgBROQaNAAAAAAAAAABlAG0A4AAAeJy1z7ENwjAQheF7DsaKAAVFQqJMBx2ko/QUtGQUNmCF1CyBR7k9IsXYeRE1FFSff8knn2NEE/1adp0cpCiCSNb21N0pFJotOwpNN6em0DQxNYWmyakptOzYFLrybArdNGwKrYRdze9v5/dpEerAPZMu71mH+PmJWQrS3ovooze96eUkN3nIS8RdbHs+mjazJ3+tAIsr7DiMz3H45vzzwBuSy2zWAAAAeJxdjjsOwjAQRF+UNLScICU0MaRCdIiGMkUuwCdKiERsxU7BjXJMxi7RarV+o9lZAxlbcrJiA6zqKxbHl5k3PQOBkpoDR056tVI6zRt3Jl6Mouho5LeJnokvLJqDtBkv3qWkoGTPGaPqlR8dCw8qbVk+UmOKT5lBF4L+4UTm755h/wMvax7IAHicY2BmAIO/BowPGLAAAC77AhIA) format('woff'); }
+:root { --paper: #f3f6ea; --ink: #1c1836; --mint: #35cf8d; --lilac: #ab7dff; --head: 'Tiny5', 'Courier New', monospace; --text: Zero, 'Handjet', 'Arial Narrow', 'Courier New', sans-serif; --px: 3px; }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; background: var(--paper); color: var(--ink); font: 500 22px/1.12 var(--text); -webkit-text-size-adjust: 100%; }
+button, a { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
+button { background: none; border: 0; padding: 0; cursor: pointer; }
+:focus-visible { outline: 3px dashed currentColor; outline-offset: 5px; }
+#app { height: 100vh; height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+#strip { display: flex; align-items: center; gap: 0 26px; padding: 0 22px; height: 58px; border-bottom: var(--px) solid var(--ink); position: relative; z-index: 3; background: var(--paper); }
+#strip a { text-decoration: none; } #strip a:hover, #ask:hover { background: var(--mint); }
+h1 { font: 400 40px/1 var(--head); letter-spacing: .01em; white-space: nowrap; }
+#no { margin-left: auto; white-space: nowrap; }
+#city { position: relative; overflow: hidden; }
+#view { position: absolute; left: 0; top: 0; display: block; image-rendering: pixelated; image-rendering: crisp-edges; image-rendering: pixelated; touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; }
+#tip { position: absolute; left: 0; top: 0; pointer-events: none; background: var(--ink); color: var(--paper); padding: 6px 11px 7px; white-space: nowrap; font-size: 21px; line-height: 1.05; z-index: 2; }
+#tray { --bg: var(--ink); --fg: var(--paper); position: relative; z-index: 3; background: var(--ink); color: var(--paper); display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0 18px; padding: 14px 24px calc(14px + env(safe-area-inset-bottom)); }
+figure { display: flex; align-items: center; gap: 14px; }
+figure canvas { display: block; image-rendering: pixelated; }
+figcaption { display: grid; white-space: nowrap; }
+figcaption b { font-weight: 800; font-size: 50px; line-height: .86; min-width: 2.3em; }
+.slim { display: none; }
+#mid { display: grid; justify-items: center; gap: 13px; text-align: center; }
+#say { font-size: 29px; line-height: 1.06; font-weight: 600; min-height: 2.12em; display: grid; align-content: center; text-wrap: balance; max-width: 780px; }
+#rule { display: flex; align-items: center; justify-content: center; gap: 12px; white-space: nowrap; }
+#wish { display: flex; gap: 6px; }
+.key { min-height: 38px; padding: 1px 13px 3px; white-space: nowrap; box-shadow: 0 calc(-1 * var(--px)) 0 var(--paper), 0 var(--px) 0 var(--paper), calc(-1 * var(--px)) 0 0 var(--paper), var(--px) 0 0 var(--paper); margin: var(--px); }
+.key[aria-checked=true], .key[aria-pressed=true] { --paper: #35cf8d; background: var(--mint); color: var(--ink); font-weight: 700; }
+@media (hover: hover) { .key:hover:not([aria-checked=true]):not([aria-pressed=true]) { background: var(--paper); color: var(--ink); } }
+.key:active { transform: translateY(2px); }
+#more { display: flex; align-items: center; justify-content: center; gap: 8px 20px; flex-wrap: wrap; }
+#goals { display: flex; gap: 4px 20px; list-style: none; padding: 0; flex-wrap: wrap; justify-content: center; }
+#goals li { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+#goals li::before { content: ''; width: 15px; height: 15px; box-shadow: inset 0 0 0 var(--px) var(--paper); }
+#goals li.done::before { background: var(--lilac); }
+#goals li.done { text-decoration: line-through; text-decoration-thickness: 2px; }
+#what { border: 0; padding: 0; margin: auto; width: min(780px, calc(100vw - 28px)); max-height: min(86vh, 920px); background: var(--paper); color: var(--ink); overflow: auto; box-shadow: 0 0 0 var(--px) var(--ink), 9px 9px 0 var(--px) var(--ink); }
+#what::backdrop { background: rgba(28, 24, 54, .5); }
+#what .in { padding: 30px 40px 36px; font-size: 22px; line-height: 1.24; }
+#what h2 { font: 400 40px/1 var(--head); margin-bottom: 14px; } #what h3 { font-weight: 800; font-size: 26px; line-height: 1.1; margin: 22px 0 6px; } #what p + p { margin-top: 10px; }
+#what table { border-collapse: collapse; margin: 12px 0 6px; } #what td, #what th { text-align: left; padding: 4px 26px 4px 0; border-bottom: 2px dotted var(--ink); font-weight: 500; } #what th { font-weight: 800; }
+#shut { position: sticky; float: right; top: 12px; margin: 12px 12px 0 0; width: 44px; height: 44px; background: var(--ink); color: var(--paper); font-size: 30px; line-height: 40px; }
+@media (max-width: 1120px) { #tray { gap: 0 16px; padding-left: 16px; padding-right: 16px; } #say { font-size: 26px; } #rule { gap: 8px; } #wish .key { padding: 1px 9px 3px; } }
+@media (max-height: 800px) and (min-width: 700px) { #strip { height: 50px; } #tray { padding-top: 9px; padding-bottom: 9px; } #mid { gap: 8px; } #say { font-size: 26px; } #rule { gap: 10px; font-size: 21px; } #wish { gap: 5px; } #wish .key { padding: 1px 9px 3px; } figcaption b { font-size: 42px; } }
+@media (max-width: 1240px), (max-width: 1435px) and (min-height: 801px) { #rr { display: none; } #rl { font-size: 0; } #rl::after { content: 'Must match:'; font-size: 21px; } }
+@media (max-width: 979px) {
+  body { font-size: 20px; }
+  #rl::after { content: none; } #rl { font-size: 20px; }
+  #strip { flex-wrap: wrap; height: auto; padding: 5px 14px 6px; gap: 5px 16px; } #ask { min-height: 32px; padding: 0 2px; }
+  h1 { font-size: 38px; }
+  #tray { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 9px 10px; padding: 9px 10px calc(10px + env(safe-area-inset-bottom)); }
+  #mid { grid-column: 1 / 3; grid-row: 1; gap: 8px; } #mid { display: contents; }
+  #say { grid-column: 1 / 3; grid-row: 1; font-size: 23px; text-align: center; justify-self: center; min-height: 3.18em; }
+  #asked { grid-column: 1; grid-row: 2; } #got { grid-column: 2; grid-row: 2; }
+  figure { justify-content: center; gap: 10px; } figcaption b { font-size: 36px; } .wide, #rr { display: none; } .slim { display: inline; }
+  #rule { grid-column: 1 / 3; grid-row: 3; gap: 5px 8px; flex-wrap: wrap; } #wish { flex-wrap: nowrap; gap: 6px; order: 2; width: 100%; justify-content: center; } #wish .key { padding: 1px 0 3px; flex: 1 1 0; min-width: 0; margin: 3px 0; }
+  #more { grid-column: 1 / 3; grid-row: 4; gap: 7px 12px; }
+  #goals { gap: 2px 13px; font-size: 18px; } #goals li::before { width: 12px; height: 12px; }
+  #what .in { padding: 22px 20px 28px; font-size: 21px; }
+}
+@media (max-width: 679px) { h1 { order: 3; flex: 1 0 60%; } #no { order: 1; } #ask { order: 4; } #strip nav { order: 0; } }
+@media (min-width: 600px) and (max-width: 979px) { #wish { max-width: 620px; } #mid { gap: 12px; } #tray { padding-top: 16px; padding-bottom: 18px; row-gap: 14px; } #say { min-height: 2.12em; font-size: 27px; } }
+@media (max-width: 979px) and (max-height: 760px) { #say { font-size: 21px; } #goals { display: none; } #tray { gap: 6px 10px; } figcaption b { font-size: 30px; } h1 { font-size: 32px; } .key { min-height: 34px; } }
+@media (max-width: 359px) { figure { gap: 6px; } figcaption b { font-size: 26px; min-width: 2.2em; } #no { font-size: 17px; } #more .key { padding: 1px 8px 3px; font-size: 18px; } #wish .key { font-size: 18px; } }
+@media (max-width: 979px) and (min-width: 600px) and (max-height: 500px) { #app { grid-template-columns: minmax(0, 1fr) 330px; grid-template-rows: auto minmax(0, 1fr); } #strip { grid-column: 1 / 3; padding: 2px 14px 3px; } #tray { align-content: center; padding: 6px 10px; row-gap: 7px; } #say { font-size: 20px; min-height: 4.24em; } figure { gap: 6px; } figcaption b { font-size: 26px; min-width: 2.2em; } }
+.og #strip, .og #mid { display: none; } .og #app { grid-template-rows: minmax(0, 1fr) auto; } .og #tray { grid-template-columns: auto auto 1fr; gap: 0 40px; padding: 26px 46px 30px; } .og #tray::after { content: 'One in Three'; font: 400 100px/.8 var(--head); justify-self: end; padding-bottom: 12px; white-space: nowrap; } .og figcaption { font-size: 34px; } .og figcaption b { font-size: 84px; min-width: 2.1em; }
+</style>
+</head>
+<body>
+<main id="app">
+  <header id="strip">
+    <nav><a href="../">← Curio</a></nav>
+    <h1>One in Three</h1>
+    <span id="no">Curio · No. 094 · A city that splits itself</span>
+    <button id="ask" aria-haspopup="dialog">What is this?</button>
+  </header>
+  <section id="city" aria-label="The city">
+    <canvas id="view" tabindex="0" role="application" aria-label="Pixel city. Drag to stir houses. With the keyboard, arrow keys move from lot to lot and Space stirs."></canvas>
+    <div id="tip" role="status" hidden></div>
+  </section>
+  <section id="tray" aria-label="What the houses want">
+    <figure id="asked"><canvas aria-hidden="true"></canvas><figcaption><span>asked for</span><b>33%</b></figcaption></figure>
+    <div id="mid">
+      <p id="say" aria-live="polite"></p>
+      <div id="rule"><span id="rl"><span class="wide">A house stays if at least</span><span class="slim">Neighbours that must match, or it leaves:</span></span><div id="wish" role="radiogroup" aria-labelledby="rl rr"></div><span id="rr">of its neighbours match.</span></div>
+      <div id="more"><button id="all" class="key" aria-pressed="false"><span class="wide">It also leaves if they all match</span><span class="slim">Also leaves if all match</span></button><button id="deal" class="key">Shuffle<span class="wide"> the city</span></button>
+        <ul id="goals" aria-label="Three things to try"></ul></div>
+    </div>
+    <figure id="got"><canvas aria-hidden="true"></canvas><figcaption><span>got</span><b>50%</b></figcaption></figure>
+  </section>
+</main>
+<dialog id="what" aria-labelledby="wh"><button id="shut" aria-label="Close">×</button><div class="in"><h2 id="wh">One in Three</h2>
+<p>Two kinds of house, pointed and domed, shuffled at random. Each one looks at the eight lots around it. If too few of its neighbours are its own kind, it gets up on its legs and walks to the nearest empty lot where enough of them are. That is the only rule.</p>
+<p>At one in three, only about 18% of the houses are unhappy to begin with. But every house that leaves makes the place it left a little less mixed, and the place it joins too. Of all the houses that end up moving, 28% were content until their neighbours went.</p>
+<h3>What they ask for, and what they get</h3>
+<table><tr><th>asked for</th><th>unhappy at first</th><th>got, on average</th></tr>
+<tr><td>1 in 4</td><td>8%</td><td>56%</td></tr><tr><td>1 in 3</td><td>18%</td><td>70%</td></tr><tr><td>1 in 2</td><td>42%</td><td>82%</td></tr><tr><td>3 in 5</td><td>67%</td><td>95%</td></tr><tr><td>3 in 4</td><td>88%</td><td>53%, and 80% stay stuck</td></tr></table>
+<p>Averages over 100 shuffled cities of 1,056 lots, 12% of them empty. A fresh shuffle is 50%. Ask for three in four and hardly any lot is good enough, so almost nobody can move and the city stays mixed and miserable.</p>
+<h3>Why it will not undo itself</h3>
+<p>Drop the wish to none and not one house moves: a split city suits people who do not mind as well as any other. It takes a second wish, leaving when every single neighbour matches, to loosen it again. From a city split at three in five, that brings it back to about 59%.</p>
+<h3>Where it comes from</h3>
+<p>Thomas Schelling, later a Nobel laureate in economics, played this by hand on a board of 13 rows and 16 columns. He told readers they could check it in about ten minutes with a roll of pennies, a roll of nickels and a big sheet of paper. (<a href="https://www.stat.berkeley.edu/users/aldous/157/Papers/Schelling_Seg_Models.pdf">Dynamic Models of Segregation</a>, <i>Journal of Mathematical Sociology</i> 1, 1971.)</p>
+<p>He called the split “slight” when people ask for about a third, with less than 1.5 like neighbours for each unlike one, and “striking” at a half, upwards of four to one. His board was emptier. In this fuller city a third of seven or eight neighbours means three of them, so a third already gives about 2.2 to one.</p>
+<p>Vi Hart and Nicky Case made a lovely playable essay on the same model, <a href="https://ncase.me/polygons/">Parable of the Polygons</a>.</p>
+<h3>What it does not say</h3>
+<p>It shows that mild wishes are enough to split a city. It does not show that mild wishes are what split any real one. Schelling says at the start that he leaves out two big causes: organised action, “legal or illegal, coercive or merely exclusionary”, and money.</p>
+<h3>What is real here</h3>
+<p>Every move is worked out by the rule, house by house, in random order. A house counts as living at its new address from the moment it sets off; the walk is only for show. The size of the city follows your screen, so your numbers will wander a few points from the table.</p>
+</div></dialog>
+<script>
+// CityEngine: Schelling's 1971 neighbourhood rule on a staggered (isometric) street grid.
+// Every number is an integer until the final ratio, and every random draw comes from one mulberry32 stream,
+// so an independent program can replay the same city move by move.
+const CityEngine = (() => {
+  function mulberry32(a) {
+    a >>>= 0;
+    return () => {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return (t ^ (t >>> 14)) >>> 0;
+    };
+  }
+  class City {
+    // C lots across, R staggered rows; want = [p, q]: stay if at least p in q of the neighbours match
+    constructor(C, R, seed, vacant = [12, 100]) {
+      this.C = C; this.R = R; this.N = C * R;
+      this.rnd = mulberry32(seed);
+      this.want = [1, 3]; this.variety = null;     // variety = [p, q]: also leave if more than p in q match
+      this.kind = new Uint8Array(this.N);
+      this.id = new Int32Array(this.N).fill(-1);   // which house stands on this lot
+      this.moves = 0; this.draws = 0;
+      this.nb = new Int32Array(this.N * 8).fill(-1);
+      this.gx = new Int32Array(this.N); this.gy = new Int32Array(this.N);
+      for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
+        const k = r * C + c, o = r & 1;
+        this.gx[k] = 2 * c + o; this.gy[k] = r;     // ground-plane coordinates: (gx, gy) with gx+gy even
+        const at = (rr, cc) => rr >= 0 && rr < R && cc >= 0 && cc < C ? rr * C + cc : -1;
+        const l = c - 1 + o, q = c + o;
+        // four across a street, then four across a corner
+        [at(r - 1, l), at(r - 1, q), at(r + 1, l), at(r + 1, q), at(r, c - 1), at(r, c + 1), at(r - 2, c), at(r + 2, c)]
+          .forEach((v, i) => { this.nb[k * 8 + i] = v; });
+      }
+      this.deal(vacant);
+    }
+    int(n) { this.draws++; return Math.floor(this.rnd() / 4294967296 * n); }
+    deal(vacant) {
+      const N = this.N, empty = Math.floor(N * vacant[0] / vacant[1]), half = (N - empty) >> 1;
+      const bag = new Uint8Array(N);
+      for (let i = 0; i < N; i++) bag[i] = i < half ? 1 : i < 2 * half ? 2 : 0;
+      for (let i = N - 1; i > 0; i--) { const j = this.int(i + 1), t = bag[i]; bag[i] = bag[j]; bag[j] = t; }
+      this.kind.set(bag);
+      let h = 0; for (let i = 0; i < N; i++) this.id[i] = bag[i] ? h++ : -1;
+      this.houses = h; this.moves = 0;
+    }
+    // neighbours of lot k as seen by a house of kind s, not counting lot `skip`
+    look(k, s, skip) {
+      let like = 0, all = 0;
+      for (let i = k * 8, e = i + 8; i < e; i++) {
+        const j = this.nb[i]; if (j < 0 || j === skip) continue;
+        const v = this.kind[j]; if (v) { all++; if (v === s) like++; }
+      }
+      return [like, all];
+    }
+    ok(like, all) {
+      if (!all) return true;
+      if (like * this.want[1] < this.want[0] * all) return false;
+      if (this.variety && like * this.variety[1] > this.variety[0] * all) return false;
+      return true;
+    }
+    content(k) { const s = this.kind[k]; if (!s) return true; const [l, a] = this.look(k, s, -1); return this.ok(l, a); }
+    // nearest vacant lot where the house from k would be content; ties drawn by lot; -1 if none
+    find(k) {
+      const s = this.kind[k], x = this.gx[k], y = this.gy[k];
+      let best = -1, bd = Infinity, ties = 0;
+      for (let j = 0; j < this.N; j++) {
+        if (this.kind[j]) continue;
+        const dx = this.gx[j] - x, dy = this.gy[j] - y, d = dx * dx + dy * dy;
+        if (d > bd) continue;
+        const [l, a] = this.look(j, s, k);
+        if (!this.ok(l, a)) continue;
+        if (d < bd) { bd = d; best = j; ties = 1; }
+        else { ties++; if (this.int(ties) === 0) best = j; }
+      }
+      return best;
+    }
+    move(from, to) {
+      this.kind[to] = this.kind[from]; this.id[to] = this.id[from];
+      this.kind[from] = 0; this.id[from] = -1; this.moves++;
+    }
+    unhappy() { const u = []; for (let k = 0; k < this.N; k++) if (this.kind[k] && !this.content(k)) u.push(k); return u; }
+    // one departure: a random discontented house, or -1 if everybody is content / nobody can improve
+    step() {
+      const u = this.unhappy();
+      while (u.length) {
+        const i = this.int(u.length), k = u[i], to = this.find(k);
+        if (to >= 0) { const m = { from: k, to, id: this.id[k], kind: this.kind[k] }; this.move(k, to); return m; }
+        u[i] = u[u.length - 1]; u.pop();
+      }
+      return null;
+    }
+    stats() {
+      let sum = 0, n = 0, like = 0, all = 0, sad = 0, alone = 0;
+      for (let k = 0; k < this.N; k++) {
+        const s = this.kind[k]; if (!s) continue;
+        const [l, a] = this.look(k, s, -1);
+        if (a) { sum += l / a; n++; like += l; all += a; if (l === a) alone++; }
+        if (!this.ok(l, a)) sad++;
+      }
+      return { alike: n ? sum / n : 0, like, all, sad, alone, houses: this.houses };
+    }
+  }
+  return { City, mulberry32 };
+})();
+
+// Pixel art drawn from letters. One letter is one screen pixel; the page has four colours and no others.
+//   k ink · w paper · m the kind's own colour · d that colour, every other pixel ink · s paper with a sprinkle of ink · . see-through
+const CityArt = (() => {
+  const POINT = [
+    '......k......',
+    '.....kmk.....',
+    '....kmmdk....',
+    '...kmmmddk...',
+    '..kmmmmdddk..',
+    '.kmmmmmddddk.',
+    'kmmmmmmdddddk',
+    'kkkmmmmdddkkk',
+    '.kwkkmmdkkkk.',
+    '.kwwwkkkkkkk.',
+    '.kwwwwkkwkkk.',
+    '.kwkwwkkwkkk.',
+    '..kkwwkkkkk..',
+    '....kkkkk....'];
+  const DOME = [
+    '....kkkkk....',
+    '..kkmmmmdkk..',
+    '.kmwwmmmmddk.',
+    '.kwmmmmmmddk.',
+    'kmwmmmmmmdddk',
+    'kmmmmmmmmdddk',
+    'kmmmmmmmmdddk',
+    'kkkmmmmmddkkk',
+    '.kwkkkkkkkkk.',
+    '.kwwwwwwkkkk.',
+    '.kwkkwwwkwkk.',
+    '.kwkkwwwkkkk.',
+    '..kkkwwwkkk..',
+    '....kkkkk....'];
+  const E = '.............';
+  const TREE = [E, E, E, E,
+    '.....kkk.....',
+    '....kwwsk....',
+    '...kwwsssk...',
+    '...kwsssk....',
+    '....kkkk.....',
+    '......k......',
+    '......k..k...',
+    '...k..k.k....',
+    '........k....', E];
+  const LOT = [E, E, E, E, E, E, E,
+    '......k......',
+    '....k...k....',
+    '..k.......k..',
+    'k...........k',
+    '..k.......k..',
+    '....k...k....',
+    '......k......'];
+  const SIGN = [E, E, E,
+    '...kkkkkk....',
+    '...kwwwwk....',
+    '...kwkkwk....',
+    '...kwwwwk....',
+    '...kkkkkk....',
+    '....k..k.....',
+    '....k..k.....',
+    '....k..k.....',
+    '..k........k.',
+    '....k...k....', E];
+  return { W: 13, H: 14, POINT, DOME, TREE, LOT, SIGN };
+})();
+
+(() => {
+document.documentElement.classList.toggle('og', new URLSearchParams(location.search).has('og')); document.documentElement.classList.toggle('fixed', new URLSearchParams(location.search).has('fixed'));
+const $ = s => document.querySelector(s), Q = new URLSearchParams(location.search);
+const FIXED = Q.has('fixed'), OG = Q.has('og'), STILL = matchMedia('(prefers-reduced-motion: reduce)').matches && !FIXED;
+const TX = 9, TY = 7, LEGS = 14;                                 // half a lot across, one staggered row down, in screen pixels
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const u32 = c => (255 << 24 | c[2] << 16 | c[1] << 8 | c[0]) >>> 0;
+const INKS = { paper: '#f3f6ea', ink: '#1c1836', mint: '#35cf8d', lilac: '#ab7dff' }, COL = {};
+for (const k in INKS) COL[k] = u32(hex(INKS[k]));
+const WISHES = [[0, 1, 'none'], [1, 4, '1 in 4'], [1, 3, '1 in 3'], [1, 2, '1 in 2'], [3, 5, '3 in 5'], [3, 4, '3 in 4']];
+const GOALS = [['split', 'Split it past 90%'], ['mend', 'Mix that back under 70%'], ['jam', 'Jam it solid']];
+
+// ---- sprites: letters to pixels, once
+function cut(rows, own) {
+  const dx = [], dy = [], c = [], on = new Set(), W = CityArt.W, H = CityArt.H;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const ch = rows[y][x]; if (ch === '.') continue;
+    on.add(y * 64 + x + 8);
+    dx.push(x - 6); dy.push(y - 13);
+    c.push(ch === 'k' ? COL.ink : ch === 'w' ? COL.paper : ch === 'm' ? own : ch === 'd' ? ((x + y) & 1 ? COL.ink : own) : ((x + y) & 1 && y & 1 ? COL.ink : COL.paper));
+  }
+  const rim = [];                                       // a paper rim, so a walker stands out from the roofs behind it
+  const at = (a, b) => on.has(b * 64 + a + 8);
+  for (let y = -2; y <= H + 1; y++) for (let x = -2; x <= W + 1; x++) {
+    let near = false; for (let i = -2; i <= 2; i++) for (let j = Math.abs(i) - 2; j <= 2 - Math.abs(i); j++) near ||= at(x + i, y + j);
+    if (near && !at(x, y)) rim.push(x - 6, y - 13);
+  }
+  return { n: c.length, dx: Int8Array.from(dx), dy: Int8Array.from(dy), c: Uint32Array.from(c), rim: Int8Array.from(rim) };
+}
+const HOUSE = [null, cut(CityArt.POINT, COL.mint), cut(CityArt.DOME, COL.lilac)];
+const VACANT = [CityArt.TREE, CityArt.LOT, CityArt.LOT, CityArt.TREE, CityArt.SIGN, CityArt.LOT].map(a => cut(a, COL.ink));
+
+class Screen {
+  constructor(cv, w, h) { this.cv = cv; this.w = cv.width = w; this.h = cv.height = h; this.g = cv.getContext('2d', { willReadFrequently: true }); this.im = this.g.createImageData(w, h); this.px = new Uint32Array(this.im.data.buffer); }
+  clear() { this.px.fill(COL.paper); }
+  dot(x, y, c) { if (x >= 0 && y >= 0 && x < this.w && y < this.h) this.px[y * this.w + x] = c; }
+  put(s, x, y) {
+    const { px, w, h } = this, { n, dx, dy, c } = s;
+    if (x > 7 && x < w - 8 && y > 14 && y < h - 1) for (let i = 0; i < n; i++) px[(y + dy[i]) * w + x + dx[i]] = c[i];
+    else for (let i = 0; i < n; i++) this.dot(x + dx[i], y + dy[i], c[i]);
+  }
+  rim(s, x, y) { const r = s.rim; for (let i = 0; i < r.length; i += 2) this.dot(x + r[i], y + r[i + 1], COL.paper); }
+  show() { this.g.putImageData(this.im, 0, 0); }
+}
+
+// ---- state
+let city, scr, C, R, S, ox, oy, seed = +(Q.get('seed') || 7), log = [], movers = new Map(), stirRnd;
+let time = 0, acc = 0, since = 0, stuck = false, calm = false, press = null, hover = -1, cursor = -1, moved0 = 0, alike = .5, sad = 0, before = .5, ready = false, open = false, peak = false, first = true, phase = 'open';
+const done = new Set(), stats = () => { const s = city.stats(); alike = s.alike; sad = s.sad; return s; };
+const bx = k => city.gx[k] * TX + ox, by = k => city.gy[k] * TY + oy;
+const hash = k => (Math.imul(k + 1, 2654435761) >>> 0) / 4294967296;
+
+function fit() {
+  const box = $('#city').getBoundingClientRect(), dpr = window.devicePixelRatio || 1, W = Math.max(200, box.width), H = Math.max(120, box.height);
+  const lots = Math.min(1500, Math.max(Math.min(420, W * H / 240), W * H / (OG ? 1900 : 880))), s = Math.max(1, Math.round(Math.sqrt(W * H / (2 * TX * TY * lots)) * dpr)) / dpr;
+  const aw = Math.ceil(W / s), ah = Math.ceil(H / s), c = Math.max(6, Math.round(aw / 18)), r = Math.max(12, Math.floor((ah + 6) / TY));
+  return { s, aw, ah, c, r };
+}
+function frame(f) {                                     // the same city in a changed window
+  const x0 = ox, y0 = oy; S = f.s; const aw = f.aw, ah = f.ah;
+  ox = Math.round((aw - 18 * (C - 1) - TX) / 2); oy = Math.round((ah - TY * (R - 1)) / 2) + 6;
+  for (const m of movers.values()) { m.x0 += ox - x0; m.x += ox - x0; m.y0 += oy - y0; m.y += oy - y0; }
+  scr = new Screen($('#view'), aw, ah);
+  $('#view').style.width = aw * S + 'px'; $('#view').style.height = ah * S + 'px';
+}
+function deal(sd, want, variety) {
+  const f = fit(); C = f.c; R = f.r; seed = sd; city = new CityEngine.City(C, R, sd); city.want = want.slice(0, 2); city.variety = variety ? [7, 8] : null;
+  stirRnd = CityEngine.mulberry32(sd ^ 0x5bd1e995); log = [['want', ...city.want], ['all', variety ? 1 : 0]]; movers.clear(); hover = cursor = -1; $('#tip').hidden = true; frame(f); stats(); before = alike; moved0 = 0; peak = false;
+}
+function wake() { stuck = false; calm = false; since = 0; acc = 0; stats(); before = alike; moved0 = city.moves; }
+
+// ---- houses in motion.  The model moves at once; the legs catch up.
+function send(k, to, x, y, how) {                       // the house now standing on lot `to` starts from (x, y)
+  const id = city.id[to], old = movers.get(id); let lift = 0; if (old) { x = old.x; y = old.y; lift = old.lift; }
+  if (STILL) { movers.delete(id); return; }
+  const d = Math.hypot(bx(to) - x, by(to) - y), hop = how === 'hop';
+  movers.set(id, { id, kind: city.kind[to], to, x0: x, y0: y, x, y, lift, l0: lift, d, t: 0, hop, dur: hop ? .22 + Math.min(.3, d / 300) : Math.max(.12, d / Math.max(62, d / 2)), up: hop ? 0 : .2, walked: 0 });
+}
+function stride(m, dt) {
+  m.t += dt; const go = m.t - m.up;
+  if (m.hop) { const u = Math.min(1, m.t / m.dur); m.x = m.x0 + (bx(m.to) - m.x0) * u; m.y = m.y0 + (by(m.to) - m.y0) * u; m.lift = 34 * u * (1 - u) + m.l0 * (1 - u); return u >= 1; }
+  if (go <= 0) { m.lift = m.l0 + (LEGS - m.l0) * m.t / m.up; return false; }
+  const u = Math.min(1, go / m.dur); m.x = m.x0 + (bx(m.to) - m.x0) * u; m.y = m.y0 + (by(m.to) - m.y0) * u; m.walked = m.d * u; m.lift = LEGS;
+  if (u < 1) return false; const e = (go - m.dur) / .16; m.lift = Math.max(0, LEGS * (1 - e)); return e >= 1;
+}
+function pace() {                                       // departures per second: one house, then a few, then a crowd
+  const top = Math.max(7, Math.min(75, sad * .42)); return Math.min(top, (phase === 'open' ? .9 : 5) * Math.exp(Math.max(0, since - .4) * 1.3));
+}
+function depart() { const m = city.step(), l = log[log.length - 1]; if (l[0] === 'step') l[1]++; else log.push(['step', 1]); if (!m) { stuck = true; return false; } send(m.from, m.to, bx(m.from), by(m.from), 'walk'); return true; }
+function finish() { let n = 0; while (n++ < 9000 && depart()); stuck = true; }
+
+function tick(dt) {
+  time += dt; const wait = phase === 'open' ? 1 : .15;
+  if (!press?.stir && !stuck) {
+    since += dt;
+    if (since > wait) { acc += dt * pace(); while (acc >= 1 && !stuck) { acc--; depart(); } }
+  }
+  for (const m of movers.values()) if (stride(m, dt)) movers.delete(m.id);
+  stats();
+  if (stuck && !movers.size && !calm && !press?.stir) settle();
+}
+function settle() {
+  calm = true; phase = 'play'; stats(); goals(); say(verdict());
+}
+function goals() {
+  const n = city.houses;
+  if (alike > .9) { peak = true; win('split'); }
+  if (peak && alike < .7) win('mend');
+  if (sad > n * .3) win('jam');
+}
+function win(k) { if (done.has(k)) return; done.add(k); $(`#goals [data-g=${k}]`).classList.add('done'); }
+
+// ---- words
+const NEAR = [[1, 4], [1, 3], [2, 5], [1, 2], [3, 5], [2, 3], [7, 10], [3, 4], [4, 5], [5, 6], [9, 10], [19, 20]];
+const near = v => NEAR.reduce((a, b) => Math.abs(b[0] / b[1] - v) < Math.abs(a[0] / a[1] - v) ? b : a).join(' in ');
+const num = n => n.toLocaleString('en-US'), wishName = () => WISHES.find(w => w[0] === city.want[0] && w[1] === city.want[1])[2];
+function verdict() {
+  const went = city.moves - moved0, w = wishName(), v = !!city.variety, fell = before - alike > .08;
+  if (sad > city.houses * .3) return `${num(sad)} houses want to leave, and no empty lot is good enough. Too picky to sort itself out, the city jams.`;
+  if (!went && w === 'none' && !v && alike > .6) return 'Now nobody minds, and nobody moves. The wish is gone but the split stays.';
+  if (!went && w === 'none' && !v) return 'Nobody minds who lives next door, so nobody moves.';
+  if (!went && alike > .6 && !sad) return `Everyone already has at least ${w}. Nobody moves, and the city stays split.`;
+  if (v && fell && w === 'none') return `Nobody wants to live only among their own kind, and that is enough: down to ${near(alike)}.`;
+  if (v && sad) return `${num(sad)} houses still want out, but every empty lot breaks one wish or the other. It holds at ${near(alike)}.`;
+  if (w === 'none') return `Down to ${near(alike)}, and everyone is content.`;
+  if (first) { first = false; return `They asked for ${w} and got ${near(alike)}, though no house wanted a split city. Drag across the roofs to stir it up.`; }
+  return `They asked for ${w}. They got ${near(alike)}. It took ${num(went)} ${went === 1 ? 'move' : 'moves'}.`;
+}
+const crowd = () => `${num(sad)} ${sad === 1 ? 'house is' : 'houses are'} suddenly unhappy.`;
+let said = ''; function say(t) { if (t !== said) { said = t; $('#say').textContent = t; } }
+
+// ---- drawing
+function leg(x, y0, y1, dx, back) {                           // a stilt, two pixels thick, from the floor of the house down to its foot
+  const n = Math.max(1, y1 - y0), q = i => x + Math.round(dx * i / n);
+  if (back) { for (let i = 0; i <= n; i++) for (let k = -2; k <= 3; k++) scr.dot(q(i) + k, y0 + i, COL.paper);
+  for (let k = -2; k <= 4; k++) { scr.dot(q(n) + k, y1, COL.paper); scr.dot(q(n) + k, y1 + 1, COL.paper); } return; }
+  for (let i = 0; i <= n; i++) { scr.dot(q(i), y0 + i, COL.ink); scr.dot(q(i) + 1, y0 + i, COL.ink); } scr.dot(q(n) + 2, y1, COL.ink);
+}
+function walker(m) {
+  const x = Math.round(m.x), y = Math.round(m.y), s = HOUSE[m.kind], p = m.walked / 4.2, swing = !m.hop && m.t > m.up && m.walked < m.d ? 1 : 0;
+  const bob = swing ? Math.round(Math.abs(Math.sin(p)) * 1.4) : 0, L = Math.round(m.lift) + bob, f = y - L;
+  if (!m.hop && L > 0) for (const back of [true, false]) for (const [side, q] of [[-3, 0], [2, Math.PI]]) leg(x + side, f - 1, y - (swing ? Math.max(0, Math.round(Math.sin(p + q) * 2)) : 0), swing * 4.4 * Math.cos(p + q), back);
+  scr.rim(s, x, f); scr.put(s, x, f);
+}
+function ants(x, y, rx, ry, square) {                   // a dashed selection line, two pixels thick
+  const n = square ? 4 * Math.round(rx) : Math.round(6.3 * rx), off = STILL ? 0 : Math.floor(time * 9);
+  for (let i = 0; i < n; i++) {
+    let px, py;
+    if (square) { const q = Math.floor(i / n * 4), f = i / n * 4 - q; [px, py] = [[f * rx, -ry * (1 - f)], [rx * (1 - f), ry * f], [-rx * f, ry * (1 - f)], [-rx * (1 - f), -ry * f]][q]; }
+    else { const a = i / n * 2 * Math.PI; px = rx * Math.cos(a); py = ry * Math.sin(a); }
+    const c = (i + off) % 8 < 4 ? COL.ink : COL.paper, X = Math.round(x + px), Y = Math.round(y + py); scr.dot(X, Y, c); scr.dot(X, Y + 1, c);
+  }
+}
+function draw() {
+  scr.clear(); const away = new Set(movers.keys());
+  for (let r = 0; r < R; r++) {
+    for (let c = 0; c < C; c++) {
+      const k = r * C + c, v = city.kind[k], x = bx(k), y = by(k), here = v && !away.has(city.id[k]);
+      if (!here) { scr.put(v ? VACANT[1] : VACANT[Math.floor(hash(k) * 6)], x, y); continue; }
+      let up = 0; if (!STILL && !city.content(k)) { const q = (time * 2.6 + hash(k) * 9) % 3; up = q < .5 ? (q * 8 & 1) + 1 : 0; }
+      if (up) { scr.dot(x - 3, y, COL.ink); scr.dot(x + 3, y, COL.ink); if (up > 1) { scr.dot(x - 3, y - 1, COL.ink); scr.dot(x + 3, y - 1, COL.ink); } }
+      scr.put(HOUSE[v], x, y - up);
+    }
+  }
+  [...movers.values()].sort((a, b) => a.y - b.y || a.id - b.id).forEach(walker);
+  const h = press?.stir ? -1 : hover >= 0 ? hover : cursor;
+  if (press?.stir) ants(press.x, press.y - 4, 4.6 * TX, 4.6 * TY, false); else if (h >= 0) ants(bx(h), by(h) - 5, 3 * TX, 3 * TY, true);
+  scr.show(); board();
+}
+// the two little blocks: one house and its eight neighbours
+const AROUND = [[-1, -1], [1, -1], [1, 1], [-1, 1], [-2, 0], [0, -2], [2, 0], [0, 2]], blocks = {};
+function block(el, n) {
+  const b = blocks[el] = blocks[el] || { scr: new Screen($(el + ' canvas'), 52, 45), n: -1 }; if (b.n === n) return; b.n = n; const keep = scr; scr = b.scr; scr.clear();
+  const all = [[0, 0, 2]].concat(AROUND.map((a, i) => [...a, [0, 4, 2, 6, 1, 5, 3, 7].indexOf(i) < n ? 2 : 1])).sort((a, b) => a[1] - b[1]);
+  for (const [x, y, k] of all) { const X = 26 + x * TX, Y = 28 + y * TY; if (!x && !y) scr.rim(HOUSE[k], X, Y - 2); scr.put(HOUSE[k], X, Y - (!x && !y ? 2 : 0)); }
+  for (const x of [0, 1, 50, 51]) for (const y of [0, 1, 43, 44]) scr.dot(x, y, COL.ink);
+  scr.show(); scr = keep;
+}
+let shown = {};
+function board() {
+  const a = city.want[0] / city.want[1], A = Math.round(a * 100) + '%', G = Math.round(alike * 100) + '%';
+  if (shown.A !== A) { $('#asked b').textContent = shown.A = A; } if (shown.G !== G) { $('#got b').textContent = shown.G = G; }
+  block('#asked', Math.ceil(8 * a - 1e-9)); block('#got', Math.round(8 * alike));
+}
+function tip(k) {
+  const t = $('#tip'); if (k < 0 || !city.kind[k]) { t.hidden = true; return; }
+  const [l, a] = city.look(k, city.kind[k], -1), ok = city.ok(l, a), s = !a ? 'No neighbours. Staying.' : `${l} of ${a} match. ${ok ? 'Staying.' : l === a ? 'Wants company of another kind.' : 'Wants out.'}`;
+  if (t.textContent !== s) t.textContent = s; t.hidden = false; const box = $('#city').getBoundingClientRect(), w = t.offsetWidth, h = t.offsetHeight; let x = bx(k) * S - w / 2, y = (by(k) - 5 - 3 * TY) * S - h - 6; if (y < 4) y = (by(k) - 5 + 3 * TY) * S + 10;
+  t.style.transform = `translate(${Math.round(Math.max(6, Math.min(box.width - w - 6, x)))}px, ${Math.round(y)}px)`;
+}
+
+// ---- hands
+const at = e => { const r = $('#view').getBoundingClientRect(); return [(e.clientX - r.left) / S, (e.clientY - r.top) / S]; };
+function lotAt(x, y) { let b = -1, bd = 1e9; for (let k = 0; k < city.N; k++) { const d = Math.abs(bx(k) - x) / TX + Math.abs(by(k) - 5 - y) / TY; if (d < bd) { bd = d; b = k; } } return bd < 1.6 ? b : -1; }
+function swap(a, b) {
+  const ka = city.kind[a], kb = city.kind[b]; if (a === b || (!ka && !kb)) return; const p = [bx(a), by(a)], q = [bx(b), by(b)];
+  [city.kind[a], city.kind[b]] = [kb, ka]; [city.id[a], city.id[b]] = [city.id[b], city.id[a]]; log.push(['swap', a, b]);
+  if (ka) send(a, b, ...p, 'hop'); if (kb) send(b, a, ...q, 'hop');
+}
+function stir(x, y) {
+  const near = []; for (let k = 0; k < city.N; k++) { const dx = (bx(k) - x) / TX, dy = (by(k) - 5 - y) / TY; if (dx * dx + dy * dy < 21) near.push(k); }
+  const pick = () => near[Math.floor(stirRnd() / 4294967296 * near.length)]; if (near.length > 1) for (let i = 0; i < near.length / 3; i++) swap(pick(), pick());
+}
+function begin() { hover = cursor = -1; tip(-1); say('Stirring. Let go and see what they do.'); }
+function release() { wake(); since = -.25; if (STILL) { finish(); settle(); draw(); } else { phase = 'play'; if (sad) say(crowd()); } }
+const view = $('#view');
+view.addEventListener('pointerdown', e => { if (e.button) return; const [x, y] = at(e); press = { id: e.pointerId, x, y, sx: x, sy: y, stir: false, touch: e.pointerType !== 'mouse' }; try { view.setPointerCapture(e.pointerId); } catch {} });
+view.addEventListener('pointermove', e => {
+  const [x, y] = at(e);
+  if (press && press.id === e.pointerId) {
+    if (!press.stir && Math.hypot(x - press.sx, y - press.sy) * S > 8) { press.stir = true; begin(); stir(press.sx, press.sy); }
+    if (press.stir) { let d = Math.hypot(x - press.x, y - press.y); while (d >= 11) { press.x += (x - press.x) * 11 / d; press.y += (y - press.y) * 11 / d; stir(press.x, press.y); d = Math.hypot(x - press.x, y - press.y); } if (STILL) draw(); }
+  } else if (e.pointerType === 'mouse') { hover = lotAt(x, y); if (hover >= 0 && !city.kind[hover]) hover = -1; tip(hover); if (STILL) draw(); }
+});
+function up(e) {
+  if (!press || press.id !== e.pointerId) return; const p = press; press = null;
+  if (p.stir) release(); else if (p.touch) { const k = lotAt(p.x, p.y), same = k === hover; hover = k >= 0 && city.kind[k] && !same ? k : -1; tip(hover); } if (STILL) draw();
+}
+view.addEventListener('pointerup', up); view.addEventListener('pointercancel', up);
+view.addEventListener('pointerleave', e => { if (!press && e.pointerType === 'mouse') { hover = -1; tip(cursor); if (STILL) draw(); } });
+view.addEventListener('keydown', e => {
+  const K = { ArrowLeft: [-2, 0], ArrowRight: [2, 0], ArrowUp: [0, -2], ArrowDown: [0, 2] }[e.key];
+  if (K) { e.preventDefault(); if (cursor < 0) cursor = (R >> 1) * C + (C >> 1); else { const r = city.gy[cursor] + K[1], c = (cursor % C) + K[0] / 2; if (r >= 0 && r < R && c >= 0 && c < C) cursor = r * C + c; } hover = -1; tip(cursor); if (STILL) draw(); }
+  else if (e.key === ' ' && cursor >= 0) { e.preventDefault(); const k = cursor; begin(); cursor = k; stir(bx(k), by(k) - 5); release(); }
+});
+view.addEventListener('blur', () => { cursor = -1; tip(hover); if (STILL) draw(); });
+
+function setWish(i) {
+  city.want = WISHES[i].slice(0, 2); log.push(['want', ...city.want]); [...$('#wish').children].forEach((b, j) => { b.setAttribute('aria-checked', i === j); b.tabIndex = i === j ? 0 : -1; }); changed();
+}
+function setAll(on) { city.variety = on ? [7, 8] : null; log.push(['all', on ? 1 : 0]); $('#all').setAttribute('aria-pressed', on); changed(); }
+function changed() {
+  phase = 'play'; wake(); if (STILL) { finish(); settle(); draw(); return; }
+  if (!sad) { stuck = true; return; } say(crowd());
+}
+WISHES.forEach((w, i) => { const b = document.createElement('button'); b.className = 'key'; b.textContent = w[2]; b.setAttribute('role', 'radio'); b.dataset.w = i; b.onclick = () => setWish(i); b.setAttribute('aria-checked', i === 2); b.tabIndex = i === 2 ? 0 : -1; $('#wish').append(b); });
+$('#wish').addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); const i = Math.max(0, Math.min(WISHES.length - 1, +document.activeElement.dataset.w + d)); $('#wish').children[i].focus(); setWish(i); });
+GOALS.forEach(([k, t]) => { const li = document.createElement('li'); li.dataset.g = k; li.textContent = t; $('#goals').append(li); });
+$('#all').onclick = () => setAll(!city.variety);
+$('#deal').onclick = () => { const cheat = alike > .9 && !done.has('mend'); deal(seed + 1, city.want, !!city.variety); phase = 'play'; wake(); say(`A fresh mix. ${num(sad)} of ${num(city.houses)} houses are unhappy.${cheat ? ' (Shuffling does not count as mixing it back.)' : ''}`); if (STILL) { finish(); settle(); draw(); } };
+$('#ask').onclick = () => { $('#what').showModal(); open = true; $('#what').scrollTop = 0; };
+$('#shut').onclick = () => $('#what').close(); $('#what').addEventListener('close', () => { open = false; });
+$('#what').addEventListener('click', e => { if (e.target === $('#what')) $('#what').close(); });
+
+let rz = 0; addEventListener('resize', () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => {
+  const f = fit(), a = 18 * C / (TY * R), b = 18 * f.c / (TY * f.r);
+  if (Math.max(a / b, b / a) > 1.22) { deal(seed, city.want, !!city.variety); wake(); if (STILL) { finish(); settle(); } }
+  else { const box = $('#city').getBoundingClientRect(), dpr = devicePixelRatio || 1, s = Math.max(1, Math.round(Math.max(box.width / (18 * C + 2), box.height / (TY * R + 1)) * dpr)) / dpr; frame({ s, aw: Math.ceil(box.width / s), ah: Math.ceil(box.height / s) }); }
+  draw();
+}); });
+
+// ---- start
+function size() { document.querySelectorAll('figure canvas').forEach(c => { const k = OG ? 3 : innerWidth < 360 || (innerWidth < 980 && innerHeight <= 500) ? 1.5 : innerWidth < 980 ? 5 / 3 : innerHeight < 800 ? 2 : 2.5; c.style.width = 52 * k + 'px'; c.style.height = 45 * k + 'px'; }); }
+size(); addEventListener('resize', size);
+const OPENING = 'Each house only asks that one neighbour in three is like itself. The unhappy ones get up and go.';
+function stage() {
+  time = acc = since = 0; phase = 'open'; first = true; stuck = calm = false; window.__frame = 0; say(OPENING); deal(seed, [1, 3], false);
+  if (FIXED) {                                          // the picture for tests: part-way through the move to one in two (the share card: the opening)
+    if (!OG) { finish(); movers.clear(); city.want = [1, 2]; log.push(['want', 1, 2]); [...$('#wish').children].forEach((b, j) => b.setAttribute('aria-checked', j === 3)); }
+    stats(); before = alike; moved0 = city.moves; const n0 = sad; phase = 'play'; stuck = false; first = false; while (sad > n0 * (OG ? .4 : .62) && depart()) stats(); movers.clear(); since = 3; for (let i = 0; i < 75; i++) tick(1 / 60); say(`${num(n0)} houses are suddenly unhappy.`);
+  } else if (STILL) { finish(); settle(); }
+}
+stage();
+draw(); ready = true;
+let settledFonts = false; Promise.all(['40px Tiny5', '500 22px Handjet', '600 22px Handjet', '800 22px Handjet', ...[5, 6, 7, 8].map(w => w + '00 22px Zero')].map(f => document.fonts.load(f, '0A'))).catch(() => {}).then(() => { const f = fit(); if (f.c !== C || f.r !== R || f.s !== S) { if (time < 2.5 || FIXED) stage(); else dispatchEvent(new Event('resize')); } draw(); settledFonts = true; });
+window.step = n => { for (let i = 0; i < n; i++) { tick(1 / 60); window.__frame++; } draw(); window.__state = window.town.state(); return window.__frame; };
+if (!FIXED && !STILL) { let last = 0; const loop = t => { requestAnimationFrame(loop); const dt = Math.min(.05, last ? (t - last) / 1000 : .016); last = t; if (open || document.hidden) return; tick(dt); draw(); }; requestAnimationFrame(loop); }
+window.town = {
+  state: () => ready ? { ready, settled: settledFonts, C, R, S, seed, want: city.want.slice(), all: !!city.variety, houses: city.houses, moves: city.moves, alike, sad, stuck, calm, moving: movers.size, phase, done: [...done], hover, cursor, stirring: !!press?.stir, said, open, still: STILL, ox, oy } : { ready: false },
+  log: () => log.map(l => l.slice()), kinds: () => Array.from(city.kind), lot: k => { const r = view.getBoundingClientRect(); return [r.left + bx(k) * S, r.top + (by(k) - 5) * S]; }
+};
+})();
+
+</script>
+</body>
+</html>
