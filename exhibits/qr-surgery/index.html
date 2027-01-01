@@ -1,0 +1,558 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>I'm Fine · Curio</title>
+<meta name="description" content="A QR code that says I'm fine. Pour paint on it, tear a corner off, cover it with a sticker: it works out what is missing and keeps talking. Then silence it with a single square.">
+<meta property="og:title" content="I'm Fine">
+<meta property="og:description" content="A QR code that keeps saying it's fine while you pour paint on it and tear it up. Then one square, in the right place, shuts it up.">
+<meta property="og:image" content="https://blackman99.github.io/curio/qr-surgery/og.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="I'm Fine">
+<meta name="twitter:description" content="A QR code that keeps saying it's fine while you pour paint on it and tear it up. Then one square, in the right place, shuts it up.">
+<meta name="twitter:image" content="https://blackman99.github.io/curio/qr-surgery/og.png">
+<link rel="icon" href="../assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Stack+Sans+Headline:wght@500..700&family=Stack+Sans+Text:wght@400..700&display=swap">
+<style>
+:root { --ink: #0b0c11; --bench: #e2e5ec; --blue: #1a35ff; --soft: #535868; --line: #b9bfcc; --head: 'Stack Sans Headline', 'Helvetica Neue', Arial, sans-serif; --text: 'Stack Sans Text', 'Helvetica Neue', Arial, sans-serif; }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body { background: var(--bench); color: var(--ink); font: 400 15px/1.42 var(--text); overflow: hidden; -webkit-font-smoothing: antialiased; }
+button, textarea { font: inherit; color: inherit; }
+button { border: 0; background: none; cursor: pointer; padding: 0; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+#view { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; display: block; touch-action: none; cursor: crosshair; }
+#view:focus-visible { outline: none; }
+#over { position: fixed; left: 0; top: 0; overflow: visible; pointer-events: none; }
+#over path { fill: none; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; font-family: var(--head); }
+main { position: fixed; inset: 0; pointer-events: none; display: grid; grid-template: auto 1fr auto / minmax(0, 1fr) var(--mid, 720px) minmax(0, 1fr); padding: 22px 36px 24px; }
+main button, main textarea, main a { pointer-events: auto; }
+header { grid-column: 1 / -1; display: flex; gap: 28px; white-space: nowrap; font-weight: 500; font-size: 14px; align-items: baseline; }
+header a { color: inherit; text-decoration: none; border-bottom: 2px solid currentColor; line-height: 1.25; }
+header #ask { margin-left: auto; border-bottom: 2px solid currentColor; line-height: 1.25; font-weight: 500; }
+header a:hover, header #ask:hover, .txt:hover { color: var(--blue); }
+#left { grid-area: 2 / 1; padding: clamp(18px, 5.4vh, 54px) 0 0; display: flex; flex-direction: column; min-width: 0; }
+#right { grid-area: 2 / 3; padding: clamp(18px, 5.4vh, 54px) 0 0 20px; display: flex; flex-direction: column; min-width: 0; }
+#spot { grid-area: 2 / 2; min-height: 0; }
+.k { font-weight: 500; font-size: 15px; }
+#words { display: block; width: 100%; border: 0; padding: 0 0 .04em; margin: 2px 0 0 -.045em; background: none; resize: none; overflow: hidden; outline: none; font: 700 120px/.92 var(--head); letter-spacing: -.045em; color: var(--ink); -webkit-text-stroke: 0 var(--ink); paint-order: normal; caret-color: var(--blue); }
+#words:focus-visible { box-shadow: 0 4px 0 var(--blue); }
+.mute #words { color: transparent; -webkit-text-stroke: 2px var(--line); }
+#hint { color: var(--soft); max-width: 250px; margin-top: 14px; }
+#tally { display: flex; align-items: baseline; margin: 2px 0 0 -.03em; font: 700 120px/.92 var(--head); letter-spacing: -.045em; font-size: var(--big, 120px); white-space: nowrap; }
+#tally small { font-size: .32em; font-weight: 600; letter-spacing: -.02em; margin-left: .22em; }
+#pips { display: grid; gap: 4px; margin-top: 14px; }
+#pips div { display: flex; gap: 4px; }
+#pips i { flex: 0 1 15px; min-width: 0; aspect-ratio: 1; box-shadow: inset 0 0 0 2px var(--ink); }
+#pips i.on { background: var(--blue); box-shadow: none; }
+#pips i.over { background: var(--ink); box-shadow: none; }
+#say { margin-top: 14px; max-width: 290px; min-height: 5.7em; }
+#spare { display: flex; align-items: baseline; gap: 2px 12px; margin-top: 10px; white-space: nowrap; }
+#spare button { min-width: 26px; height: 28px; font-weight: 600; color: var(--soft); text-align: center; }
+#spare button[aria-checked=true] { color: var(--blue); box-shadow: inset 0 -3px 0 var(--blue); }
+#spare button:hover { color: var(--blue); }
+#dares { margin-top: auto; display: grid; gap: 14px; }
+#dares p { display: grid; grid-template-columns: 84px minmax(0, 190px); align-items: center; gap: 12px; line-height: 1.3; }
+#dares b { font: 700 46px/1 var(--head); letter-spacing: -.045em; color: var(--ink); font-variant-numeric: tabular-nums; }
+#dares .done b { color: var(--blue); }
+.txt { font-weight: 600; border-bottom: 2px solid currentColor; line-height: 1.2; }
+#tray { grid-area: 3 / 1 / 4 / 4; display: flex; justify-content: center; align-items: center; gap: 4px; padding-top: 10px; }
+#tray button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; width: 78px; height: 66px; font-size: 13px; font-weight: 500; }
+#tray svg { width: 28px; height: 28px; display: block; }
+#tray button:hover { color: var(--blue); }
+#tray button[aria-pressed=true] { background: var(--blue); color: #fff; }
+#tray hr { width: 2px; height: 42px; border: 0; background: var(--line); margin: 0 10px; }
+#tray button:disabled { opacity: .35; pointer-events: none; }
+dialog { margin: auto; border: 0; padding: 0; width: min(680px, calc(100vw - 32px)); max-height: min(84vh, 820px); background: #fff; color: var(--ink); overflow: auto; overscroll-behavior: contain; font-size: 16px; line-height: 1.55; }
+dialog::backdrop { background: rgba(226, 229, 236, .82); }
+dialog > div { padding: 34px 40px 38px; }
+dialog h2 { font: 700 46px/1 var(--head); letter-spacing: -.045em; margin-bottom: 16px; }
+dialog h3 { font: 600 19px/1.25 var(--head); letter-spacing: -.02em; margin: 24px 0 6px; }
+dialog p { margin: 0 0 11px; max-width: 60ch; }
+dialog table { border-collapse: collapse; margin: 8px 0 14px; font-variant-numeric: tabular-nums; }
+dialog td, dialog th { text-align: left; padding: 5px 22px 5px 0; border-bottom: 1px solid var(--line); font-weight: 400; vertical-align: top; }
+dialog th { font-weight: 600; }
+dialog a { color: var(--blue); }
+#shut { position: sticky; top: 0; float: right; width: 52px; height: 52px; background: var(--ink); color: #fff; font-size: 22px; }
+#shut:hover { background: var(--blue); }
+#eye { display: grid; grid-template-columns: repeat(7, 22px); gap: 2px; margin: 10px 0 12px; }
+#eye i { height: 22px; background: #d4d8e2; } #eye i.d { background: var(--ink); } #eye i.x { background: var(--blue); }
+@media (max-width: 1180px) { main { padding: 18px 24px 18px; } #dares p { grid-template-columns: 68px minmax(0, 1fr); gap: 8px; } #dares b { font-size: 38px; } #right { padding-left: 12px; } #spare { gap: 2px 5px; } body { font-size: 14px; } }
+@media (max-height: 740px) and (min-width: 821px) { #tray button { height: 58px; } #hint { margin-top: 8px; } #say { margin-top: 10px; } #dares { gap: 8px; } #dares b { font-size: 38px; } main { padding: 16px 30px 14px; } }
+/* stacked: phones and upright tablets */
+.tall main { grid-template: auto auto minmax(0, 1fr) auto auto / minmax(0, 1fr) auto; padding: 12px 16px calc(10px + env(safe-area-inset-bottom)); }
+.tall header { gap: 14px; font-size: 13px; }
+.tall #left { display: contents; }
+.tall #saying { grid-area: 2 / 1; padding-top: 10px; min-width: 0; }
+.tall #right { grid-area: 2 / 2; padding: 10px 0 0 12px; align-items: flex-end; text-align: right; }
+.tall #spot { grid-area: 3 / 1 / 4 / 3; }
+.tall #hint, .tall #pips { display: none; }
+.tall #foot { grid-area: 4 / 1 / 5 / 3; display: grid; gap: 8px; }
+.tall #say { margin: 0; max-width: none; min-height: 4.3em; }
+.tall #spare { margin: 0; justify-content: flex-start; }
+.tall #dares { grid-template-columns: 1fr 1fr; gap: 12px; margin: 0; }
+.tall #dares p { grid-template-columns: auto minmax(0, 1fr); gap: 8px; font-size: 12.5px; line-height: 1.25; align-items: start; }
+.tall #dares b { font-size: 30px; }
+.tall #tray { grid-area: 5 / 1 / 6 / 3; gap: 0; justify-content: space-between; padding-top: 6px; }
+.tall #tray button { width: auto; flex: 1 1 0; min-width: 0; height: 56px; font-size: 11.5px; gap: 3px; }
+.tall #tray svg { width: 24px; height: 24px; } .tall #tray hr { margin: 0 3px; }
+@media (max-width: 560px) { .tall .w { display: none; } }
+@media (max-width: 345px) { .tall #tray button { font-size: 10px; } .tall #tray hr { margin: 0 1px; } .tall #say { font-size: 13px; } }
+/* phones on their side */
+.low main { grid-template: auto 1fr auto / minmax(0, 1fr) var(--mid, 300px) minmax(0, 1fr); padding: 8px 14px 8px; }
+.low header { font-size: 12.5px; gap: 16px; } .low #left, .low #right { padding-top: 8px; } .low #hint, .low #dares, .low #pips { display: none; } .low #say { font-size: 12.5px; min-height: 0; margin-top: 6px; } .low #tray { grid-area: 3 / 1 / 4 / 4; padding-top: 2px; justify-content: space-between; } .low #tray button { height: 44px; width: 64px; gap: 1px; font-size: 11px; } .low #tray svg { width: 20px; height: 20px; } .low #spot { grid-area: 2 / 2; }
+.og #tray, .og #ask, .og #hint, .og #dares, .og #spare, .og header { display: none; } .og main { padding: 30px 44px; } .og #tally, .og .k { } .og #say { display: none; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<canvas id="view" tabindex="0" role="application" aria-label="The printed code. Arrow keys move from square to square, Space uses the chosen tool."></canvas>
+<svg id="over" aria-hidden="true"></svg>
+<main>
+  <header><a href="../">← Curio</a><span id="no">Curio · No. 095<span class="w"> · Error correction</span></span><button id="ask" type="button">What is this?</button></header>
+  <section id="left">
+    <div id="saying"><h1 class="sr">I'm Fine</h1><label class="k" for="words" id="lab">This code says</label>
+      <textarea id="words" rows="1" spellcheck="false" autocomplete="off" autocapitalize="off" maxlength="58">I'm fine.</textarea>
+      <p id="hint">Type over it to print your own. Then point a phone at it.</p></div>
+    <div id="dares"><p id="most"><b>0</b><span>most wrong squares it has shrugged off</span></p><p id="least"><b>–</b><span><span id="lt">fewest that silenced it. One is enough.</span> <button class="txt" id="show" type="button">Show me</button></span></p></div>
+  </section>
+  <div id="spot"></div>
+  <section id="right">
+    <span class="k">Ruined pieces</span>
+    <div id="tally"><span id="num">0</span><small id="of">of 44</small></div>
+    <div id="pips" aria-hidden="true"></div>
+    <p id="say" role="status"></p>
+    <div id="spare" role="radiogroup" aria-label="How many ruined pieces it can mend"><span class="k">It can mend</span><button type="button" role="radio" data-l="L">5</button><button type="button" role="radio" data-l="M">8</button><button type="button" role="radio" data-l="Q">11</button><button type="button" role="radio" data-l="H">14</button></div>
+  </section>
+  <div id="foot"></div>
+  <nav id="tray" aria-label="Tools">
+    <button type="button" data-t="paint"><svg viewBox="0 0 28 28" fill="currentColor"><path d="M14 2c4.6 6 8 10.300 8 15a8 8 0 0 1-16 0C6 12.300 9.400 8 14 2z"/></svg>Paint</button>
+    <button type="button" data-t="tear"><svg viewBox="0 0 28 28" fill="currentColor"><path d="M4 3h12l-2.500 4 3 2.500-2 4.500 4.500 1.500 1 4L24 21v4H4z"/><path d="M19 3h5v14l-2.500-1.500-.5-3.500-4-1.500 1.500-4L16.500 5z" opacity=".45"/></svg>Tear</button>
+    <button type="button" data-t="sticker"><svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="11" fill="none" stroke="currentColor" stroke-width="3"/><path d="M8.800 16a5.500 5.500 0 0 0 10.400 0" fill="none" stroke="currentColor" stroke-width="2.600"/><path d="M10.700 8.500v4M17.300 8.500v4" stroke="currentColor" stroke-width="2.600"/></svg>Sticker</button>
+    <button type="button" data-t="flip"><svg viewBox="0 0 28 28" fill="currentColor"><path d="M3 3h10v10H3zM15 15h10v10H15z"/><path d="M16.500 4.500h7v7h-7zM4.500 16.500h7v7h-7z" fill="none" stroke="currentColor" stroke-width="2"/></svg>Square</button>
+    <hr>
+    <button type="button" id="parts" aria-pressed="false"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.400"><path d="M3 4h10v20H3zM13 4h12v10H13zM13 14h12v10H13z"/></svg>Pieces</button>
+    <button type="button" id="undo"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="3"><path d="M11 4 5 10l6 6M5 10h11a6.500 6.500 0 0 1 0 13h-6"/></svg>Undo</button>
+    <button type="button" id="fresh"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.600"><path d="M5 3.500h18v21H5zM14 9.500v9M9.500 14h9"/></svg><span>New<span class="w"> sheet</span></span></button>
+  </nav>
+</main>
+<dialog id="what" aria-labelledby="wh"><button id="shut" type="button" aria-label="Close">×</button><div><h2 id="wh">I'm Fine</h2>
+<p>Most of a QR code is spare parts. This one is cut into 44 pieces of eight squares each (press <b>Pieces</b> to see them). “I'm fine.” fills 11 of them and 5 are padding. The other 28 hold sums worked out from those 16, arranged so that any 14 ruined pieces, wherever they are, can be worked out again from the rest.</p>
+<p>One wrong square ruins its whole piece. Eight wrong squares in the same piece cost no more. So a big blot can do less harm than a light sprinkle.</p>
+<h3>Why fourteen</h3>
+<p>The reader is not told which pieces are wrong. For each one it has to find out where it is and what it should have been, and that uses up two of the sums. Twenty-eight sums, fourteen repairs. At the fifteenth, no answer fits, and it says nothing rather than something wrong. The method is Irving Reed and Gustave Solomon's, from 1960; CDs and the Voyager probes used it too.</p>
+<h3>Why one square is enough</h3>
+<div id="eye" role="img" aria-label="A corner eye, seven squares by seven, with its middle square in blue"><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="d"></i><i class="d"></i><i class=""></i><i class="d"></i><i class="d"></i><i class="d"></i><i class=""></i><i class="d"></i><i class="d"></i><i class=""></i><i class="d"></i><i class="x"></i><i class="d"></i><i class=""></i><i class="d"></i><i class="d"></i><i class=""></i><i class="d"></i><i class="d"></i><i class="d"></i><i class=""></i><i class="d"></i><i class="d"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i></div>
+<p>The three eyes in the corners tell a reader where the code is. Across the middle of an eye, dark and light run 1 : 1 : 3 : 1 : 1. The two people who designed the code at Denso went through leaflets, magazines and boxes looking for the rhythm that turns up least in print, and that was it. Turn the middle square white and the rhythm is gone. No spare covers the eyes: the words are intact, and hardly anything can find them.</p>
+<p>I made pictures of these sheets at 40 sizes and angles, some a little blurred, and showed them to four real readers: two from Apple, plus ZXing and OpenCV.</p>
+<table><tr><th>Sheet</th><th>Times it was read</th></tr><tr><td>As printed</td><td>160 of 160</td></tr><tr><td>160 of 625 squares wrong, chosen with care</td><td>153 of 160</td></tr><tr><td>One square wrong, the middle of an eye (each eye in turn)</td><td>11 of 480</td></tr></table>
+<h3>The numbers under “It can mend”</h3>
+<p>A code can be printed with fewer spares, to leave more room for words. Denso Wave gives the four grades as about 7, 15, 25 and 30 per cent. On this sheet that is 5, 8, 11 or 14 pieces. Try the same damage on each. Longer words need a bigger sheet, which is cut into groups with their own spares; the groups are shuffled together, so that one blot is shared out between them.</p>
+<h3>What is real here</h3>
+<p>The page makes the code itself and then reads it from a grey picture of the damaged sheet, without being told what you did. Every code in the tests matched, square for square, what two other programs print (one of them after I corrected its padding), and a second reader written separately agreed with this one.</p>
+<p>Real readers differ at the edges. I damaged 180 sheets at random and made six pictures of each, at different sizes and angles. When this page said the code still talks, Apple's readers got it from at least one picture 119 times out of 122. When it said silent, they got nothing 46 times out of 58. The rest were close calls: one to three pieces over the limit, or an eye half hidden. I have not tried it with a real phone pointed at a real screen.</p>
+<p>The paint is a simple model of a thick liquid, made to look right. The blue squares are the page drawing back what the reader worked out. They are kept too faint for a phone to count them. What you type stays on your device.</p>
+<h3>Sources</h3>
+<p>Denso Wave on <a href="https://www.qrcode.com/en/about/error_correction.html" target="_blank" rel="noopener">error correction</a> and on <a href="https://www.qrcode.com/en/history/" target="_blank" rel="noopener">how the code was designed</a>; the block sizes from <a href="https://www.thonky.com/qr-code-tutorial/error-correction-table" target="_blank" rel="noopener">Thonky's tables</a>; <a href="https://en.wikipedia.org/wiki/Reed%E2%80%93Solomon_error_correction" target="_blank" rel="noopener">Reed–Solomon error correction</a> on Wikipedia. The standard itself, ISO/IEC 18004, has to be bought, and I have not read it.</p>
+</div></dialog>
+<script>
+(() => {
+"use strict";
+/* QR codes, both ways: print(words) -> squares, read(grey picture) -> words.  Byte mode, versions 2 to 6, all four levels. */
+const QR = (() => {
+  // GF(256) with x^8 + x^4 + x^3 + x^2 + 1
+  const EXP = new Uint8Array(512), LOG = new Uint8Array(256);
+  for (let i = 0, x = 1; i < 255; i++) { EXP[i] = EXP[i + 255] = x; LOG[x] = i; x <<= 1; if (x & 256) x ^= 0x11D; }
+  const mul = (a, b) => a && b ? EXP[LOG[a] + LOG[b]] : 0, inv = a => EXP[255 - LOG[a]];
+  // repair bytes per block, then [how many blocks, message bytes in each]
+  const SPEC = {
+    2: { L: [10, [1, 34]], M: [16, [1, 28]], Q: [22, [1, 22]], H: [28, [1, 16]] },
+    3: { L: [15, [1, 55]], M: [26, [1, 44]], Q: [18, [2, 17]], H: [22, [2, 13]] },
+    4: { L: [20, [1, 80]], M: [18, [2, 32]], Q: [26, [2, 24]], H: [16, [4, 9]] },
+    5: { L: [26, [1, 108]], M: [24, [2, 43]], Q: [18, [2, 15], [2, 16]], H: [22, [2, 11], [2, 12]] },
+    6: { L: [18, [2, 68]], M: [16, [4, 27]], Q: [24, [4, 19]], H: [28, [4, 15]] } };
+  const LEVELS = 'LMQH', CODE = { L: 1, M: 0, Q: 3, H: 2 }, size = v => 17 + 4 * v, mends = (v, l) => SPEC[v][l][0] >> 1;
+  const sizes = (v, l) => SPEC[v][l].slice(1).flatMap(([k, d]) => Array(k).fill(d)), room = (v, l) => sizes(v, l).reduce((a, b) => a + b, 0) - 2;
+  const fit = (bytes, l) => [2, 3, 4, 5, 6].find(v => room(v, l) >= bytes) || 0;
+  const MASKS = [(r, c) => (r + c) % 2, r => r % 2, (r, c) => c % 3, (r, c) => (r + c) % 3, (r, c) => ((r >> 1) + Math.floor(c / 3)) % 2, (r, c) => r * c % 2 + r * c % 3, (r, c) => (r * c % 2 + r * c % 3) % 2, (r, c) => ((r + c) % 2 + r * c % 3) % 2];
+  const label = (l, m) => { const d = CODE[l] << 3 | m; let x = d << 10; for (let i = 4; i >= 0; i--) if (x >> (i + 10) & 1) x ^= 0x537 << i; return (d << 10 | x) ^ 0x5412; };
+  const LABELS = [...LEVELS].flatMap(l => [0, 1, 2, 3, 4, 5, 6, 7].map(m => ({ l, m, bits: label(l, m) })));
+  // the fifteen label squares, twice over, bit 0 first
+  const labelAt = n => { const a = [], b = []; for (let i = 0; i < 15; i++) { a.push(i < 6 ? [i, 8] : i < 8 ? [i + 1, 8] : i === 8 ? [8, 7] : [8, 14 - i]); b.push(i < 8 ? [8, n - 1 - i] : [n - 15 + i, 8]); } return [a, b]; };
+  const frames = new Map();
+  function frame(v) {                                          // everything about a size that does not depend on the words
+    if (frames.has(v)) return frames.get(v);
+    const n = size(v), fn = new Uint8Array(n * n), dark = new Uint8Array(n * n), put = (r, c, d) => { if (r >= 0 && c >= 0 && r < n && c < n) { fn[r * n + c] = 1; dark[r * n + c] = d ? 1 : 0; } };
+    for (const [R, C] of [[3, 3], [3, n - 4], [n - 4, 3]]) for (let y = -4; y <= 4; y++) for (let x = -4; x <= 4; x++) { const q = Math.max(Math.abs(x), Math.abs(y)); put(R + y, C + x, q !== 2 && q !== 4); }
+    for (let i = 8; i < n - 8; i++) { put(6, i, i % 2 === 0); put(i, 6, i % 2 === 0); }
+    for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) put(n - 7 + y, n - 7 + x, Math.max(Math.abs(x), Math.abs(y)) !== 1);
+    for (const copy of labelAt(n)) for (const [r, c] of copy) put(r, c, 0);
+    put(n - 8, 8, 1);
+    const path = []; for (let c = n - 1, up = true; c > 0; c -= 2, up = !up) { if (c === 6) c--; for (let i = 0; i < n; i++) for (const x of [c, c - 1]) { const k = (up ? n - 1 - i : i) * n + x; if (!fn[k]) path.push(k); } }
+    const piece = new Int16Array(n * n).fill(-1), total = path.length >> 3; for (let i = 0; i < total * 8; i++) piece[path[i]] = i >> 3;
+    const f = { v, n, fn, dark, path, piece, total }; frames.set(v, f); return f;
+  }
+  const order = (v, l) => {                                     // which block, and which byte of it, each piece of the picture holds
+    const D = sizes(v, l), e = SPEC[v][l][0], out = []; for (let i = 0; i < Math.max(...D); i++) D.forEach((d, b) => { if (i < d) out.push([b, i]); }); for (let i = 0; i < e; i++) D.forEach((d, b) => out.push([b, d + i])); return out; };
+  function spare(data, e) {                                     // remainder of data * x^e by (x - 1)(x - a)...(x - a^(e-1))
+    let g = [1]; for (let i = 0; i < e; i++) { const h = [...g, 0]; for (let j = 0; j < g.length; j++) h[j + 1] ^= mul(g[j], EXP[i]); g = h; }
+    const r = new Uint8Array(e); for (const d of data) { const k = d ^ r[0]; r.copyWithin(0, 1); r[e - 1] = 0; if (k) for (let j = 0; j < e; j++) r[j] ^= mul(g[j + 1], k); } return r; }
+  function ugly(a, n) {                                         // the standard's four penalties; the least ugly mask is used
+    let s = 0, d = 0; const row = (r, c, t) => t ? a[c * n + r] : a[r * n + c];
+    for (const t of [0, 1]) for (let r = 0; r < n; r++) { let run = 0, was = -1, w = 0, owed = 0; for (let c = 0; c < n + 4; c++) { const q = c < n ? row(r, c, t) : 0; if (c >= n) { } else if (q === was) { run++; if (run === 5) s += 3; else if (run > 5) s++; } else { was = q; run = 1; } w = (w << 1 | q) & 2047; if ((w & 127) === 0b1011101 && c >= 6) { if (w >> 7 === 0) s += 40; else owed = c + 4; } if (c === owed && owed && (w & 15) === 0) s += 40; } }
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) { const q = a[r * n + c]; d += q; if (r < n - 1 && c < n - 1 && q === a[r * n + c + 1] && q === a[(r + 1) * n + c] && q === a[(r + 1) * n + c + 1]) s += 3; }
+    return s + 10 * Math.floor(Math.abs(d * 20 - n * n * 10) / (n * n)); }
+  const utf = s => new TextEncoder().encode(s);
+  function print(words, l = 'H', forced = -1) {
+    const b = utf(words), v = fit(b.length, l); if (!v) return null;
+    const D = sizes(v, l), e = SPEC[v][l][0], cap = D.reduce((x, y) => x + y, 0), bytes = new Uint8Array(cap), F = frame(v), { n, path } = F; let at = 0;
+    const push = (x, k) => { for (let i = k - 1; i >= 0; i--, at++) if (x >> i & 1) bytes[at >> 3] |= 128 >> (at & 7); };
+    push(4, 4); push(b.length, 8); for (const x of b) push(x, 8); at += Math.min(4, cap * 8 - at); at = (at + 7) >> 3; const said = at; for (let p = 0; at < cap; at++, p ^= 1) bytes[at] = p ? 0x11 : 0xEC;
+    const blocks = []; let o = 0; for (const d of D) { const m = bytes.slice(o, o + d); o += d; blocks.push([...m, ...spare(m, e)]); }
+    const seq = order(v, l), stream = seq.map(([k, i]) => blocks[k][i]); let best = null;
+    for (let m = 0; m < 8; m++) {
+      if (forced >= 0 && m !== forced) continue; const a = F.dark.slice(), bits = label(l, m);
+      path.forEach((k, i) => { const q = i >> 3 < stream.length ? stream[i >> 3] >> (7 - (i & 7)) & 1 : 0; a[k] = q ^ (MASKS[m](Math.floor(k / n), k % n) === 0 ? 1 : 0); });
+      for (const copy of labelAt(n)) copy.forEach(([r, c], i) => { a[r * n + c] = bits >> i & 1; });
+      const s = ugly(a, n); if (!best || s < best.s) best = { s, m, a }; }
+    return { words, v, n, l, mask: best.m, score: best.s, dark: best.a, fn: F.fn, piece: F.piece, total: F.total, blocks: D.length, block: seq.map(q => q[0]), mend: mends(v, l), stream, said, cap };
+  }
+  // one Reed-Solomon block: Berlekamp-Massey, then Chien and Forney.  Returns where it was wrong, or null.
+  function mend(r, e) {
+    const S = []; let bad = false; for (let i = 0; i < e; i++) { let s = 0; for (const x of r) s = mul(s, EXP[i]) ^ x; S.push(s); bad = bad || s > 0; } if (!bad) return [];
+    let C = [1], B = [1], L = 0, m = 1, b = 1;
+    for (let k = 0; k < e; k++) { let d = S[k]; for (let i = 1; i <= L; i++) d ^= mul(C[i] || 0, S[k - i]); if (!d) { m++; continue; } const T = C.slice(), q = mul(d, inv(b)); while (C.length < B.length + m) C.push(0); for (let i = 0; i < B.length; i++) C[i + m] ^= mul(q, B[i]); if (2 * L <= k) { L = k + 1 - L; B = T; b = d; m = 1; } else m++; }
+    if (2 * L > e) return null; const n = r.length, out = [], W = []; for (let i = 0; i < e; i++) { let s = 0; for (let j = 0; j <= Math.min(i, L); j++) s ^= mul(C[j] || 0, S[i - j]); W.push(s); }
+    for (let p = 0; p < n; p++) { const X = EXP[p], x = inv(X); let s = 0, y = 1; for (let i = 0; i <= L; i++) { s ^= mul(C[i] || 0, y); y = mul(y, x); } if (s) continue; let num = 0, den = 0; y = 1; for (let i = 0; i < e; i++) { num ^= mul(W[i], y); y = mul(y, x); } y = 1; for (let i = 1; i <= L; i += 2) { den ^= mul(C[i] || 0, y); y = mul(y, mul(x, x)); } if (!den) return null; out.push([n - 1 - p, mul(mul(X, num), inv(den))]); }
+    if (out.length !== L) return null; for (const [i, x] of out) r[i] ^= x; for (let i = 0; i < e; i++) { let s = 0; for (const x of r) s = mul(s, EXP[i]) ^ x; if (s) return null; } return out.map(q => q[0]);
+  }
+  // squares -> words
+  const ones = x => { let k = 0; while (x) { x &= x - 1; k++; } return k; };
+  function decode(a, n) {
+    const v = (n - 17) / 4, F = frame(v), [A, B] = labelAt(n).map(copy => copy.reduce((s, [r, c], i) => s | a[r * n + c] << i, 0)); let tag = null, off = 99;
+    for (const t of LABELS) for (const x of [A, B]) { const d = ones(x ^ t.bits); if (d < off) { off = d; tag = t; } }
+    if (off > 3) return { ok: false, why: 'label', off }; const { l, m } = tag, e = SPEC[v][l][0], D = sizes(v, l), blocks = D.map(d => new Uint8Array(d + e)), seq = order(v, l);
+    seq.forEach(([b, i], k) => { let x = 0; for (let j = 0; j < 8; j++) { const q = F.path[k * 8 + j]; x = x << 1 | (a[q] ^ (MASKS[m](Math.floor(q / n), q % n) === 0 ? 1 : 0)); } blocks[b][i] = x; });
+    const fixed = []; let dead = 0; blocks.forEach((r, b) => { const w = mend(r, e); if (!w) dead++; else for (const i of w) fixed.push(seq.findIndex(q => q[0] === b && q[1] === i)); }); if (dead) return { ok: false, why: 'pieces', l, m, off, dead };
+    const bytes = blocks.flatMap((r, b) => [...r.slice(0, D[b])]); let at = 0; const take = k => { let x = 0; while (k--) { x = x << 1 | (bytes[at >> 3] >> (7 - (at & 7)) & 1); at++; } return x; }; let out = [];
+    while (at + 4 <= bytes.length * 8) { const mode = take(4); if (!mode) break; if (mode !== 4) return { ok: false, why: 'mode', l, m, off }; const k = take(8); if (at + k * 8 > bytes.length * 8) return { ok: false, why: 'mode', l, m, off }; for (let i = 0; i < k; i++) out.push(take(8)); }
+    return { ok: true, words: new TextDecoder().decode(new Uint8Array(out)), l, m, off, fixed: fixed.sort((x, y) => x - y) };
+  }
+  // grey picture -> squares.  px = picture pixels per square.  Looks for the three corner eyes: at least 40 of the 49 squares
+  // right and the bull's-eye dark, which is as much as the readers we tried would forgive.
+  const EYE = 40;
+  function eyes(dim, W, H, px) {
+    const I = new Int32Array((W + 1) * (H + 1)); for (let y = 0; y < H; y++) { let s = 0; for (let x = 0; x < W; x++) { s += dim[y * W + x]; I[(y + 1) * (W + 1) + x + 1] = I[y * (W + 1) + x + 1] + s; } }
+    const box = (x0, y0, x1, y1) => I[y1 * (W + 1) + x1] - I[y0 * (W + 1) + x1] - I[y1 * (W + 1) + x0] + I[y0 * (W + 1) + x0], s7 = 7 * px, found = [];
+    for (let y = 0; y + s7 <= H; y++) for (let x = 0; x + s7 <= W; x++) { const a = box(x, y, x + s7, y + s7), b = box(x + px, y + px, x + 6 * px, y + 6 * px), c = box(x + 2 * px, y + 2 * px, x + 5 * px, y + 5 * px), q = ((a - b) + (16 * px * px - (b - c)) + c) / (px * px); if (q >= EYE && box(x + 3 * px, y + 3 * px, x + 4 * px, y + 4 * px) * 2 > px * px) found.push([q, x, y]); }
+    found.sort((a, b) => b[0] - a[0]); const keep = []; for (const f of found) { if (!keep.some(k => Math.abs(k[1] - f[1]) < 4 * px && Math.abs(k[2] - f[2]) < 4 * px)) keep.push(f); if (keep.length > 11) break; } return keep;
+  }
+  const dimmed = grey => { const a = new Uint8Array(grey.length); for (let i = 0; i < a.length; i++) a[i] = grey[i] < 128 ? 1 : 0; return a; };
+  function squares(dim, W, H, px, n, a, b, c) {                 // most of each square's middle; a, b, c = top left corners of the three eyes
+    const sq = new Uint8Array(n * n), m = n - 7; for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) { const x = Math.round(a[0] + ((b[0] - a[0]) * k + (c[0] - a[0]) * r) / m), y = Math.round(a[1] + ((b[1] - a[1]) * k + (c[1] - a[1]) * r) / m); let s = 0, t = 0; for (let j = 1; j < px - 1; j++) for (let i = 1; i < px - 1; i++) { const X = x + i, Y = y + j; t++; if (X >= 0 && Y >= 0 && X < W && Y < H) s += dim[Y * W + X]; } sq[r * n + k] = s * 2 > t ? 1 : 0; } return sq; }
+  function read(grey, W, H, px) {
+    const dim = dimmed(grey);
+    const E = eyes(dim, W, H, px); let best = null;
+    for (const a of E) for (const b of E) for (const c of E) { const w = (b[1] - a[1]) / px + 7, h = (c[2] - a[2]) / px + 7, n = Math.round(w); if (n < 25 || n > 41 || (n - 17) % 4 || Math.abs(w - n) > .6 || Math.abs(h - n) > .6 || Math.abs(b[2] - a[2]) > px * .6 || Math.abs(c[1] - a[1]) > px * .6) continue; const s = a[0] + b[0] + c[0]; if (!best || s > best.s) best = { s, n, a, b, c }; }
+    if (!best) return { ok: false, why: 'eyes', eyes: E.length };
+    const { n, a, b, c } = best, sq = squares(dim, W, H, px, n, [a[1], a[2]], [b[1], b[2]], [c[1], c[2]]);
+    return { ...decode(sq, n), n, sq, at: [a[1], a[2]] };
+  }
+  return { print, read, squares, dimmed, decode, mend, spare, frame, labelAt, label, LABELS, fit, room, mends, sizes, order, size, EYE, utf };
+})();
+
+/* The sheet on the bench and everything done to it: paint that runs, torn corners, one sticker, single squares turned over.
+   Sheet coordinates: 0..1 across the paper, y down.  The printed code sits inside a margin of four squares. */
+const N = 288, SPAN = 1.5, EDGE = -.25, PN = 512, MARGIN = 4, INK = 12, PAPER = 250, BENCH = 226, PAINT = 52;
+const mulberry = a => () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+class Sheet {
+  constructor(seed = 7) {
+    this.u = mulberry(seed); this.h = new Float32Array(N * N); this.s = new Float32Array(N * N); this.d = new Float32Array(N * N); this.z = new Float32Array(N * N); this.w = new Float32Array(N * N); this.tough = new Float32Array(N * N); const g = mulberry(99), K = 34, a = Float32Array.from({ length: K * K }, g);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const X = x / N * (K - 2), Y = y / N * (K - 2), i = Math.floor(X), j = Math.floor(Y), u = X - i, v = Y - j, e = u * u * (3 - 2 * u), f = v * v * (3 - 2 * v), k = j * K + i; this.tough[y * N + x] = .62 + .76 * ((a[k] * (1 - e) + a[k + 1] * e) * (1 - f) + (a[k + K] * (1 - e) + a[k + K + 1] * e) * f) + 9 * Math.max(0, .3 - this.reach(EDGE + (x + .5) / N * SPAN, EDGE + (y + .5) / N * SPAN) * 12); }
+    this.paper = new Float32Array(PN * PN); this.piece = new Float32Array(PN * PN).fill(-1); this.clear(); }
+  reach(x, y) { const c = .9964, s = .0848; x -= .5; y -= .5; return Math.min(.566 - Math.abs(x * c + y * s), .562 - Math.abs(y * c - x * s)); } // how far inside the strip of bench the paint may run on
+  clear() { this.h.fill(0); this.s.fill(0); this.z.fill(0); this.tears = []; this.chips = new Map(); this.sticker = null; this.rain = []; this.box = null; this.moving = false; this.cutPaper(); this.ver = (this.ver || 0) + 1; }
+  save() { return { h: this.h.slice(), s: this.s.slice(), z: this.z.slice(), tears: this.tears.slice(), chips: new Map(this.chips), sticker: this.sticker && { ...this.sticker }, rain: this.rain.map(r => ({ ...r })), box: this.box && [...this.box], moving: this.moving }; }
+  load(o) { this.h.set(o.h); this.s.set(o.s); this.z.set(o.z); this.tears = o.tears.slice(); this.chips = new Map(o.chips); this.sticker = o.sticker && { ...o.sticker }; this.rain = o.rain.map(r => ({ ...r })); this.box = o.box && [...o.box]; this.moving = o.moving; this.cutPaper(); this.ver++; }
+  // ---- paint: thick, slow, stops at a bead's height
+  drop(x, y, r, vol) {                                          // a round lump of paint
+    if (this.reach(x, y) < r * .8) return;
+    const c = N / SPAN, X = (x - EDGE) * c - .5, Y = (y - EDGE) * c - .5, R = Math.max(1, r * c), x0 = Math.max(1, Math.floor(X - R)), x1 = Math.min(N - 2, Math.ceil(X + R)), y0 = Math.max(1, Math.floor(Y - R)), y1 = Math.min(N - 2, Math.ceil(Y + R)); let s = 0;
+    for (const pass of [0, 1]) for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) { const q = ((i - X) * (i - X) + (j - Y) * (j - Y)) / (R * R); if (q >= 1) continue; const w = (1 - q); if (pass) this.h[j * N + i] += vol * c * c * w / s; else s += w; }
+    if (s) { this.grow(x0, y0, x1, y1); this.moving = true; } }
+  grow(x0, y0, x1, y1) { const b = this.box; this.box = b ? [Math.min(b[0], x0), Math.min(b[1], y0), Math.max(b[2], x1), Math.max(b[3], y1)] : [x0, y0, x1, y1]; }
+  splash(x, y, size = 1) {                                      // one lump, and the drops it throws out
+    const u = this.u; this.rain.push({ t: 0, x, y, r: .060 * size, v: .0215 * size * size }); const arms = 8 + Math.floor(u() * 4), a0 = u() * 6.283;
+    for (let k = 0; k < arms; k++) { const a = a0 + (k + (u() - .5) * .8) * 6.283 / arms, far = (.105 + u() * u() * .15) * size, n = 3 + Math.floor(u() * 3), bend = (u() - .5) * .25; for (let i = 0; i < n; i++) { const q = (i + 1) / n, d = far * (.50 + .50 * q), r = (.0155 - .0085 * q + u() * .002) * size + (i === n - 1 ? .0065 * size : 0); this.rain.push({ t: .02 + q * .08 + u() * .02, x: x + Math.cos(a + bend * q) * d, y: y + Math.sin(a + bend * q) * d, r, v: r * r * 4.4 }); } }
+    this.moving = true; }
+  tick(dt) {                                                    // one sixtieth of a second
+    if (!this.moving) return false; this.rain = this.rain.filter(r => { r.t -= dt; if (r.t > 0) return true; this.drop(r.x, r.y, r.r, r.v); return false; });
+    let most = 0; for (let k = 0; k < 3; k++) most = Math.max(most, this.flow()); if (this.box) this.soak(); this.ver++; if (most < .008 && !this.rain.length) this.moving = false; return true; }
+  flow() {
+    if (!this.box) return 0; const { h, d, tough } = this, b = this.box = [Math.max(1, this.box[0] - 1), Math.max(1, this.box[1] - 1), Math.min(N - 2, this.box[2] + 1), Math.min(N - 2, this.box[3] + 1)]; let most = 0, x0 = N, y0 = N, x1 = 0, y1 = 0;
+    const run = (i, j, w) => { const a = h[i], c = h[j], q = a - c; if (q > -.02 && q < .02) return; const up = q > 0 ? a : c, low = q > 0 ? c : a, to = q > 0 ? j : i; if (low < .03 && up < tough[to]) return; const f = q * w * Math.min(.16, .03 * up * up); d[i] -= f; d[j] += f; const m = f < 0 ? -f : f; if (m > most) most = m; };
+    for (let y = b[1]; y < b[3]; y++) for (let x = b[0]; x < b[2]; x++) { const i = y * N + x; if (h[i] + h[i + 1] + h[i + N] + h[i + N + 1] === 0) continue; run(i, i + 1, .67); run(i, i + N, .67); run(i, i + N + 1, .17); run(i + 1, i + N, .17); }
+    for (let y = b[1]; y <= b[3]; y++) for (let x = b[0]; x <= b[2]; x++) { const i = y * N + x; if (d[i]) { h[i] += d[i]; d[i] = 0; } if (h[i] > 0) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } } this.box = x1 ? [x0, y0, x1, y1] : null; return most; }
+  soak() {                                                      // what the paint covers, and the rounded skin it shows
+    const { h, s, z, w } = this, b = this.box, x0 = Math.max(4, b[0] - 6), y0 = Math.max(4, b[1] - 6), x1 = Math.min(N - 5, b[2] + 6), y1 = Math.min(N - 5, b[3] + 6);
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = y * N + x, v = (h[i] * 4 + (h[i - 1] + h[i + 1] + h[i - N] + h[i + N]) * 2 + h[i - N - 1] + h[i - N + 1] + h[i + N - 1] + h[i + N + 1]) / 16; z[i] = v > 2.4 ? 2.4 : v; let q = (v - .18) / .5; q = q < 0 ? 0 : q > 1 ? 1 : q; if (q > s[i]) s[i] = q; }
+    for (const [f, t, d] of [[z, w, 1], [w, z, N], [z, w, 1], [w, z, N]]) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = y * N + x; t[i] = (f[i - 2 * d] + f[i + 2 * d] + 2 * (f[i - d] + f[i + d]) + 3 * f[i]) / 9; } }
+  settle(most = 900) { let k = 0; while (this.moving && k++ < most) this.tick(1 / 60); return k; }
+  // ---- paper: a square less every tear.  A tear is a line (a, b, c): paper stays where a x + b y > c
+  line(t, x, y) { const s = -t.b * x + t.a * y, w = Math.sin(s * 61 + t.w) * .0035 + Math.sin(s * 147 + t.w * 2.3) * .0022 + Math.sin(s * 389 + t.w * 5.1) * .0012; return t.a * x + t.b * y - t.c + w; }
+  cutPaper(extra) { const P = this.paper, Q = this.piece; for (let j = 0; j < PN; j++) for (let i = 0; i < PN; i++) { const x = EDGE + (i + .5) / PN * SPAN, y = EDGE + (j + .5) / PN * SPAN, ax = Math.abs(x - .5) - .5, ay = Math.abs(y - .5) - .5; let d = ax > 0 && ay > 0 ? -Math.hypot(ax, ay) : -Math.max(ax, ay); for (const t of this.tears) d = Math.min(d, this.line(t, x, y)); const k = j * PN + i; if (extra) { const e = this.line(extra, x, y); Q[k] = Math.min(d, -e); d = Math.min(d, e); } P[k] = d; } }
+  onPaper(x, y) { if (x < 0 || y < 0 || x > 1 || y > 1) return false; for (const t of this.tears) if (this.line(t, x, y) <= 0) return false; return true; }
+  tear(x0, y0, x1, y1) {                                        // along this line; the smaller side comes away
+    const L = Math.hypot(x1 - x0, y1 - y0); if (L < .02) return null; let a = (y1 - y0) / L, b = -(x1 - x0) / L, c = a * x0 + b * y0, k = [0, 0]; for (let j = 0; j < 40; j++) for (let i = 0; i < 40; i++) { const x = (i + .5) / 40, y = (j + .5) / 40; if (this.onPaper(x, y)) k[a * x + b * y > c ? 1 : 0]++; } if (!k[0] || !k[1]) return null; if (k[0] > k[1]) { a = -a; b = -b; c = -c; }
+    const t = { a, b, c, w: this.u() * 50 }; this.cutPaper(t); this.tears.push(t);
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = EDGE + (i + .5) / N * SPAN, y = EDGE + (j + .5) / N * SPAN; if (x > 0 && y > 0 && x < 1 && y < 1 && !this.onPaper(x, y)) { this.h[j * N + i] = this.s[j * N + i] = this.z[j * N + i] = 0; } } this.ver++; return t; }
+  corner(x, y) { const a = x < .5 ? 1 : -1, b = y < .5 ? 1 : -1; return this.tear(x + b, y - a, x - b, y + a); }
+  // ---- what a camera would see, in grey, px picture points to a square
+  paintAt(x, y, s = this.s) { const c = N / SPAN, X = (x - EDGE) * c - .5, Y = (y - EDGE) * c - .5, i = Math.floor(X), j = Math.floor(Y); if (i < 0 || j < 0 || i >= N - 1 || j >= N - 1) return 0; const u = X - i, v = Y - j, k = j * N + i; return (s[k] * (1 - u) + s[k + 1] * u) * (1 - v) + (s[k + N] * (1 - u) + s[k + N + 1] * u) * v; }
+  stuck(x, y) { const t = this.sticker; return t ? Math.hypot(x - t.x, y - t.y) < t.r : false; }
+  photo(code, px = 6) {
+    const n = code.n, M = n + 2 * MARGIN, W = M * px, g = new Uint8Array(W * W), t = this.sticker, chips = this.chips;
+    for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) { const x = (i + .5) / W, y = (j + .5) / W, c = Math.floor(i / px) - MARGIN, r = Math.floor(j / px) - MARGIN, in_ = r >= 0 && c >= 0 && r < n && c < n, k = r * n + c; let v = PAPER;
+      if (this.stuck(x, y)) v = this.face(x, y) ? INK : PAPER; else if (this.tears.length && !this.onPaper(x, y)) v = BENCH; else if (in_ && chips.size && chips.has(k)) v = chips.get(k) ? INK : PAPER; else if (this.box && this.paintAt(x, y) > .5) v = PAINT; else if (in_ && code.dark[k]) v = INK; g[j * W + i] = v; }
+    return { g, W, px }; }
+  face(x, y) { const t = this.sticker, c = Math.cos(t.a), s = Math.sin(t.a), X = ((x - t.x) * c + (y - t.y) * s) / t.r, Y = ((y - t.y) * c - (x - t.x) * s) / t.r, q = Math.hypot(X, Y); // two eyes and a smile
+    return Math.hypot((Math.abs(X) - .3) / .1, (Y + .24) / .17) < 1 || (Math.abs(q - .56) < .075 && Y > .12) || (q > .86 && q < .94); }
+}
+
+/* The picture, WebGL2: one pass over the whole window.  Paper, print, torn edges, wet paint with the squares standing up in it. */
+const VERT = `#version 300 es
+in vec2 a; void main() { gl_Position = vec4(a, 0., 1.); }`;
+const FRAG = `#version 300 es
+precision highp float; precision highp sampler2D;
+uniform sampler2D tF, tP, tM, tR; uniform vec2 uRes, uC, uRot, uFly[2]; uniform vec4 uStick, uDrop[8], uFlyA; uniform float uS, uM, uSweep, uSweepA, uN, uPN, uStickA; out vec4 o;
+const float SPAN = 1.5, EDGE = -.25;
+vec3 lin(vec3 c) { return pow(c, vec3(2.2)); }
+const vec3 INK = vec3(.0022, .0024, .0042), WHITE = vec3(.955, .962, .985);
+float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+vec4 cubic(sampler2D t, vec2 u, float n) {                     // smooth B-spline from four taps
+  u = u * n - .5; vec2 i = floor(u), f = u - i, g = 1. - f, w0 = g * g * g / 6., w1 = (4. - 6. * f * f + 3. * f * f * f) / 6., w3 = f * f * f / 6., w2 = 1. - w0 - w1 - w3, s0 = w0 + w1, s1 = w2 + w3, a = (i - .5 + w1 / s0) / n, b = (i + 1.5 + w3 / s1) / n;
+  return (texture(t, vec2(a.x, a.y)) * s0.x + texture(t, vec2(b.x, a.y)) * s1.x) * s0.y + (texture(t, vec2(a.x, b.y)) * s0.x + texture(t, vec2(b.x, b.y)) * s1.x) * s1.y; }
+vec4 crisp(sampler2D t, vec2 p, float w) { vec2 a = p * uM - .5, i = floor(a), f = clamp((a - i - .5) / w + .5, 0., 1.); return texture(t, (i + .5 + f) / uM); }
+vec2 fld(vec2 p) { return cubic(tF, (p - EDGE) / SPAN, uN).rg; }
+float rel(vec2 p) { vec2 a = p * uM - .5, i = floor(a), f = smoothstep(.22, .78, a - i); return texture(tR, (i + .5 + f) / uM).r; }
+float hgt(vec2 p) { vec2 f = fld(p); float h = f.x / (1. + .3 * f.x), a = smoothstep(.3, .8, f.x); return h * .034 + a * rel(p) * .0085; }
+vec2 pap(vec2 p) { return texture(tP, (p - EDGE) / SPAN).rg; }
+vec2 rot(vec2 v) { return vec2(v.x * uRot.x - v.y * uRot.y, v.x * uRot.y + v.y * uRot.x); }
+vec2 tor(vec2 v) { return vec2(v.x * uRot.x + v.y * uRot.y, v.y * uRot.x - v.x * uRot.y); }
+float pane(vec2 q, vec2 c, vec2 h, float s) { vec2 d = smoothstep(h + s, h - s, abs(q - c)); return d.x * d.y; }
+vec3 gloss(vec3 n, vec2 at, vec3 base, float deep) {           // wet enamel under a studio window
+  vec2 r = 2. * n.z * n.xy + at * .55; float w = pane(r, vec2(-.47, -.60), vec2(.115, .155), .028) + pane(r, vec2(-.20, -.60), vec2(.115, .155), .028) + .5 * pane(r, vec2(.72, .30), vec2(.07, .5), .05) + .34 * (pane(r, vec2(.135, .135), vec2(.030, .052), .012) + pane(r, vec2(.208, .135), vec2(.030, .052), .012)), f = .045 + .955 * pow(1. - n.z, 5.);
+  float d = clamp(dot(n, normalize(vec3(-.45, -.62, .9))), 0., 1.); return base * (.34 + .86 * d) * mix(1., .78, deep) + f * vec3(.75, .84, 1.) * mix(.5, 1.25, smoothstep(.9, -.9, r.y)) + vec3(.95, .98, 1.) * w * (.62 + 4. * f); }
+float face(vec2 v) { float q = length(v), px = 2.2 / (uS * uStick.z); float e = length(vec2((abs(v.x) - .3) / .1, (v.y + .24) / .17)) - 1.; float k = smoothstep(px * 5., -px * 5., e), m = smoothstep(.075 + px, .075 - px, abs(q - .56)) * smoothstep(.12 - px, .12 + px, v.y), g = smoothstep(.04 + px, .04 - px, abs(q - .90)); return max(max(k, m), g); }
+vec3 print(vec2 p, float px, vec3 paper) { float w = clamp(px * uM * 1.1, .02, 1.); vec4 m = crisp(tM, p, w); return mix(paper, INK, m.r); }
+void main() {
+  vec2 s = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y), v = (s - uC) / uS, p = tor(v) + .5; float px = 1. / uS;
+  vec2 L = tor(vec2(.62, .78));                                 // shadows fall down and to the right
+  vec3 bench = lin(vec3(.885, .898, .925)) * (1.03 - .10 * length(v * vec2(.55, .8))); vec3 c = bench;
+  bool near = p.x > EDGE && p.y > EDGE && p.x < 1. - EDGE && p.y < 1. - EDGE; vec2 P = near ? pap(p) : vec2(-1.);
+  // paper's shadow: a tight one and a wide one
+  if (near) { float a = pap(p - L * .006).r, b = pap(p - L * .024).r; c *= 1. - .34 * smoothstep(-.006, .006, a) - .26 * smoothstep(-.045, .03, b); }
+  else { vec2 q = abs(p - L * .024 - .5) - .5; c *= 1. - .26 * smoothstep(-.045, .03, -max(q.x, q.y)); }
+  float on = smoothstep(-px, px, P.r), light = 1.;
+  vec4 R = near ? crisp(tR, p, clamp(px * uM * 1.1, .02, 1.)) : vec4(0.);
+  vec3 ghost = lin(vec3(.655, .715, 1.));
+  c = mix(c, ghost, R.r * .92 * (1. - on));
+  if (on > 0.) {
+    vec3 w = WHITE * (.985 + .015 * noise(p * 900.)) * (1. - .05 * smoothstep(0., 1., p.y * .5 + p.x * .3)); float core = .006 + .006 * noise(p * 90.) + .004 * noise(p * 260.), ed = smoothstep(core - px, core + px, P.r); bool inner = p.x > .01 && p.y > .01 && p.x < .99 && p.y < .99;
+    vec3 k = print(p, px, w); if (inner) { k = mix(w * (.90 + .10 * smoothstep(0., core, P.r)), k, ed); }
+    c = mix(c, k, on);
+  }
+  if (near) {                                                   // single squares turned over
+    float g = clamp(px * uM * 1.1, .02, 1.); vec2 m = p * uM, f = abs(fract(m) - .5); vec4 T = texture(tM, (floor(m) + .5) / uM), Ts = texture(tM, (floor(m - L * .16) + .5) / uM); vec2 fs = abs(fract(m - L * .16) - .5);
+    if (Ts.g > .1 && T.g < .1) c *= 1. - .42 * smoothstep(.5, .36, max(fs.x, fs.y));
+    if (T.g > .1) { float q = max(f.x, f.y), in1 = smoothstep(.30 + g, .30, q); vec3 k = T.g < .7 ? mix(vec3(1.), lin(vec3(.62, .68, 1.)), in1 * R.r) : mix(INK, lin(vec3(.16, .24, 1.)), in1 * R.g); k *= T.g < .7 ? 1. - .22 * smoothstep(.44, .5, q) : 1.; c = k; }
+  }
+  // paint
+  if (near) {
+    vec2 f = fld(p); float a = smoothstep(.40, .60, f.y), sh = smoothstep(.25, .75, fld(p - L * .0075).y); bool chip = texture(tM, (floor(p * uM) + .5) / uM).g > .1;
+    c *= 1. - .40 * sh * (1. - a);
+    if (a > 0. && !chip) { float e = max(1.3 * px, .0022); vec2 d = vec2(hgt(p + vec2(e, 0.)) - hgt(p - vec2(e, 0.)), hgt(p + vec2(0., e)) - hgt(p - vec2(0., e))) / (2. * e); vec3 n = normalize(vec3(rot(-d), 1.)); float thick = smoothstep(.3, 2.2, f.x), up = crisp(tR, p, .2).r;
+      vec3 base = mix(lin(vec3(.10, .21, 1.)), lin(vec3(.045, .10, .93)), thick); base = mix(base, lin(vec3(.02, .05, .70)), up * .86); c = mix(c, gloss(n, v, base, 0.), a); }
+  }
+  // sticker
+  if (uStick.w > 0.) { vec2 q = tor(rot(p - uStick.xy)); q = p - uStick.xy; float r = uStick.z, d = length(q), ds = length(q - L * .010 * uStick.w), ca = cos(uStickA), sa = sin(uStickA); vec2 u = vec2(q.x * ca + q.y * sa, q.y * ca - q.x * sa) / r; c *= 1. - .38 * smoothstep(r + .010 * uStick.w, r - .012, ds) * step(r, d); float a = smoothstep(r + px, r - px, d);
+    if (a > 0.) { vec3 k = vec3(.97, .975, .99) * (1.02 - .07 * (u.y * .6 + u.x * .5)); k = mix(k, ghost, R.r * .8); k = mix(k, INK * 1.5, face(u)); k += .05 * smoothstep(.985, .999, 1. - abs(length(u + vec2(.02)) - .97)); c = mix(c, k, a); } }
+  // the piece that has just been torn away
+  if (uFlyA.w > 0.) { vec2 ce = uFly[0], q = p - ce - uFly[1]; float ca = cos(uFlyA.x), sa = sin(uFlyA.x); q = vec2(q.x * ca + q.y * sa, q.y * ca - q.x * sa) / uFlyA.y + ce; float lift = uFlyA.z; vec2 qs = p - L * (.006 + .07 * lift) - ce - uFly[1]; qs = vec2(qs.x * ca + qs.y * sa, qs.y * ca - qs.x * sa) / uFlyA.y + ce;
+    if (qs.x > EDGE && qs.y > EDGE && qs.x < 1. - EDGE && qs.y < 1. - EDGE) c *= 1. - .30 * uFlyA.w * smoothstep(-.004 - .03 * lift, .004 + .03 * lift, texture(tP, (qs - EDGE) / SPAN).g);
+    if (q.x > EDGE && q.y > EDGE && q.x < 1. - EDGE && q.y < 1. - EDGE) { vec3 T = texture(tP, (q - EDGE) / SPAN).rgb; float a = smoothstep(-px, px, T.g) * uFlyA.w; vec3 k = print(q, px, WHITE * (.97 - .1 * lift)); k = mix(WHITE, k, smoothstep(.006, .010, T.g)); k = mix(k, lin(vec3(.08, .17, .98)), smoothstep(.4, .6, T.b)); c = mix(c, k, a); } }
+  // the reader's line going down the sheet
+  if (uSweepA > 0.) { float d = p.y - uSweep, x = smoothstep(-.03, .0, p.x) * smoothstep(1.03, 1., p.x); c = mix(c, lin(vec3(.08, .18, 1.)), uSweepA * x * smoothstep(1.6 * px, .4 * px, abs(d))); c = mix(c, c * lin(vec3(.80, .85, 1.)), uSweepA * x * smoothstep(-.16, 0., d) * step(d, 0.)); }
+  // paint still in the air
+  for (int i = 0; i < 8; i++) { vec4 D = uDrop[i]; if (D.z <= 0.) continue; float r = D.z * (1. + D.w * .9); vec2 q = v - D.xy, qs = q - vec2(.62, .78) * (.012 + D.w * .16); c *= 1. - .34 * (1. - .6 * D.w) * smoothstep(D.z * (1.1 + D.w), D.z * (.9 - .6 * D.w), length(qs)); float d = length(q), a = smoothstep(r + px, r - px, d); if (a > 0.) { vec2 u = q / r; vec3 n = normalize(vec3(u, sqrt(max(.02, 1. - dot(u, u))))); c = mix(c, gloss(n, v, lin(vec3(.07, .16, .98)), 0.), a); } }
+  o = vec4(pow(clamp(c, 0., 1.), vec3(1. / 2.2)) + (hash(s) - .5) / 255., 1.);
+}`;
+function makeGL(cv, force) {
+  const gl = cv.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: true }); if (!gl) return null; let name = String(gl.getParameter(gl.RENDERER)); if (/webkit|mozilla/i.test(name)) { const x = gl.getExtension('WEBGL_debug_renderer_info'); if (x) name = String(gl.getParameter(x.UNMASKED_RENDERER_WEBGL)); } if (!force && /swiftshader|llvmpipe|software|basic render/i.test(name)) { const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); return null; }
+  const sh = (t, src) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(s)); return s; };
+  let pr, U, T, n = 0; const tex = (unit, w, h, fmt, type, inner, filt) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, filt], [gl.TEXTURE_MAG_FILTER, filt], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); gl.texImage2D(gl.TEXTURE_2D, 0, inner, w, h, 0, fmt, type, null); return t; };
+  const init = () => { pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VERT)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FRAG)); gl.bindAttribLocation(pr, 0, 'a'); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(gl.getProgramInfoLog(pr)); gl.useProgram(pr); const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    U = new Proxy({}, { get: (o, k) => k in o ? o[k] : (o[k] = gl.getUniformLocation(pr, k)) }); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); tex(0, N, N, gl.RG, gl.FLOAT, gl.RG16F, gl.LINEAR); tex(1, PN, PN, gl.RGBA, gl.FLOAT, gl.RGBA16F, gl.LINEAR); ['tF', 'tP', 'tM', 'tR'].forEach((k, i) => gl.uniform1i(U[k], i)); n = 0; }; init();
+  const F = new Float32Array(N * N * 2), P = new Float32Array(PN * PN * 4), dropA = new Float32Array(32);
+  return { gl, name, lost: () => gl.isContextLost(), again: init,
+    field(S) { for (let i = 0; i < N * N; i++) { F[2 * i] = S.z[i]; F[2 * i + 1] = S.s[i]; } gl.activeTexture(gl.TEXTURE0); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, N, N, gl.RG, gl.FLOAT, F); },
+    paper(S, torn) { for (let i = 0; i < PN * PN; i++) { P[4 * i] = S.paper[i]; P[4 * i + 1] = S.piece[i]; P[4 * i + 2] = torn ? torn[i] : 0; } gl.activeTexture(gl.TEXTURE1); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, PN, PN, gl.RGBA, gl.FLOAT, P); },
+    squares(M, A, B) { if (M !== n) { tex(2, M, M, gl.RGBA, gl.UNSIGNED_BYTE, gl.RGBA8, gl.LINEAR); tex(3, M, M, gl.RGBA, gl.UNSIGNED_BYTE, gl.RGBA8, gl.LINEAR); n = M; } gl.activeTexture(gl.TEXTURE2); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, M, M, gl.RGBA, gl.UNSIGNED_BYTE, A); gl.activeTexture(gl.TEXTURE3); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, M, M, gl.RGBA, gl.UNSIGNED_BYTE, B); },
+    draw(v) { gl.viewport(0, 0, cv.width, cv.height); gl.uniform2f(U.uRes, cv.width, cv.height); gl.uniform2f(U.uC, v.cx, v.cy); gl.uniform1f(U.uS, v.s); gl.uniform2f(U.uRot, Math.cos(v.a), Math.sin(v.a)); gl.uniform1f(U.uM, n); gl.uniform1f(U.uN, N); gl.uniform1f(U.uPN, PN); gl.uniform1f(U.uSweep, v.sweep); gl.uniform1f(U.uSweepA, v.sweepA);
+      const t = v.sticker; gl.uniform4f(U.uStick, t ? t.x : 0, t ? t.y : 0, t ? t.r : 1, t ? 1 + (v.lift || 0) * 2 : 0); gl.uniform1f(U.uStickA, t ? t.a : 0); const f = v.fly; gl.uniform4f(U.uFlyA, f ? f.a : 0, f ? f.k : 1, f ? f.lift : 0, f ? f.op : 0); gl.uniform2fv(U['uFly[0]'], f ? [f.cx, f.cy, f.dx, f.dy] : [0, 0, 0, 0]);
+      dropA.fill(0); v.drops.slice(0, 8).forEach((d, i) => dropA.set([d.x, d.y, d.r, d.z], 4 * i)); gl.uniform4fv(U['uDrop[0]'], dropA); gl.drawArrays(gl.TRIANGLES, 0, 3); } };
+}
+
+/* The same picture without WebGL: paper, print and paint as layers, redrawn only when something changes. */
+function makeFlat(cv) {
+  const g = cv.getContext('2d'), mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }, Q = 576, pc = mk(PN, PN), pg = pc.getContext('2d'), fc = mk(PN, PN), fg = fc.getContext('2d'), wc = mk(Q, Q), wg = wc.getContext('2d'), sheet = mk(1100, 1100), sg = sheet.getContext('2d'), up = mk(Q, Q), ug = up.getContext('2d');
+  const big = mk(1650, 1650), bg = big.getContext('2d');
+  const H = new Float32Array(Q * Q), A8 = new Float32Array(Q * Q), pi = pg.createImageData(PN, PN), fi = fg.createImageData(PN, PN), wi = wg.createImageData(Q, Q); let M = 33, A = null, B = null, S0 = null, wet = true, cut = true, sq = true, fly = false;
+  const at = (a, x, y) => { const i = Math.max(0, Math.min(N - 2, Math.floor(x))), j = Math.max(0, Math.min(N - 2, Math.floor(y))), u = Math.max(0, Math.min(1, x - i)), v = Math.max(0, Math.min(1, y - j)), k = j * N + i; return (a[k] * (1 - u) + a[k + 1] * u) * (1 - v) + (a[k + N] * (1 - u) + a[k + N + 1] * u) * v; };
+  const rel = (x, y) => { if (!B) return 0; const X = (EDGE + (x + .5) / Q * SPAN) * M - .5, Y = (EDGE + (y + .5) / Q * SPAN) * M - .5, i = Math.floor(X), j = Math.floor(Y); if (i < 0 || j < 0 || i >= M - 1 || j >= M - 1) return 0; const s = t => Math.max(0, Math.min(1, (t - .5) / .45 + .5)), u = s(X - i), v = s(Y - j), q = (a, b) => B[(b * M + a) * 4] / 255; return (q(i, j) * (1 - u) + q(i + 1, j) * u) * (1 - v) + (q(i, j + 1) * (1 - u) + q(i + 1, j + 1) * u) * v; };
+  function paint() {                                            // light it point by point, only where there is paint
+    const b = S0.box, d = wi.data; d.fill(0); if (b) { const k = Q / N, x0 = Math.max(1, Math.floor(b[0] * k) - 3), x1 = Math.min(Q - 2, Math.ceil(b[2] * k) + 5), y0 = Math.max(1, Math.floor(b[1] * k) - 3), y1 = Math.min(Q - 2, Math.ceil(b[3] * k) + 5), hs = S0.z, ss = S0.s;
+      for (let y = y0 - 1; y <= y1 + 1; y++) for (let x = x0 - 1; x <= x1 + 1; x++) { const X = (x + .5) / k - .5, Y = (y + .5) / k - .5, o = .8; let h = 0, s = 0; for (const [i, j] of [[-o, -o], [o, -o], [-o, o], [o, o]]) { h += at(hs, X + i, Y + j); s += at(ss, X + i, Y + j); } h /= 4; s /= 4; A8[y * Q + x] = s; H[y * Q + x] = h / (1 + .3 * h) * .034 + Math.max(0, Math.min(1, (h - .3) / .5)) * rel(x, y) * .0075; }
+      const e = 2 * SPAN / Q, c = Math.cos(tilt), n = Math.sin(tilt), pane = (x, y) => (Math.max(0, 1 - Math.pow(Math.abs(x + .47) / .15, 6)) + Math.max(0, 1 - Math.pow(Math.abs(x + .20) / .15, 6))) * Math.max(0, 1 - Math.pow(Math.abs(y + .60) / .19, 6));
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = y * Q + x, a = Math.max(0, Math.min(1, (A8[i] - .40) / .2)); if (!a) continue; const gx = -(H[i + 1] - H[i - 1]) / e, gy = -(H[i + Q] - H[i - Q]) / e, nx = gx * c - gy * n, ny = gx * n + gy * c, z = 1 / Math.sqrt(1 + nx * nx + ny * ny), X = nx * z, Y = ny * z, px = (x / Q - .5) * 1.5 * .55, py = (y / Q - .5) * 1.5 * .55, w = pane(2 * z * X + px, 2 * z * Y + py), l = .34 + .86 * Math.max(0, (-.45 * X - .62 * Y + .9 * z) / 1.182), f = .045 + .955 * Math.pow(1 - z, 5), r = rel(x, y), o = i * 4; d[o] = Math.min(255, (26 - 16 * r) * l + 240 * w * .8 + 190 * f); d[o + 1] = Math.min(255, (46 - 32 * r) * l + 245 * w * .8 + 205 * f); d[o + 2] = Math.min(255, (255 - 92 * r) * l + 255 * w * .8 + 120 * f); d[o + 3] = 255 * a; } }
+    wg.putImageData(wi, 0, 0); }
+  let tilt = 0, torn = null; const mask = (img, a, ctx) => { const d = img.data; for (let i = 0; i < PN * PN; i++) d[4 * i + 3] = 255 * Math.max(0, Math.min(1, a[i] / .0035 + .5)); ctx.putImageData(img, 0, 0); };
+  const ghost = '#aab9ff'; function print() { const k = 1100 / M; sg.globalCompositeOperation = 'source-over'; sg.fillStyle = '#fbfcfe'; sg.fillRect(0, 0, 1100, 1100); sg.fillStyle = '#0c0c12'; for (let r = 0; r < M; r++) for (let c = 0; c < M; c++) if (A[(r * M + c) * 4] > 128) sg.fillRect(Math.floor(c * k), Math.floor(r * k), Math.ceil(k), Math.ceil(k)); }
+  const chipsOf = k => { for (let r = 0; r < M; r++) for (let c = 0; c < M; c++) { const i = (r * M + c) * 4, v = A[i + 1]; if (!v) continue; const x = c * k, y = r * k; g.fillStyle = 'rgba(11,12,17,.25)'; g.fillRect(x + k * .1, y + k * .12, k, k); g.fillStyle = v < 200 ? '#fff' : '#0c0c12'; g.fillRect(x, y, k, k); const q = v < 200 ? B[i] : B[i + 1]; if (q > 4) { g.globalAlpha = q / 255; g.fillStyle = v < 200 ? ghost : '#2a3cff'; g.fillRect(x + k * .2, y + k * .2, k * .6, k * .6); g.globalAlpha = 1; } } };
+  const phantom = k => { g.fillStyle = ghost; for (let r = 0; r < M; r++) for (let c = 0; c < M; c++) { const q = B[(r * M + c) * 4]; if (q > 4) { g.globalAlpha = q / 255 * .95; g.fillRect(c * k, r * k, k + .6, k + .6); } } g.globalAlpha = 1; };
+  return { flat: true, name: '2D', lost: () => false,
+    field(S) { S0 = S; wet = true; }, paper(S, t) { S0 = S; torn = t; cut = true; }, squares(m, a, b) { M = m; A = a; B = b; sq = wet = true; },
+    draw(v) { if (v.a !== tilt) { tilt = v.a; wet = true; } if (cut) { mask(pi, S0.paper, pg); mask(fi, S0.piece, fg); cut = false; } if (sq) { print(); sq = false; } if (wet) { paint(); wet = false; }
+      const s = v.s, full = SPAN * s, e = EDGE * s, W = cv.width, HH = cv.height, k = s / M; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.fillStyle = '#e2e5ec'; g.fillRect(0, 0, W, HH); const put = (dx = 0, dy = 0) => { g.setTransform(Math.cos(v.a), Math.sin(v.a), -Math.sin(v.a), Math.cos(v.a), v.cx + dx, v.cy + dy); g.translate(-s / 2, -s / 2); };
+      put(s * .012, s * .017); for (const [o, a] of [[0, .10], [.004, .09], [-.004, .07]]) { g.globalAlpha = a; g.drawImage(shade(pc), e + o * s, e + o * s, full, full); } g.globalAlpha = 1; put(); if (v.alive) phantom(k); layer(pc); g.drawImage(big, e, e, full, full); g.drawImage(wc, e, e, full, full); chipsOf(k);
+      const t = v.sticker; if (t) { const R = t.r * s, x = t.x * s, y = t.y * s; g.fillStyle = 'rgba(11,12,17,.2)'; g.beginPath(); g.arc(x + R * .05, y + R * .08, R, 0, 7); g.fill(); g.save(); g.beginPath(); g.arc(x, y, R, 0, 7); g.fillStyle = '#fdfdff'; g.fill(); g.clip(); phantom(k); g.translate(x, y); g.rotate(t.a); g.scale(R, R); g.strokeStyle = g.fillStyle = '#0c0c12'; g.lineWidth = .08; g.beginPath(); g.arc(0, 0, .9, 0, 7); g.stroke(); g.lineWidth = .15; g.beginPath(); g.arc(0, 0, .56, .22, Math.PI - .22); g.stroke(); for (const q of [-.3, .3]) { g.beginPath(); g.ellipse(q, -.24, .1, .17, 0, 0, 7); g.fill(); } g.restore(); }
+      const f = v.fly; if (f && f.op > 0) { put(); g.globalAlpha = f.op; g.translate((f.cx + f.dx) * s, (f.cy + f.dy) * s); g.rotate(f.a); g.scale(f.k, f.k); g.translate(-f.cx * s, -f.cy * s); layer(fc); g.drawImage(big, e, e, full, full); g.globalAlpha = 1; }
+      if (v.sweepA > 0) { put(); g.globalAlpha = v.sweepA; g.fillStyle = '#1a35ff'; g.fillRect(-.02 * s, v.sweep * s - 1, 1.04 * s, 2.5); g.globalAlpha = 1; }
+      g.setTransform(1, 0, 0, 1, 0, 0); for (const d of v.drops) { const x = v.cx + d.x * s, y = v.cy + d.y * s, r = d.r * s * (1 + d.z * .9); g.fillStyle = 'rgba(11,12,17,.2)'; g.beginPath(); g.arc(x + s * (.008 + d.z * .1), y + s * (.01 + d.z * .125), d.r * s, 0, 7); g.fill(); g.fillStyle = '#1a35ff'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(x - r * .5, y - r * .55, r * .3, r * .3); } } };
+  function shade(m) { ug.globalCompositeOperation = 'source-over'; ug.clearRect(0, 0, Q, Q); ug.drawImage(m, 0, 0, Q, Q); ug.globalCompositeOperation = 'source-in'; ug.fillStyle = '#20242f'; ug.fillRect(0, 0, Q, Q); return up; }
+  function layer(m) { bg.globalCompositeOperation = 'copy'; bg.drawImage(m, 0, 0, 1650, 1650); bg.globalCompositeOperation = 'source-in'; bg.drawImage(sheet, 275, 275); bg.globalCompositeOperation = 'source-over'; }
+}
+
+const $ = s => document.getElementById(s), q = new URLSearchParams(location.search), FIXED = q.has('fixed'), OG = q.has('og'), STILL = matchMedia('(prefers-reduced-motion: reduce)').matches, root = document.documentElement, body = document.body;
+const cv0 = $('view'), over = $('over'), words = $('words'), NS = 'http://www.w3.org/2000/svg', PX = 6, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), WORDS = "I'm fine.";
+let cv = cv0, R = null, S = new Sheet(1144), code = null, level = 'H', tool = 'paint', V = { cx: 0, cy: 0, s: 1, a: 0, drops: [], sticker: null, sweep: 0, sweepA: 0, fly: null, alive: true };
+let M = 33, TA, TB, up, saw = null, told = null, seenVer = -1, sentVer = -1, paperVer = 0, paperSent = -1, squaresDirty = true, sweep = null, past = [], most = 0, least = 0, ready = false, xray = false, cursor = -1, hot = -1, frame = 0, clock = 0, script = [], pouring = null, line = null, drag = null, falling = [], fly = null, torn = null, need = true, fonts = false, raf = 0, last = 0, lookAt = 0;
+document.body.classList.toggle('og', OG);
+
+// ---- printing
+function printIt(text, l, keep) { const c = QR.print(text, l); if (!c) return false; const old = code; code = c; level = l; M = c.n + 2 * MARGIN; if (!old || old.n !== c.n) { TA = new Uint8Array(M * M * 4); TB = new Uint8Array(M * M * 4); up = new Float32Array(c.n * c.n * 2); S.chips.clear(); } if (!keep) { S.clear(); paperVer++; } outline(); squaresDirty = true; seenVer = -1; need = true; return true; }
+function outline() {                                            // the pieces, as outlines over the sheet
+  const { n, piece, total } = code, k = 1000 / M, P = Array.from({ length: total }, () => ''); for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) { const p = piece[r * n + c]; if (p < 0) continue; const same = (y, x) => y >= 0 && x >= 0 && y < n && x < n && piece[y * n + x] === p, x = (c + MARGIN) * k, y = (r + MARGIN) * k, f = v => v.toFixed(1); if (!same(r - 1, c)) P[p] += `M${f(x)} ${f(y)}h${f(k)}`; if (!same(r + 1, c)) P[p] += `M${f(x)} ${f(y + k)}h${f(k)}`; if (!same(r, c - 1)) P[p] += `M${f(x)} ${f(y)}v${f(k)}`; if (!same(r, c + 1)) P[p] += `M${f(x + k)} ${f(y)}v${f(k)}`; }
+  over.innerHTML = `<g id="lines"></g><path id="hot" stroke="#1a35ff" stroke-width="4" stroke-linecap="square"/><rect id="dot" fill="none" stroke="#1a35ff" stroke-width="7" visibility="hidden"/><path id="cut" stroke="#1a35ff" stroke-width="4" stroke-dasharray="3 9" stroke-linecap="square"/>`; over.pieces = P; over.setAttribute('viewBox', '0 0 1000 1000'); }
+
+// ---- looking: what a camera sees, what the reader makes of it
+function look() {
+  const ph = S.photo(code, PX), n = code.n, e = k => [(MARGIN + k[0]) * PX, (MARGIN + k[1]) * PX], r = QR.read(ph.g, ph.W, ph.W, PX), sq = QR.squares(QR.dimmed(ph.g), ph.W, ph.W, PX, n, e([0, 0]), e([n - 7, 0]), e([0, n - 7])); let wrong = 0; const bad = new Set(); for (let k = 0; k < n * n; k++) if (sq[k] !== code.dark[k]) { wrong++; if (code.piece[k] >= 0) bad.add(code.piece[k]); }
+  const per = Array(code.blocks).fill(0); for (const b of bad) per[code.block[b]]++; saw = { ok: r.ok, says: r.ok ? r.words : '', why: r.why || '', wrong, bad: [...bad].sort((a, b) => a - b), per, sq, fixed: r.fixed || [], g: ph.g, W: ph.W }; seenVer = S.ver; return saw; }
+function covered(k) { const n = code.n, c = k % n, r = (k - c) / n; if (S.chips.has(k)) return true; for (const [a, b] of [[.5, .5], [.15, .15], [.85, .15], [.15, .85], [.85, .85]]) { const x = (c + MARGIN + a) / M, y = (r + MARGIN + b) / M; if (S.stuck(x, y) || !S.onPaper(x, y) || S.paintAt(x, y) > .5) return true; } return false; }
+function verdict() {                                            // the line has reached the bottom: now it talks, or doesn't
+  told = { ...saw, ver: seenVer }; V.alive = told.ok; const n = code.n; told.under = new Uint8Array(n * n); if (told.ok) for (let k = 0; k < n * n; k++) told.under[k] = covered(k) ? 1 : 0; record(); speak(); }
+function record() { if (!told.wrong) return; if (told.ok) { if (told.wrong > most) { most = told.wrong; hit('most'); } } else if (!least || told.wrong < least) { least = told.wrong; hit('least'); } }
+function hit(id) { const b = $(id).firstChild, v = id === 'most' ? most : least; b.textContent = v; $(id).classList.toggle('done', id === 'most' ? most >= 100 : least === 1); if (id === 'least' && least === 1) { $('lt').textContent = 'square is enough to silence it.'; $('show').hidden = true; } }
+const num = n => ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'][n] || String(n);
+function speak() {
+  const t = told, m = code.mend, b = t.bad.length, worst = Math.max(...t.per), many = code.blocks > 1; body.classList.toggle('mute', !t.ok); $('lab').textContent = t.ok ? 'This code says' : 'This code says nothing'; let s;
+  if (t.ok) s = !t.wrong ? many ? `Not a square out of place. These words are cut into ${code.blocks} groups, and each can mend ${m} pieces.` : 'Not a square out of place. Press and hold on the paper to pour.' : !b ? 'Those squares carry no words, so nothing is lost.' : worst === m ? many ? 'One group is at its limit. One more piece there and it goes quiet.' : 'That is all it can mend. One more piece and it goes quiet.' : 'It has worked out what was under there, and the squares come back up in blue.';
+  else if (t.why === 'pieces') { const x = worst - m; s = many ? `The words are cut into ${code.blocks} groups, and one of them has lost ${worst}. It can mend ${m}.` : x === 1 ? 'One piece more than it can mend. Undo, and it talks again.' : `${num(x)} pieces more than it can mend.`; }
+  else if (t.why === 'eyes') s = t.wrong === 1 ? 'One square! It was the middle of a corner eye. All the words are intact, but no reader can find them.' : b <= m ? 'The words are all still there, but it has lost a corner eye, and no reader can find the code.' : 'It has lost a corner eye, so no reader can even find the code.';
+  else s = 'It has lost the strip beside the eyes that says how to read the rest.'; if ($('say').textContent !== s) $('say').textContent = s; }
+function tally() {                                              // these follow the damage at once
+  const b = saw.bad.length, m = code.mend; if ($('num').textContent !== String(b)) $('num').textContent = b; $('of').textContent = `of ${code.total}`; const key = saw.per.join() + '/' + m; if ($('pips').dataset.key !== key) { $('pips').dataset.key = key; $('pips').innerHTML = saw.per.map(p => `<div>${Array.from({ length: Math.max(m, Math.min(p, m + 2)) }, (_, i) => `<i class="${i < Math.min(p, m) ? 'on' : i >= m ? 'over' : ''}"></i>`).join('')}</div>`).join(''); }
+  if (xray) { const d = new Set(saw.bad), L = $('lines'), key2 = code.v + level + saw.bad.join(); if (L.dataset.key !== key2) { L.dataset.key = key2; let a = '', z = ''; over.pieces.forEach((p, i) => { if (d.has(i)) z += p; else a += p; }); L.innerHTML = `<path d="${a}" stroke="#8b93a7" stroke-width="2.500"/><path d="${z}" stroke="#1a35ff" stroke-width="6" stroke-linecap="square"/>`; } } $('lines').setAttribute('visibility', xray ? 'visible' : 'hidden'); }
+
+// ---- the squares as textures: printed, turned over, and standing up again
+function squares() { const { n, dark } = code; for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) { const k = r * n + c, i = ((r + MARGIN) * M + c + MARGIN) * 4, ch = S.chips.get(k); TA[i] = dark[k] ? 255 : 0; TA[i + 1] = ch === undefined ? 0 : ch ? 255 : 128; TB[i] = Math.round(up[2 * k] * 255); TB[i + 1] = Math.round(up[2 * k + 1] * 255); } R.squares(M, TA, TB); squaresDirty = false; }
+function rise(dt, all) { const n = code.n, T = told; let move = false; if (!T) return false; const y = sweep ? sweep.y * M - MARGIN : 99; for (let k = 0; k < n * n; k++) { const on = T.ok && T.under[k] ? 1 : 0, a = code.dark[k] ? on : 0, b = code.dark[k] ? 0 : on; for (const [i, t] of [[2 * k, a], [2 * k + 1, b]]) { const v = up[i]; if (v === t) continue; const w = all ? t : v + (t - v) * Math.min(1, dt * (t ? 7 + (k * 37 % 11) * .5 : 11)); up[i] = Math.abs(w - t) < .01 ? t : w; move = true; } } if (move) squaresDirty = true; return move; }
+
+// ---- layout
+function place() {
+  const w = innerWidth, h = innerHeight, low = h < 500 && w > h, tall = !low && (w < 821 || w / h < .95); body.classList.toggle('tall', tall); body.classList.toggle('low', low); const foot = $('foot'); if (tall !== (foot.children.length > 0)) { if (tall) foot.append($('say'), $('spare'), $('dares')); else { $('right').append($('say'), $('spare')); $('left').append($('dares')); } }
+  const mid = low ? Math.min(h - 88, w * .4) : clamp(Math.min((h - 142) * 1.0, w * .505), 300, 1100); root.style.setProperty('--mid', mid + 'px'); const ang = tall || low ? -.045 : -.085, grow = Math.cos(ang) - Math.sin(ang), b = $('spot').getBoundingClientRect(), side = Math.min(b.width + (tall ? 14 : 0), OG ? h - 40 : b.height - (tall ? 4 : 8)) / (tall ? 1.124 : grow), dpr = Math.min(2, devicePixelRatio || 1);
+  const W = Math.round(w * dpr), H = Math.round(h * dpr); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } V.cx = (b.left + b.width / 2) * dpr; V.cy = (OG ? h / 2 : b.top + b.height / 2) * dpr; V.s = side * dpr; V.a = ang; V.dpr = dpr; over.style.width = over.style.height = side + 'px'; over.style.transform = `translate(${V.cx / dpr - side / 2}px, ${V.cy / dpr - side / 2}px) rotate(${ang}rad)`; size(); need = true; }
+function size() {                                               // the words as large as their corner allows
+  const tall = body.classList.contains('tall'), low = body.classList.contains('low'), box = $('saying').getBoundingClientRect(), w = Math.max(80, tall ? innerWidth - 32 - 130 : box.width), h = tall ? Math.max(64, innerHeight * .1) : low ? innerHeight - 150 : Math.min(innerHeight * .42, 360), cap = tall ? 64 : low ? 62 : OG ? 150 : 168, c = size.c || (size.c = document.createElement('canvas').getContext('2d')), txt = (words.value || ' ').split('\n').join(' ').split(' '); const fits = f => { c.font = `700 ${f}px ${getComputedStyle(words).fontFamily}`; const track = .045 * f, m = t => c.measureText(t).width - track * t.length; let n = 1, x = 0; for (const t of txt) { const a = m(t), sp = m(' '); if (a > w - f * .05) return 0; if (x && x + sp + a > w - f * .05) { n++; x = a; } else x += (x ? sp : 0) + a; } return n * f * .92 <= h ? n : 0; };
+  let lo = 12, hi = cap; while (hi - lo > .5) { const f = (lo + hi) / 2; if (fits(f)) lo = f; else hi = f; } const f = Math.floor(lo); words.style.fontSize = f + 'px'; words.style.wordBreak = f <= 13 ? 'break-all' : ''; words.style.height = 'auto'; words.style.height = words.scrollHeight + 'px'; root.style.setProperty('--big', (tall ? 56 : low ? 50 : Math.min(150, $('right').clientWidth * .5)) + 'px'); }
+const toSheet = (x, y) => { const X = (x * V.dpr - V.cx) / V.s, Y = (y * V.dpr - V.cy) / V.s, c = Math.cos(V.a), s = Math.sin(V.a); return [X * c + Y * s + .5, Y * c - X * s + .5]; }, toScreen = (x, y) => { const c = Math.cos(V.a), s = Math.sin(V.a); x -= .5; y -= .5; return [(V.cx + (x * c - y * s) * V.s) / V.dpr, (V.cy + (x * s + y * c) * V.s) / V.dpr]; }, inView = (x, y) => { const c = Math.cos(V.a), s = Math.sin(V.a); x -= .5; y -= .5; return [x * c - y * s, x * s + y * c]; };
+const squareAt = (x, y) => { const c = Math.floor(x * M) - MARGIN, r = Math.floor(y * M) - MARGIN; return c >= 0 && r >= 0 && c < code.n && r < code.n ? r * code.n + c : -1; }, middle = k => [(k % code.n + MARGIN + .5) / M, (Math.floor(k / code.n) + MARGIN + .5) / M];
+
+// ---- doing things to it
+function keep() { past.push({ ...S.save(), text: code.words, l: level }); if (past.length > 14) past.shift(); $('undo').disabled = false; }
+const calm = () => STILL || FIXED; function changed() { need = true; kick(); }
+function splash(x, y, size) { if (calm()) { S.splash(x, y, size); S.settle(); } else falling.push({ x, y, size, t: 0, d: .26 }); changed(); }
+function setTool(t) { tool = t; for (const b of document.querySelectorAll('[data-t]')) b.setAttribute('aria-pressed', b.dataset.t === t); if (t === 'sticker' && !S.sticker) { keep(); stick(.5, .5); } hover(-1); cv.style.cursor = t === 'sticker' ? 'grab' : t === 'flip' ? 'pointer' : 'crosshair'; changed(); }
+function stick(x, y) { const r = .118; S.sticker = { x: clamp(x, -.1, 1.1), y: clamp(y, -.1, 1.1), r, a: -.16 }; S.ver++; changed(); }
+function flip(k) { const now = look().sq[k]; if (S.chips.has(k)) S.chips.delete(k); else S.chips.set(k, now ? 0 : 1); S.ver++; squaresDirty = true; changed(); }
+function tear(a, b, c, d, corner) { const was = S.s.slice(), ok = corner ? S.corner(a, b) : S.tear(a, b, c, d); if (!ok) { past.pop(); $('undo').disabled = !past.length; return false; } let X = 0, Y = 0, k = 0; torn = new Float32Array(PN * PN); for (let j = 0; j < PN; j++) for (let i = 0; i < PN; i++) { const p = j * PN + i; if (S.piece[p] <= 0) continue; const x = EDGE + (i + .5) / PN * SPAN, y = EDGE + (j + .5) / PN * SPAN; X += x; Y += y; k++; torn[p] = S.paintAt(x, y, was); } paperVer++; if (S.sticker && !S.onPaper(S.sticker.x, S.sticker.y)) S.sticker = null; fly = calm() || !k ? null : { cx: X / k, cy: Y / k, dx: 0, dy: 0, a: 0, k: 1, lift: 0, op: 1, t: 0, nx: -ok.a, ny: -ok.b }; changed(); return true; }
+function hover(k) { if (k === hot) return; hot = k; const d = $('dot'), h = $('hot'); if (k < 0) { d.setAttribute('visibility', 'hidden'); h.setAttribute('d', ''); return; } const u = 1000 / M, n = code.n; d.setAttribute('visibility', 'visible'); d.setAttribute('x', (k % n + MARGIN) * u - 2); d.setAttribute('y', (Math.floor(k / n) + MARGIN) * u - 2); d.setAttribute('width', u + 4); d.setAttribute('height', u + 4); h.setAttribute('d', code.piece[k] >= 0 && (tool === 'flip') ? over.pieces[code.piece[k]] : ''); }
+function wake() { if (script.length) { script = []; } }
+function undo() { const o = past.pop(); if (!o) return; wake(); falling = []; pouring = null; fly = null; if (o.text !== code.words || o.l !== level) { printIt(o.text, o.l, true); words.value = o.text; size(); radios(); } S.load(o); paperVer++; squaresDirty = true; seenVer = -1; $('undo').disabled = !past.length; changed(); }
+function fresh() { wake(); keep(); falling = []; pouring = null; fly = null; S.clear(); paperVer++; squaresDirty = true; changed(); }
+const radios = () => { for (const b of document.querySelectorAll('[data-l]')) { const on = b.dataset.l === level; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; const v = QR.fit(QR.utf(code.words).length, b.dataset.l); b.textContent = QR.mends(v, b.dataset.l) * QR.sizes(v, b.dataset.l).length; } };
+function setLevel(l) { if (l === level || !QR.print(code.words, l)) return; wake(); keep(); printIt(code.words, l, true); radios(); S.ver++; changed(); }
+function showMe() { wake(); keep(); falling = []; fly = null; S.clear(); paperVer++; const k = 3 * code.n + 3; up.fill(0); if (calm()) flip(k); else { look(); verdict(); rise(0, true); script = [{ t: clock + .5, f: () => { hover(k); } }, { t: clock + .95, f: () => { flip(k); } }, { t: clock + 2.2, f: () => hover(-1) }]; } changed(); }
+
+// ---- hands
+const P = e => toSheet(e.clientX, e.clientY);
+function bind() {
+  cv.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); wake(); cv.setPointerCapture(e.pointerId); cursor = -1; const [x, y] = P(e); if (document.activeElement === words) words.blur();
+    if (tool === 'paint') { keep(); pouring = { x, y, t: 0, k: 0 }; splash(x, y, .56 + S.u() * .1); } else if (tool === 'tear') line = { x0: x, y0: y, x, y }; else if (tool === 'sticker') { keep(); const t = S.sticker, on = t && Math.hypot(x - t.x, y - t.y) < t.r * 1.15; drag = on ? { dx: t.x - x, dy: t.y - y } : { dx: 0, dy: 0 }; if (!on) stick(x, y); cv.style.cursor = 'grabbing'; } else { const k = squareAt(x, y); drag = { k, chip: true }; keep(); if (k >= 0) { flip(k); hover(e.pointerType === 'mouse' ? k : -1); } } changed(); });
+  cv.addEventListener('pointermove', e => { const [x, y] = P(e); if (tool === 'flip' && e.pointerType === 'mouse') hover(squareAt(x, y)); if (pouring) { pouring.x = x; pouring.y = y; } else if (line) { line.x = x; line.y = y; const on = Math.hypot(x - line.x0, y - line.y0) > .03; let d = ''; if (on) d = `M${line.x0 * 1000} ${line.y0 * 1000}L${x * 1000} ${y * 1000}`; $('cut').setAttribute('d', d); } else if (drag && drag.chip) { const k = squareAt(x, y); if (k >= 0 && k !== drag.k) { drag.k = k; if (!S.chips.has(k)) flip(k); } } else if (drag) stick(x + drag.dx, y + drag.dy); });
+  const end = e => { if (line && e.type === 'pointerup') { const l = line; keep(); if (Math.hypot(l.x - l.x0, l.y - l.y0) > .05) tear(l.x0, l.y0, l.x, l.y); else if (S.onPaper(l.x, l.y)) tear(l.x, l.y, 0, 0, true); else { past.pop(); $('undo').disabled = !past.length; } } if (tool === 'sticker') cv.style.cursor = 'grab'; line = null; $('cut').setAttribute('d', ''); pouring = drag = null; changed(); };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end); cv.addEventListener('pointerleave', () => { if (!drag) hover(-1); });
+  cv.addEventListener('keydown', e => { const n = code.n, d = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -n, ArrowDown: n }[e.key]; if (d) { e.preventDefault(); if (cursor < 0) cursor = Math.floor(n * n / 2); else { const c = cursor % n + (Math.abs(d) === 1 ? d : 0), r = Math.floor(cursor / n) + (Math.abs(d) > 1 ? Math.sign(d) : 0); if (c >= 0 && r >= 0 && c < n && r < n) cursor = r * n + c; } hot = -2; hover(cursor); changed(); } else if ((e.key === ' ' || e.key === 'Enter') && cursor >= 0) { e.preventDefault(); wake(); const [x, y] = middle(cursor); keep(); if (tool === 'paint') splash(x, y, .6); else if (tool === 'tear') tear(x, y, 0, 0, true); else if (tool === 'sticker') stick(x, y); else flip(cursor); } });
+  cv.addEventListener('blur', () => { cursor = -1; hover(-1); });
+  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); swap(); }); }
+function swap() { const c = document.createElement('canvas'); for (const a of cv.attributes) if (a.name !== 'width' && a.name !== 'height') c.setAttribute(a.name, a.value); c.width = cv.width; c.height = cv.height; cv.replaceWith(c); cv = c; R = makeFlat(cv); bind(); sentVer = paperSent = -1; squaresDirty = need = true; kick(); }
+for (const b of document.querySelectorAll('[data-t]')) b.onclick = () => { wake(); setTool(b.dataset.t); };
+for (const b of document.querySelectorAll('[data-l]')) b.onclick = () => setLevel(b.dataset.l);
+$('spare').addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); const L = 'LMQH', i = (L.indexOf(level) + d + 4) % 4; setLevel(L[i]); document.querySelector(`[data-l=${level}]`).focus(); });
+$('undo').onclick = undo; $('fresh').onclick = fresh; $('show').onclick = showMe; $('parts').onclick = () => { xray = !xray; $('parts').setAttribute('aria-pressed', xray); if (saw) tally(); changed(); };
+words.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); words.blur(); } });
+words.addEventListener('input', () => { wake(); let t = words.value.replace(/\s*\n\s*/g, ' '); while (QR.utf(t).length > 58) t = [...t].slice(0, -1).join(''); if (t !== words.value) { const p = words.selectionStart; words.value = t; words.setSelectionRange(Math.min(p, t.length), Math.min(p, t.length)); } falling = []; fly = null; past = []; $('undo').disabled = true; printIt(t, level, false); most = least = 0; $('most').firstChild.textContent = '0'; $('least').firstChild.textContent = '–'; for (const i of ['most', 'least']) $(i).classList.remove('done'); $('lt').textContent = 'fewest that silenced it. One is enough.'; $('show').hidden = false; radios(); size(); changed(); });
+const dlg = $('what'); $('ask').onclick = () => { dlg.showModal(); dlg.scrollTop = 0; $('shut').focus({ preventScroll: true }); }; $('shut').onclick = () => dlg.close(); dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); }); dlg.addEventListener('close', () => { $('ask').focus({ preventScroll: true }); kick(); });
+
+// ---- time
+function step(dt) {
+  clock += dt; while (script.length && script[0].t <= clock) script.shift().f();
+  for (const f of falling) f.t += dt; const land = falling.filter(f => f.t >= f.d); if (land.length) { falling = falling.filter(f => f.t < f.d); for (const f of land) S.splash(f.x, f.y, f.size); need = true; }
+  if (pouring) { pouring.t += dt; if (pouring.t > .34) { S.drop(pouring.x, pouring.y, .02, .00042); need = true; } } if (S.moving) { S.tick(dt); need = true; }
+  if (fly) { const f = fly; f.t += dt; const t = f.t, e = t * t; f.dx = f.nx * (t * .10 + e * .16); f.dy = f.ny * (t * .10 + e * .16) + e * .10; f.a = (f.nx > 0 ? 1 : -1) * (t * .16 + e * .3); f.lift = Math.min(1, t * .9); f.k = 1 + .05 * Math.sin(Math.min(1, t) * 3.14); f.op = clamp((1.25 - t) / .4, 0, 1); if (t > 1.25) fly = null; need = true; }
+  if (seenVer !== S.ver && (!S.moving || clock - lookAt > .07)) { look(); tally(); lookAt = clock; if (S.moving) seenVer = -1; }
+  if (calm()) { if (seenVer === S.ver && (!told || told.ver !== S.ver)) { verdict(); rise(0, true); need = true; } }
+  else { if (!sweep && saw && (!told || told.key !== key()) && clock - (sweep0 || 0) > .12) sweep = { y: -.03, go: key() }; if (sweep) { sweep.y += dt / .62; need = true; if (sweep.y >= 1.03) { const g = sweep.go; verdict(); told.key = g === key() ? g : ''; sweep = null; sweep0 = clock; } } if (rise(dt)) need = true; }
+}
+let sweep0 = 0; const key = () => saw.bad.join() + '|' + saw.ok + saw.wrong + '|' + Math.round(S.s.length ? sumCover() : 0) + '|' + paperVer + code.words + level;
+let cov = [-1, 0]; function sumCover() { if (cov[0] !== S.ver) { let s = 0; const b = S.box; if (b) for (let y = b[1]; y <= b[3]; y += 2) for (let x = b[0]; x <= b[2]; x += 2) s += S.s[y * N + x] > .5; cov = [S.ver, s + (S.sticker ? S.sticker.x * 997 + S.sticker.y * 731 : 0) + S.chips.size * 13]; } return cov[1]; }
+function draw() {
+  if (sentVer !== S.ver) { R.field(S); sentVer = S.ver; } if (paperSent !== paperVer) { R.paper(S, torn); paperSent = paperVer; } if (squaresDirty) squares();
+  V.sticker = S.sticker; V.lift = drag && !drag.chip ? 1 : 0; V.fly = fly; V.sweep = sweep ? sweep.y : 0; V.sweepA = sweep ? clamp(Math.min(sweep.y + .03, 1.03 - sweep.y) * 12, 0, 1) : 0; V.drops = falling.map(f => { const [x, y] = inView(f.x, f.y), z = 1 - (f.t / f.d) * (f.t / f.d); return { x, y, r: .034 * f.size, z }; }); if (pouring && pouring.t > .34) { const [x, y] = inView(pouring.x, pouring.y); V.drops.push({ x, y, r: .014, z: .25 + .1 * Math.sin(clock * 40) }); }
+  R.draw(V); need = false; }
+const busy = () => need || S.moving || falling.length || pouring || sweep || fly || script.length || seenVer !== S.ver || !told || (!calm() && told.key !== key());
+function tickTock(t) { raf = 0; if (FIXED) return; if (dlg.open) { last = 0; return; } const dt = last ? Math.min(.05, (t - last) / 1000) : 1 / 60; last = t; if (busy() || told && need) { raf = requestAnimationFrame(tickTock); let k = Math.max(1, Math.round(dt * 60)); k = Math.min(3, k); for (let i = 0; i < k; i++) step(dt / k); if (need) draw(); } else last = 0; }
+function kick() { if (!raf && ready && !FIXED) raf = requestAnimationFrame(tickTock); }
+addEventListener('resize', () => { place(); if (FIXED) draw(); else kick(); });
+
+// ---- opening
+function opening() { const A = [[.807, .88, 1.663], [.327, .404, .771]]; if (calm()) { for (const [x, y, s] of A) S.splash(x, y, s); S.settle(2000); step(0); return; } script = A.map(([x, y, s], i) => ({ t: .7 + i * 1.25, f: () => { falling.push({ x, y, size: s, t: 0, d: .3 }); } })); }
+function start() {
+  printIt(WORDS, 'H', false); radios(); setTool('paint'); $('undo').disabled = true; try { R = q.has('flat') ? null : makeGL(cv, q.has('gl')); } catch (e) { console.warn(e); R = null; } if (!R) { if (!q.has('flat')) { const c = document.createElement('canvas'); for (const a of cv.attributes) c.setAttribute(a.name, a.value); cv.replaceWith(c); cv = c; } R = makeFlat(cv); } bind(); place(); opening(); step(0); if (calm()) { step(0); } draw(); ready = true; kick();
+  const F = document.fonts; Promise.race([Promise.all([F.load('700 100px "Stack Sans Headline"'), F.load('600 20px "Stack Sans Headline"'), F.load('400 15px "Stack Sans Text"'), F.load('500 15px "Stack Sans Text"')]), new Promise(r => setTimeout(r, 2500))]).then(() => { fonts = true; place(); if (FIXED) draw(); kick(); }); }
+if (FIXED) window.step = (n = 1) => { for (let i = 0; i < n; i++) { step(1 / 60); frame++; } draw(); window.__frame = frame; window.__state = window.fine.state(); return window.__state; };
+window.fine = { state: () => ready ? { ready, settled: fonts && !busy() && !S.moving, fonts, mode: R.flat ? 'flat' : 'gl', words: words.value, text: code.words, level, v: code.v, n: code.n, mask: code.mask, mend: code.mend, total: code.total, blocks: code.blocks, tool, ok: told && told.ok, says: told ? told.says : '', why: told ? told.why : '', wrong: saw.wrong, bad: saw.bad, per: saw.per, fixed: saw.fixed, most, least, xray, tears: S.tears.length, chips: [...S.chips], sticker: S.sticker && { ...S.sticker }, moving: S.moving, past: past.length, script: script.length, view: { cx: V.cx / V.dpr, cy: V.cy / V.dpr, s: V.s / V.dpr, a: V.a }, hot, cursor } : { ready: false },
+  photo: () => { const p = S.photo(code, PX); return { W: p.W, px: PX, g: Array.from(p.g) }; }, print: () => Array.from(code.dark), at: (r, c) => toScreen((c + MARGIN + .5) / M, (r + MARGIN + .5) / M), point: (x, y) => toScreen(x, y), up: () => Array.from(up) };
+start();
+})();
+</script>
+</body>
+</html>

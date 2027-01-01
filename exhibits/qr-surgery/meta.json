@@ -1,0 +1,11 @@
+{
+ "slug": "qr-surgery",
+ "title": "I'm Fine",
+ "no": "095",
+ "date": "2027-01-02",
+ "kind": "Error correction · a stubborn code",
+ "blurb": "A QR code that says \"I'm fine.\" Pour glossy blue paint on it, tear a corner off, slap a sticker over the middle. It works out what it has lost, pushes the buried squares back up through the paint, and keeps saying it. Then find the one square that shuts it up.",
+ "color": "#849cff",
+ "exhibit": "imFine",
+ "lane": "web"
+}
