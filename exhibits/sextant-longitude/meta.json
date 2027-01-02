@@ -1,0 +1,11 @@
+{
+ "slug": "sextant-longitude",
+ "title": "You Are Not Here",
+ "no": "096",
+ "date": "2027-01-03",
+ "kind": "Longitude · a hundred bad watches",
+ "blurb": "Madeira to Barbados, 1764. The noon sun tells you how far south you are, and a bad watch guesses how far west. The chart says you have arrived; the lookout sees nothing but water. Draw a line that a hundred ships with a hundred bad watches can all follow home.",
+ "color": "#fae08c",
+ "exhibit": "notHere",
+ "lane": "science"
+}
